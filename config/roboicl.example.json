@@ -1,0 +1,14 @@
+{
+  "task": "deposit_coin",
+  "model": "gpt-6-astra",
+  "shots": 1,
+  "seed": 0,
+  "layout": 0,
+  "variant": "standard",
+  "gpu": 0,
+  "reasoning_effort": "xhigh",
+  "source_root": "../third_party/RoboICL",
+  "data_root": "../data/roboicl",
+  "sim_python": "/path/to/simulator/bin/python",
+  "policy_python": "/path/to/policy/bin/python"
+}

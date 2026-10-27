@@ -1,0 +1,3 @@
+[submodule "third_party/RoboICL"]
+	path = third_party/RoboICL
+	url = https://github.com/Mosi-AI/RoboICL.git

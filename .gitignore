@@ -1,2 +1,13 @@
 third_party/RoboDojo
 git.sh
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+config/local*.json
+data/
+runs/
