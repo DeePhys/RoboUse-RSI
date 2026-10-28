@@ -1,0 +1,35 @@
+"""Contracts shared by ICL context strategies."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Mapping
+
+from openrsi.runtime.types import Interaction, Observation
+
+
+@dataclass(frozen=True)
+class Demonstration:
+    task: str
+    interactions: tuple[Interaction, ...]
+    source_id: str = ""
+    source_digest: str = ""
+
+
+@dataclass(frozen=True)
+class ContextRequest:
+    observation: Observation
+    interactions: tuple[Interaction, ...] = ()
+    demonstrations: tuple[Demonstration, ...] = ()
+    action_schema: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ModelContext:
+    strategy: str
+    instruction: str
+    observation: Observation
+    demonstrations: tuple[Demonstration, ...] = ()
+    interactions: tuple[Interaction, ...] = ()
+    action_schema: Mapping[str, Any] = field(default_factory=dict)
+    metadata: Mapping[str, Any] = field(default_factory=dict)

@@ -1,8 +1,25 @@
 # Third-party components
 
-- [RoboICL](https://github.com/Mosi-AI/RoboICL): the first ICL method, checked out as `RoboICL/` at `07d6e1c5387710e2de9240724b0015bbf0c95c6e`. See `roboicl.lock.json` and the Git submodule entry. Upstream-owned source is unchanged and retains its [MIT license](RoboICL/LICENSE).
-- [RoboDojo](https://github.com/robodojo-benchmark/RoboDojo): native simulator and evaluator, reached through RoboICL's pinned dependency set in this integration. Do not install a second, independently selected RoboDojo revision into this path.
+当前通过 Git submodule 登记：
 
-Initialize with `git submodule update --init --recursive`. RoboICL also pins XPolicyLab, IsaacLab and cuRobo. Their licenses and installation requirements remain upstream-owned; datasets, weights and generated runs are external to this repository.
+- [RoboDojo](https://github.com/robodojo-benchmark/RoboDojo)
+- [RoboTwin](https://github.com/RoboTwin-Platform/RoboTwin)
+- [OpenWAM](https://github.com/OpenWAM-Official/OpenWAM)
+- [RPent](https://github.com/RLinf/RPent)
 
-The separate RPent integration branch can coexist with `third_party/RoboICL`; this method does not replace or modify RPent.
+普通 clone 不会下载其内容。使用 `git submodule update --init <path>` 按需初始化。
+
+历史实验项目不作为框架级依赖保存；需要的通用实现按职责归入 OpenRSI 对应模块。
+
+官方 benchmark 应放在本目录并使用各自独立环境：
+
+- `RoboDojo/`：`ROBODOJO_PYTHON`
+- `RoboTwin/`：`ROBOTWIN_PYTHON`
+
+OpenRSI 不复制其环境实现，只调用官方评测入口和环境生命周期。
+
+按需初始化 RoboTwin：
+
+```bash
+git submodule update --init --depth 1 --filter=blob:none third_party/RoboTwin
+```

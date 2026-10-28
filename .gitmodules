@@ -1,3 +1,12 @@
-[submodule "third_party/RoboICL"]
-	path = third_party/RoboICL
-	url = https://github.com/Mosi-AI/RoboICL.git
+[submodule "third_party/RoboDojo"]
+	path = third_party/RoboDojo
+	url = https://github.com/robodojo-benchmark/RoboDojo.git
+[submodule "third_party/OpenWAM"]
+	path = third_party/OpenWAM
+	url = https://github.com/OpenWAM-Official/OpenWAM.git
+[submodule "third_party/RPent"]
+	path = third_party/RPent
+	url = https://github.com/RLinf/RPent.git
+[submodule "third_party/RoboTwin"]
+	path = third_party/RoboTwin
+	url = https://github.com/RoboTwin-Platform/RoboTwin.git

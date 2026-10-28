@@ -1,0 +1,9 @@
+{
+  "run": {"name": "icl_only", "arm": "treat", "lanes": 1, "sim_gpus": 1},
+  "benchmark": {"name": "robodojo", "episode": "deposit_coin:0:0"},
+  "agent": {"backend": "api", "model": "gpt-6-astra", "policy_family": "pi05"},
+  "context": {"strategy": "roboicl"},
+  "memory": {"strategy": "anchored", "capacity": 12},
+  "monitor": {"mode": "off", "strategies": []},
+  "intervention": {"enabled": false, "strategies": []}
+}
