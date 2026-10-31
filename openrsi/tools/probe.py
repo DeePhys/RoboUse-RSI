@@ -1,5 +1,6 @@
 """Observation-only tools available to the recovery agent."""
-from .api import ModelAPI
+
+from openrsi.tools.api import ModelAPI
 
 
 class ProbeTools:

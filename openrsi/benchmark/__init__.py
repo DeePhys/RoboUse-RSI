@@ -1,1 +1,1 @@
-"""Benchmark launchers and method adapters."""
+"""Native environment lifecycle, observations, control, rendering and simulator state."""

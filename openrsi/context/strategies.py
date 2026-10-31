@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from .types import ContextRequest, ModelContext
+from openrsi.context.types import ContextRequest, ModelContext
 
 
 class ContextStrategy(Protocol):
@@ -25,10 +25,10 @@ class DirectContextStrategy:
         )
 
 
-class RoboICLContextStrategy:
+class ICLContextStrategy:
     """Expose executable demonstrations and selected live interactions uniformly."""
 
-    name = "roboicl"
+    name = "icl"
 
     def __init__(
         self,
@@ -46,6 +46,7 @@ class RoboICLContextStrategy:
             observation=request.observation,
             demonstrations=request.demonstrations,
             interactions=request.interactions,
+            trajectory=request.trajectory,
             action_schema=request.action_schema,
             metadata={
                 "grammar": "observation -> action -> receipt -> observation",

@@ -1,30 +1,41 @@
-"""Explicit model-visible RPC surface, matching :mod:`tools.rex`.
+"""Explicit model-visible RPC surface, matching :mod:`openrsi.cli.tools_commands.model`.
 
 Environment creation, policy seeds, object identities and oracle scoring belong
-to ``benchmark.env_wrapper``. They have no public entry point on this class.
+to the runtime service host. They have no public entry point on this class.
 Server-side budgets and privilege checks remain authoritative.
 """
+
 from collections.abc import Sequence
 from typing import Any
 
-from ..utils.validation.values import gripper_value, positive_int, vector3
-from . import rex
-
-_MODEL_METHODS = frozenset({
-    "env_meta", "read_state", "render", "unproject", "move_to", "nudge",
-    "lift", "rotate", "gripper", "execute_plan", "reset_window", "call_cosmos",
-})
+from openrsi.services import json_rpc
+from openrsi.tools.registry import BY_OPERATION
+from openrsi.tools.validation import gripper_value
+from openrsi.utils.validation.values import nonnegative_int, positive_int, vector3
 
 
 class ModelAPI:
-    def __init__(self, endpoint: str = rex.DEFAULT_ENDPOINT, *, timeout: float = 1800) -> None:
+    def __init__(
+        self, endpoint: str = json_rpc.DEFAULT_ENDPOINT, *, timeout: float = 1800, service=None
+    ) -> None:
+        self.service = service
         self.endpoint = endpoint
         self.timeout = timeout
 
+    def invoke(self, operation: str, **parameters: Any) -> Any:
+        """Resolve a public capability and validate arguments before transport."""
+        try:
+            tool = BY_OPERATION[operation]
+        except KeyError:
+            raise ValueError(f"not a model-visible operation: {operation}") from None
+        return getattr(self, tool.name)(**parameters)
+
     def _call(self, method: str, **kwargs: Any) -> Any:
-        if method not in _MODEL_METHODS:
+        if method not in BY_OPERATION:
             raise ValueError(f"not a model-visible method: {method}")
-        return rex.call(self.endpoint, method, timeout=self.timeout, **kwargs)
+        if self.service is not None:
+            return self.service.call(kwargs, operation=method)
+        return json_rpc.call(self.endpoint, method, timeout=self.timeout, **kwargs)
 
     def meta(self) -> dict:
         return self._call("env_meta")
@@ -38,7 +49,12 @@ class ModelAPI:
     def unproject(self, row: int, col: int, camera: str = "primary") -> dict:
         if camera not in ("primary", "secondary", "wrist"):
             raise ValueError("camera must be primary, secondary or wrist")
-        return self._call("unproject", row=row, col=col, camera=camera)
+        return self._call(
+            "unproject",
+            row=nonnegative_int(row, "row"),
+            col=nonnegative_int(col, "col"),
+            camera=camera,
+        )
 
     def move_to(self, xyz: Sequence[float], gripper: str | float = "hold") -> dict:
         return self._call("move_to", xyz=vector3(xyz), gripper=gripper_value(gripper))

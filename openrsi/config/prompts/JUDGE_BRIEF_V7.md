@@ -304,8 +304,9 @@ by putting the hand back where the policy's own approach was just before it miss
 a path the arm has already travelled -- not a long move you compose from a pose
 the policy has never been in. Look at the object first, because the miss may have
 moved it; if it has, place the open fingers over where it is now and hand back.
-Only when that hand-back has visibly failed do you take the close yourself, always
-with a lift after it. On a
+With the optional policy-recovery profile, try that hand-back before closing
+manually and verify the close with a lift. The generic profile also allows direct
+manual grasping. On a
 mechanism, the same shape applies: clear the contact with a short lift or nudge and
 hand back; the policy re-engages better than a hand-placed grasp on a knob.
 
@@ -337,15 +338,11 @@ different to see — a corrected height, a different line in — or do the last 
 yourself: close, lift, and look at whether the object came up. A close-and-lift of
 your own that works is worth more than a hand-back that repeats the miss.
 
-A plan may open with a policy step and two policy steps may sit next to each other
-where the robot's addendum below says so (RoboTwin); on the other robots a plan
-written that way is still rejected whole and nothing in it runs.
-Handing control back changes nothing by itself -- the controller resumes from the
-same pose that was already failing, and you have spent an intervention to watch
-it fail again. Each hand-back has to be bought with a repair of your own
-immediately before it. If you look at the scene and conclude there is nothing you
-would change, that is not a plan with one policy step in it; that is a window you
-should be answering ok.
+By default, a plan may open with a policy step, use consecutive policy steps,
+or close manually without first trying the policy. The optional policy-recovery
+profile requires a repair before policy execution and a policy attempt before a
+manual close. These are configurable strategy choices, not benchmark constraints.
+Choose actions based on the current evidence and remaining budget.
 
 **Before you hand back, check that the thing you were repairing actually
 happened.** A repair that ends right after a `close` has proved nothing: the

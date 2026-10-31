@@ -1,5 +1,9 @@
-"""Planning and simulation intervention contracts."""
+"""Intervention decisions and plan validation; execution belongs to runtime."""
 
-from .types import InterventionInput, InterventionOutput
+from openrsi.intervention.pipeline import (
+    InterventionDecision,
+    InterventionPipeline,
+    InterventionRequest,
+)
 
-__all__ = ["InterventionInput", "InterventionOutput"]
+__all__ = ["InterventionRequest", "InterventionDecision", "InterventionPipeline"]

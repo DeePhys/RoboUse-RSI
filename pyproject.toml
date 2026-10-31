@@ -8,10 +8,10 @@ dependencies = []
 openrsi = "openrsi.cli.main:main"
 
 [tool.setuptools.package-data]
-openrsi = ["**/*.sh", "config/prompts/*.md", "config/profiles/*.json"]
+openrsi = ["**/*.sh", "config/prompts/*.md", "config/profiles/*.json", "config/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "memory/banks/**/*.md"]
 
 [project.optional-dependencies]
-runtime = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "requests>=2.28", "PyYAML>=6"]
+runtime = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "requests>=2.28", "PyYAML>=6", "jsonschema>=4"]
 
 [tool.ruff]
 target-version = "py310"
@@ -20,3 +20,10 @@ extend-exclude = ["third_party"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.setuptools.packages.find]
+include = ["openrsi*"]
+exclude = ["third_party*", "tests*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

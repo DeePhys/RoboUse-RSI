@@ -11,3 +11,20 @@ __pycache__/
 config/local*.json
 data/
 runs/
+
+# Historical source checkout; never imported by the runtime
+/third_party/RoboICL/
+
+# Independent benchmark and simulation dependencies (benchmark-dependencies.json)
+/third_party/*-eval/
+
+/.venvs/
+
+/third_party/RoboCasa/
+
+/third_party/robosuite/
+
+/.tools/
+
+# Third-party neural network implementation, pinned in model-sources.json
+/third_party/FlashVLA/

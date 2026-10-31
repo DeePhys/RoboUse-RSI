@@ -1,7 +1,8 @@
 """Recovery action tools; the service enforces motion limits and budgets."""
+
 from collections.abc import Sequence
 
-from .api import ModelAPI
+from openrsi.tools.api import ModelAPI
 
 
 class PrimitiveTools:

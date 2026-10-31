@@ -91,12 +91,12 @@ hand somewhere it can work from, then give it back:
    into the table. Give the real offset: every move is one planned path, however far. Leave the other arm alone, above all if it is holding something.
 3. Hand back with `{"op": "policy", "chunks": 2}` and see whether it closes.
 
-Plan shape is your call on this robot (2026-09-21): a plan may start with `policy`, two
-hand-backs may sit next to each other, and you may close the fingers yourself in the first
-repair. The simulator no longer refuses a plan -- it repairs one it cannot run as written
-(a verifying `lift` is appended to a manual close, Cartesian steps are dropped after a
-fault, a repeat of a failed plan is raised a centimetre, over-budget steps are cut) and
-says so in the execution report. The habit that still works best is open, place, hand back.
+Plan shape is selected by configuration. The default allows direct manual closes,
+policy-first plans and consecutive policy steps; it does not rewrite your plan.
+Only the optional automatic recovery profile inserts opens/lifts, raises repeated
+plans, removes blocked moves or trims steps. Its execution report includes the
+original plan, revised plan and reasons. Controller fault and action-budget checks
+still apply to every profile.
 
 **When both hands hold one object** — a pot by its two handles, a jointly carried
 tray — move them together: `{"op": "lift_both", "dz": 0.08, "gripper": "hold"}`, or

@@ -12,25 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""recovery_explore memory bank: schema, corpus manager, and seed lessons.
+"""Memory definition, ingestion, management and context output.
 
-Layout under this package:
-
-    MEMORY.md              generated index, rebuilt wholesale
-    global/<id>.md         cross-task lessons (frontmatter + 3-section body)
-    task_only/<task>.json  per-task best config
-    inbox/<cell_tag>/      exploration drafts; NEVER auto-merged
-    _internal/conflicts/   archived conflicting drafts; never overwritten
-    _internal/merged/      inboxes already published
+Experience data remains under banks/; implementations live in the four layer packages.
 """
 
-from .store import BANK_ROOT, MemoryBank, grade_confidence, merge_evidence
-from .schema import SchemaError
+from openrsi.memory.definition.schema import SchemaError
+from openrsi.memory.management.store import BANK_ROOT, MemoryBank, grade_confidence, merge_evidence
 
-__all__ = [
-    "BANK_ROOT",
-    "MemoryBank",
-    "SchemaError",
-    "grade_confidence",
-    "merge_evidence",
-]
+__all__ = ["BANK_ROOT", "MemoryBank", "SchemaError", "grade_confidence", "merge_evidence"]

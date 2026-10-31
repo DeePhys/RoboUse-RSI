@@ -3,15 +3,20 @@
 Machine-specific runtime paths remain environment variables in ``openrsi/config/env.sh``.
 Reading Settings never executes that file, imports a simulator, or creates files.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import os
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
 
+from openrsi.config.cli_defaults import engine_model
+from openrsi.utils.paths import PROJECT_ROOT
+
 SUPPORTED_FAMILIES = ("pi05", "cosmos", "robotwin")
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = PROJECT_ROOT
 
 
 @dataclass(frozen=True)
@@ -41,20 +46,32 @@ class Settings:
             raise ValueError("engine must be qwen, api, codex or claude")
         if not self.episodes:
             raise ValueError("episodes must not be empty")
+        if self.run_name is not None and (
+            not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", self.run_name)
+        ):
+            raise ValueError("run_name must be a plain name containing letters, digits, _, . or -")
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None, **overrides: object) -> Settings:
         env = dict(os.environ if environ is None else environ)
         engine = env.get("ENGINE", "qwen")
-        models = {"qwen": "qwen38", "api": "gpt-6-astra", "codex": "gpt-5.6-luna", "claude": "claude-opus-5"}
         values: dict[str, object] = {
             "repo_root": Path(env.get("JUDGE_REPO_ROOT", str(REPO_ROOT))).expanduser(),
             "family": env.get("FAMILY_OVERRIDE", "pi05"),
             "engine": engine,
-            "model": env.get("MODEL", models.get(engine, "qwen38")),
+            "model": env.get(
+                "MODEL",
+                engine_model(engine)
+                if engine in {"qwen", "api", "codex", "claude"}
+                else engine_model("qwen"),
+            ),
             "lanes": int(env.get("LANES", "1")),
             "sim_gpus": int(env.get("NGPU", "1")),
-            "arm": "ctrl" if env.get("CTRL_ONLY") == "1" else "treat" if env.get("SKIP_CONTROL") == "1" else "both",
+            "arm": "ctrl"
+            if env.get("CTRL_ONLY") == "1"
+            else "treat"
+            if env.get("SKIP_CONTROL") == "1"
+            else "both",
             "episodes": env.get("EPISODES", "smoke"),
             "run_name": env.get("RUN"),
             "one_shot": int(env.get("FEWSHOT", "0")) > 0,
@@ -67,8 +84,17 @@ class Settings:
 
     def run_args(self, *, dry_run: bool = False) -> list[str]:
         self.validate()
-        args = ["run", self.family, self.episodes, "--lanes", str(self.lanes),
-                "--sim-gpus", str(self.sim_gpus), "--arm", self.arm]
+        args = [
+            "run",
+            self.family,
+            self.episodes,
+            "--lanes",
+            str(self.lanes),
+            "--sim-gpus",
+            str(self.sim_gpus),
+            "--arm",
+            self.arm,
+        ]
         if self.run_name:
             args.extend(("--run", self.run_name))
         if self.one_shot:
@@ -79,8 +105,13 @@ class Settings:
 
     def subprocess_env(self) -> dict[str, str]:
         self.validate()
-        env = {**os.environ, **self.environment, "ENGINE": self.engine, "MODEL": self.model,
-               "JUDGE_REPO_ROOT": str(self.repo_root)}
+        env = {
+            **os.environ,
+            **self.environment,
+            "ENGINE": self.engine,
+            "MODEL": self.model,
+            "JUDGE_REPO_ROOT": str(self.repo_root),
+        }
         root = Path(self.repo_root).resolve()
         env["PYTHONPATH"] = os.pathsep.join(filter(None, (str(root), env.get("PYTHONPATH"))))
         return env

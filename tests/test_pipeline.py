@@ -2,13 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from openrsi.benchmark.codecs.robotwin import RoboTwinCodec
 from openrsi.config.pipeline import PipelineConfig
-from openrsi.context.strategies import RoboICLContextStrategy
-from openrsi.failure_detection.pipeline import MonitorInput, MonitorPipeline
-from openrsi.memory.interaction import AnchoredInteractionSelector, EpisodeInteractionMemory
-from openrsi.runtime.episode import EpisodeRunner
-from openrsi.runtime.codecs.robotwin import RoboTwinCodec
-from openrsi.runtime.types import (
+from openrsi.context.strategies import ICLContextStrategy
+from openrsi.core.types import (
     Action,
     ActionChunk,
     EpisodeResult,
@@ -17,6 +14,10 @@ from openrsi.runtime.types import (
     MonitorResult,
     Observation,
 )
+from openrsi.detection.pipeline import MonitorInput, MonitorPipeline
+from openrsi.memory.episode import EpisodeInteractionMemory
+from openrsi.memory.memory_out.interaction import UniformInteractionSelector
+from openrsi.runtime.episode import EpisodeRunner
 
 
 def interaction(step: int) -> Interaction:
@@ -47,6 +48,12 @@ class OneStepBenchmark:
 
 
 class OfficialCodec:
+    def reset(self, environment, **options):
+        environment.reset(**options)
+
+    def observe(self, environment):
+        return self.observation(environment.get_obs())
+
     def observation(self, raw):
         return Observation(raw["instruction"], raw["step"])
 
@@ -71,7 +78,7 @@ class RecordingAgent:
     def __init__(self):
         self.contexts = []
 
-    def decide(self, context):
+    def predict_actions(self, context):
         self.contexts.append(context)
         return ActionChunk((Action("arm", "move"),))
 
@@ -109,50 +116,52 @@ class PipelineTests(unittest.TestCase):
 
     def test_anchored_memory_keeps_boundaries_and_latest(self):
         records = tuple(interaction(step) for step in range(10))
-        selected = AnchoredInteractionSelector().select(records, 4)
+        selected = UniformInteractionSelector().select(records, 4)
         self.assertEqual([item.observation.step for item in selected], [0, 3, 6, 9])
 
     def test_icl_only_episode_skips_monitoring(self):
         benchmark = OneStepBenchmark()
         agent = RecordingAgent()
-        memory = EpisodeInteractionMemory(AnchoredInteractionSelector(), 12)
+        memory = EpisodeInteractionMemory(UniformInteractionSelector(), 12)
         result = EpisodeRunner(
             environment=benchmark,
             codec=OfficialCodec(),
-            agent=agent,
-            context=RoboICLContextStrategy(),
+            policy=agent,
+            context=ICLContextStrategy(),
             memory=memory,
             monitor=MonitorPipeline("off", (FailingMonitor(),)),
         ).run()
         self.assertTrue(result.success)
         self.assertEqual(len(memory.records()), 1)
-        self.assertEqual(agent.contexts[0].metadata["grammar"], "observation -> action -> receipt -> observation")
+        self.assertEqual(
+            agent.contexts[0].metadata["grammar"], "observation -> action -> receipt -> observation"
+        )
         self.assertEqual(memory.records()[0].monitor_events, ())
 
     def test_passive_monitor_cannot_interrupt(self):
         benchmark = OneStepBenchmark()
-        memory = EpisodeInteractionMemory(AnchoredInteractionSelector(), 12)
+        memory = EpisodeInteractionMemory(UniformInteractionSelector(), 12)
         EpisodeRunner(
             environment=benchmark,
             codec=OfficialCodec(),
-            agent=RecordingAgent(),
-            context=RoboICLContextStrategy(include_monitor_events=True),
+            policy=RecordingAgent(),
+            context=ICLContextStrategy(include_monitor_events=True),
             memory=memory,
             monitor=MonitorPipeline("passive", (FailingMonitor(),)),
         ).run()
         self.assertEqual(benchmark.executed, 1)
         self.assertEqual(len(memory.records()[0].monitor_events), 2)
 
-    def test_pipeline_config_controls_legacy_runtime_flags(self):
+    def test_pipeline_config_defaults_to_full_history_icl(self):
         config = PipelineConfig.load("openrsi/config/profiles/icl_only.json")
         self.assertEqual(config.environment()["SCREEN"], "0")
         self.assertEqual(config.environment()["MAX_INTERVENTIONS"], "0")
         self.assertEqual(config.environment()["ENGINE"], "api")
         self.assertEqual(config.environment()["MODEL"], "gpt-6-astra")
-        self.assertEqual(config.command_arguments()[:2], ["pi05", "deposit_coin:0:0"])
+        self.assertEqual(config.command_arguments()[:2], ["icl", "deposit_coin:0:0"])
         self.assertEqual(config.environment()["OPENRSI_BENCHMARK"], "robodojo")
-        self.assertEqual(config.build_context().name, "roboicl")
-        self.assertEqual(config.build_memory().capacity, 12)
+        self.assertEqual(config.build_context().name, "icl")
+        self.assertIsNone(config.build_memory().capacity)
 
     def test_config_rejects_intervention_without_monitor(self):
         source = Path(tempfile.mkdtemp()) / "invalid.json"

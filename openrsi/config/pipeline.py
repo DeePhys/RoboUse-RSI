@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-import json
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
-from openrsi.context.strategies import DirectContextStrategy, RoboICLContextStrategy
-from openrsi.failure_detection.pipeline import MonitorPipeline, MonitorStrategy
+from openrsi.config.documents import load_mapping
+from openrsi.context.strategies import DirectContextStrategy, ICLContextStrategy
+from openrsi.detection.pipeline import MonitorPipeline, MonitorStrategy
 from openrsi.intervention.pipeline import InterventionPipeline, InterventionStrategy
-from openrsi.memory.interaction import (
-    AnchoredInteractionSelector,
+from openrsi.memory.episode import (
+    AnchoredInteractionMemory,
     EpisodeInteractionMemory,
+    InteractionMemory,
+)
+from openrsi.memory.memory_out.interaction import (
     RecentInteractionSelector,
+    UniformInteractionSelector,
 )
 
 
@@ -33,26 +37,33 @@ class PipelineConfig:
     monitor: Mapping[str, Any]
     intervention: Mapping[str, Any]
     run: Mapping[str, Any]
+    services: Mapping[str, Any] = field(default_factory=dict)
+    bindings: Mapping[str, Any] = field(default_factory=dict)
 
     @classmethod
     def load(cls, path: str | Path) -> "PipelineConfig":
         source = Path(path).expanduser().resolve()
-        data = json.loads(source.read_text(encoding="utf-8"))
+        data = load_mapping(source)
         if not isinstance(data, dict):
-            raise ValueError("pipeline config must be a JSON object")
+            raise ValueError("pipeline config must be a mapping")
         config = cls(
             benchmark=_section(data, "benchmark"),
             agent=_section(data, "agent"),
-            context=_section(data, "context"),
-            memory=_section(data, "memory"),
+            context={"strategy": "icl", **_section(data, "context")},
+            memory={"strategy": "full", **_section(data, "memory")},
             monitor=_section(data, "monitor"),
             intervention=_section(data, "intervention"),
             run=_section(data, "run"),
+            services=_section(data, "services"),
+            bindings=_section(data, "bindings"),
         )
         config.validate()
         return config
 
     def validate(self) -> None:
+        from openrsi.services.config import parse_services
+
+        parse_services(self.services, self.bindings)
         if not self.benchmark.get("name"):
             raise ValueError("benchmark.name is required")
         if not self.agent.get("policy_family"):
@@ -61,12 +72,23 @@ class PipelineConfig:
             raise ValueError("context.strategy is required")
         if not self.memory.get("strategy"):
             raise ValueError("memory.strategy is required")
+        if self.context["strategy"] not in {"direct", "icl"}:
+            raise ValueError("context.strategy must be direct or icl")
+        strategy = self.memory["strategy"]
+        if strategy not in {"full", "anchored", "recent", "uniform"}:
+            raise ValueError("unknown memory strategy")
+        if strategy == "full" and "capacity" in self.memory:
+            raise ValueError("full memory does not sample history; omit memory.capacity")
+        if self.context["strategy"] == "icl" and strategy not in {"full", "anchored"}:
+            raise ValueError("ICL context requires full or anchored memory")
         monitor_mode = self.monitor.get("mode", "off")
         if monitor_mode not in ("off", "passive", "active"):
             raise ValueError("monitor.mode must be off, passive or active")
         capacity = self.memory.get("capacity", 0)
         if isinstance(capacity, bool) or not isinstance(capacity, int) or capacity < 0:
             raise ValueError("memory.capacity must be a nonnegative integer")
+        if strategy == "anchored" and capacity < 2:
+            raise ValueError("anchored memory requires capacity >= 2")
         if monitor_mode == "off" and self.intervention.get("enabled", False):
             raise ValueError("intervention cannot be enabled when monitor.mode is off")
 
@@ -111,8 +133,8 @@ class PipelineConfig:
         strategy = self.context["strategy"]
         if strategy == "direct":
             return DirectContextStrategy()
-        if strategy == "roboicl":
-            return RoboICLContextStrategy(
+        if strategy == "icl":
+            return ICLContextStrategy(
                 include_monitor_events=bool(self.context.get("include_monitor_events", False)),
                 include_intervention_events=bool(
                     self.context.get("include_intervention_events", False)
@@ -120,15 +142,32 @@ class PipelineConfig:
             )
         raise ValueError(f"unknown context strategy: {strategy}")
 
-    def build_memory(self) -> EpisodeInteractionMemory:
+    def build_memory(
+        self, maximum: int | None = None, *, benchmark_protocol=None, context_protocol=None
+    ):
         strategy = self.memory["strategy"]
+        if strategy == "full":
+            return InteractionMemory(
+                maximum, benchmark_protocol=benchmark_protocol, context_protocol=context_protocol
+            )
         if strategy == "anchored":
-            selector = AnchoredInteractionSelector()
+            return AnchoredInteractionMemory(
+                int(self.memory["capacity"]),
+                maximum,
+                benchmark_protocol=benchmark_protocol,
+                context_protocol=context_protocol,
+            )
+        if self.context["strategy"] == "icl" or context_protocol is not None:
+            raise ValueError("ICL context requires full or anchored memory")
+        if strategy == "uniform":
+            selector = UniformInteractionSelector()
         elif strategy == "recent":
             selector = RecentInteractionSelector()
         else:
             raise ValueError(f"unknown memory strategy: {strategy}")
-        return EpisodeInteractionMemory(selector, int(self.memory.get("capacity", 0)))
+        return EpisodeInteractionMemory(
+            selector, int(self.memory.get("capacity", 0)), benchmark_protocol=benchmark_protocol
+        )
 
     def build_monitor(
         self, strategies: Mapping[str, MonitorStrategy] | None = None
@@ -153,3 +192,11 @@ class PipelineConfig:
         if missing:
             raise ValueError(f"unknown intervention strategies: {', '.join(missing)}")
         return InterventionPipeline(selected)
+
+    def build_services(self, registry=None):
+        """Validate adapters/bindings without network I/O; start lazily on use."""
+        from openrsi.services import ServiceRuntime, builtin_registry
+        from openrsi.services.config import parse_services
+
+        definitions, bindings = parse_services(self.services, self.bindings)
+        return ServiceRuntime(definitions, bindings, registry or builtin_registry())
