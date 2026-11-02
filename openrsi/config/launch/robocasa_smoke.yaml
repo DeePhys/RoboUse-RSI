@@ -1,6 +1,0 @@
-version: 1
-command: benchmark
-arguments: [robocasa]
-options:
-  smoke_test: true
-  output: runs/smoke/robocasa
