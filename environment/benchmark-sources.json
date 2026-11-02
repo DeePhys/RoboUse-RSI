@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "packages": [
+    {
+      "name": "RoboTwin",
+      "path": "third_party/RoboTwin",
+      "commit": "ea8b21121ebb3cd201ff5b3fe361944ac94eda3f"
+    },
+    {
+      "name": "RoboCasa",
+      "path": "third_party/RoboCasa",
+      "commit": "756598a5be52e052339bb2d957426e39015c2afb"
+    },
+    {
+      "name": "robosuite",
+      "path": "third_party/robosuite",
+      "commit": "a071383d53568ab798eb315c0e95357911be922d"
+    },
+    {
+      "name": "curobo",
+      "path": "third_party/RoboTwin/envs/curobo",
+      "commit": "d64c4b005459db10c5dd867d8b30a87d5bda9bdb"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "benchmark": {"name": "robodojo"},
+  "agent": {"policy_family": "icl"},
+  "context": {"strategy": "icl"},
+  "memory": {"strategy": "full"},
+  "monitor": {"mode": "off"},
+  "services": {
+    "vision": {
+      "adapter": "chat_http",
+      "settings": {"endpoint": "http://127.0.0.1:8301", "model": "qwen38", "timeout": 120}
+    }
+  },
+  "bindings": {
+    "planner": {"service": "vision", "operation": "generate", "profile": {"temperature": 0.2}},
+    "monitor": {"service": "vision", "operation": "generate", "profile": {"temperature": 0.0}}
+  }
+}

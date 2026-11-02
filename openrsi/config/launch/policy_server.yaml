@@ -1,0 +1,4 @@
+version: 1
+command: [serve, policy]
+options:
+  config: openrsi/config/models/pi05_robocasa.example.yaml

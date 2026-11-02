@@ -1,0 +1,64 @@
+"""Assemble a configured native model or ICL workflow and expose policy RPC."""
+
+import json
+
+from openrsi.config.documents import load_mapping
+from openrsi.config.policies import definition
+from openrsi.robot.loading import load_model
+from openrsi.services.policy import serve
+
+
+def load_policy(name, settings=None, *, benchmark=None):
+    entry = definition(name)
+    if benchmark is not None and benchmark not in entry.benchmarks:
+        raise ValueError(f"Policy {name} supports {entry.benchmarks}, not {benchmark!r}")
+    if entry.kind == "model":
+        return load_model(name, settings, benchmark=benchmark)
+    from openrsi.runtime.icl.policy import ICLAgent
+
+    return ICLAgent(dict(settings or {}))
+
+
+def run_from_options(args):
+    config = load_mapping(args.config)
+    if set(config) - {"model", "benchmark", "settings", "host", "port"}:
+        raise ValueError("Unknown policy deployment settings")
+    entry = definition(config["model"])
+    benchmark = config.get("benchmark")
+    if benchmark and benchmark not in entry.benchmarks:
+        raise ValueError("Model and benchmark are incompatible")
+    if args.dry_run:
+        print(
+            json.dumps(
+                {
+                    "model": config["model"],
+                    "benchmark": benchmark,
+                    "observation_format": entry.observation_format,
+                    "action_format": entry.action_format,
+                },
+                indent=2,
+            )
+        )
+        return 0
+    serve(
+        load_policy(config["model"], config.get("settings"), benchmark=benchmark),
+        host=config.get("host", "127.0.0.1"),
+        port=int(config.get("port", 19000)),
+    )
+    return 0
+
+
+def run_icl_from_options(args):
+    agent = load_policy(
+        "icl",
+        {
+            "model": args.model,
+            "task_name": args.task,
+            "seed": args.seed,
+            "reasoning_effort": args.reasoning_effort,
+            "provider": args.provider,
+            "memory_strategy": args.memory_strategy,
+        },
+    )
+    serve(agent, host=args.host, port=args.port)
+    return 0

@@ -1,0 +1,14 @@
+version: 1
+command: supervise
+arguments: [pi05, smoke]
+options:
+  engine: codex
+  model: gpt-6-astra
+  execution: sync
+  window_chunks: 1
+  confirm_windows: 2
+  action_budget: 8
+  max_interventions: 5
+  arm: treat
+  lanes: 1
+  sim_gpus: 1

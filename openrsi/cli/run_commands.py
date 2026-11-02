@@ -1,0 +1,379 @@
+"""CLI command handlers for run; no domain implementation lives here."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+from openrsi.config.cli_defaults import command_default, engine_model
+
+
+def agent(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Run a configured decision agent with bounded robot/tool capabilities."
+    )
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--output", type=Path, default=Path("runs/agent"))
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    from openrsi.runtime.agent_run import run_from_options
+
+    return run_from_options(args)
+
+
+def batch(argv=None):
+    from openrsi.cli.output import emit
+    from openrsi.config.icl_batch import ICLBatchConfig
+    from openrsi.runtime.launch.icl_batch import run_batch
+
+    defaults = ICLBatchConfig()
+    parser = argparse.ArgumentParser(
+        description="Run independent ICL trials with configurable task, model and action horizon."
+    )
+    # Positional arguments preserve the existing run_icl.sh interface.
+    for name, converter in (
+        ("episodes", int),
+        ("effort", str),
+        ("memory_strategy", str),
+        ("horizon", int),
+    ):
+        parser.add_argument(name, nargs="?", type=converter, default=getattr(defaults, name))
+    for name in ("task", "model", "seed", "layout", "gpu"):
+        value = getattr(defaults, name)
+        parser.add_argument("--" + name, type=type(value), default=value)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--template", type=Path)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    config = ICLBatchConfig(
+        **{
+            name: getattr(args, name)
+            for name in (
+                "episodes",
+                "effort",
+                "memory_strategy",
+                "horizon",
+                "task",
+                "model",
+                "seed",
+                "layout",
+                "gpu",
+            )
+        }
+    )
+    try:
+        result = run_batch(config, output=args.output, template=args.template, dry_run=args.dry_run)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.dry_run:
+        emit(result)
+        return 0
+    return result
+
+
+def benchmark(argv=None):
+    import argparse
+
+    from openrsi.benchmark.loading import BENCHMARKS
+    from openrsi.runtime.launch.benchmark import run_benchmark as run
+
+    parser = argparse.ArgumentParser(
+        description="Launch a benchmark adapter in its configured interpreter."
+    )
+    parser.add_argument("benchmark", choices=BENCHMARKS)
+    parser.add_argument("arguments", nargs=argparse.REMAINDER)
+    args = parser.parse_args(argv)
+    return run([args.benchmark, *args.arguments])
+
+
+def build_icl_parser():
+    from openrsi.config.paths import CODE
+    from openrsi.config.paths import data_root as get_data_root
+    from openrsi.config.paths import results_root as get_results_root
+    from openrsi.runtime.icl_run import GPU_SLOTS
+
+    ap = argparse.ArgumentParser(description="Command-line arguments for icl.")
+    ap.add_argument("task")
+    ap.add_argument(
+        "--provider", choices=("responses", "codex"), default=command_default("run.icl", "provider")
+    )
+    ap.add_argument("--memory-capacity", type=int)
+    ap.add_argument(
+        "--memory-strategy",
+        choices=("full", "anchored"),
+        default=command_default("run.icl", "memory_strategy"),
+    )
+    ap.add_argument("--endpoint")
+    ap.add_argument("--shots", type=int, choices=[0, 1], required=True)
+    ap.add_argument("--seed", type=int, default=command_default("run.icl", "seed"))
+    ap.add_argument("--layout", type=int, default=command_default("run.icl", "layout"))
+    ap.add_argument(
+        "--variant", choices=["standard", "random"], default=command_default("run.icl", "variant")
+    )
+    ap.add_argument("--gpu", type=int, default=command_default("run.icl", "gpu"))
+    ap.add_argument("--gpu-slot", type=int, choices=range(GPU_SLOTS))
+    ap.add_argument("--model", help="CLI override; otherwise ASTRA_MODEL, then profile model")
+    ap.add_argument(
+        "--harness-profile",
+        "--profile",
+        dest="harness_profile",
+        default=os.environ.get("OPENRSI_PROFILE"),
+    )
+    ap.add_argument(
+        "--data-root",
+        default=str(get_data_root()),
+        help="Directory containing Assets/ and runtime-data/",
+    )
+    ap.add_argument("--results-root", default=str(get_results_root()))
+    ap.add_argument(
+        "--reference",
+        type=Path,
+        help="Explicit verified reference directory; required for tasks without a configured 1-shot bundle",
+    )
+    ap.add_argument(
+        "--sim-python", default=os.environ.get("OPENRSI_SIM_PYTHON", str(CODE / ".venv/bin/python"))
+    )
+    ap.add_argument(
+        "--policy-python",
+        default=os.environ.get("OPENRSI_POLICY_PYTHON", str(CODE / ".venv/bin/python")),
+    )
+    ap.add_argument(
+        "--conda-exe",
+        default=os.environ.get("OPENRSI_CONDA_EXE"),
+        help="Optional conda executable for activating each interpreter's environment",
+    )
+    ap.add_argument("--port", type=int)
+    ap.add_argument(
+        "--action-horizon",
+        type=int,
+        default=None,
+        help="Override both prediction and execution steps; few-shot needs matching reference",
+    )
+    ap.add_argument(
+        "--reasoning-effort", choices=["low", "medium", "high", "xhigh", "max"], default=None
+    )
+    output_group = ap.add_mutually_exclusive_group()
+    output_group.add_argument("--max-output-tokens", type=int, default=None)
+    output_group.add_argument("--omit-max-output-tokens", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument(
+        "--capture-only",
+        action="store_true",
+        help="Render diagnostic only; no policy API or robot actions",
+    )
+    return ap
+
+
+def icl(argv=None):
+    parser = build_icl_parser()
+    options = parser.parse_args(
+        ["--dry-run" if x == "--preflight" else x for x in argv] if argv is not None else None
+    )
+    from openrsi.runtime.icl_run import run_from_options
+
+    return run_from_options(options)
+
+
+def build_robodojo_parser() -> argparse.ArgumentParser:
+    value = argparse.ArgumentParser(
+        description="Launch a RoboDojo simulator process; the simulator owns its main thread.",
+        epilog="Native IsaacLab flags such as --headless and --device are loaded when launching the simulator.",
+    )
+    value.add_argument("--task", required=True)
+    value.add_argument("--seed", required=True, type=int)
+    value.add_argument("--layout", required=True, type=int)
+    value.add_argument("--data-root", required=True, type=Path)
+    value.add_argument("--results-root", required=True, type=Path)
+    value.add_argument("--port", required=True, type=int)
+    value.add_argument("--host", default=command_default("run.robodojo", "host"))
+    value.add_argument("--policy-name", default=command_default("run.robodojo", "policy_name"))
+    value.add_argument(
+        "--rollout",
+        choices=("icl", "policy", "supervised"),
+        default=command_default("run.robodojo", "rollout"),
+    )
+    value.add_argument("--capture-only", action="store_true")
+    value.add_argument(
+        "--max-steps", type=int, help="Explicit test action budget, including repairs"
+    )
+    value.add_argument(
+        "--window-chunks", type=int, default=command_default("run.robodojo", "window_chunks")
+    )
+    value.add_argument("--review-model", default=command_default("run.robodojo", "review_model"))
+    value.add_argument(
+        "--reviewer-config", type=Path, help="JSON services and screen/judge role bindings"
+    )
+    return value
+
+
+def robodojo(argv=None):
+    from openrsi.runtime.hosts.kit_args import disable_hang_dialog
+
+    parser = build_robodojo_parser()
+    arguments = sys.argv[1:] if argv is None else argv
+    # Help must not bootstrap a GPU runtime or prompt for a simulator license.
+    if "--help" in arguments or "-h" in arguments:
+        parser.parse_args(arguments)
+    from openrsi.runtime.hosts.robodojo_imports import configure_imports
+
+    configure_imports("sim")
+    from isaaclab.app import AppLauncher
+
+    AppLauncher.add_app_launcher_args(parser)
+    args = parser.parse_args(disable_hang_dialog(arguments))
+    from openrsi.runtime.hosts.robodojo import run_from_options
+
+    return run_from_options(args)
+
+
+def build_supervise_parser():
+    from openrsi.config.runtime import SUPPORTED_FAMILIES
+
+    parser = argparse.ArgumentParser(
+        description="Run a policy with screening, VLM-confirmed repairs and subsequent verification."
+    )
+    parser.add_argument("family", choices=SUPPORTED_FAMILIES)
+    parser.add_argument(
+        "episodes",
+        nargs="?",
+        default=command_default("run.supervise", "episodes"),
+        help="TASK:SEED:EPISODE or an episode list file",
+    )
+    parser.add_argument("--engine", choices=("qwen", "api", "codex", "claude"), default=None)
+    parser.add_argument("--model", default=None)
+    parser.add_argument(
+        "--execution",
+        choices=("bounded", "sync"),
+        default=command_default("run.supervise", "execution"),
+    )
+    parser.add_argument(
+        "--max-ahead", type=int, default=command_default("run.supervise", "max_ahead")
+    )
+    parser.add_argument("--window-chunks", type=int)
+    parser.add_argument(
+        "--confirm-windows", type=int, default=command_default("run.supervise", "confirm_windows")
+    )
+    parser.add_argument("--no-screen", action="store_true", help="judge every eligible window")
+    parser.add_argument("--max-interventions", type=int)
+    parser.add_argument(
+        "--action-budget", type=int, default=command_default("run.supervise", "action_budget")
+    )
+    parser.add_argument("--plan-rounds", type=int)
+    parser.add_argument(
+        "--arm", choices=("both", "treat", "ctrl"), default=command_default("run.supervise", "arm")
+    )
+    parser.add_argument("--lanes", type=int, default=command_default("run.supervise", "lanes"))
+    parser.add_argument(
+        "--sim-gpus", type=int, default=command_default("run.supervise", "sim_gpus")
+    )
+    parser.add_argument("--run", dest="run_name")
+    parser.add_argument("--one-shot", action="store_true")
+    parser.add_argument(
+        "--learn", action="store_true", help="save draft lessons; never overwrite the frozen bank"
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--preflight",
+        action="store_true",
+        help="check local inputs only, without contacting models",
+    )
+    mode.add_argument(
+        "--dry-run", action="store_true", help="validate local inputs and print launch commands"
+    )
+    return parser
+
+
+def supervise(argv=None):
+    from openrsi.config.runtime import Settings
+    from openrsi.config.supervision import SupervisionConfig
+    from openrsi.runtime.supervisor import SupervisorLoop
+
+    parser = build_supervise_parser()
+    args = parser.parse_args(argv)
+    overrides = {
+        key: getattr(args, key)
+        for key in ("family", "episodes", "arm", "lanes", "sim_gpus", "run_name", "one_shot")
+    }
+    if args.engine is not None:
+        overrides["engine"] = args.engine
+        overrides["model"] = args.model or engine_model(args.engine)
+    elif args.model is not None:
+        overrides["model"] = args.model
+    try:
+        settings = Settings.from_env(**overrides)
+        supervision = SupervisionConfig(
+            **{
+                key: getattr(args, key)
+                for key in (
+                    "execution",
+                    "max_ahead",
+                    "window_chunks",
+                    "confirm_windows",
+                    "max_interventions",
+                    "action_budget",
+                    "plan_rounds",
+                    "learn",
+                )
+            },
+            screen=not args.no_screen,
+        )
+        loop = SupervisorLoop(settings, supervision=supervision)
+        if args.preflight:
+            report = loop.preflight()
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0 if report["ok"] else 2
+        return loop.run(dry_run=args.dry_run).returncode
+    except ValueError as exc:
+        parser.error(str(exc))
+
+
+def launch(argv=None):
+    """Load a YAML/JSON recipe and start its configured OpenRSI command."""
+    from openrsi.cli.main import COMMANDS, GROUPS, LEGACY_COMMANDS
+    from openrsi.cli.output import emit
+    from openrsi.config.launch import LaunchConfig
+    from openrsi.runtime.launch.configured import run_configured
+
+    parser = argparse.ArgumentParser(description=launch.__doc__)
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument(
+        "--set",
+        action="append",
+        default=[],
+        metavar="OPTION=VALUE",
+        help="Override an option; values accept JSON scalars/lists or plain strings",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Print the launch recipe without starting a child"
+    )
+    args = parser.parse_args(argv)
+    try:
+        overrides = {}
+        for entry in args.set:
+            key, separator, value = entry.partition("=")
+            if not separator:
+                raise ValueError("--set requires OPTION=VALUE")
+            try:
+                overrides[key] = json.loads(value)
+            except json.JSONDecodeError:
+                overrides[key] = value
+        config = LaunchConfig.load(args.config, overrides=overrides)
+        name, *operation = config.command
+        if name == "launch":
+            raise ValueError("A launch recipe cannot recursively launch another recipe")
+        if name in GROUPS:
+            valid = len(operation) == 1 and operation[0] in GROUPS[name]
+        else:
+            valid = not operation and name in {*COMMANDS, *LEGACY_COMMANDS}
+        if not valid:
+            raise ValueError("Unknown OpenRSI command: " + " ".join(config.command))
+        result = run_configured(config, dry_run=args.dry_run)
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    if args.dry_run:
+        emit(result)
+        return 0
+    return result
