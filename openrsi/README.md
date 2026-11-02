@@ -78,9 +78,9 @@ python -m openrsi analysis --help
 
 `openrsi run/policy/judge/summary` 顶层命令继续可用。旧的 Python 模块执行路径和 shell 文件路径已迁移，不保留空转发文件；项目内代码、配置、测试和文档使用新地址。全文件及函数清单、迁移映射和验证结果保存在项目 `runs/architecture-review/2026-10-30/`，其中 `inventory.json` 包含每个函数的签名、职责说明、调用和所在行号。
 
-## 策略主导的监督模式
+## 监督运行
 
-`python -m openrsi supervise pi05 OpenSingleDoor:0:0 --preflight` 检查监督运行所需资源。`supervise` 把策略持续执行、窗口筛查、VLM 确认、有限修复和修复后验证组合起来；支持同步与有界异步方式。具体模块对应、服务准备、记忆用法与验证范围见 [监督流程说明](runtime/supervision/README.md)。实现参考 Spotter，运行不依赖它的代码目录。
+`python -m openrsi supervise pi05 OpenSingleDoor:0:0 --preflight` 检查监督运行所需资源。`supervise` 把策略持续执行、窗口筛查、VLM 确认、有限修复和修复后验证组合起来；支持同步与有界异步方式。RoboCasa/RoboTwin 的模块对应、服务准备、记忆用法与验证范围见 [监督流程说明](runtime/supervision/README.md)。RoboDojo 使用 `serve robodojo --rollout supervised`，启动与实测案例见 [RoboDojo 监督运行](runtime/supervision/NATIVE.md)。实现参考 Spotter，运行不依赖它的代码目录。
 
 ## 通用 Agent 与能力调用
 

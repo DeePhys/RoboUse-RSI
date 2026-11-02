@@ -1,4 +1,6 @@
-# 策略主导的监督执行
+# RoboCasa / RoboTwin 监督运行
+
+本页介绍 `openrsi supervise` 的 RoboCasa / RoboTwin 实验入口。**RoboDojo 使用另一条原生 Python 路径**，启动配置、实测过程和模型输入输出见 [RoboDojo 监督运行](NATIVE.md)。两个入口的参数、判定枚举和预算分别定义。
 
 这条流程由冻结的 VLA/WAM 策略推进任务。监控模型筛查已经执行的窗口，判定模型只处理需要关注的窗口；确认需要介入后，运行时暂停策略、执行有预算的动作计划，再交还策略并检查修复是否生效。
 
@@ -24,7 +26,7 @@ export QWEN_PORTS=8301
   --arm treat --max-interventions 8 --action-budget 8 --run door_supervised
 ```
 
-`pi05`、`cosmos` 对应 RoboCasa；`robotwin` 对应 RoboTwin。RoboDojo 的通用 benchmark/ICL 接口继续可用，但此监督宿主尚不支持它，不能仅改一个 family 名称就宣称支持。
+`pi05`、`cosmos` 对应 RoboCasa；`robotwin` 对应 RoboTwin。RoboDojo 监督已通过 `serve robodojo --rollout supervised` 实跑；本页的 `supervise` 宿主不接收 RoboDojo family，不能直接混用。
 
 服务启动沿用 `openrsi policy <family>`、`openrsi judge` 或自备已兼容的服务。模型路径、Python 环境、API 凭据仍配置在原服务层或本机 `openrsi/config/env.sh` 中；新入口不安装模型、不下载权重，也不在预检时请求模型。`--preflight` 仅验证本地资源，服务在线和真实仿真需实际运行验证。
 
