@@ -1,8 +1,0 @@
-{
-  "FlashVLA": {
-    "url": "https://github.com/z-lab/flashvla",
-    "commit": "8539f1cdfcf878e3a93c39f3d6c885c19ede6af8",
-    "path": "third_party/FlashVLA",
-    "usage": "Pi0.5 network and official checkpoint processor only; synchronous baseline"
-  }
-}
