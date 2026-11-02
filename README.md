@@ -4,6 +4,22 @@ OpenRSI 用于搭建和评测机器人任务流程：接入模型和仿真环境
 
 执行与监督可以分别选择模型。例如，用 Pi0.5 执行动作，用 LLM 检查进展，发现问题后接管修复，再交回策略继续执行。
 
+## 文档导航
+
+| 想了解什么 | 文档 |
+| --- | --- |
+| 安装仿真依赖、准备独立环境与兼容补丁 | [环境安装](environment/README.md) |
+| 用 YAML 配置任务、模型、预算并启动实验 | [配置与启动](openrsi/config/launch/README.md) |
+| LLM 能调用哪些原语，如何委托 VLA/WAM | [Agent 与原语指南](openrsi/agent/README.md#原语清单与开放范围) |
+| 如何运行 Pi0.5 执行、LLM 检测与干预 | [RoboDojo 监督运行](openrsi/runtime/supervision/NATIVE.md) |
+| 记忆如何保存、检索，以及 full / anchor / GAP 的区别 | [Memory 说明](openrsi/memory/README.md) |
+| 如何连接本地模型、远程 API、RPC 并分配角色 | [服务与接口](openrsi/services/README.md) |
+| 可用的模型注册名及其 benchmark、动作格式 | [模型注册表](openrsi/config/policies.py) |
+| 各目录负责什么、模块之间如何调用 | [代码架构](openrsi/README.md) |
+| 直控与监督案例的过程、LLM 输入输出和视频 | [案例与演示](docs/scissors-supervision-and-icl.md) |
+| 最近一次重构后的测试结果与真实轨迹表现 | [验证报告](docs/refactor-validation-2026-10-31.md) |
+| 项目目标、后续建设阶段与验收安排 | [设计与计划](docs/openrsi-design-and-roadmap.md) |
+
 ## 快速上手
 
 ### 1. 安装命令行入口
@@ -17,7 +33,7 @@ python -m pip install -e '.[runtime]'
 python -m openrsi --help
 ```
 
-Python 需要 3.10 或更高版本；RoboDojo 的共享仿真环境使用 Python 3.12。上面的安装只包含框架依赖，模型权重、仿真器和任务资产需要另行准备，见[环境安装说明](environment/README.md)。RoboCasa、RoboTwin 使用各自的独立环境。
+Python 需要 3.10 或更高版本；RoboDojo 的共享仿真环境使用 Python 3.12。上面的安装只包含框架依赖，模型权重、仿真器和任务资产需要另行准备。RoboCasa、RoboTwin 使用各自的独立环境。
 
 ### 2. 选择运行配置
 
@@ -27,7 +43,7 @@ Python 需要 3.10 或更高版本；RoboDojo 的共享仿真环境使用 Python
 python -m openrsi launch --config openrsi/config/launch/icl_anchored.yaml --dry-run
 ```
 
-该方案运行 `align_blocks`，使用本机已登录的 Codex、`xhigh` 推理等级、anchor 记忆，每轮最多执行 10 步。修改 YAML 中的任务、模型和预算即可调整实验，参数说明见[配置指南](openrsi/config/launch/README.md)。
+该方案运行 `align_blocks`，使用本机已登录的 Codex、`xhigh` 推理等级、anchor 记忆，每轮最多执行 10 步。修改 YAML 中的任务、模型和预算即可调整实验。
 
 准备好仿真依赖、任务资产和模型连接后，去掉 `--dry-run` 执行：
 
@@ -50,7 +66,7 @@ python -m openrsi memory --help
 python -m openrsi analysis --help
 ```
 
-运行“Pi0.5 执行 + LLM 监督”，按[监督运行指南](openrsi/runtime/supervision/NATIVE.md)分别启动策略服务和 RoboDojo 环境。完整案例和视频见[直控与监督演示](docs/scissors-supervision-and-icl.md)。
+运行“Pi0.5 执行 + LLM 监督”时，需要分别启动策略服务和 RoboDojo 环境。
 
 ## 支持范围
 
@@ -62,7 +78,7 @@ python -m openrsi analysis --help
 | **RoboCasa v0.2** | 环境、控制与评分接口；LeRobot Pi0.5 适配；监督/恢复流程 | 已验证环境启动、RGB 观测和基本动作 |
 | **RoboTwin** | 环境、控制与评分接口；RoboTwin Pi0.5 适配；监督/恢复流程 | 已验证环境启动、RGB 观测和基本动作 |
 
-模型适配不代表任意权重都能使用：checkpoint 必须匹配任务、机器人和动作格式。模型注册名见[策略目录](openrsi/config/policies.py)。
+模型适配不代表任意权重都能使用：checkpoint 必须匹配任务、机器人和动作格式。
 
 ### 可以接入的接口
 
@@ -73,7 +89,7 @@ python -m openrsi analysis --help
 | 远程策略与工具 | OpenRSI policy RPC、HTTP RPC，以及现有二进制推理协议 |
 | 仿真环境 | 统一的 `reset / observe / execute / is_done / result / close` 接口，通过适配器连接原生 benchmark |
 
-模型连接方式与规划、监控、干预等角色分开配置；多个角色可以共用服务，也可以分别使用不同模型。密钥通过环境变量传入。具体配置见[服务层说明](openrsi/services/README.md)。
+模型连接方式与规划、监控、干预等角色分开配置；多个角色可以共用服务，也可以分别使用不同模型。密钥通过环境变量传入。
 
 ## 功能支持与 TODO
 
@@ -98,7 +114,7 @@ python -m openrsi analysis --help
 | **不同模型负责检测和干预** | ✅ | 可配置 Qwen 筛查、GPT 判定，或共用一个服务；接口已测试，Qwen + GPT 组合待实跑 |
 | **任务进度与完成状态检测** | ⬜ | 检测协议可扩展；独立检测算法待实现，当前任务成功由 benchmark 评分 |
 
-原语清单、策略调用及各模式的开放范围见 [Agent 指南](openrsi/agent/README.md#原语清单与开放范围)；监督窗口的修复能力目前限定为 `nudge / rotate / gripper`，见[监督运行指南](openrsi/runtime/supervision/NATIVE.md)。
+RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / gripper`。
 
 ### Memory、ICL 与 Skill
 
@@ -114,8 +130,6 @@ python -m openrsi analysis --help
 | **干预 Memory + Skill** | 🟡 | 已有失败记录、恢复经验检索和计划规则；统一恢复 Skill 库待实现 |
 | **进程重启后恢复记忆** | ⬜ | 当前运行记忆在进程内；已有导出记录，尚无自动恢复机制 |
 
-具体记忆协议与检索范围见 [Memory 说明](openrsi/memory/README.md)。
-
 ### 配置、接口与评测
 
 | 功能 | 状态 | 当前支持 / 后续工作 |
@@ -126,6 +140,6 @@ python -m openrsi analysis --help
 | **轨迹记录、回放与视频分析** | ✅ | 保存模型输入输出、动作回执、记忆和视频；离线回放不等同于重新仿真 |
 | **跨 benchmark 的完整任务评测** | 🟡 | RoboDojo 已验证直控与监督；RoboCasa/RoboTwin 已验证环境启动，策略任务、多种子及记忆/监督对照评测待补齐 |
 
-最近一次代码验证（2026-10-31）：**298 项测试、6 项子测试通过**。Pi0.5 监督轨迹虽完成两次干预，最终仍未完成抓取任务；流程执行与任务成功分别记录，见[验证报告](docs/refactor-validation-2026-10-31.md)。
+最近一次代码验证（2026-10-31）：**298 项测试、6 项子测试通过**。Pi0.5 监督轨迹虽完成两次干预，最终仍未完成抓取任务；流程执行与任务成功分别记录。
 
-架构分工见[代码架构说明](openrsi/README.md)，后续安排见[设计与计划](docs/openrsi-design-and-roadmap.md)。第三方模型和 benchmark 的来源及许可证保留在 `licenses/`；ICL 与监督流程由 OpenRSI 自己组织实现。
+第三方模型和 benchmark 的来源及许可证保留在 `licenses/`；ICL 与监督流程由 OpenRSI 自己组织实现。
