@@ -70,6 +70,74 @@ VLA 在一次委托开始和结束时重置预测缓存，避免在原语操作�
 
 当前执行循环是同步、单线程拥有环境的实现。取消通过 `threading.Event` 协作进行：VLA 在控制步边界检查取消；已有同步原语完成或自身中断后归还控制。正在阻塞的模型请求受服务 timeout 约束，不承诺立即中断进程或网络请求。新通用循环不自动提供旧监督器的后台筛查调度。
 
+## 原语清单与开放范围
+
+当前能力分为感知、动作、策略调用，以及组合执行和恢复。下面的“已实现”表示项目内有对应代码；是否能被本轮 LLM 调用，还取决于 benchmark、运行入口、工具注册和角色权限。
+
+### 感知与状态
+
+| 能力 | 作用 | 调用范围 |
+| --- | --- | --- |
+| `meta()` | 读取环境和接口元信息 | 公共 ModelAPI，RPC 名为 `env_meta` |
+| `state()` | 读取机器人当前状态 | 公共 ModelAPI，RPC 名为 `read_state` |
+| `render()` | 获取相机图像 | 公共 ModelAPI |
+| `unproject(row, col, camera)` | 根据深度和相机标定，把像素转换成三维位置 | 公共 ModelAPI；需要后端提供深度/标定 |
+| `locate` / `locate_region(bbox)` | 查询图像区域的三维中心、范围和最高表面点 | RoboTwin 的计划操作 / 后端方法 |
+
+`unproject` 和 `locate` 是几何查询；目标像素或区域由调用方提供，不会自动识别目标物体。底层还包含点云、支撑面拟合、物体区域分割和抓取姿态计算，位于 [robot/perception/grasp.py](../robot/perception/grasp.py)，这些函数没有自动成为 LLM 工具。
+
+### 基础动作
+
+| 原语 | 作用 | 已有实现 |
+| --- | --- | --- |
+| `move_to(xyz)` | 将末端移动到指定位置 | RoboCasa / RoboDojo / RoboTwin |
+| `nudge(dxyz)` | 相对当前位置平移，例如向上移动 5 cm | RoboCasa / RoboDojo / RoboTwin |
+| `lift(dz)` | 沿竖直方向移动，是平移的便捷封装 | RoboCasa / RoboDojo / RoboTwin |
+| `rotate(drot)` | 调整末端姿态 | RoboCasa / RoboDojo / RoboTwin |
+| `gripper(open/close)` | 打开或关闭夹爪 | RoboCasa / RoboDojo / RoboTwin |
+| `retreat(...)` | 运动到接管时等已记录的位置；不回滚场景 | 三个 benchmark，目标选择细节不同 |
+| `move_both(...)` | 同时移动两只机械臂 | RoboTwin |
+| `lift_both(dz)` | 双臂同时抬升 | RoboTwin |
+| `move_base(...)` | 控制移动底座 | RoboCasa，需要对应机器人动作空间 |
+
+前五项属于公共 ModelAPI；其余为 benchmark 专属能力，不能直接当作同名 ModelAPI 方法调用。`retreat`、`move_both`、`lift_both` 可通过支持它们的 `execute_plan` 后端执行；`move_base` 是 RoboCasa 控制层能力。实现位于 [benchmark/control](../benchmark/control)。
+
+坐标系、旋转表示、机械臂选择和执行限幅由具体后端约定，不能只凭相同函数名跨环境复用参数。公共 RPC 工具的夹爪数值为 `[-1, 1]`，原生双臂动作的夹爪值为 `[0, 1]`，转换由各自协议负责。
+
+### 策略调用与直接动作
+
+| 能力 | 作用 | 调用范围 |
+| --- | --- | --- |
+| `policy.run` | 选择 VLA/WAM、指定子任务和最大控制步数，执行后交回控制 | 通用 Agent；需注册对应 `PolicyBinding` 或配置策略角色 |
+| `resume_policy(num_chunks)` | 让当前配置的策略继续执行若干动作块 | 公共 ModelAPI；RPC 仍名为 `call_cosmos`，不限于 Cosmos |
+| 计划中的 `policy` 操作 | 在恢复计划中插入当前策略续跑 | 支持该操作的恢复后端，受干预预算限制 |
+| `robot.execute_chunk` | 执行显式动作序列 | 通用 Agent；schema 和解码器决定动作格式 |
+| `act` | 提交 `[T, 14]` 动作序列，获取实际执行反馈 | RoboDojo ICL 专用工具协议，动作解释由 ICL 配置决定 |
+
+`policy.run` 是有内部闭环的高层能力：可执行多个控制步，每次预测读取最新观测，结束后把真实反馈交给 LLM。`resume_policy` 和计划中的 `policy` 沿用当前服务配置，不等价于任意选择新模型和新子任务。
+
+### 组合执行与恢复
+
+| 能力 | 作用 | 调用范围 |
+| --- | --- | --- |
+| `execute_plan` | 顺序执行原语列表，处理预算、失败和中断 | 公共 ModelAPI；允许的计划操作由后端决定 |
+| `aim` | 根据深度寻找抓取位置，调整姿态并尝试抓取 | RoboCasa 的复合恢复操作，通过计划调用 |
+| `scripted_grasp` | 张爪 → 接近 → 下降 → 闭合 → 抬升 | RoboCasa 底层脚本式抓取，未直接加入公共工具白名单 |
+| `reset_window` | 恢复到当前干预窗口的起始快照 | 公共接口中保留，需恢复后端支持并允许；不是 episode reset 或运动原语 |
+
+`aim`、`scripted_grasp` 是多个基础动作的组合；`execute_plan` 是执行容器；`reset_window` 是仿真恢复操作。它们不应都按单个底层控制步计数。
+
+### 哪些能力会实际给到 LLM
+
+调用需要同时满足：**后端实现 → 注册工具并提供参数 schema → 加入 Agent 的 `allowed_tools` → 通过服务权限和执行预算校验**。固定 RPC 白名单见 [tools/registry.py](../tools/registry.py)，参数接口见 [tools/api.py](../tools/api.py)。
+
+- **通用 Agent**：Python 可通过 `register_primitive()` 绑定运动操作，通过 `CapabilityRegistry.register()` 绑定感知等能力。CLI 的 `primitives` 配置目前只接受公共白名单中标为 `motion` 的操作；不是上述所有能力都能直接填进该配置。策略委托单独通过 `policies` 配置启用。
+- **RoboDojo ICL 直控**：LLM 使用 `act` 提交动作序列，经转换和 IK 执行，不直接选择 `move_to`、`nudge` 等命名原语。
+- **RoboDojo 原生窗口监督**：修复计划仅开放 `nudge / rotate / gripper`，由 `execute_plan` 执行；没有开放任意策略委托或快照回滚。已有剪刀监督实跑使用这条路径，见[监督运行指南](../runtime/supervision/NATIVE.md)。
+- **其他恢复流程**：RoboCasa/RoboTwin 等已有后端支持更多计划操作；具体 schema、参数和预算仍由对应执行器限制。
+
+因此，公共工具白名单、benchmark 已实现的控制能力，以及某次实验实际允许调用的工具，是三个不同范围。
+
 ## Python 接入
 
 下面的 `environment`、`codec`、`services` 和策略函数由调用方建立，环境已经 reset，或正处于需要接管的位置。策略函数必须返回 `ActionChunk`。

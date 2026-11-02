@@ -98,7 +98,7 @@ python -m openrsi analysis --help
 | **不同模型负责检测和干预** | ✅ | 可配置 Qwen 筛查、GPT 判定，或共用一个服务；接口已测试，Qwen + GPT 组合待实跑 |
 | **任务进度与完成状态检测** | ⬜ | 检测协议可扩展；独立检测算法待实现，当前任务成功由 benchmark 评分 |
 
-通用 Agent 的原语和策略调用见 [Agent 指南](openrsi/agent/README.md)；监督窗口的修复能力目前限定为 `nudge / rotate / gripper`，见[监督运行指南](openrsi/runtime/supervision/NATIVE.md)。
+原语清单、策略调用及各模式的开放范围见 [Agent 指南](openrsi/agent/README.md#原语清单与开放范围)；监督窗口的修复能力目前限定为 `nudge / rotate / gripper`，见[监督运行指南](openrsi/runtime/supervision/NATIVE.md)。
 
 ### Memory、ICL 与 Skill
 
