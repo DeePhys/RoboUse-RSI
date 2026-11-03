@@ -207,13 +207,13 @@ def build_robodojo_parser() -> argparse.ArgumentParser:
     value.add_argument("--policy-name", default=command_default("run.robodojo", "policy_name"))
     value.add_argument(
         "--rollout",
-        choices=("icl", "policy", "supervised", "agent"),
+        choices=("icl", "policy", "supervised", "agent", "hexashell"),
         default=command_default("run.robodojo", "rollout"),
     )
     value.add_argument("--runtime-backend", choices=("eval", "steppable"), default="eval")
     value.add_argument("--placement-settle-steps", type=int, default=20)
     value.add_argument("--capture-only", action="store_true")
-    value.add_argument("--agent-config", type=Path, help="Generic agent or exploration YAML for the agent rollout")
+    value.add_argument("--agent-config", type=Path, help="Agent/exploration or HexaShell workflow configuration")
     value.add_argument(
         "--max-steps", type=int, help="Explicit test action budget, including repairs"
     )

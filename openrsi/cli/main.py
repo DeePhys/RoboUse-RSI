@@ -8,6 +8,7 @@ from importlib import import_module
 COMMANDS = {
     "launch": "run_commands:launch",
     "agent": "run_commands:agent",
+    "hexashell": "hexashell_commands:run",
     "explore": "run_commands:explore",
     "health": "serve_commands:health",
     "icl-batch": "run_commands:batch",

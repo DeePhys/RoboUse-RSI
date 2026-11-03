@@ -23,3 +23,9 @@ OpenRSI 不复制其环境实现，只调用官方评测入口和环境生命周
 ```bash
 git submodule update --init --depth 1 --filter=blob:none third_party/RoboTwin
 ```
+# HexaShell
+
+`HexaShell/` is an unmodified Apache-2.0 submodule pinned at
+`d1a2a24dc4c528a652b359fd689398530ef941d8`. OpenRSI reconstructs the public
+EpisodeAPI; upstream's private server and evolution loop are not included.
+See [the integration guide](../docs/hexashell.md).

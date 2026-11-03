@@ -10,3 +10,6 @@
 [submodule "third_party/RoboTwin"]
 	path = third_party/RoboTwin
 	url = https://github.com/RoboTwin-Platform/RoboTwin.git
+[submodule "third_party/HexaShell"]
+	path = third_party/HexaShell
+	url = https://github.com/HexaFuture/HexaShell.git

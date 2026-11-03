@@ -1,0 +1,62 @@
+"""Settings for the frozen HexaShell shell-agent workflow."""
+
+import math
+import os
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+
+from openrsi.config.documents import load_mapping
+from openrsi.utils.paths import PROJECT_ROOT
+
+
+@dataclass(frozen=True)
+class HexaShellConfig:
+    method: dict = field(default_factory=lambda: {"name": "hexashell"})
+    source_root: Path = PROJECT_ROOT / "third_party/HexaShell"
+    model: str = "gpt-6-astra"
+    reasoning_effort: str = "xhigh"
+    max_wall_seconds: float = 7200
+    codex_bin: Path | None = None
+    agent_python_packages: Path | None = None
+
+    def __post_init__(self):
+        if not isinstance(self.model, str) or not self.model.strip():
+            raise ValueError("model must be nonempty")
+        if self.reasoning_effort not in (
+            "none",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max",
+        ):
+            raise ValueError("Invalid reasoning_effort")
+        if (
+            type(self.max_wall_seconds) not in (int, float)
+            or not math.isfinite(self.max_wall_seconds)
+            or self.max_wall_seconds <= 0
+        ):
+            raise ValueError("max_wall_seconds must be finite and positive")
+
+    @classmethod
+    def load(cls, path):
+        path = Path(path).expanduser().absolute()
+        data = load_mapping(path)
+        unknown = set(data) - {f.name for f in fields(cls)}
+        if unknown:
+            raise ValueError(f"Unknown HexaShell settings: {sorted(unknown)}")
+        for name in ("source_root", "codex_bin", "agent_python_packages"):
+            if name not in data or (name != "source_root" and data[name] is None):
+                continue
+            if not isinstance(data[name], str) or not data[name].strip():
+                raise ValueError(f"{name} must be a nonempty path")
+            value = Path(data[name]).expanduser()
+            # Preserve interpreter/binary symlinks and resolve relative to the config file.
+            data[name] = Path(
+                os.path.abspath(value if value.is_absolute() else path.parent / value)
+            )
+        return cls(**data)
+
+    def to_dict(self):
+        return {k: str(v) if isinstance(v, Path) else v for k, v in asdict(self).items()}

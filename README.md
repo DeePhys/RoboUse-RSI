@@ -20,7 +20,8 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 | 如何组合文件经验、VLA 抓取技能、探索和相对计划重放；RPent 兼容范围 | [记忆驱动的规划与探索](docs/memory-guided-exploration.md) |
 | 指定 Pi0.5 / SAM3、原生 Codex 工具会话的安装、运行与实测 | [安装运行](docs/native-tool-setup.md) · [验证记录](docs/native-tool-validation-20261102.md) |
 | LIBERO-PRO 官方模型、经验库及完整成功轨迹 | [沙拉酱入篮：安装与实测](docs/libero-pro-validation-20261102.md) |
-| 四种流程如何运行、如何调整监督与经验提炼时机 | [Methods：流程设计与扩展](openrsi/methods/README.md) |
+| 流程方法如何运行、如何调整监督与经验提炼时机 | [Methods：流程设计与扩展](openrsi/methods/README.md) |
+| 在 v0.2 中运行 HexaShell 冻结工具与 shell agent | [HexaShell 安装、运行与复现范围](docs/hexashell.md) |
 | 如何新增模型或 benchmark 接口 | [接入层指南](openrsi/integrations/README.md) |
 | 各目录负责什么、模块之间如何调用 | [代码架构](openrsi/README.md) |
 | 直控与监督案例的过程、LLM 输入输出和视频 | [案例与演示](docs/scissors-supervision-and-icl.md) |
@@ -143,7 +144,7 @@ RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / grip
 | 功能 | 状态 | 当前支持 / 后续工作 |
 | --- | :---: | --- |
 | **YAML/JSON 配置 + CLI 启动** | ✅ | 配置任务、模型、预算和记忆策略，支持命令预览 |
-| **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration` 四种工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
+| **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration` 与 `hexashell` 工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
 | **可配置检测时机** | ✅ | episode 执行前/后检测可选；窗口监督支持筛查开关、频率和修复后验证 |
 | **经验驱动的探索外循环** | 🟡 | `exploration` 已连接尝试、真实评分、经验提炼与发布；跨任务批次和迁移效果评测待完善 |
 | **相对 Skill 配方生成与重放** | 🟡 | 由分割、深度和工具轨迹生成相对计划；SAM3 + Pi0.5 冻结抓取计划重放已成功，更多运动/恢复分支待实测 |

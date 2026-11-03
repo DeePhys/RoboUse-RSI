@@ -102,6 +102,8 @@ attempt：运行一次任务并取得真实评分
 
 ## 用配置选择方法
 
+HexaShell 另提供 `hexashell` 工作流与 `shell` 上下文：启动一个持续的 coding-agent 会话，逐条接收并执行 `robo` 命令，由 Runtime 校验预算、记录观测并取得原生评分。通过 `openrsi hexashell` 或 `serve robodojo --rollout hexashell` 运行，不能将它直接填入通用 Agent 的 `method` 字段，因为两者上下文不同。安装、配置与公开复现边界见 [HexaShell](../../docs/hexashell.md)。
+
 不同运行入口需要不同的执行上下文：
 
 | 方法 | 配置入口 |

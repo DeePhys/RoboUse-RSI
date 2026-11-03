@@ -30,6 +30,21 @@ class _OfflineClient:
 
 
 def run_from_options(args) -> int:
+    if getattr(args, "rollout", "policy") == "hexashell":
+        if getattr(args, "runtime_backend", "eval") != "eval":
+            raise ValueError("HexaShell currently requires the eval backend (native joint controller)")
+        if args.agent_config is None:
+            raise ValueError("hexashell rollout requires --agent-config")
+        args.agent_config = args.agent_config.resolve()
+        # Validate the workflow and frozen profile before starting Isaac Sim.
+        from openrsi.config.hexashell import HexaShellConfig
+        from openrsi.integrations.hexashell.source import activate, profile
+        from openrsi.methods.registry import builtin_methods
+
+        hexa = HexaShellConfig.load(args.agent_config)
+        builtin_methods().build(hexa.method, context_kind="shell")
+        activate(hexa.source_root)
+        profile(hexa.source_root, args.task)
     if getattr(args, "runtime_backend", "eval") == "steppable":
         from openrsi.runtime.hosts.robodojo_steppable import run_from_options as run_steppable
 
@@ -85,7 +100,7 @@ def run_from_options(args) -> int:
         from omegaconf import OmegaConf
 
         eval_env_module = importlib.import_module("src.eval_client.eval_env")
-        if args.capture_only or args.rollout == "agent":
+        if args.capture_only or args.rollout in ("agent", "hexashell"):
             # EvalEnv constructs its transport in __init__, before the adapter
             # can replace env.model_client. Inject the no-op client at that one
             # owned boundary so capture-only never waits for a policy server.
@@ -106,7 +121,7 @@ def run_from_options(args) -> int:
             device_id=0,
             eval_batch=False,
             policy_name=args.policy_name,
-            additional_info="action_type=joint" if args.rollout == "supervised" else "action_type=ee",
+            additional_info="action_type=joint" if args.rollout in ("supervised", "hexashell") else "action_type=ee",
             seed=args.seed,
             physx_monitor_enabled=False,
             eval_num=1,
@@ -154,7 +169,7 @@ def run_from_options(args) -> int:
         env_cfg, _ = process_config(env_cfg, task_name=args.task)
         OmegaConf.update(env_cfg, "sim.scene.num_envs", 1, force_add=True)
         OmegaConf.update(env_cfg, "eval_cfg.num_envs", 1, force_add=True)
-        env_cfg.sim.seed = [0]
+        env_cfg.sim.seed = [args.seed] if args.rollout == "hexashell" else [0]
         OmegaConf.update(
             env_cfg,
             "camera.default_frequency",
@@ -177,6 +192,18 @@ def run_from_options(args) -> int:
             env.model_client = _OfflineClient()
         stage = "reset task scene"
         env.reset(seed=[args.layout])
+
+        if args.rollout == "hexashell":
+            from openrsi.runtime.hexashell import run_native
+
+            if args.max_steps is not None:
+                if args.max_steps <= 0:
+                    raise ValueError("max_steps must be positive")
+                env.step_lim = min(env.step_lim, args.max_steps)
+            stage = "run HexaShell workflow"
+            run_native(env, args.agent_config, results_root / "hexashell", task=args.task,
+                capture_only=args.capture_only)
+            return 0
 
         if args.capture_only:
             from openrsi.runtime.validation.camera import run
