@@ -8,6 +8,7 @@ from importlib import import_module
 COMMANDS = {
     "launch": "run_commands:launch",
     "agent": "run_commands:agent",
+    "explore": "run_commands:explore",
     "health": "serve_commands:health",
     "icl-batch": "run_commands:batch",
     "supervise": "run_commands:supervise",
@@ -23,6 +24,8 @@ COMMANDS = {
 GROUPS = {
     "screen": {"window": "supervision_commands:screen", "health": "supervision_commands:health"},
     "memory": {
+        "corpus": "memory_commands:corpus",
+        "freeze": "memory_commands:freeze",
         "build": "memory_commands:build",
         "annotate": "memory_commands:annotate",
         "select": "memory_commands:select",
@@ -30,8 +33,14 @@ GROUPS = {
         "reference": "memory_commands:reference",
         "ledger": "memory_commands:ledger",
     },
-    "assets": {"models": "assets_commands:models", "robodojo": "assets_commands:robodojo"},
+    "assets": {
+        "download": "assets_commands:download",
+        "models": "assets_commands:models",
+        "robodojo": "assets_commands:robodojo",
+    },
     "serve": {
+        "adapter": "serve_commands:adapter",
+        "planner": "serve_commands:planner",
         "policy": "serve_commands:policy",
         "icl": "serve_commands:icl",
         "pi05": "serve_commands:pi05",

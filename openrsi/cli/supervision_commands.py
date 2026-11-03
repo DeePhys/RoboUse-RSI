@@ -20,10 +20,10 @@ def health(argv=None):
     args = parser.parse_args(argv)
     if bool(args.image) != bool(args.telemetry):
         parser.error("--image and --telemetry must be supplied together")
+    from openrsi.components.detection.screener import screen
     from openrsi.config.detection import ScreeningSettings
-    from openrsi.detection.screener import screen
-    from openrsi.services.chat_client import ReplicatedChatClient
-    from openrsi.services.health import chat_replicas
+    from openrsi.integrations.transport.health import chat_replicas
+    from openrsi.runtime.services.chat_client import ReplicatedChatClient
 
     settings = ScreeningSettings.from_environment(os.environ)
 
@@ -68,7 +68,7 @@ def build_qwen_parser():
 def qwen(argv=None):
     parser = build_qwen_parser()
     options = parser.parse_args(argv)
-    from openrsi.services.providers.qwen_judge import run_from_options
+    from openrsi.integrations.providers.qwen_judge import run_from_options
 
     return run_from_options(options)
 
@@ -93,7 +93,7 @@ def build_responses_parser():
 def responses(argv=None):
     parser = build_responses_parser()
     options = parser.parse_args(argv)
-    from openrsi.services.providers.responses_judge import run_from_options
+    from openrsi.integrations.providers.responses_judge import run_from_options
 
     return run_from_options(options)
 

@@ -59,11 +59,9 @@ import hashlib
 import io
 import json
 import math
-import os
 import pickle
 import random
 import socket
-import sys
 import time
 import urllib.error
 import urllib.parse
@@ -76,11 +74,20 @@ from typing import Any, Callable, Mapping, Protocol, TextIO
 import numpy as np
 from PIL import Image
 
-from openrsi.services.inference.client import CosmosPolicyClient, RemoteInferenceError
-from openrsi.benchmark.observations.robocasa import prepare_observation
+from openrsi.integrations.benchmarks.observations.robocasa import prepare_observation
+from openrsi.integrations.benchmarks.state.physics import (
+    SimulatorSnapshot as PhysicsSimulatorSnapshot,
+)
+from openrsi.integrations.benchmarks.state.physics import (
+    _capture_simulator_snapshot as _capture_physics_snapshot,
+)
+from openrsi.integrations.transport.inference.client import CosmosPolicyClient, RemoteInferenceError
+from openrsi.runtime.evaluation.oracle import (
+    evaluate_initial_failure,
+    evaluate_retry_recovery,
+)
 from openrsi.runtime.evaluation.robocasa import (
     CONTROLLER_CONFIGS_PATH,
-    FUTURE_IMAGE_KEYS,
     TASK_MAX_STEPS,
     _atomic_write_json,
     _copy_observation,
@@ -99,15 +106,6 @@ from openrsi.runtime.evaluation.robocasa_tracked import (
     _task_success,
     training_layout_style_pairs,
 )
-from openrsi.runtime.evaluation.oracle import (
-    evaluate_initial_failure,
-    evaluate_retry_recovery,
-)
-from openrsi.benchmark.state.physics import (
-    SimulatorSnapshot as PhysicsSimulatorSnapshot,
-    _capture_simulator_snapshot as _capture_physics_snapshot,
-)
-
 
 VERDICTS = frozenset(("continue", "wait", "local_retry"))
 CAMERA_IMAGE_KEYS = ("primary_image", "secondary_image", "wrist_image")
@@ -455,7 +453,7 @@ def create_robocasa_env(
     """Create the environment with the exact official baseline arguments."""
     try:
         import robocasa  # noqa: F401 - importing registers RoboCasa environments
-        import robosuite
+        import robosuite  # noqa: F401 - validate the native runtime dependency
     except ImportError as exc:
         raise RuntimeError(
             "RoboCasa evaluation requires the pinned RoboCasa and robosuite packages"
@@ -470,7 +468,7 @@ def create_robocasa_env(
             f"cannot load official RoboCasa controller config: {cfg.controller_configs_path}"
         ) from exc
 
-    from openrsi.benchmark.loading import create_environment
+    from openrsi.integrations.benchmarks.loading import create_environment
 
     return create_environment(
         "robocasa",
@@ -1910,7 +1908,7 @@ def run_recovery_branches(
     This is the collector for T2; see the module docstring for what changed
     relative to the evaluation runner it was copied from.
     """
-    from openrsi.benchmark.state.robocasa import dump_snapshot
+    from openrsi.integrations.benchmarks.state.robocasa import dump_snapshot
 
     K = cfg.max_local_retry_queries
 
@@ -1920,9 +1918,6 @@ def run_recovery_branches(
     if obs is None:
         raise RuntimeError("RoboCasa stabilization produced no observation")
 
-    primary_images: list[np.ndarray] = []
-    secondary_images: list[np.ndarray] = []
-    wrist_images: list[np.ndarray] = []
     query_count = oracle_calls = eligible_failure_anchors = 0
     retry_queries = retry_triggers = 0
     action_plan_differences = action_plan_collisions = 0

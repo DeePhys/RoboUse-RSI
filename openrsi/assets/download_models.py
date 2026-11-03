@@ -5,19 +5,20 @@ Run again to resume. All HTTP connections bind to --source-address, including
 mirror CDN redirects. No Hugging Face token or VPN proxy is used.
 """
 
-from openrsi.utils.paths import PROJECT_ROOT
 import concurrent.futures
 import hashlib
 import http.client
 import json
 import os
-from pathlib import Path
 import shutil
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
+
+from openrsi.utils.paths import PROJECT_ROOT
 
 ROOT = PROJECT_ROOT
 MODELS = [

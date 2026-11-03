@@ -2,8 +2,6 @@
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by OpenRSI.
 """One shared launcher for ICL tasks; no API request is made by --dry-run."""
 
-from openrsi.utils.hashing import file_sha256 as sha
-
 import datetime
 import fcntl
 import hashlib
@@ -14,15 +12,13 @@ import shutil
 import signal
 import socket
 import subprocess
-import sys
 import time
 from pathlib import Path
 
-from openrsi.config.paths import CODE, CONFIG
-from openrsi.runtime.hosts.robodojo_imports import python_paths
-from openrsi.benchmark.dependencies import verify_submodules
-from openrsi.config.paths import data_root as get_data_root
-from openrsi.config.paths import results_root as get_results_root
+from openrsi.components.context.image_budget import (
+    anchored_image_budget,
+    reference_image_count,
+)
 from openrsi.config.icl_tasks import (
     layout_path as configured_layout_path,
 )
@@ -36,12 +32,14 @@ from openrsi.config.icl_tasks import (
 from openrsi.config.icl_tasks import (
     reference_path as configured_reference_path,
 )
+from openrsi.config.paths import CODE, CONFIG
+from openrsi.config.paths import data_root as get_data_root
+from openrsi.config.paths import results_root as get_results_root
 from openrsi.config.reference_setting import load_reference_setting, reference_record
-from openrsi.context.image_budget import (
-    anchored_image_budget,
-    reference_image_count,
-)
-from openrsi.services.responses_protocol import validate_api_mode, validate_endpoint
+from openrsi.integrations.benchmarks.dependencies import verify_submodules
+from openrsi.integrations.providers.responses_protocol import validate_api_mode, validate_endpoint
+from openrsi.runtime.hosts.robodojo_imports import python_paths
+from openrsi.utils.hashing import file_sha256 as sha
 
 GPU_SLOTS = 2
 
@@ -60,7 +58,7 @@ def python_path(value):
 
 
 def policy_socket_ready(port):
-    from openrsi.services.policy import PolicyClient
+    from openrsi.integrations.transport.policy import PolicyClient
 
     PolicyClient(f"http://127.0.0.1:{port}").health()
 
@@ -603,7 +601,7 @@ def run_from_options(args):
     record = {
         "arguments": vars(args),
         "memory_strategy": args.memory_strategy,
-        "memory_backend": "openrsi.memory.trajectory."
+        "memory_backend": "openrsi.components.memory.trajectory."
         + ("TrajectoryMemory" if args.memory_strategy == "full" else "AnchoredTrajectoryMemory"),
         "provider": args.provider,
         "robodojo_task": task,

@@ -20,9 +20,17 @@ def layout_assets(scene):
 
 
 def prepare(task="align_blocks", seed=0, layout=0):
-    import concurrent.futures, hashlib, http.client, json, os, shutil, subprocess, time
+    import concurrent.futures
+    import hashlib
+    import http.client
+    import json
+    import os
+    import shutil
+    import subprocess
+    import time
+    import urllib.parse
+    import urllib.request
     from pathlib import Path
-    import urllib.request, urllib.parse
 
     ROOT = Path(__file__).resolve().parents[2]
     CACHE = ROOT / "data/robodojo-assets-cache"
@@ -118,7 +126,7 @@ def prepare(task="align_blocks", seed=0, layout=0):
         return {"path": path, "size": target.stat().st_size, "sha256": digest(target)}
 
     DEST.mkdir(parents=True, exist_ok=True)
-    layout_row = get(layout_path)
+    get(layout_path)
     scene = json.loads((DEST / layout_path).read_text())
     prefixes, exact = layout_assets(scene)
     exact.append(layout_path)

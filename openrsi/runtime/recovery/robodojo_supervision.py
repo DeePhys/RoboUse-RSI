@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from openrsi.benchmark.codecs.robodojo import RoboDojoCodec
 from openrsi.config.control.supervision import REPAIR_LIMITS
 from openrsi.core.errors import PrimitiveExecutionError
 from openrsi.core.types import Observation
+from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from openrsi.runtime.recovery.robodojo import RoboDojoExecutionMixin
 from openrsi.utils.image.arrays import ensure_chw_uint8
 from openrsi.utils.serialization import plain

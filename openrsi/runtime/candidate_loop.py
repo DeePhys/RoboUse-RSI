@@ -7,7 +7,7 @@ from typing import Any, Callable, Mapping
 
 import numpy as np
 
-from openrsi.robot.candidates import (
+from openrsi.components.actions.candidates import (
     CosmosCallConfig,
     PolicyClient,
     request_candidates,

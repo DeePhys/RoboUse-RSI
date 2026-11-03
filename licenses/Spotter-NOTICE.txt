@@ -8,9 +8,10 @@ OpenRSI contains adapted supervision, screening, prompts, lesson banks,
 few-shot mining/selection, model transports and benchmark recovery code from
 this project, organized by function rather than retaining the upstream package.
 Principal locations: openrsi/runtime/{supervision,hosts,evaluation,recovery},
-openrsi/detection, openrsi/config/prompts, openrsi/memory,
-openrsi/benchmark/{control,observations,rendering,state}, openrsi/robot/perception,
-openrsi/services/{providers,servers,inference}, and their openrsi/cli entrypoints.
+openrsi/components/detection, openrsi/config/prompts, openrsi/components/memory,
+openrsi/integrations/benchmarks/{control,observations,rendering,state}, openrsi/components/perception,
+openrsi/integrations/providers, openrsi/integrations/models/servers,
+openrsi/integrations/transport/inference, and their openrsi/cli entrypoints.
 
 Upstream THIRD_PARTY_NOTICES identifies RPent-derived files under Apache-2.0:
 recovery_explore/{__init__,env_service,primitives,rpc_transport}.py and

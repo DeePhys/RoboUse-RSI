@@ -6,6 +6,12 @@
 
 实现参考 Spotter 官方库 `zqc3117/Spotter`，对照版本为 `e90090cbbd625d27f140b771cf72dfe0110b4a9d`。运行只调用 OpenRSI 自有代码以及第三方模型/benchmark，不导入或执行 Spotter 仓库。已有功能按职责复用，不另设论文专用环境。
 
+## 与可替换 Methods 的关系
+
+本页的 RoboCasa/RoboTwin 成对实验由现有 shell driver 编排，不使用 `methods/workflows/window_supervision.py`，不能直接传入它的 `screen_every` 等配置。RoboDojo 原生 Python 窗口监督使用 `WindowSupervisionWorkflow`，以 `pending`、风险门控和 `verification_due` 组织筛查与验证，执行能力由 Runtime 提供。
+
+通用 `EpisodeWorkflow` 另有动作执行前后检查流程，`AgentWorkflow` 则组织工具决策循环。它们当前不是可任意互换的监督入口。四种流程及适用接口见 [Methods 指南](../../methods/README.md)。
+
 ## 使用
 
 从项目根目录运行，先检查本地资源：
@@ -35,14 +41,14 @@ export QWEN_PORTS=8301
 | 步骤 | OpenRSI 实现 |
 | --- | --- |
 | 创建回合、同场景 control/treatment、队列与 lane | `runtime/supervision/driver.sh`、`runtime/supervisor.py` |
-| 模型加载与策略推理 | `robot/models/`、`services/servers/`、`services/inference/` |
-| 环境生命周期、动作与观测 | `runtime/hosts/` 组合 `benchmark/` |
-| 历史相机帧、动作遥测和 montage | `context/telemetry.py`、`utils/image/montage.py`、`cli/tools_commands.py` |
-| 风险评分、遥测规则与模型异常处理 | `detection/screener.py`；`runtime/screening.py` 负责文件 I/O 和 GPU lease |
-| VLM 判定、计划与上下文续接 | `services/providers/`、`config/prompts/`，由 driver 编排 |
-| 动作能力与参数验证 | `tools/ModelAPI`；原生执行在 `benchmark/control/` |
-| 经验检索、示范、修复记录 | `memory/memory_out/`、`memory/banks/` |
-| 示例构建、待审经验草稿 | `memory/memory_in/`、`memory/management/` |
+| 模型加载与策略推理 | `integrations/models/`、`integrations/models/servers/`、`integrations/transport/inference/` |
+| 环境生命周期、动作与观测 | `runtime/hosts/` 组合 `integrations/benchmarks/` |
+| 历史相机帧、动作遥测和 montage | `components/context/telemetry.py`、`utils/image/montage.py`、`cli/tools_commands.py` |
+| 风险评分、遥测规则与模型异常处理 | `components/detection/screener.py`；`runtime/screening.py` 负责文件 I/O 和 GPU lease |
+| VLM 判定、计划与上下文续接 | `integrations/providers/`、`config/prompts/`，由 driver 编排 |
+| 动作能力与参数验证 | `components.tools.ModelAPI`；原生执行在 `integrations/benchmarks/control/` |
+| 经验检索、示范、修复记录 | `components/memory/memory_out/`、`components/memory/banks/` |
+| 示例构建、待审经验草稿 | `components/memory/memory_in/`、`components/memory/management/` |
 
 模型只拿相机图像、关节/末端/夹爪状态、已执行动作与反馈。任务成功信号和物体真值由 harness 用于结束回合与统计，不注入模型提示。
 
@@ -62,12 +68,12 @@ export QWEN_PORTS=8301
 
 ## 记忆与产物
 
-冻结经验库在 `openrsi/memory/banks/{robocasa,robotwin_noreset}/`。默认 `--learn` 关闭；打开后只写入 `inbox` 草稿，已有经验不会自动改写。图像示范统一存放 `data/fewshot_bank/<family>/<task>/<example>/`，可通过 `FEWSHOT_BANK` 指定外部位置；`--one-shot` 需要已有示范，当前项目不附带官方图像示范下载。
+冻结经验库在 `openrsi/components/memory/banks/{robocasa,robotwin_noreset}/`。默认 `--learn` 关闭；打开后只写入 `inbox` 草稿，已有经验不会自动改写。图像示范统一存放 `data/fewshot_bank/<family>/<task>/<example>/`，可通过 `FEWSHOT_BANK` 指定外部位置；`--one-shot` 需要已有示范，当前项目不附带官方图像示范下载。
 
 `runs/runs_<name>_<family>/` 保存 results.jsonl、逐窗口帧和遥测、筛查结果、判定输入与输出、动作计划及执行日志；`_truth/` 单独保存评估真值。异步运行额外保存窗口推进、等待与接管时序。
 
-## 本次接入与验证范围
+## 验证范围
 
-对照发现 OpenRSI 已有 Spotter 的主要算法组件，本次重点补齐通用入口与配置、修复迁移路径、接通筛查服务角色、纠正无效响应处理，并补充真实 driver 经本地 HTTP 测试端点的回归测试。
+`tests/test_supervision.py` 通过本地 HTTP 测试端点运行真实 driver。此处仍使用成对实验 shell 驱动，不接受 `methods` 的 `window_supervision` 配置；后者用于 RoboDojo 原生 Python 窗口监督。
 
 这些测试覆盖正常放行、连续报警、接管修复、验证时阻止重复动作、无效判定报错、异步超前边界和模型输入的真值隔离。HTTP 测试端点是确定性替身；它们验证程序行为，不能证明真实模型质量或论文成功率。详细记录位于 `runs/spotter-integration/2026-10-30/`。

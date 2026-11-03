@@ -6,7 +6,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from openrsi.benchmark.loading import BENCHMARKS
+from openrsi.integrations.benchmarks.loading import BENCHMARKS
 from openrsi.utils.paths import PROJECT_ROOT as ROOT
 
 

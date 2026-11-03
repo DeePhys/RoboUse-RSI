@@ -20,7 +20,9 @@ class InferenceBudget(ObservationState):
         original HDF5 may be absent, so the checked verification sidecar must
         be restored after that reset instead of triggering a source reread.
         """
-        from openrsi.memory.protocols.robodojo.reference_bundle import is_reference_bundle
+        from openrsi.integrations.benchmarks.references.robodojo.reference_bundle import (
+            is_reference_bundle,
+        )
 
         if not getattr(self, "demo", None) or not is_reference_bundle(self.demo):
             return
@@ -69,7 +71,7 @@ class InferenceBudget(ObservationState):
 
             if not supported_task(self.demo.get("task")):
                 raise ValueError("This smoke demonstration requires a supported task")
-            from openrsi.memory.protocols.robodojo.reference_bundle import (
+            from openrsi.integrations.benchmarks.references.robodojo.reference_bundle import (
                 is_reference_bundle,
                 validate_bundle,
             )

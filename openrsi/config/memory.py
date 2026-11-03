@@ -13,7 +13,7 @@ def defaults():
 
 
 def bank_root(environment):
-    return Path(environment.get("MEMORY_BANK") or PACKAGE_ROOT / "memory/banks/robocasa")
+    return Path(environment.get("MEMORY_BANK") or PACKAGE_ROOT / "components/memory/banks/robocasa")
 
 
 def fewshot_root(environment):

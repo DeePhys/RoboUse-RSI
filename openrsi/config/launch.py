@@ -1,6 +1,7 @@
 """Validated launch recipes; command syntax remains owned by CLI handlers."""
 
 import math
+import os
 import re
 import shlex
 import sys
@@ -80,7 +81,7 @@ class LaunchConfig:
         explicit_path = "/" in python
         python = str(Path(python).expanduser())
         if explicit_path and not Path(python).is_absolute():
-            python = str((source.parent / python).resolve())
+            python = os.path.abspath(source.parent / python)
         cwd = data.get("cwd")
         if cwd is not None and (not isinstance(cwd, str) or not cwd):
             raise ValueError("cwd must be a directory path")

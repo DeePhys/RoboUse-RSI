@@ -24,6 +24,21 @@ def agent(argv=None):
     return run_from_options(args)
 
 
+def explore(argv=None):
+    parser = argparse.ArgumentParser(description="Run repeated attempts with experience distillation and publication.")
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    from openrsi.config.documents import load_mapping
+    from openrsi.runtime.exploration import run_exploration
+    from openrsi.utils.serialization import plain
+
+    result = run_exploration(load_mapping(args.config), args.output, dry_run=args.dry_run)
+    print(json.dumps(plain(result), ensure_ascii=False, indent=2))
+    return 0
+
+
 def batch(argv=None):
     from openrsi.cli.output import emit
     from openrsi.config.icl_batch import ICLBatchConfig
@@ -77,7 +92,7 @@ def batch(argv=None):
 def benchmark(argv=None):
     import argparse
 
-    from openrsi.benchmark.loading import BENCHMARKS
+    from openrsi.integrations.benchmarks.loading import BENCHMARKS
     from openrsi.runtime.launch.benchmark import run_benchmark as run
 
     parser = argparse.ArgumentParser(
@@ -192,10 +207,13 @@ def build_robodojo_parser() -> argparse.ArgumentParser:
     value.add_argument("--policy-name", default=command_default("run.robodojo", "policy_name"))
     value.add_argument(
         "--rollout",
-        choices=("icl", "policy", "supervised"),
+        choices=("icl", "policy", "supervised", "agent"),
         default=command_default("run.robodojo", "rollout"),
     )
+    value.add_argument("--runtime-backend", choices=("eval", "steppable"), default="eval")
+    value.add_argument("--placement-settle-steps", type=int, default=20)
     value.add_argument("--capture-only", action="store_true")
+    value.add_argument("--agent-config", type=Path, help="Generic agent or exploration YAML for the agent rollout")
     value.add_argument(
         "--max-steps", type=int, help="Explicit test action budget, including repairs"
     )

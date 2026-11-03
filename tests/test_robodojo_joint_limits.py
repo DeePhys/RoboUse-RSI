@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.benchmark.control.robodojo import read_joint_limits
+from openrsi.integrations.benchmarks.control.robodojo import read_joint_limits
 
 
 def test_bounds_follow_arm_joint_order_and_environment_indices():

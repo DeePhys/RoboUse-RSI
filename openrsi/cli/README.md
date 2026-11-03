@@ -7,7 +7,7 @@ cli/
 ├── main.py                  # 统一命令路由：命令 → 文件中的函数
 ├── dispatch.py              # 旧命令和 PipelineConfig 入口适配
 ├── output.py                # 终端 JSON 输出
-├── run_commands.py          # agent、ICL、批次、监督运行、benchmark 启动
+├── run_commands.py          # agent、explore、ICL、批次、监督运行、benchmark 启动
 ├── serve_commands.py        # 模型/环境服务启动、健康与配额检查
 ├── evaluate_commands.py     # 评估、跟踪、定向/分支评估、smoke test
 ├── memory_commands.py       # 记忆构建、标注、检索、示范、记账入口
@@ -18,13 +18,13 @@ cli/
 └── scripts/                 # 配置启动与兼容 shell 入口
 ```
 
-例如 `memory_commands.select()` 解析终端参数，然后调用 `openrsi/memory/` 完成检索。后者是功能实现，前者是访问方式。Python 程序可直接调用功能实现，无需依赖 CLI。
+例如 `memory_commands.select()` 解析终端参数，然后调用 `openrsi/components/memory/` 完成检索。后者是功能实现，前者是访问方式。Python 程序可直接调用功能实现，无需依赖 CLI。
 
-`tools_commands.model()` 经 `tools.ModelAPI` 调用模型工具；`tools_commands.harness()` 是操作者入口，可以使用不向模型公开的评分和实验操作。两者合并在一个命令文件中并不合并权限，权限与参数验证仍由 `tools/registry.py`、`tools/api.py` 维护。
+`tools_commands.model()` 经 `integrations.transport.tools.connect_tools()` 绑定远程服务，再调用 `components.tools.ModelAPI`；`tools_commands.harness()` 是操作者入口，可以使用不向模型公开的评分和实验操作。两者合并在一个命令文件中并不合并权限，权限与参数验证仍由 `components/tools/registry.py`、`components/tools/api.py` 维护。
 
 ## 使用统一入口
 
-外部使用和仓库内启动器统一采用 `openrsi` 或 `python -m openrsi.cli.main`。原有命令名称和参数保持不变：
+外部使用和仓库内启动器统一采用 `openrsi` 或 `python -m openrsi`（内部启动器也使用 `python -m openrsi.cli.main`）。原有命令名称和参数保持不变：
 
 ```bash
 openrsi memory select --help
@@ -46,9 +46,9 @@ openrsi analysis paired RUN_NAME
 | --- | --- |
 | 进程启动、清理、ICL 批次 | `runtime/launch/` |
 | 监督证据保存与评分真值隔离 | `runtime/evidence.py` |
-| 遥测上下文格式 | `context/` |
-| 测量偏差判断 | `detection/telemetry.py` |
-| HTTP 健康检查 | `services/health.py` |
+| 遥测上下文格式 | `components/context/` |
+| 测量偏差判断 | `components/detection/telemetry.py` |
+| HTTP 健康检查 | `integrations/transport/health.py` |
 | 已保存结果的对照统计 | `analysis/paired.py` |
 | 图像编码与拼图 | `utils/image/` |
 
@@ -66,3 +66,5 @@ bash openrsi/cli/scripts/launch.sh openrsi/config/launch/icl_anchored.yaml --dry
 ```
 
 配置格式、覆盖优先级和示例见 [配置驱动运行](../config/launch/README.md)。
+
+`agent --config ...` 和 `explore --config ...` 分别交给对应 Runtime 装配，方法由配置中的 `method` 选择。CLI 不实现决策循环、风险升级或经验发布顺序；自定义流程通过 `openrsi.methods` 扩展入口安装后按名称选用。`explore` 的内部 Agent 流程配置在 `run.method`；各入口不能任意互换方法，详见 [Methods](../methods/README.md)。

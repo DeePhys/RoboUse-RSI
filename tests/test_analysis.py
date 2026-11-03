@@ -13,8 +13,8 @@ def dump(path, value):
 
 
 def test_telemetry_separates_missing_measurements_from_measured_discrepancy():
-    from openrsi.context.telemetry import telemetry_lines
-    from openrsi.detection.telemetry import telemetry_findings
+    from openrsi.components.context.telemetry import telemetry_lines
+    from openrsi.components.detection.telemetry import telemetry_findings
 
     assert telemetry_findings([{}]) == []
     assert telemetry_findings([{"moved_cm": [None, 0]}]) == []
@@ -96,7 +96,7 @@ def test_summary_uses_recorded_metadata_and_does_not_assign_unknown_provider(tmp
 
 
 def test_posthoc_uses_structured_agent_and_preserves_online_score(tmp_path):
-    from openrsi.agent import StructuredAgent
+    from openrsi.components.agent import StructuredAgent
     from openrsi.runtime.evaluation.audit import audit
 
     evidence = tmp_path / "trajectory/supervision"

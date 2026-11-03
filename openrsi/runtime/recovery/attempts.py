@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from openrsi.context.attempts import attempts_text
+from openrsi.components.context.attempts import attempts_text
 
 
 def _load(path: str):

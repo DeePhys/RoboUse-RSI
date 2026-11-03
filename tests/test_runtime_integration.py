@@ -7,8 +7,8 @@ from unittest.mock import patch
 from openrsi.cli.dispatch import ROOT, run
 from openrsi.cli.main import main
 from openrsi.cli.run_commands import benchmark as run_benchmark
-from openrsi.detection.screener import detect
-from openrsi.detection.types import DetectionInput
+from openrsi.components.detection.screener import detect
+from openrsi.components.detection.types import DetectionInput
 
 
 class RuntimeIntegrationTests(unittest.TestCase):
@@ -51,7 +51,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
             "port": 8301,
             "dt": 0.1,
         }
-        with patch("openrsi.detection.screener.screen", return_value=raw):
+        with patch("openrsi.components.detection.screener.screen", return_value=raw):
             result = detect(request)
         self.assertTrue(result.detected)
         self.assertEqual(result.category, "failure_risk")
@@ -69,7 +69,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
             "failure_factory.py",
             "oracle_retry_predicates.py",
         }
-        benchmark = ROOT / "openrsi" / "benchmark"
+        benchmark = ROOT / "openrsi" / "integrations" / "benchmarks"
         self.assertFalse(forbidden & {path.name for path in benchmark.iterdir()})
         self.assertFalse((benchmark / "simulation").exists())
         self.assertFalse((benchmark / "episode_sets").exists())
@@ -77,7 +77,8 @@ class RuntimeIntegrationTests(unittest.TestCase):
         self.assertFalse((benchmark / "snapshot_bridge.py").exists())
 
     def test_recovery_uses_explicit_names(self):
-        recovery = ROOT / "openrsi" / "intervention" / "recovery"
+        recovery = ROOT / "openrsi" / "runtime" / "recovery"
+        self.assertTrue(recovery.is_dir())
         for path in recovery.glob("*.py"):
             source = path.read_text()
             self.assertNotIn("cf_branch", source, path)

@@ -5,13 +5,14 @@
 from __future__ import annotations
 
 import importlib
+import inspect
 import os
 import sys
 import traceback
 import types
 from pathlib import Path
 
-from openrsi.benchmark.dependencies import ROBODOJO
+from openrsi.integrations.benchmarks.dependencies import ROBODOJO
 from openrsi.runtime.hosts.robodojo_imports import configure_imports
 
 
@@ -29,6 +30,15 @@ class _OfflineClient:
 
 
 def run_from_options(args) -> int:
+    if getattr(args, "runtime_backend", "eval") == "steppable":
+        from openrsi.runtime.hosts.robodojo_steppable import run_from_options as run_steppable
+
+        return run_steppable(args)
+    os.environ["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")
+    if getattr(args, "rollout", "policy") == "agent":
+        if args.agent_config is None:
+            raise ValueError("agent rollout requires --agent-config")
+        args.agent_config = args.agent_config.resolve()
     configure_imports("sim")
     from isaaclab.app import AppLauncher
 
@@ -58,6 +68,7 @@ def run_from_options(args) -> int:
     global_configs.ROBOTS_PATH = str(assets / "Robots")
 
     import faulthandler
+
     from openrsi.runtime.hosts.kit_args import isolated_kit_arguments
 
     faulthandler.dump_traceback_later(60, repeat=True)
@@ -74,14 +85,15 @@ def run_from_options(args) -> int:
         from omegaconf import OmegaConf
 
         eval_env_module = importlib.import_module("src.eval_client.eval_env")
-        if args.capture_only:
+        if args.capture_only or args.rollout == "agent":
             # EvalEnv constructs its transport in __init__, before the adapter
             # can replace env.model_client. Inject the no-op client at that one
             # owned boundary so capture-only never waits for a policy server.
             eval_env_module.WsModelClient = _OfflineClient
-        from openrsi.benchmark.loading import create_environment
         from utils.load_file import load_yaml
         from utils.pipeline_utils import process_config, process_randomization
+
+        from openrsi.integrations.benchmarks.loading import create_environment
 
         registry = importlib.import_module("task.RoboDojo.task_registry")
         stage = "assemble RoboDojo configuration"
@@ -126,6 +138,18 @@ def run_from_options(args) -> int:
                 "deploy_cfg": deploy_cfg,
             }
         )
+        if args.rollout == "agent":
+            # Public depth and calibration are required by back_project. The
+            # benchmark default is RGB-only, even when cameras are enabled.
+            for camera in ("cam_head", "cam_left_wrist", "cam_right_wrist"):
+                OmegaConf.update(
+                    env_cfg,
+                    f"camera.annotator.{camera}.distance_to_image_plane_capture",
+                    {"type": "distance_to_image_plane", "device": "cpu"},
+                    force_add=True,
+                )
+            for field in ("depth", "intrinsic_matrix", "extrinsic_matrix"):
+                OmegaConf.update(env_cfg, f"eval_cfg.observation.vision.{field}", True, force_add=True)
         env_cfg = process_randomization(env_cfg)
         env_cfg, _ = process_config(env_cfg, task_name=args.task)
         OmegaConf.update(env_cfg, "sim.scene.num_envs", 1, force_add=True)
@@ -186,6 +210,12 @@ def run_from_options(args) -> int:
             if args.max_steps <= 0:
                 raise ValueError("max_steps must be positive")
             env.step_lim = min(env.step_lim, args.max_steps)
+        if args.rollout == "agent":
+            from openrsi.runtime.hosts.robodojo_agent import run
+
+            stage = "run configured agent workflow"
+            run(env, args.agent_config, results_root / "agent", layout=args.layout)
+            return 0
         stage = "run evaluation"
         env.run_eval()
         return 0
@@ -204,4 +234,10 @@ def run_from_options(args) -> int:
                 env.close()
             except Exception:
                 pass
-        simulation_app.close(exit_code=exit_code)
+        close_parameters = inspect.signature(simulation_app.close).parameters
+        if "exit_code" in close_parameters or any(
+            p.kind is inspect.Parameter.VAR_KEYWORD for p in close_parameters.values()
+        ):
+            simulation_app.close(exit_code=exit_code)
+        else:
+            simulation_app.close()

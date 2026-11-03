@@ -18,8 +18,8 @@ def environment(argv=None):
 
 
 def health(argv=None):
+    from openrsi.integrations.transport.health import http_ready
     from openrsi.runtime.launch.ports import wait_for_port
-    from openrsi.services.health import http_ready
 
     parser = argparse.ArgumentParser(
         description="Check service readiness or wait for a free bind address."
@@ -110,7 +110,7 @@ def policy(argv=None):
 
 
 def quota(argv=None):
-    from openrsi.services.quota import quota_blocked
+    from openrsi.integrations.providers.quota import quota_blocked
 
     parser = argparse.ArgumentParser(
         description="Classify a provider error file using shell exit status."
@@ -358,3 +358,28 @@ def robotwin_policy(argv=None):
     from openrsi.runtime.launch.model_servers import run_robotwin as run_from_options
 
     return run_from_options(options)
+
+
+def planner(argv=None):
+    """Internal JSONL worker entry; simulator execution stays in the parent runtime."""
+    import argparse
+    import json
+    import sys
+
+    argparse.ArgumentParser(description=planner.__doc__).parse_args(argv)
+    from openrsi.integrations.providers.native_worker import run
+
+    try:
+        run(json.loads(sys.stdin.readline()))
+    except Exception as exc:
+        print(json.dumps({"kind": "error", "error": f"{type(exc).__name__}: {exc}"}), flush=True)
+        raise
+
+
+def adapter(argv=None):
+    parser = argparse.ArgumentParser(description="Host an isolated OpenRSI adapter.")
+    parser.add_argument("--config", required=True, type=Path)
+    args = parser.parse_args(argv)
+    from openrsi.integrations.transport.local_adapter import serve_adapter
+
+    return serve_adapter(json.loads(args.config.read_text()))

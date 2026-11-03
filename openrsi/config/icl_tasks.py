@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from openrsi.config.paths import CONFIG
-from openrsi.benchmark.dependencies import ROBODOJO
+from openrsi.integrations.benchmarks.dependencies import ROBODOJO
 
 
 def read_json(path: Path | str) -> dict:

@@ -82,10 +82,10 @@ def fewshot(argv=None):
     import glob
     import os
 
+    from openrsi.components.context.examples import examples_text
+    from openrsi.components.memory.memory_in.examples import load_examples
+    from openrsi.components.memory.memory_out.fewshot_select import pick
     from openrsi.config.memory import defaults, fewshot_root
-    from openrsi.context.examples import examples_text
-    from openrsi.memory.memory_in.examples import load_examples
-    from openrsi.memory.memory_out.fewshot_select import pick
 
     bank = fewshot_root(os.environ)
     examples = load_examples(bank)
@@ -226,11 +226,11 @@ def select(argv=None):
     options = parser.parse_args(argv)
     import os
 
+    from openrsi.components.context.experience import experience_text
+    from openrsi.components.memory.definition.query import MemoryQuery, MemoryScope
+    from openrsi.components.memory.memory_in.experience import load_experiences
+    from openrsi.components.memory.memory_out.experience import retrieve, visible_entries
     from openrsi.config.memory import bank_root
-    from openrsi.context.experience import experience_text
-    from openrsi.memory.definition.query import MemoryQuery, MemoryScope
-    from openrsi.memory.memory_in.experience import load_experiences
-    from openrsi.memory.memory_out.experience import retrieve, visible_entries
 
     scopes = [MemoryScope()]
     if options.task:
@@ -255,4 +255,52 @@ def select(argv=None):
     text = experience_text(selected, index=options.index)
     if text:
         print(text)
+    return 0
+
+
+def corpus(argv=None):
+    import json
+
+    parser = argparse.ArgumentParser(
+        description="Inspect or import a layered experience corpus without rewriting its contents."
+    )
+    parser.add_argument("operation", choices=("snapshot", "import"))
+    parser.add_argument("--root", required=True, type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args(argv)
+    from openrsi.components.memory.management.corpus import ExperienceCorpus
+    from openrsi.runtime.memory_corpus import import_corpus
+
+    if args.operation == "import":
+        if args.output is None:
+            parser.error("import requires --output")
+        value = import_corpus(args.root, args.output)
+    else:
+        value = ExperienceCorpus(args.root).snapshot()
+        if args.output:
+            with args.output.open("x") as stream:
+                json.dump(value, stream, indent=2)
+    print(json.dumps(value, indent=2))
+    return 0
+
+
+def freeze(argv=None):
+    import json
+
+    parser = argparse.ArgumentParser(
+        description="Export a grounded relative plan from an actual tool/perception trace."
+    )
+    parser.add_argument("--run", required=True, type=Path)
+    parser.add_argument("--task", required=True)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--refine-camera", choices=("cam_left_wrist", "cam_right_wrist"))
+    args = parser.parse_args(argv)
+    from openrsi.runtime.memory_corpus import freeze_plan
+
+    print(
+        json.dumps(
+            freeze_plan(args.run, args.task, args.output, refine_camera=args.refine_camera),
+            indent=2,
+        )
+    )
     return 0

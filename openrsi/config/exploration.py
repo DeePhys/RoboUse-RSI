@@ -1,0 +1,35 @@
+"""Configuration validation for experience-generating attempts."""
+
+from copy import deepcopy
+
+from openrsi.components.memory.protocols.layered_files import safe_name
+from openrsi.config.agent import validate_config
+
+
+def validate_exploration(config):
+    if set(config) - {"run", "method", "cell", "reset", "distiller", "reference"}:
+        raise ValueError("Unknown exploration fields")
+    safe_name(config["cell"])
+    run = deepcopy(config["run"])
+    settings = run.get("experience", {})
+    if settings.get("mode", "evaluate") != "explore":
+        raise ValueError("Exploration requires a local writable inbox")
+    settings["cell"] = config["cell"]
+    run["experience"] = settings
+    if "snapshot" in settings:
+        raise ValueError(
+            "Exploration mutates its local corpus; use a separate frozen copy for evaluation"
+        )
+    definitions, bindings = validate_config(run)
+    env_role = run.get("environment_role", "environment")
+    if "result" not in bindings[env_role].operations:
+        raise ValueError("Exploration needs the environment's authoritative result operation")
+    distiller = config.get("distiller", {})
+    if set(distiller) - {"role", "instructions"}:
+        raise ValueError("Unknown distiller settings")
+    role = distiller.get("role", run["agent"]["role"])
+    if role not in bindings or "generate" not in bindings[role].operations:
+        raise ValueError("Distiller needs a bound generation service")
+    if not isinstance(config.get("reset", {}), dict):
+        raise ValueError("reset must be an object")
+    return run, definitions, bindings

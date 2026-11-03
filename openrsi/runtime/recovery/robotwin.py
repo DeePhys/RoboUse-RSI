@@ -8,9 +8,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from openrsi.benchmark.control.robotwin import RoboTwinControlMixin
-from openrsi.benchmark.observations.robotwin_control import RoboTwinObservationMixin
-from openrsi.benchmark.state.robotwin import RoboTwinStateMixin
+from openrsi.components.intervention.robotwin_rules import RoboTwinPlanRules
 from openrsi.config.control.robotwin import (
     _SIDES,
     CONTROL_POINT,
@@ -18,7 +16,9 @@ from openrsi.config.control.robotwin import (
     MAX_RESETS,
 )
 from openrsi.core.errors import PrimitiveExecutionError
-from openrsi.intervention.robotwin_rules import RoboTwinPlanRules
+from openrsi.integrations.benchmarks.control.robotwin import RoboTwinControlMixin
+from openrsi.integrations.benchmarks.observations.robotwin_control import RoboTwinObservationMixin
+from openrsi.integrations.benchmarks.state.robotwin import RoboTwinStateMixin
 
 
 class RoboTwinExecutionMixin(

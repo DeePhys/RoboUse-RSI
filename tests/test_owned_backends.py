@@ -8,13 +8,13 @@ from unittest.mock import Mock, patch
 import numpy as np
 import pytest
 
-from openrsi.benchmark.loading import create_environment, load_benchmark
+from openrsi.core.policy import BasePolicy
 from openrsi.core.types import Action, ActionChunk
-from openrsi.robot.loading import load_model
-from openrsi.robot.model import BasePolicy
+from openrsi.integrations.benchmarks.loading import create_environment, load_benchmark
+from openrsi.integrations.models.loading import load_model
+from openrsi.integrations.transport.policy import HttpRpcServer, PolicyClient, dispatch_for
 from openrsi.runtime.policy_rollout import eval_one_episode_batch
-from openrsi.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
-from openrsi.services.policy import HttpRpcServer, PolicyClient, dispatch_for
+from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 
 
 def test_robocasa_factory_preserves_native_arguments(monkeypatch):
@@ -39,7 +39,7 @@ def test_native_benchmark_factory_calls_only_simulator(name):
         create_eval_env=Mock(return_value=object()), task=Mock(return_value=object())
     )
     with (
-        patch("openrsi.benchmark.loading.configure_imports"),
+        patch("openrsi.integrations.benchmarks.loading.configure_imports"),
         patch("importlib.import_module", return_value=native),
     ):
         if name == "robodojo":
@@ -76,7 +76,7 @@ def test_robocasa_session_terminal_chunk_and_thread_affinity():
             self.closed = True
 
     env = Env()
-    with patch("openrsi.benchmark.loading.create_environment", return_value=env):
+    with patch("openrsi.integrations.benchmarks.loading.create_environment", return_value=env):
         with load_benchmark("robocasa") as session:
             assert session.reset().step == 0
             receipt = session.execute(
@@ -100,7 +100,7 @@ def test_robocasa_session_terminal_chunk_and_thread_affinity():
 
 
 def test_models_are_lazy_and_validate_benchmark_before_import():
-    with patch("openrsi.robot.loading.importlib.import_module") as importer:
+    with patch("openrsi.integrations.models.loading.importlib.import_module") as importer:
         with pytest.raises(ValueError, match="supports"):
             load_model("pi05", {}, benchmark="robodojo")
     importer.assert_not_called()
@@ -170,7 +170,7 @@ def test_batch_never_executes_a_finished_environment():
 
 
 def test_local_policy_failed_start_cleans_process_and_private_config(tmp_path):
-    from openrsi.services.model_adapter import LocalPolicyAdapter
+    from openrsi.integrations.models.service import LocalPolicyAdapter
 
     adapter = LocalPolicyAdapter(
         ServiceSpec(
@@ -272,8 +272,8 @@ def test_benchmark_uses_installed_compatible_python_and_smoke_route(monkeypatch,
 
 
 def test_native_codecs_report_running_and_actual_action_count():
-    from openrsi.benchmark.codecs.robocasa import RoboCasaCodec
-    from openrsi.benchmark.codecs.robotwin import RoboTwinCodec
+    from openrsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
+    from openrsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
 
     casa = RoboCasaCodec()
     env = SimpleNamespace(_check_success=lambda: False, horizon=1000)

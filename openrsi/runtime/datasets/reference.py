@@ -2,7 +2,7 @@
 
 import json
 
-from openrsi.memory.protocols.robodojo.reference_build import build, verify
+from openrsi.integrations.benchmarks.references.robodojo.reference_build import build, verify
 
 
 def run_from_options(args):

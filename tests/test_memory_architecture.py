@@ -8,11 +8,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from openrsi.components.memory.definition import schema
+from openrsi.components.memory.definition.interaction import Interaction
+from openrsi.components.memory.management.store import BANK_ROOT, MemoryBank
+from openrsi.components.memory.memory_out import fewshot_select
 from openrsi.core.types import Interaction as RuntimeInteraction
-from openrsi.memory.definition import schema
-from openrsi.memory.definition.interaction import Interaction
-from openrsi.memory.management.store import BANK_ROOT, MemoryBank
-from openrsi.memory.memory_out import fewshot_select
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,7 +32,7 @@ class MemoryArchitectureTests(unittest.TestCase):
         self.assertIs(Interaction, RuntimeInteraction)
 
     def test_moved_tools_keep_original_data_roots(self):
-        self.assertEqual(BANK_ROOT, ROOT / "openrsi/memory/banks/robocasa")
+        self.assertEqual(BANK_ROOT, ROOT / "openrsi/components/memory/banks/robocasa")
         self.assertTrue((BANK_ROOT / "global").is_dir())
         from openrsi.config.memory import bank_root, fewshot_root
 
@@ -91,7 +91,7 @@ class MemoryArchitectureTests(unittest.TestCase):
                 (folder / "notes.json").write_text(json.dumps({"approved": approved}))
                 (folder / "raw.json").write_text(json.dumps({"kind": "repair"}))
                 (folder / "exemplar.txt").write_text("Example")
-            from openrsi.memory.memory_in.examples import load_examples
+            from openrsi.components.memory.memory_in.examples import load_examples
 
             selected = fewshot_select.pick(
                 "robotwin", "handover_block", 2, examples=load_examples(directory)
@@ -100,7 +100,7 @@ class MemoryArchitectureTests(unittest.TestCase):
             self.assertEqual(Path(selected[0].source).name, "accepted")
 
     def test_compression_keeps_original_and_recent_images(self):
-        from openrsi.services.message_retention import compress_messages
+        from openrsi.integrations.providers.message_retention import compress_messages
 
         messages = [
             {

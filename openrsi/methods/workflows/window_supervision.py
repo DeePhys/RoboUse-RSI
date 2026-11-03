@@ -1,0 +1,58 @@
+"""Window execution, screening, escalation and post-intervention verification."""
+
+from dataclasses import dataclass
+
+from openrsi.core.workflows import WindowContext
+from openrsi.methods.policies import ConsecutiveRisk
+
+
+@dataclass
+class WindowSupervisionWorkflow:
+    context_kind = "window_supervision"
+    screening: bool = True
+    screen_every: int = 1
+    verify_repairs: bool = True
+
+    def __post_init__(self):
+        if type(self.screening) is not bool or type(self.verify_repairs) is not bool:
+            raise ValueError("screening and verify_repairs must be booleans")
+        if type(self.screen_every) is not int or self.screen_every < 1:
+            raise ValueError("screen_every must be positive")
+
+    def make_gate(self, context):
+        """Override to use a different escalation policy without changing execution."""
+        return ConsecutiveRisk(context.risk_threshold, context.confirm_windows)
+
+    def run(self, context: WindowContext):
+        gate = self.make_gate(context)
+        pending = None
+
+        def resolve(ticket):
+            verdict, snapshot = context.await_screen(ticket)
+            context.record_screen(verdict, snapshot)
+            return context.expert(trigger=verdict) if gate.update(verdict) else False
+
+        while not context.ended():
+            snapshot = context.window()
+            if pending is not None:
+                ticket, pending = pending, None
+                if resolve(ticket):
+                    # This window preceded repair; verification needs the next window.
+                    continue
+            if context.verification_due:
+                context.verification_due = False
+                if self.verify_repairs:
+                    context.expert(verification=True)
+                    continue
+            if self.screening and context.windows % self.screen_every == 0:
+                asynchronous = context.bounded and not context.ended()
+                ticket = context.start_screen(snapshot, asynchronous=asynchronous)
+                if asynchronous:
+                    pending = ticket
+                else:
+                    resolve(ticket)
+        if pending is not None:
+            verdict, _ = context.await_screen(pending)
+            context.event("terminal_screen", **verdict)
+        if context.verification_due and self.verify_repairs:
+            context.event("verification_unavailable", reason="episode_ended_during_repair")

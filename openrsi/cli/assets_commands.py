@@ -39,3 +39,29 @@ def robodojo(argv=None):
     from openrsi.assets.prepare_robodojo import prepare
 
     return prepare(options.task, options.seed, options.layout)
+
+
+def download(argv=None):
+    import json
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(
+        description="Download and verify a pinned artifact manifest; proxies are off by default."
+    )
+    parser.add_argument("--manifest", required=True, type=Path)
+    parser.add_argument("--destination", required=True, type=Path)
+    parser.add_argument("--receipt", required=True, type=Path)
+    parser.add_argument("--workers", type=int, default=3)
+    parser.add_argument("--allow-proxy", action="store_true")
+    args = parser.parse_args(argv)
+    from openrsi.assets.manifest import download_manifest
+
+    receipts = download_manifest(
+        json.loads(args.manifest.read_text()),
+        args.destination,
+        workers=args.workers,
+        allow_proxy=args.allow_proxy,
+    )
+    args.receipt.parent.mkdir(parents=True, exist_ok=True)
+    args.receipt.write_text(json.dumps(receipts, indent=2))
+    print(f"Verified {len(receipts)} artifacts; receipt: {args.receipt}")

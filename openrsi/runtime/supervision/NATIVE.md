@@ -9,8 +9,8 @@
 | 运行 RoboDojo + Pi0.5 + LLM | 本页的启动步骤与配置 |
 | 运行 RoboCasa / RoboTwin 监督实验 | [另一套监督入口](README.md)，参数与本页不同 |
 | 筛查、干预和复核实际看到了什么 | [抓剪刀实测案例](../../../docs/examples/supervision-20261031/README.md) |
-| 记忆单元与采样方式 | [Memory 指南](../../memory/README.md) |
-| 服务定义与角色绑定 | [Services 指南](../../services/README.md) |
+| 记忆单元与采样方式 | [Memory 指南](../../components/memory/README.md) |
+| 服务定义与角色绑定 | [Services 指南](../services/README.md) |
 
 ## 启动一条轨迹
 
@@ -68,7 +68,9 @@ JSON
 
 `screen` 只输出风险与理由，`judge` 输出继续、修复或停止。共用服务不代表共享对话历史；每次请求由当前证据和记忆重新组装。
 
-不指定 `--reviewer-config` 时，当前默认值是 **screen=`medium`、judge=`xhigh`**，模型由 `--review-model` 指定。指定配置后，服务与模型以该 JSON 为准，必须同时提供 `screen` 和 `judge`。本入口目前直接读取 JSON，不读取 YAML。
+不指定 `--reviewer-config` 时，当前默认值是 **screen=`medium`、judge=`xhigh`**，模型由 `--review-model` 指定。指定配置后，服务与模型以配置文件为准，必须同时提供 `screen` 和 `judge`。该入口支持 JSON 和 YAML。
+
+配置可添加 `method: {name: window_supervision, settings: {screening: true, screen_every: 1, verify_repairs: true}}`，分别控制是否筛查、每几个执行窗口筛查一次、是否验证修复。下文运行顺序描述默认设置；扩展方式见 [Methods 指南](../../methods/README.md)。
 
 角色可以绑定不同服务，但适配器必须支持本流程的 `prompt / images / schema → 结构化 JSON` 契约及调用参数。现有实测使用 `codex_structured`；不能仅把它改成 `chat_http` 就认为 Qwen 或其他 API 已接通。
 
@@ -189,12 +191,13 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 
 | 职责 | 文件 |
 | --- | --- |
-| 窗口推进、筛查调度、记忆与交回 | `runtime/supervised_rollout.py` |
-| 输入证据与提示组装 | `context/window_review.py` |
-| 筛查输出与风险门控 | `detection/window_review.py`、`detection/pipeline.py` |
-| 判定、计划校验与复核约束 | `intervention/window_review.py` |
-| 结构化模型调用 | `services/codex_structured.py` |
-| 原语调用与实际仿真动作 | `tools.ModelAPI.execute_plan`、`runtime/recovery/robodojo_supervision.py` |
-| Pi0.5 模型加载与推理 | `robot/models/pi05_flash.py` |
+| 窗口执行、异步资源、记忆与交回 | `runtime/supervised_rollout.py` |
+| 输入证据与提示组装 | `components/context/window_review.py` |
+| 可替换的窗口流程 | `methods/workflows/window_supervision.py` |
+| 筛查输出与风险门控 | `components/detection/window_review.py`、`methods/policies.py` |
+| 判定、计划校验与复核约束 | `components/intervention/window_review.py` |
+| 结构化模型调用 | `integrations/providers/codex_structured.py` |
+| 原语调用与实际仿真动作 | `components.tools.ModelAPI.execute_plan`、`runtime/recovery/robodojo_supervision.py` |
+| Pi0.5 模型加载与推理 | `integrations/models/pi05_flash.py` |
 
 运行编排由 OpenRSI 实现，第三方仅提供模型和 benchmark；不导入 Spotter 或 RoboICL 方法包。当前原生修复分支未接入 VLA 委托修复、多轮交互规划、在线经验学习或完整像素反投影规划。监督另一个 LLM 执行的通用闭环也尚未由这条轨迹验证。

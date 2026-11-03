@@ -4,10 +4,10 @@ import json
 import os
 from pathlib import Path
 
+from openrsi.components.context.robocasa_telemetry import telemetry_lines as robocasa_lines
+from openrsi.components.context.telemetry import telemetry_lines as dual_arm_lines
+from openrsi.components.detection.telemetry import cartesian_telemetry_findings, telemetry_findings
 from openrsi.config.context import TelemetryPresentation
-from openrsi.context.robocasa_telemetry import telemetry_lines as robocasa_lines
-from openrsi.context.telemetry import telemetry_lines as dual_arm_lines
-from openrsi.detection.telemetry import cartesian_telemetry_findings, telemetry_findings
 from openrsi.utils.image.montage import write_montage
 from openrsi.utils.image.png import write_png
 

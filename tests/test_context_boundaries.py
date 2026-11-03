@@ -7,13 +7,19 @@ import jsonschema
 import numpy as np
 import pytest
 
+from openrsi.components.context.cache import (
+    anchored_breakpoints,
+    history_breakpoints,
+    observation_end,
+)
+from openrsi.components.context.reference_messages import tool_reference_messages
+from openrsi.components.context.window_review import review_payload
 from openrsi.config.context import ReviewPresentation
 from openrsi.config.image_profiles import image_encoding
-from openrsi.context.cache import anchored_breakpoints, history_breakpoints, observation_end
-from openrsi.context.reference_messages import tool_reference_messages
-from openrsi.context.window_review import review_payload
-from openrsi.memory.protocols.robodojo.reference_prepare import prepare_tool_reference
-from openrsi.services.responses_protocol import to_wire_payload
+from openrsi.integrations.benchmarks.references.robodojo.reference_prepare import (
+    prepare_tool_reference,
+)
+from openrsi.integrations.providers.responses_protocol import to_wire_payload
 from openrsi.utils.image.processing import encode_camera_rgb, image_size
 
 
@@ -57,7 +63,7 @@ def test_reference_rendering_needs_no_source_after_preparation(monkeypatch):
     )
     assert demo == original
     saved = deepcopy(prepared)
-    import openrsi.memory.protocols.robodojo.reference_prepare as preparation
+    import openrsi.integrations.benchmarks.references.robodojo.reference_prepare as preparation
 
     def forbidden(*args, **kwargs):
         pytest.fail("Renderer tried to load source data")
@@ -133,7 +139,7 @@ def test_rolling_cache_keeps_text_frontier_without_mutating_input():
 
 
 def test_cache_positions_survive_reasoning_rejection_retry():
-    from openrsi.services.responses_protocol import without_reasoning_replay
+    from openrsi.integrations.providers.responses_protocol import without_reasoning_replay
 
     payload = {
         "input": [
@@ -180,8 +186,8 @@ def test_image_layout_preserves_native_dimensions_and_order():
 
     from PIL import Image
 
+    from openrsi.components.context.observation_images import camera_input_parts
     from openrsi.config.image_profiles import TRIPTYCH_CAMERA_ORDER
-    from openrsi.context.observation_images import camera_input_parts
 
     colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255)]
     images = {

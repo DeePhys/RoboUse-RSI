@@ -1,0 +1,338 @@
+# Reference models with explicit checkpoint action layout.
+method:
+  name: agent
+services:
+  model:
+    adapter: native_session
+    settings:
+      python: .venvs/planner/bin/python
+      model: gpt-6-astra
+      backend: codex
+      effort: medium
+      max_turns: 40
+      timeout: 1500
+  environment:
+    adapter: attached_benchmark
+    settings: {}
+  policy:
+    adapter: local_policy
+    settings:
+      model: pi05_rlinf
+      benchmark: robodojo
+      model_settings:
+        weights: data/checkpoints/pi05_robodojo_59999_torch
+        device: cuda
+        seed: 0
+        tokenizer: data/tokenizers/paligemma/tokenizer.model
+        checkpoint_layout: interleaved
+      python: .venvs/reference-policy/bin/python
+      port: 19141
+      log: runs/services/rlinf-pi05-reference.log
+      startup_timeout: 600
+  perception:
+    adapter: local_adapter
+    settings:
+      python: .venvs/reference-policy/bin/python
+      adapter: sam3
+      settings:
+        checkpoint: data/checkpoints/sam3/sam3.pt
+        device: cuda
+      methods:
+      - segment
+      read_operations:
+      - segment
+      port: 19142
+      log: runs/services/sam3-reference.log
+      startup_timeout: 300
+bindings:
+  operator:
+    service: model
+    operations:
+    - next
+    - finish
+  environment:
+    service: environment
+    operations:
+    - reset
+    - observe
+    - execute
+    - episode_done
+    - result
+    - action_schema
+  primitives:
+    service: environment
+    operations:
+    - view_env_state
+    - back_project
+    - move_to
+    - set_gripper
+    - stabilize
+    - place_in_bin
+  vla:
+    service: policy
+    operations:
+    - reset
+    - predict_actions
+  perception:
+    service: perception
+    operation: segment
+agent:
+  role: operator
+  policy:
+    instructions: "You are an LLM-in-the-loop agent for the RoboDojo benchmark\n(Isaac\
+      \ Sim, dual ARX-X5 arms). You control the robot through structured tools.\n\
+      Localize objects from camera images (head + two wrist views), depth, and robot\
+      \ state.\n\nRules:\n- You get exactly ONE episode per task (single-attempt).\
+      \ Do not reset the\n  scene; recover within the episode (re-position, re-grasp)\
+      \ instead.\n- The exact language instruction comes from `view_env_state` (the\
+      \ environment\n  generates it per task/layout). Read it before planning.\n-\
+      \ Both arms are available (`left` / `right`). The Pi_05 policy may choose\n\
+      \  either arm for a grasp; monitor both after `pi0_pick`.\n\nThe planner supplies\
+      \ structured tools. Call them by the names\nshown in your tool list. The runner\
+      \ owns service startup and shutdown; do not\nmanage environment or policy processes\
+      \ yourself.\n\n- `view_env_state` returns the camera images inline, so use them\
+      \ when your\n  model accepts images: they are the authority for identity and\
+      \ coarse\n  geometry. Metric coordinates still come from `segment` (mask centroids)\
+      \ +\n  `back_project` (world xyz) + depth, never from estimating them visually.\n\
+      \nLocalization (no ground-truth coordinates):\n- Call `view_env_state` first\
+      \ and inspect the head camera image.\n- Use `segment` (SAM3 text prompts), then\
+      \ immediately `back_project` its\n  `centroid_rc` exactly as [row, col] with\
+      \ the same camera. This mask-centroid\n  path is shared with Flash replay; do\
+      \ not substitute a box center or a\n  visually chosen pixel, or batch segmentations\
+      \ ahead of depth calls.\n- Before each motion, record a fresh head-camera segment\
+      \ -> centroid depth ->\n  action sequence. Frozen plans store the symbolic query,\
+      \ derivation method,\n  and commanded waypoint offset; they do not store fixed\
+      \ object coordinates.\n- Re-localize after every motion that changes the scene.\
+      \ Reference heights\n  from memory are priors, never facts for this layout.\n\
+      \nMotion and manipulation:\n- `move_to` is scripted motion (CuRobo IK). It iterates\
+      \ internally but deep or\n  lateral targets can sit at the workspace edge; prefer\
+      \ targets near the\n  current eef height and check `dist_to_target_m` / `reached`\
+      \ in the result.\n- `pi0_pick` runs the Pi_05 policy closed-loop and monitors\
+      \ BOTH arms. Its\n  `success` heuristic is provisional; confirm holds from the\
+      \ wrist camera.\n- Omit `pi0_pick.prompt` to use resolved official task language.\
+      \ An explicit\n  override must identify the intended object, not just say \"\
+      pick the bottle\".\n  Never pass template markers such as `<target>`. A broad\
+      \ official task may\n  permit several objects; it does not promise a particular\
+      \ grasp order.\n- Gripper semantics: 1 = close/hold, -1 = open. Keep the gripper\
+      \ closed while\n  carrying an object.\n- Do not confuse the policy's grasp heuristic\
+      \ with environment task success.\n\nSafety:\n- Inspect the scene after motion\
+      \ and stop the current plan if an object is\n  unstable or an arm is obstructed.\
+      \ Re-localize before attempting recovery.\n\nScoring:\n- Judge progress from\
+      \ camera images and robot poses. Environment scoring is\n  unavailable; report\
+      \ it as unknown rather than inferring a score from images.\n\nWhen the task\
+      \ is complete or unrecoverable:\n1. Write the audit JSON into output/ (task,\
+      \ layout, strategy notes,\n   observed final state and any uncertainty).\n2.\
+      \ Call `finish` with status and a short summary.\nDo not call `finish` before\
+      \ writing the audit.\n\nUse the available read_text_file and write_text_file\
+      \ tools for documents. Call list_dir(\"memory/\") to discover reusable experience\
+      \ and read relevant notes before acting. No prior note is evidence of the current\
+      \ scene."
+    allowed_tools:
+    - read_text_file
+    - write_text_file
+    - list_dir
+    - memory.inspect
+    - pi0_pick
+    - view_env_state
+    - back_project
+    - move_to
+    - set_gripper
+    - segment
+    - stabilize
+    - place_in_bin
+    max_calls: 1
+    result_schema:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+        summary:
+          type: string
+      required:
+      - status
+      - summary
+  kind: native_tools
+policies:
+  pi05:
+    role: vla
+    observation_format: robodojo
+skills:
+- name: pi0_pick
+  policy: pi05
+  max_chunks: 40
+  max_steps: 700
+  check_every: action
+  stop:
+    arms:
+      left:
+        pose: left_ee_pose
+        gripper: left_ee_joint_state
+      right:
+        pose: right_ee_pose
+        gripper: right_ee_joint_state
+    descent: 0.06
+    lift: 0.04
+    closed: 0.55
+  default_chunks: 8
+service_tools:
+- name: view_env_state
+  role: primitives
+  operation: view_env_state
+  description: Read current public camera images, robot state and instruction. No
+    task scoring.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      step:
+        type: integer
+        minimum: -1
+    required: []
+  effect: read
+- name: back_project
+  role: primitives
+  operation: back_project
+  description: Convert a camera pixel [row,col] using calibrated depth into world
+    coordinates.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      row:
+        type: integer
+        minimum: 0
+      col:
+        type: integer
+        minimum: 0
+      camera:
+        type: string
+        enum:
+        - cam_head
+        - cam_left_wrist
+        - cam_right_wrist
+    required:
+    - row
+    - col
+  effect: read
+- name: move_to
+  role: primitives
+  operation: move_to
+  description: Move an arm to world xyz with position IK. Gripper 1=close,-1=open,0=keep.
+    Inspect reached and distance.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      xyz:
+        type: array
+        minItems: 3
+        maxItems: 3
+        items:
+          type: number
+      arm:
+        type: string
+        enum:
+        - left
+        - right
+      gripper:
+        type: number
+        enum:
+        - -1
+        - 0
+        - 1
+    required:
+    - xyz
+  effect: motion
+- name: set_gripper
+  role: primitives
+  operation: set_gripper
+  description: Open or close one gripper; 1 closes, -1 opens.
+  parameters:
+    type: object
+    additionalProperties: false
+    properties:
+      arm:
+        type: string
+        enum:
+        - left
+        - right
+      gripper:
+        type: number
+        enum:
+        - -1
+        - 1
+    required:
+    - arm
+    - gripper
+  effect: motion
+- name: stabilize
+  role: primitives
+  operation: stabilize
+  description: "Emergency stabilization: move an arm's open gripper to a world xyz\
+    \ at table height to block/stop a bottle observed rolling in the camera images.\n\
+    \n    Args:\n        xyz: World xyz to block (bottle position)"
+  parameters:
+    type: object
+    properties:
+      xyz:
+        type: array
+        minItems: 3
+        maxItems: 3
+        items:
+          type: number
+      arm:
+        type: string
+        enum:
+        - left
+        - right
+    required:
+    - xyz
+    additionalProperties: false
+  effect: motion
+- name: place_in_bin
+  role: primitives
+  operation: place_in_bin
+  description: "Place a held object into the dustbin: carry above the bin mouth center,\
+    \ descend BELOW the rim, release, then retract. Use the bin mouth center you localized\
+    \ (not the near edge).\n\n    Args:\n        bin_center_xyz: Bin mouth center\
+    \ at approach height\n        approach_z: Safe carry height above the bin (default\
+    \ 0.95)\n        drop_z: EE z to descend to before release, BELOW the rim (default\
+    \ 0.78)"
+  parameters:
+    type: object
+    properties:
+      arm:
+        type: string
+        enum:
+        - left
+        - right
+      bin_center_xyz:
+        type: array
+        minItems: 3
+        maxItems: 3
+        items:
+          type: number
+      approach_z:
+        type: number
+      drop_z:
+        type: number
+    required:
+    - arm
+    - bin_center_xyz
+    additionalProperties: false
+  effect: motion
+memory:
+  strategy: full
+experience:
+  root: data/memory/reference-robodojo
+  mode: evaluate
+max_policy_steps: 400
+max_decisions: 100
+max_tool_calls: 100
+perception:
+  role: perception
+  cameras:
+    cam_head: overview
+    cam_left_wrist: left_hand
+    cam_right_wrist: right_hand

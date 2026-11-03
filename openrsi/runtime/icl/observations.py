@@ -13,9 +13,9 @@ import os
 from pathlib import Path
 from uuid import uuid4
 
-from openrsi.benchmark.observations.robodojo_schema import CAMERAS, STATE_KEYS
-from openrsi.detection.action_tracking import tracking_receipt
-from openrsi.services.responses_protocol import (
+from openrsi.components.detection.action_tracking import tracking_receipt
+from openrsi.integrations.benchmarks.observations.robodojo_schema import CAMERAS, STATE_KEYS
+from openrsi.integrations.providers.responses_protocol import (
     validate_api_mode,
     validate_endpoint,
 )
@@ -82,7 +82,7 @@ class ObservationState:
             # not discard that checked report and attempt an unavailable
             # source re-read on the first live observation.
             if getattr(self, "demo", None) and self.train_reference_checks is None:
-                from openrsi.memory.protocols.robodojo.reference_checks import (
+                from openrsi.integrations.benchmarks.references.robodojo.reference_checks import (
                     verify_training_manifest,
                 )
 

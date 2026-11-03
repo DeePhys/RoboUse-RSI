@@ -9,41 +9,25 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from openrsi.tools import ModelAPI
+from openrsi.components.tools import ModelAPI
 
 PACKAGE = Path(__file__).resolve().parents[1] / "openrsi"
 
 
 def test_dependency_direction_and_cli_ownership():
     forbidden = {
-        "analysis": {
-            "agent",
-            "runtime",
-            "services",
-            "tools",
-            "benchmark",
-            "detection",
-            "intervention",
-        },
-        "agent": {"runtime", "benchmark", "robot", "cli"},
-        "core": set(p.name for p in PACKAGE.iterdir() if p.is_dir()) - {"core", "__pycache__"},
-        "utils": set(p.name for p in PACKAGE.iterdir() if p.is_dir()) - {"utils", "__pycache__"},
-        "benchmark": {
-            "runtime",
-            "cli",
-            "services",
-            "agent",
-            "intervention",
-            "robot",
-            "context",
-            "memory",
-        },
-        "context": {"runtime", "cli", "services", "benchmark", "robot", "memory"},
-        "services": {"runtime", "cli", "context", "memory"},
-        "robot": {"runtime", "cli", "agent", "context", "memory", "detection", "intervention"},
+        "analysis": {"components", "methods", "runtime", "integrations", "cli"},
+        "components": {"runtime", "integrations", "methods", "cli"},
+        "methods": {"runtime", "integrations", "cli"},
+        "integrations": {"runtime", "methods", "cli"},
+        "config": {"runtime", "methods", "cli"},
+        "core": {p.name for p in PACKAGE.iterdir() if p.is_dir()} - {"core", "__pycache__"},
+        "utils": {p.name for p in PACKAGE.iterdir() if p.is_dir()} - {"utils", "__pycache__"},
         "runtime": {"cli"},
-        "tools": {"runtime", "cli", "benchmark"},
     }
+    # Check that renamed directories actually exist; an empty scan is not a test.
+    for layer in forbidden:
+        assert list((PACKAGE / layer).rglob("*.py")), layer
     violations = []
     for path in PACKAGE.rglob("*.py"):
         relative = path.relative_to(PACKAGE)
@@ -95,7 +79,10 @@ def test_tools_share_validation_and_exclude_privileged_operations():
 
 
 def test_native_observation_protocols_keep_mobile_base_distinction():
-    from openrsi.benchmark.observations.robocasa import prepare_arm_observation, prepare_observation
+    from openrsi.integrations.benchmarks.observations.robocasa import (
+        prepare_arm_observation,
+        prepare_observation,
+    )
 
     raw = {
         key: np.zeros((2, 2, 3), dtype=np.uint8)
@@ -139,7 +126,7 @@ def test_composed_native_controls_preserve_masking_and_motion_limits():
 
 
 def test_quota_helper_is_import_safe_and_ignores_successful_answer_text():
-    from openrsi.services.quota import quota_blocked
+    from openrsi.integrations.providers.quota import quota_blocked
 
     assert not quota_blocked({"result": "HTTP 429 quota", "subtype": "success"})
     assert quota_blocked({"is_error": True, "error": "insufficient_quota"})
@@ -147,7 +134,7 @@ def test_quota_helper_is_import_safe_and_ignores_successful_answer_text():
 
 
 def test_openpi_wrapper_does_not_require_openpi_until_model_load():
-    module = importlib.import_module("openrsi.robot.models.pi05_openpi")
+    module = importlib.import_module("openrsi.integrations.models.pi05_openpi")
     assert module._extract_step_number("weights/40000") == 40000
 
 
@@ -160,7 +147,7 @@ def test_library_modules_do_not_own_executable_entrypoints():
 
 
 def test_invalid_model_root_raises_without_changing_process_directory(tmp_path):
-    from openrsi.robot.models.robotwin_pi05 import load
+    from openrsi.integrations.models.robotwin_pi05 import load
 
     previous = Path.cwd()
     with pytest.raises(FileNotFoundError):

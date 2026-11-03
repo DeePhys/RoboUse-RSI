@@ -8,15 +8,15 @@ from typing import Any, Mapping
 
 import numpy as np
 
-from openrsi.benchmark.control.robodojo import RoboDojoControlMixin
-from openrsi.benchmark.observations.robodojo import RoboDojoObservationMixin
-from openrsi.benchmark.state.robodojo import RoboDojoStateMixin
+from openrsi.components.intervention.robodojo_rules import RoboDojoPlanRules
 from openrsi.config.control.robodojo import (
     INTERVENE_CHARGES_STEP_LIM,
     MAX_RESETS,
 )
 from openrsi.core.errors import PrimitiveExecutionError
-from openrsi.intervention.robodojo_rules import RoboDojoPlanRules
+from openrsi.integrations.benchmarks.control.robodojo import RoboDojoControlMixin
+from openrsi.integrations.benchmarks.observations.robodojo import RoboDojoObservationMixin
+from openrsi.integrations.benchmarks.state.robodojo import RoboDojoStateMixin
 
 
 class RoboDojoExecutionMixin(

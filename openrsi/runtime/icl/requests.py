@@ -4,8 +4,8 @@
 import os
 import time
 
-from openrsi.services.responses_http import send_request
-from openrsi.services.responses_protocol import RESPONSES
+from openrsi.integrations.providers.responses_http import send_request
+from openrsi.integrations.providers.responses_protocol import RESPONSES
 
 
 class BudgetExceeded(RuntimeError):

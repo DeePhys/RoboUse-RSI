@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from openrsi.components.intervention.window_review import validate_judgment
 from openrsi.core.types import Observation
-from openrsi.intervention.window_review import validate_judgment
 from openrsi.runtime.supervised_rollout import WindowSupervisor
 
 
@@ -171,3 +171,60 @@ def test_native_supervision_default_is_one_policy_chunk():
 
     parser = build_parser()
     assert parser.get_default("window_chunks") == 1
+
+
+def test_workflow_can_disable_supervision_without_changing_executor(tmp_path, monkeypatch):
+    from openrsi.methods.registry import builtin_methods
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
+    loop.workflow = builtin_methods().build(
+        {"name": "window_supervision", "settings": {"screening": False}},
+        context_kind="window_supervision",
+    )
+    report = loop.run()
+    assert report["steps"] == 14 and report["windows"] == 7
+    assert report["review_calls"] == report["interventions"] == 0
+    assert not judgments and not repaired and policy.resets == 1
+
+
+def test_workflow_screen_frequency_and_verification_are_independent(tmp_path, monkeypatch):
+    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch)
+    loop.workflow = WindowSupervisionWorkflow(screen_every=2, verify_repairs=False)
+    loop.run()
+    assert repaired == [10]  # screens at steps 4 and 8; fresh review at step 10
+    assert all("POST-REPAIR" not in payload["prompt"] for _, payload in judgments)
+    assert policy.resets == 2
+
+
+def test_custom_escalation_policy_reuses_supervision_runtime(tmp_path, monkeypatch):
+    from openrsi.methods.policies import ConsecutiveRisk
+    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+
+    class ImmediateReview(WindowSupervisionWorkflow):
+        def make_gate(self, context):
+            return ConsecutiveRisk(threshold=7, confirmations=1)
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch)
+    loop.workflow = ImmediateReview()
+    loop.run()
+    assert repaired == [4]  # one high-risk window + one bounded look-ahead
+    assert "POST-REPAIR" in judgments[1][1]["prompt"]
+
+
+def test_custom_workflow_cannot_queue_unbounded_screens(tmp_path, monkeypatch):
+    class InvalidFlow:
+        context_kind = "window_supervision"
+
+        def run(self, context):
+            snapshot = context.window()
+            context.start_screen(snapshot, asynchronous=True)
+            context.start_screen(snapshot, asynchronous=True)
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch)
+    loop.workflow = InvalidFlow()
+    with pytest.raises(RuntimeError, match="one screen"):
+        loop.run()
+    assert env.step == 2 and not judgments and not repaired
+    assert env._policy_failure["official_score"] is None

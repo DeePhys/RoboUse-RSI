@@ -6,19 +6,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
-from openrsi.config.documents import load_mapping
-from openrsi.context.strategies import DirectContextStrategy, ICLContextStrategy
-from openrsi.detection.pipeline import MonitorPipeline, MonitorStrategy
-from openrsi.intervention.pipeline import InterventionPipeline, InterventionStrategy
-from openrsi.memory.episode import (
+from openrsi.components.context.strategies import DirectContextStrategy, ICLContextStrategy
+from openrsi.components.detection.pipeline import MonitorPipeline, MonitorStrategy
+from openrsi.components.intervention.pipeline import InterventionPipeline, InterventionStrategy
+from openrsi.components.memory.episode import (
     AnchoredInteractionMemory,
     EpisodeInteractionMemory,
     InteractionMemory,
 )
-from openrsi.memory.memory_out.interaction import (
+from openrsi.components.memory.memory_out.interaction import (
     RecentInteractionSelector,
     UniformInteractionSelector,
 )
+from openrsi.config.documents import load_mapping
 
 
 def _section(data: Mapping[str, Any], name: str) -> Mapping[str, Any]:
@@ -61,7 +61,7 @@ class PipelineConfig:
         return config
 
     def validate(self) -> None:
-        from openrsi.services.config import parse_services
+        from openrsi.config.services import parse_services
 
         parse_services(self.services, self.bindings)
         if not self.benchmark.get("name"):
@@ -192,11 +192,3 @@ class PipelineConfig:
         if missing:
             raise ValueError(f"unknown intervention strategies: {', '.join(missing)}")
         return InterventionPipeline(selected)
-
-    def build_services(self, registry=None):
-        """Validate adapters/bindings without network I/O; start lazily on use."""
-        from openrsi.services import ServiceRuntime, builtin_registry
-        from openrsi.services.config import parse_services
-
-        definitions, bindings = parse_services(self.services, self.bindings)
-        return ServiceRuntime(definitions, bindings, registry or builtin_registry())

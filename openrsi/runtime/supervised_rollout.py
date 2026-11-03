@@ -8,22 +8,26 @@ from __future__ import annotations
 
 import json
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, replace
 from pathlib import Path
+from threading import get_ident
 
-from openrsi.agent import StructuredAgent
+from openrsi.components.agent import StructuredAgent
+from openrsi.components.context.window_review import review_payload
+from openrsi.components.intervention.pipeline import InterventionPipeline, InterventionRequest
+from openrsi.components.intervention.window_review import PlanReviewStrategy
+from openrsi.components.memory.episode import InteractionMemory
+from openrsi.components.tools import ModelAPI
 from openrsi.config.context import ReviewPresentation
-from openrsi.context.window_review import review_payload
+from openrsi.config.documents import load_mapping
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, MonitorResult
-from openrsi.detection.pipeline import monitor_result, risk_finding
-from openrsi.intervention.pipeline import InterventionPipeline, InterventionRequest
-from openrsi.intervention.window_review import PlanReviewStrategy
-from openrsi.memory.episode import InteractionMemory
+from openrsi.methods.policies import ConsecutiveRisk
+from openrsi.methods.registry import builtin_methods
+from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
 from openrsi.runtime.policy_failure import policy_call
-from openrsi.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
-from openrsi.services.adapters import ObjectAdapter
-from openrsi.tools import ModelAPI
+from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
+from openrsi.runtime.services.objects import ObjectAdapter
 from openrsi.utils.serialization import plain
 
 
@@ -68,7 +72,22 @@ class WindowSupervisor:
         risk_threshold=7,
         max_interventions=2,
         bounded=True,
+        workflow=None,
     ):
+        for name, value, minimum in (
+            ("window_chunks", window_chunks, 1),
+            ("max_interventions", max_interventions, 0),
+        ):
+            if type(value) is not int or value < minimum:
+                raise ValueError(f"{name} must be an integer >= {minimum}")
+        ConsecutiveRisk(risk_threshold, confirm_windows)
+        self.workflow = workflow if workflow is not None else WindowSupervisionWorkflow()
+        if self.workflow.context_kind != "window_supervision":
+            raise ValueError("WindowSupervisor requires a window_supervision workflow")
+        self._pending = None
+        self._workers = None
+        self._owner = get_ident()
+        self._running = False
         self.env, self.policy, self.bridge = environment, policy, bridge
         self.screen, self.judge = StructuredAgent(screen), StructuredAgent(judge)
         self.repair_api = repair_api
@@ -83,7 +102,7 @@ class WindowSupervisor:
         self.max_interventions, self.bounded = max_interventions, bounded
         self.memory = InteractionMemory()
         self.history = []
-        self.windows = self.interventions = self.calls = self.streak = 0
+        self.windows = self.interventions = self.calls = 0
         self.verification_due = False
         self.reason = "benchmark_terminal"
 
@@ -109,7 +128,14 @@ class WindowSupervisor:
             for i in self.memory.context()[-6:]
         ]
 
+    def _check_active(self):
+        if not self._running or get_ident() != self._owner:
+            raise RuntimeError("Supervision execution requires its active owning thread")
+
     def window(self):
+        self._check_active()
+        if self._pending is not None and self.windows > self._pending[1]["metadata"]["window"]:
+            raise RuntimeError("Await the pending screen before another look-ahead window")
         before, before_meta = self.observe()
         actions = []
         for _ in range(self.window_chunks):
@@ -163,18 +189,37 @@ class WindowSupervisor:
         options = {"directory": str(self.root / f"{self.calls:03d}-{role}"), "timeout": 360}
         return client, payload, options
 
-    def resolve_screen(self, verdict, snapshot):
+    def ended(self):
+        return self.env.is_episode_end()
+
+    def start_screen(self, snapshot, *, asynchronous):
+        self._check_active()
+        if self._pending is not None:
+            raise RuntimeError("Only one screen may be in flight")
+        if self._workers is None:
+            raise RuntimeError("Screens require an active supervision run")
+        client, payload, options = self.review("screen", snapshot)
+        if asynchronous:
+            future = self._workers.submit(lambda: client.decide(payload, **options).result)
+        else:
+            future = Future()
+            future.set_result(client.decide(payload, **options).result)
+        self._pending = (future, snapshot)
+        return self._pending
+
+    def await_screen(self, ticket):
+        self._check_active()
+        if ticket is not self._pending or ticket is None:
+            raise ValueError("Screen ticket is not pending")
+        future, snapshot = ticket
+        self._pending = None
+        return future.result(), snapshot
+
+    def record_screen(self, verdict, snapshot):
         self.event("screen", screened_window=snapshot["metadata"]["window"], **verdict)
-        finding = risk_finding(verdict["risk"], verdict["reason"], threshold=self.risk_threshold)
-        self.streak = (
-            self.streak + 1 if monitor_result(finding).recommended_action != "continue" else 0
-        )
-        if self.streak < self.confirm_windows:
-            return False
-        self.streak = 0
-        return self.expert(trigger=verdict)
 
     def expert(self, *, trigger=None, verification=False):
+        self._check_active()
         obs, meta = self.observe()
         previous = self.memory.context()[-1].observation if self.memory.context() else obs
         snapshot = {"metadata": meta, "images": [previous.images["montage"], obs.images["montage"]]}
@@ -235,38 +280,16 @@ class WindowSupervisor:
         return True
 
     def run(self):
-        policy_call(self.env, self.policy, "reset")
-        pending = None
+        if get_ident() != self._owner or self._running:
+            raise RuntimeError("WindowSupervisor requires its idle owning thread")
+        self._running = True
         try:
+            policy_call(self.env, self.policy, "reset")
             with ThreadPoolExecutor(max_workers=1, thread_name_prefix="screen") as workers:
-                while not self.env.is_episode_end():
-                    snapshot = self.window()
-                    if pending is not None:
-                        future, old_snapshot = pending
-                        pending = None
-                        changed = self.resolve_screen(future.result(), old_snapshot)
-                        if changed:
-                            # The current policy window was before repair; do not verify it.
-                            continue
-                    if self.verification_due:
-                        self.verification_due = False
-                        self.expert(verification=True)
-                        continue
-                    client, payload, options = self.review("screen", snapshot)
-                    if self.bounded and not self.env.is_episode_end():
-                        pending = (
-                            workers.submit(
-                                lambda c=client, p=payload, o=options: c.decide(p, **o).result
-                            ),
-                            snapshot,
-                        )
-                    else:
-                        self.resolve_screen(client.decide(payload, **options).result, snapshot)
-                if pending is not None:
-                    future, snapshot = pending
-                    self.event("terminal_screen", **future.result())
-                if self.verification_due:
-                    self.event("verification_unavailable", reason="episode_ended_during_repair")
+                self._workers = workers
+                self.workflow.run(self)
+                if self._pending is not None:
+                    raise RuntimeError("Workflow returned with an unresolved screen")
         except BaseException as exc:
             self.reason = "infrastructure_error"
             self.event("error", type=type(exc).__name__, reason=str(exc))
@@ -278,6 +301,8 @@ class WindowSupervisor:
             }
             raise
         finally:
+            self._running = False
+            self._workers = self._pending = None
             report = {
                 "termination": self.reason,
                 "windows": self.windows,
@@ -303,6 +328,7 @@ def run_episode(
 ):
     # Reviewer runtime is separate from main-thread environment transport: a
     # blocking network request must not acquire the simulator's service lock.
+    method_spec = None
     if reviewer_config is None:
         services = {"vlm": ServiceSpec("codex_structured", {"model": model})}
         bindings = {
@@ -310,12 +336,14 @@ def run_episode(
             "judge": RoleBinding("vlm", ("generate",), {"effort": "xhigh"}),
         }
     else:
-        from openrsi.services.config import parse_services
+        from openrsi.config.services import parse_services
 
-        config = json.loads(Path(reviewer_config).read_text())
+        config = load_mapping(reviewer_config)
         services, bindings = parse_services(config["services"], config["bindings"])
+        method_spec = config.get("method")
         if not {"screen", "judge"} <= bindings.keys():
             raise ValueError("Reviewer bindings require screen and judge")
+    workflow = builtin_methods().build(method_spec, context_kind="window_supervision")
     reviewer = ServiceRuntime(services, bindings, builtin_registry())
     registry = builtin_registry()
     registry.register(
@@ -350,4 +378,5 @@ def run_episode(
             repair_api=ModelAPI(service=controls.role("repair")),
             directory=directory,
             window_chunks=window_chunks,
+            workflow=workflow,
         ).run()

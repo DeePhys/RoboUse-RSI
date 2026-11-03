@@ -195,20 +195,20 @@ if [ "$FAMILY" = robotwin ]; then
   # Accept bank labels, repository-relative paths and absolute external banks.
   RT_MEMORY_BANK=${RT_MEMORY_BANK:-robotwin_noreset}
   case "$RT_MEMORY_BANK" in
-    memory_bank_robotwin|memory_bank_robotwin_noreset|robotwin|robotwin_noreset) MEMORY_BANK="$P/openrsi/memory/banks/robotwin_noreset" ;;
+    memory_bank_robotwin|memory_bank_robotwin_noreset|robotwin|robotwin_noreset) MEMORY_BANK="$P/openrsi/components/memory/banks/robotwin_noreset" ;;
     /*) MEMORY_BANK="$RT_MEMORY_BANK" ;;
     */*) MEMORY_BANK="$P/$RT_MEMORY_BANK" ;;
-    *) MEMORY_BANK="$P/openrsi/memory/banks/$RT_MEMORY_BANK" ;;
+    *) MEMORY_BANK="$P/openrsi/components/memory/banks/$RT_MEMORY_BANK" ;;
   esac
   export MEMORY_BANK
   # The frozen bank must already exist; learning creates only its draft inbox.
-else export MEMORY_BANK=${MEMORY_BANK:-$P/openrsi/memory/banks/robocasa}; fi
+else export MEMORY_BANK=${MEMORY_BANK:-$P/openrsi/components/memory/banks/robocasa}; fi
 [ -d "$MEMORY_BANK/global" ] || { echo "missing memory bank" >&2; exit 4; }
 # SCREEN=1 requires the screener module. Without this check it would only surface at the first window, and screen_window.py
 # is fail-closed: without a screener it returns flag=true, so the whole run silently becomes --arm a.
 if [ "$SCREEN" = 1 ]; then
-  [ -f "${SCREENER_DIR:-$P/openrsi/detection}/screener.py" ] || {
-    echo "missing screener module: ${SCREENER_DIR:-$P/openrsi/detection}/screener.py" >&2
+  [ -f "${SCREENER_DIR:-$P/openrsi/components/detection}/screener.py" ] || {
+    echo "missing screener module: ${SCREENER_DIR:-$P/openrsi/components/detection}/screener.py" >&2
     echo "--arm b needs it. Point SCREENER_DIR at it, or use --arm a instead." >&2; exit 4; }
 fi
 # FEWSHOT>0 requires the example bank. The bank is gitignored (100+ MB of PNGs), and when it is missing

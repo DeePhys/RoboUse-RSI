@@ -46,7 +46,7 @@ def test_truth_directory_rejected_before_writes_even_via_symlink(tmp_path):
 
 
 def test_missing_motion_is_not_reported_as_stall():
-    from openrsi.detection.telemetry import cartesian_telemetry_findings
+    from openrsi.components.detection.telemetry import cartesian_telemetry_findings
 
     assert cartesian_telemetry_findings([{"cmd_dpos_cm": [4, 0, 0]}]) == []
     findings = cartesian_telemetry_findings([{"cmd_dpos_cm": [4, 0, 0], "moved_cm": 0.2}])

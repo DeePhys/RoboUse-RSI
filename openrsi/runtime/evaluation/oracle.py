@@ -12,7 +12,6 @@ import math
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-
 JsonDict = dict[str, Any]
 
 

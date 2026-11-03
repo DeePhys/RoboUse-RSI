@@ -104,7 +104,7 @@ def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=Fal
     )
     provenance = {
         "memory_strategy": config.memory_strategy,
-        "memory_backend": "openrsi.memory.trajectory."
+        "memory_backend": "openrsi.components.memory.trajectory."
         + ("TrajectoryMemory" if config.memory_strategy == "full" else "AnchoredTrajectoryMemory"),
         "memory_source_sha256": {
             str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()

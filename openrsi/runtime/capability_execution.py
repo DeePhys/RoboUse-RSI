@@ -149,8 +149,8 @@ class RobotCapabilities:
 
 def register_primitive(registry, *, spec, invoke, observe):
     """Adapt a ModelAPI primitive. Observations, not claimed plan length, count steps."""
-    if spec.effect != "motion":
-        raise ValueError("Primitive capability must have motion effect")
+    if spec.effect not in ("motion", "read"):
+        raise ValueError("Primitive capability must have motion or read effect")
 
     def execute(arguments, context):
         if context.cancelled():
@@ -158,7 +158,11 @@ def register_primitive(registry, *, spec, invoke, observe):
         before = observe()
         result = invoke(**arguments)
         after = observe()
-        ok = result.get("ok") is True
+        ok = (
+            result.get("ok", "error" not in result and result.get("reached", True)) is True
+            if spec.effect == "motion"
+            else "error" not in result
+        )
         return ToolOutcome(
             "completed" if ok else "interrupted", after.step - before.step, {"feedback": result}
         )

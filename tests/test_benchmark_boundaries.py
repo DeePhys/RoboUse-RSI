@@ -6,8 +6,8 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from openrsi.benchmark.protocol import BenchmarkSession
 from openrsi.core.errors import PrimitiveExecutionError
+from openrsi.integrations.benchmarks.protocol import BenchmarkSession
 from openrsi.runtime.recovery.robodojo import RoboDojoExecutionMixin
 from openrsi.runtime.recovery.robotwin import RoboTwinExecutionMixin
 
@@ -37,8 +37,8 @@ def test_session_accepts_adapter_for_new_backend_without_name_branches():
 
 
 def test_robotwin_reset_uses_native_setup_and_robodojo_reads_actual_clock():
-    from openrsi.benchmark.codecs.robodojo import RoboDojoCodec
-    from openrsi.benchmark.codecs.robotwin import RoboTwinCodec
+    from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
+    from openrsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
 
     twin = SimpleNamespace(setup_demo=Mock(), get_obs=Mock(return_value={}), close=Mock())
     codec = RoboTwinCodec()
@@ -166,7 +166,7 @@ def test_runtime_plan_stops_at_failed_primitive_without_policy_handback():
 
 
 def test_native_snapshot_restores_physics_and_runtime_restores_policy_history():
-    from openrsi.benchmark.state.robotwin import RoboTwinStateMixin
+    from openrsi.integrations.benchmarks.state.robotwin import RoboTwinStateMixin
 
     physics = SimpleNamespace(pack=lambda: b"state", unpack=Mock())
     env = SimpleNamespace(
@@ -221,7 +221,7 @@ def test_supervised_bridge_uses_native_images_and_real_step_budget():
 
 
 def test_policy_request_adapter_preserves_camera_order_and_array_contract():
-    from openrsi.robot.models.robotwin_observation import build_policy_request
+    from openrsi.integrations.models.robotwin_observation import build_policy_request
     from openrsi.utils.image.arrays import ensure_chw_uint8
 
     raw = {
@@ -244,7 +244,7 @@ def test_benchmark_has_no_plan_orchestration_entrypoints():
     import ast
     from pathlib import Path
 
-    root = Path(__file__).parents[1] / "openrsi/benchmark"
+    root = Path(__file__).parents[1] / "openrsi/integrations/benchmarks"
     forbidden = {
         "execute_plan",
         "_plan_fix",

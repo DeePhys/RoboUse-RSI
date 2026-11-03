@@ -30,7 +30,12 @@ def codex_request(self, payload):
     )
     directory.mkdir(parents=True)
     if not hasattr(self, "_service_runtime"):
-        from openrsi.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
+        from openrsi.runtime.services import (
+            RoleBinding,
+            ServiceRuntime,
+            ServiceSpec,
+            builtin_registry,
+        )
 
         self._service_runtime = ServiceRuntime(
             {

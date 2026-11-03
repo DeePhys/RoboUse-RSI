@@ -8,34 +8,27 @@ offline-only simulator grasp labels for training a sensor-only verifier.
 
 from __future__ import annotations
 
-from typing import Sequence
-
-from openrsi.benchmark.observations.robocasa import prepare_arm_observation as prepare_observation
-
-from openrsi.utils.arrays import copy_arrays as _copy_observation
-
-from openrsi.utils.random import seed_everywhere as _set_seed_everywhere
-
-from openrsi.utils.io.json import atomic_write_json as _atomic_write_json
-
 import ast
 import hashlib
 import json
 import os
 import pickle
-import random
 import re
-import sys
 from collections import deque
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Mapping, Protocol, TextIO
+from typing import Any, Callable, Mapping, Protocol, Sequence, TextIO
 
 import numpy as np
 
-from openrsi.services.inference.client import CosmosPolicyClient
-
+from openrsi.integrations.benchmarks.observations.robocasa import (
+    prepare_arm_observation as prepare_observation,
+)
+from openrsi.integrations.transport.inference.client import CosmosPolicyClient
+from openrsi.utils.arrays import copy_arrays as _copy_observation
+from openrsi.utils.io.json import atomic_write_json as _atomic_write_json
+from openrsi.utils.random import seed_everywhere as _set_seed_everywhere
 
 CONTROLLER_CONFIGS_PATH = Path(
     "cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl"
@@ -201,7 +194,7 @@ def create_robocasa_env(
     """Create an environment with the exact official RoboCasa arguments."""
     try:
         import robocasa  # noqa: F401 - importing registers RoboCasa environments
-        import robosuite
+        import robosuite  # noqa: F401 - validate the native runtime dependency
     except ImportError as exc:
         raise RuntimeError(
             "RoboCasa evaluation requires the pinned RoboCasa and robosuite packages"
@@ -232,7 +225,7 @@ def create_robocasa_env(
             f"cannot load official RoboCasa controller config: {cfg.controller_configs_path}"
         ) from exc
 
-    from openrsi.benchmark.loading import create_environment
+    from openrsi.integrations.benchmarks.loading import create_environment
 
     return create_environment(
         "robocasa",

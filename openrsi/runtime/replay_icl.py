@@ -15,8 +15,8 @@ from unittest.mock import patch
 import numpy as np
 
 from openrsi.runtime.icl.policy import ICLAgent
-from openrsi.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
-from openrsi.services.adapters import ObjectAdapter
+from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from openrsi.runtime.services.objects import ObjectAdapter
 from openrsi.utils.serialization import plain
 
 
@@ -87,7 +87,7 @@ def replay(run, output, strategy="anchored"):
                 matched_actions += 1
                 step = entry["step"]
                 agent.archive[step] = deepcopy(observations[step])
-                from openrsi.detection.action_tracking import tracking_receipt
+                from openrsi.components.detection.action_tracking import tracking_receipt
 
                 agent.ledger.append(
                     {

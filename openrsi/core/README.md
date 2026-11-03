@@ -8,6 +8,10 @@ Core 定义 OpenRSI 模块之间交换的数据和执行接口，只依赖 Pytho
 | `decisions.py` | 能力描述、agent 决策、工具调用及执行结果；执行上下文携带取消和记录回调 |
 | `ports.py` | `ActionPolicy`、`Environment`、`EnvironmentCodec` 共享协议 |
 | `model_input.py` | context 与模型服务共享的 `GenerationInput`：指令、图片附件、输出 schema |
+| `policy.py` | 原生模型 `PolicyModel` 生命周期和 `BasePolicy` 基类 |
+| `services.py` | 服务定义、角色绑定、调用上下文、适配器协议及注册表 |
+| `workflows.py` | `Workflow`、Agent/Episode/Window 三类执行上下文与 `AgentRunResult` |
+| `exploration.py` | `ExplorationContext` 与 `AttemptResult`，连接多次尝试、评分、提炼和发布 |
 | `errors.py` | `PrimitiveExecutionError`：普通动作和干预均可遇到的原语执行异常 |
 
 ## 决策与动作
@@ -22,14 +26,22 @@ ActionPolicy.predict_actions(context) → ActionChunk → ExecutionReceipt
 
 决策描述调用意图；动作块描述机器人控制输入；回执描述实际执行。`ToolOutcome` 是一次工具调用的整体结果，可以包含多个控制步或零步感知操作；它不等同于底层动作回执。
 
-普通动作循环由 `EpisodeRunner(policy=...)` 驱动，工具决策循环由 `AgentRunner(agent=...)` 驱动。`Interaction` 是运行交互，`MemoryUnit` 是 memory 的内部存储单元，由转换协议连接；无需把存储定义搬入 core。
+普通动作使用 `EpisodeRunner(policy=...)`，工具决策使用 `AgentRunner(agent=...)`；执行器接受 `workflow`，操作顺序分别由 `EpisodeWorkflow` 与 `AgentWorkflow` 决定。`Interaction` 是运行交互，`MemoryUnit` 是 memory 的内部存储单元，由转换协议连接；无需把存储定义搬入 core。
+
+## 流程接口与模型上下文
+
+`Workflow` 约定 `context_kind` 和 `run(context)`。`context_kind` 用于方法注册时检查运行接口是否匹配；实际的 `context` 由 Runtime 实现，例如 `AgentContext` 提供 `decide / execute / finish`，`ExplorationContext` 提供 `attempt / reflect / publish / finish` 及取消检查。
+
+这些对象表达可执行操作。`components/context` 中的 `ModelContext`、模型请求使用的 `GenerationInput` 表达输入数据；服务调用的 `CallContext` 表达角色、会话和请求身份。三者不可互换。
+
+新增流程如果需要新的执行能力，应在这里声明契约，在 Runtime 实现，再由 Methods 调用；仅注册新方法名称不会扩展接口。详见 [流程设计](../methods/README.md)。
 
 ## 环境边界
 
 - `Environment` 是会话级接口：reset / observe / execute / is_done / result / action_schema / close。`BenchmarkSession` 实现它，负责线程与关闭约束。
 - `EnvironmentCodec` 是原生适配契约：reset / observe / execute / episode_done / result / action_schema；各方法显式接收原生环境。
 - runtime 和已有环境服务通过 codec 访问生命周期；不得假设所有 benchmark 都有 reset/get_obs。RoboTwin 的 setup_demo、RoboCasa 的返回值缓存、RoboDojo 的计数器由各自 codec 处理。
-- runner 的 `run(**reset_options)` 把场景初始化参数透传给 codec。runner 不接管调用方持有的环境关闭职责。
+- `EpisodeRunner.run(**reset_options)` 把场景初始化参数透传给 codec。runner 不接管调用方持有的环境关闭职责。
 
 ## 观测与原生数据
 
@@ -45,7 +57,7 @@ ActionPolicy.predict_actions(context) → ActionChunk → ExecutionReceipt
 - `EpisodeRunner.from_services(agent_role=...)` → `policy_role=...`；默认角色名仍为 `planner`。
 - `ServiceAgent` → `ServiceActionPolicy`。
 - 重复的 `benchmark.protocol.Benchmark/BenchmarkCodec` 定义移除，使用 `core.ports.Environment/EnvironmentCodec`。
-- `SessionInput`、`JudgeResponse` 在 `services/judge_contracts.py`；文件读取与会话续接只在该服务边界提供。
+- `SessionInput`、`JudgeResponse` 在 `integrations/providers/judge_contracts.py`；文件读取与会话续接只在该服务边界提供。
 - `InterventionError` → `PrimitiveExecutionError`。
 - `Observation.environment_state` 移除；原生数据使用显式接口，步数预算使用 `episode_step_limit`。
 - 未使用的 `Camera`、`Gripper`、`JSONRecord`、`ScreenResult` 已删除。没有保留旧 Python 转发入口；CLI 用法保持不变。

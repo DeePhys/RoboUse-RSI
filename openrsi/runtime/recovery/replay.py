@@ -20,12 +20,14 @@ silently changed out from under it by an edit landing in the other window.
 from __future__ import annotations
 
 import os
-
 from pathlib import Path
 from typing import Any, Mapping
 
 import numpy as np
 
+from openrsi.integrations.benchmarks.observations.robocasa import prepare_observation
+from openrsi.integrations.benchmarks.state.robocasa import load_snapshot, restore_simulator_snapshot
+from openrsi.integrations.transport.inference.client import CosmosPolicyClient
 from openrsi.runtime.evaluation.branching import (
     DEFAULT_TEST_LAYOUTS,
     PendingExpectation,
@@ -36,17 +38,13 @@ from openrsi.runtime.evaluation.branching import (
     create_robocasa_env,
     official_layout_style_pair,
 )
-from openrsi.benchmark.observations.robocasa import prepare_observation
+from openrsi.runtime.evaluation.oracle import evaluate_retry_recovery  # noqa: E402
 from openrsi.runtime.evaluation.robocasa import (
     TASK_MAX_STEPS,
     _copy_observation,
     _to_environment_action,
     _validate_single_response,
 )
-from openrsi.runtime.evaluation.oracle import evaluate_retry_recovery  # noqa: E402
-from openrsi.services.inference.client import CosmosPolicyClient
-
-from openrsi.benchmark.state.robocasa import load_snapshot, restore_simulator_snapshot
 
 
 def build_env_and_cfg(
@@ -132,7 +130,7 @@ def restore_anchor(
     flip_images: bool,
 ) -> Mapping[str, np.ndarray]:
     """Loads + restores the anchor's snapshot onto `env`; raises
-    RuntimeError (propagated from openrsi.benchmark.state.robocasa) if the restored
+    RuntimeError (propagated from openrsi.integrations.benchmarks.state.robocasa) if the restored
     state hash or policy-input observation does not match exactly -- this
     IS the V3b step-1 gate condition, not swallowed here."""
     snapshot = load_snapshot(snapshot_dir, env)

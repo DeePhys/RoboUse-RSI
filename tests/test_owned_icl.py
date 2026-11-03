@@ -11,15 +11,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from openrsi.components.actions.conversion import convert_action_tensor
 from openrsi.config.icl import DialogueConfig
-from openrsi.robot.actions import convert_action_tensor
+from openrsi.integrations.transport.http_rpc import HttpRpcClient, HttpRpcServer, RpcError
+from openrsi.integrations.transport.policy import PolicyClient, dispatch_for
 from openrsi.runtime.icl.policy import ICLAgent
 from openrsi.runtime.icl_rollout import eval_one_episode
 from openrsi.runtime.service_rollout import run_episode
-from openrsi.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
-from openrsi.services.adapters import ObjectAdapter
-from openrsi.services.http_rpc import HttpRpcClient, HttpRpcServer, RpcError
-from openrsi.services.policy import PolicyClient, dispatch_for
+from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from openrsi.runtime.services.objects import ObjectAdapter
 
 ROOT = Path(__file__).resolve().parents[1]
 

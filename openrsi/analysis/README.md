@@ -8,6 +8,7 @@
 | `status.py` | 打印运行进度和最近记录，不改变实验 |
 | `summarize.py` | 汇总 ICL 轨迹、调用消耗、IK 拒绝和视频，生成 `summary.json` |
 | `visualize.py` | 为汇总中的每条 ICL 轨迹分别生成多相机视频、关键帧和实测末端轨迹 |
+| `paired.py` | 汇总既有成对监督实验的 control/treatment 记录 |
 | `supervision.py` | 展示监督实验的在线筛查结果、关键帧和视频；未知阈值不补默认值 |
 
 ```bash
@@ -19,9 +20,9 @@ python -m openrsi analysis supervision /path/to/supervised-run
 
 `status` 和 `summarize` 接受含 `run.json` 的运行目录，或其上一级批次目录。当前读者适配 ICL 日志与原生监督日志，并非任意 benchmark 的统一日志协议；可视化仍要求保存头部、左右腕三个视角，以及 ICL 的双臂末端状态。缺少模型或任务元信息时保留未知，不用历史实验的固定名称替代。关键帧编号表示保存的视频帧索引，不代表实际执行步数或墙钟时间。
 
-在线监督的输入组织位于 `context/telemetry.py`，遥测规则位于 `detection/telemetry.py`，通用图片拼接位于 `utils/image/montage.py`。`runtime/evidence.py` 组合这些功能，供 `cli/tools_commands.py` 调用，沿用原产物名称。
+在线监督的输入组织位于 `components/context/telemetry.py`，遥测规则位于 `components/detection/telemetry.py`，通用图片拼接位于 `utils/image/montage.py`。`runtime/evidence.py` 组合这些功能，供 `cli/tools_commands.py` 调用，沿用原产物名称。
 
-事后模型复审由 `runtime/evaluation/audit.py` 编排，使用 `context/posthoc.py` 构造输入，经 StructuredAgent 和 Services 调用模型。保留原 CLI 用法，但只有显式 `--audit` 才调用模型：
+事后模型复审由 `runtime/evaluation/audit.py` 编排，使用 `components/context/posthoc.py` 构造输入，经 `components.agent.StructuredAgent`、`runtime.services` 和 `integrations.providers` 调用模型。保留原 CLI 用法，但只有显式 `--audit` 才调用模型：
 
 ```bash
 python -m openrsi analysis supervision /path/to/run --audit

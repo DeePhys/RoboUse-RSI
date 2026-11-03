@@ -17,7 +17,7 @@ Pipeline:
      offscreen render call, decoupled from the env's 224x224 observation
      camera config).
   3. Ask the VLM for {failure_type, object_in_gripper, correction}
-     (``openrsi.detection.vlm.call_vlm``).
+     (``openrsi.components.detection.vlm.call_vlm``).
   4. Re-restore the SAME snapshot fresh before each rollout attempt (a
      rollout mutates env state, so every arm/seed needs its own restore)
      and run to episode end or success via ``run_recovery_rollout``:
@@ -32,7 +32,7 @@ the process hosting the policy server BEFORE any model loads -- this
 module does not itself load a policy model, only calls a remote client,
 so it has nothing to enable_determinism() on. Call it in the policy
 server process. The VLM call always uses temperature=0 (hardcoded default
-in openrsi.detection.vlm.call_vlm) per the same determinism
+in openrsi.components.detection.vlm.call_vlm) per the same determinism
 requirement, since a temperature>0 VLM sample would make the "did the
 correction help" comparison non-reproducible run to run.
 """
@@ -44,11 +44,11 @@ from typing import Any, Mapping
 
 import numpy as np
 
-from openrsi.benchmark.observations.robocasa import prepare_observation
-from openrsi.benchmark.rendering.cameras import render_camera_512
-from openrsi.benchmark.state.robocasa import load_snapshot
-from openrsi.context.diagnosis import VlmDiagnosisInput
-from openrsi.detection.vlm import call_vlm
+from openrsi.components.context.diagnosis import VlmDiagnosisInput
+from openrsi.components.detection.vlm import call_vlm
+from openrsi.integrations.benchmarks.observations.robocasa import prepare_observation
+from openrsi.integrations.benchmarks.rendering.cameras import render_camera_512
+from openrsi.integrations.benchmarks.state.robocasa import load_snapshot
 from openrsi.runtime.evaluation.branching import (
     RethinkEvalConfig,
     _array_sha256,
@@ -297,7 +297,7 @@ def run_vlm_correction_experiment(
             current_frames=current_frames_512,
             prefailure_frames_synthetic=prefailure_synthetic,
         )
-        from openrsi.services.chat_client import chat_service
+        from openrsi.runtime.services.chat_client import chat_service
 
         with chat_service(vlm_base_url) as service:
             diagnosis = call_vlm(vlm_input, service=service)

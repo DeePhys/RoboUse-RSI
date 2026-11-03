@@ -33,10 +33,10 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
     checks = [{"path": str(root / p), "ok": (root / p).is_file()} for p in required]
     if environment.get("SCREEN", "1") == "1":
         screener = (
-            Path(environment.get("SCREENER_DIR") or root / "openrsi/detection") / "screener.py"
+            Path(environment.get("SCREENER_DIR") or root / "openrsi/components/detection") / "screener.py"
         )
         checks.append({"path": str(screener), "ok": screener.is_file()})
-    bank = root / "openrsi/memory/banks/robocasa"
+    bank = root / "openrsi/components/memory/banks/robocasa"
     if settings.family == "robotwin":
         label = environment.get("RT_MEMORY_BANK", "robotwin_noreset")
         if label in (
@@ -45,11 +45,11 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
             "memory_bank_robotwin",
             "memory_bank_robotwin_noreset",
         ):
-            bank = root / "openrsi/memory/banks/robotwin_noreset"
+            bank = root / "openrsi/components/memory/banks/robotwin_noreset"
         elif "/" in label:
             bank = root / label
         else:
-            bank = root / "openrsi/memory/banks" / label
+            bank = root / "openrsi/components/memory/banks" / label
     else:
         bank = root / environment.get("MEMORY_BANK", str(bank))
     lessons = list((bank / "global").glob("*.md"))

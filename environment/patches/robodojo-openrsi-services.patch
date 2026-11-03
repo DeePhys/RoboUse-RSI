@@ -5,7 +5,7 @@
  import os
  
 -from client_server.ws.model_client import WsModelClient
-+from openrsi.services.policy import PolicyClient as WsModelClient
++from openrsi.integrations.transport.policy import PolicyClient as WsModelClient
  import numpy as np
  import transforms3d as t3d
  import websockets
@@ -13,8 +13,8 @@
  from env.seed_manager.seed_manager import SeedManager
  from utils.cluttered_generator import UnStableError
  from utils.pipeline_utils import get_robot_action_dim_info
-+from openrsi.detection.ik_continuity import IKContinuityError
-+from openrsi.benchmark.control.robodojo import read_joint_limits
++from openrsi.components.detection.ik_continuity import IKContinuityError
++from openrsi.integrations.benchmarks.control.robodojo import read_joint_limits
  from utils.save_file import VideoStreamWriter, format_video_saved_message, save_json
  
  
@@ -43,7 +43,7 @@
 -            self.obs_manager.render_for_capture()
 -            data = self.obs_manager.get_obs(env_idx_list=env_idx_list)
 +            if os.environ.get("ASTRA_VALIDATE_RGB") == "1":
-+                from openrsi.benchmark.camera_readiness import capture
++                from openrsi.integrations.benchmarks.camera_readiness import capture
 +                data = capture(self, env_idx_list)
 +            else:
 +                self.obs_manager.render_for_capture()

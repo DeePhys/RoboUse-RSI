@@ -6,26 +6,25 @@ the current ``openrsi.runtime.icl_rollout`` module.  They do not import Isaac Si
 policy server, call an API, or require benchmark assets.
 """
 
-from copy import deepcopy
 import ast
 import json
 import os
-from pathlib import Path
 import sys
 import tempfile
-from types import SimpleNamespace
 import types
 import unittest
+from copy import deepcopy
+from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import numpy as np
-
 
 ROOT = Path(__file__).resolve().parents[1]
 ROBODOJO = ROOT / "third_party" / "RoboDojo"
 sys.path.insert(0, str(ROBODOJO))
 
-from openrsi.detection.ik_continuity import (  # noqa: E402
+from openrsi.components.detection.ik_continuity import (  # noqa: E402
     IKContinuityError,
     IKContinuityGuard,
 )
@@ -44,7 +43,7 @@ def _dispatch_method():
         "deepcopy": deepcopy,
         "np": np,
         "IKContinuityError": IKContinuityError,
-        "read_joint_limits": __import__("openrsi.benchmark.control.robodojo", fromlist=["read_joint_limits"]).read_joint_limits,
+        "read_joint_limits": __import__("openrsi.integrations.benchmarks.control.robodojo", fromlist=["read_joint_limits"]).read_joint_limits,
     }
     module = ast.Module(body=[node], type_ignores=[])
     exec(compile(ast.fix_missing_locations(module), str(source), "exec"), namespace)

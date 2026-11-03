@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 
-from openrsi.benchmark.loading import load_benchmark
 from openrsi.config.documents import load_mapping
 from openrsi.core.types import Action, ActionChunk
-from openrsi.robot.loading import definition
-from openrsi.services.policy import PolicyClient
+from openrsi.integrations.benchmarks.loading import load_benchmark
+from openrsi.integrations.models.loading import definition
+from openrsi.integrations.transport.policy import PolicyClient
 
 
 def run(config):
@@ -22,7 +22,7 @@ def run(config):
             "Use openrsi serve robodojo to initialize SimulationApp before creating the scene"
         )
     if name == "robotwin":
-        from openrsi.benchmark.codecs.robotwin import RoboTwinCodec
+        from openrsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
 
         codec = RoboTwinCodec(action_type="qpos")
     else:
@@ -40,7 +40,9 @@ def run(config):
                 raw = session.native_observation()
                 instruction = config.get("instruction") or observation.instruction
                 if name == "robocasa":
-                    from openrsi.benchmark.observations.robocasa import prepare_observation
+                    from openrsi.integrations.benchmarks.observations.robocasa import (
+                        prepare_observation,
+                    )
 
                     payload = {
                         "instruction": instruction,
@@ -48,7 +50,9 @@ def run(config):
                         "observation": prepare_observation(raw, config.get("flip_images", False)),
                     }
                 else:
-                    from openrsi.robot.models.robotwin_observation import build_policy_request
+                    from openrsi.integrations.models.robotwin_observation import (
+                        build_policy_request,
+                    )
 
                     payload = build_policy_request(raw, instruction, reset=decisions == 0)
                 actions = client.predict_actions(payload)

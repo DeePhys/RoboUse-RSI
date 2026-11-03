@@ -10,8 +10,8 @@ import json
 import time
 from pathlib import Path
 
-from openrsi.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
-from openrsi.services.adapters import ObjectAdapter
+from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from openrsi.runtime.services.objects import ObjectAdapter
 
 
 class TracedAdapter(ObjectAdapter):

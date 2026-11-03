@@ -1,3 +1,9 @@
+"""Isolate and restore simulator launch arguments."""
+
+import sys
+from contextlib import contextmanager
+
+
 def disable_hang_dialog(arguments):
     """Pass the watchdog setting through the benchmark Kit argument parser."""
     setting = "--/app/hangDetector/enabled=false"
@@ -13,8 +19,6 @@ def disable_hang_dialog(arguments):
     return arguments
 
 
-from contextlib import contextmanager
-import sys
 
 
 @contextmanager

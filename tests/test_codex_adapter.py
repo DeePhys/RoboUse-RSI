@@ -1,12 +1,11 @@
 """Boundary tests for the experimental Codex transport."""
 
 import base64
-import importlib.util
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
-from openrsi.services import codex as adapter
+from openrsi.integrations.providers import codex as adapter
 
 
 class CodexAdapterTests(unittest.TestCase):

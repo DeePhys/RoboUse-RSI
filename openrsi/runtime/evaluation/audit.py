@@ -3,10 +3,10 @@
 import json
 from pathlib import Path
 
-from openrsi.agent import StructuredAgent
-from openrsi.context.posthoc import audit_payload
-from openrsi.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
-from openrsi.services.config import parse_services
+from openrsi.components.agent import StructuredAgent
+from openrsi.components.context.posthoc import audit_payload
+from openrsi.config.services import parse_services
+from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 
 
 def audit(batch, *, model="gpt-6-astra", reviewer_config=None, reviewer=None):

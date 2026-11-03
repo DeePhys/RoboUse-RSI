@@ -9,12 +9,12 @@ from pathlib import Path
 
 import numpy as np
 
-from openrsi.benchmark.camera_calibration import capture_head_calibration
-from openrsi.benchmark.camera_readiness import blank_cameras
+from openrsi.components.detection.action_tracking import TrackingGuard, tracking_receipt
 from openrsi.config.icl import DialogueConfig, load_config
-from openrsi.detection.action_tracking import TrackingGuard, tracking_receipt
+from openrsi.integrations.benchmarks.camera_calibration import capture_head_calibration
+from openrsi.integrations.benchmarks.camera_readiness import blank_cameras
+from openrsi.integrations.providers.responses_http import MAX_RETRY_AFTER_S
 from openrsi.runtime.policy_failure import PolicyServiceError, policy_call
-from openrsi.services.responses_http import MAX_RETRY_AFTER_S
 
 
 def _rpc_timeout_s(config: DialogueConfig) -> float:
@@ -58,7 +58,7 @@ def eval_one_episode(env, model_client) -> None:
     if config.ik_continuity_guard:
         if getattr(env, "num_envs", 1) != 1:
             raise ValueError("IK continuity guard requires one environment per Astra session")
-        from openrsi.detection.ik_continuity import IKContinuityError, IKContinuityGuard
+        from openrsi.components.detection.ik_continuity import IKContinuityError, IKContinuityGuard
         from openrsi.runtime.evidence import ik_recorder
 
         env.ik_continuity_guard = IKContinuityGuard(

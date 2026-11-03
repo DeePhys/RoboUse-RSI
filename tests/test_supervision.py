@@ -15,10 +15,10 @@ from unittest.mock import Mock
 
 import pytest
 
+from openrsi.components.detection import screener
+from openrsi.components.detection.types import DetectionInput
 from openrsi.config.runtime import Settings
 from openrsi.config.supervision import SupervisionConfig
-from openrsi.detection import screener
-from openrsi.detection.types import DetectionInput
 from openrsi.runtime.supervisor import SupervisorLoop
 
 ROOT = Path(__file__).resolve().parents[1]

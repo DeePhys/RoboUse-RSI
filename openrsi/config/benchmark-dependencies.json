@@ -87,7 +87,7 @@
         "scripts/requirements.txt": "0ae0e00ef407b3039646b759e609c53f28faeb8e2054e2b67df78dd467ff37e6",
         "scripts/robodojo.sh": "7008023f0fd27fc5f8f2adad30b1286a5e6cce432be981b82cf2ffa3498d6ea3",
         "src/__init__.py": "75bfbedb80f2e1421ad787992d78c23349bc8738b9edef7a76a3af83c9586fd6",
-        "src/eval_client/eval_env.py": "90e3c65914c747b73746533ae5593f37546bf149b85183882666476f959440a3",
+        "src/eval_client/eval_env.py": "a3fcb6c1e32d00fe96bd23373ba7bad927c9860be96387db5905e0fcde8cafef",
         "src/eval_client/main.py": "ca6ba652b6f123506370f1907b1d88060d83f56c9e91ce6e6930f63d9f2b71a8",
         "src/eval_client/physx_warning_monitor.py": "6a9f8e8d75b1031d2cf2feb6dd72d37370d85d5bd80c4bea798622e23ce8dae6",
         "task/RoboDojo/config/_task.yml": "655a87cd59fa6272bf352d32deb8ade162737b49a9824e16d428fecf0803380b",

@@ -108,9 +108,6 @@ GPU / RENDERING
 
 from __future__ import annotations
 
-from openrsi.benchmark.observations.robotwin import encode_obs
-from openrsi.robot.models.robotwin_observation import build_policy_request
-
 import copy
 import hashlib
 import json
@@ -125,12 +122,12 @@ import time
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
 
 import numpy as np
 
-from openrsi.services.http_rpc import MainThreadServeMixin, RpcFacade
-
+from openrsi.integrations.models.robotwin_observation import build_policy_request
+from openrsi.integrations.transport.http_rpc import MainThreadServeMixin, RpcFacade
 
 DEFAULT_PORT = 8480  # 8410 RoboCasa, 8460 RoboDojo; keep the families apart
 DEFAULT_TASK_CONFIG = "demo_randomized"
@@ -176,8 +173,7 @@ GRIP_CMD_SHUT = float(os.environ.get("RT_GRIP_CMD_SHUT", "0.5"))
 
 # Treatment arm: another agent's module. Imported here, after the constants,
 # for the same reason as RoboDojo (the mixin may read FRAME_SIZE from us).
-from openrsi.runtime.recovery.robotwin import RoboTwinExecutionMixin
-
+from openrsi.runtime.recovery.robotwin import RoboTwinExecutionMixin  # noqa: E402
 
 #: Every treatment verb the RoboDojo mixin registers. Whatever the RoboTwin
 #: mixin does not provide is registered as a NotImplementedError stub, so an
@@ -901,7 +897,7 @@ class RobotwinEnvService(
         self._ensure_runtime()
         if self._env is not None and self._env_task == task:
             return self._env
-        from openrsi.benchmark.loading import create_environment
+        from openrsi.integrations.benchmarks.loading import create_environment
 
         new_env = create_environment("robotwin", task_name=task)
         if self._env is not None:

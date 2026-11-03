@@ -1,0 +1,140 @@
+"""Public sensor orientation, projection and terminal behavior for LIBERO-PRO."""
+
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from openrsi.components.context.evidence import encode_evidence
+from openrsi.core.types import Action, ActionChunk
+from openrsi.integrations.benchmarks.codecs.libero import LiberoCodec
+from openrsi.integrations.benchmarks.control.libero_bridge import (
+    LiberoPrimitiveBridge,
+    project_pixel,
+)
+from openrsi.integrations.models.observation import policy_observation
+from openrsi.integrations.models.pi05_libero import decode_actions, encode_observation
+
+
+def environment():
+    policy_image = np.arange(4 * 6 * 3, dtype=np.uint8).reshape(4, 6, 3)
+    return SimpleNamespace(
+        observation={
+            "main_images": policy_image,
+            "wrist_images": policy_image.copy(),
+            "states": np.arange(8, dtype=np.float32),
+            "task_descriptions": "pick the salad dressing",
+        },
+        steps=0,
+        max_steps=10,
+        terminated=False,
+        truncated=False,
+        identity={"benchmark": "libero_pro"},
+    )
+
+
+def test_policy_image_roundtrip_and_public_orientation():
+    env = environment()
+    obs = LiberoCodec().observe(env)
+    np.testing.assert_array_equal(obs.images["overview"], env.observation["main_images"][:, ::-1])
+    encoded = encode_observation(policy_observation(obs, "pick bottle", "libero"))
+    np.testing.assert_array_equal(encoded["main_images"][0], env.observation["main_images"])
+    assert encoded["states"].shape == (1, 8) and encoded["task_descriptions"] == ["pick bottle"]
+    assert encoded["extra_view_images"] is None
+
+
+def test_projection_uses_calibrated_mask_median_not_centroid():
+    env = environment()
+    depth = np.zeros((4, 6), np.float32)
+    meta = {
+        "depth_near": 1.0,
+        "depth_far": 10.0,
+        "intrinsic_K": np.eye(3),
+        "extrinsic_cam2world": np.eye(4),
+    }
+    env.camera = lambda name: (np.zeros((4, 6, 3), np.uint8), depth, meta)
+    bridge = LiberoPrimitiveBridge(env)
+    assert project_pixel(depth, meta, 2, 3)["world_xyz"] == [3.0, 2.0, 1.0]
+    mask = np.ones((4, 6), bool)
+    assert bridge.call("back_project_mask", {"mask": mask})["world_xyz"] == [2.5, 1.5, 1.0]
+    with pytest.raises(ValueError):
+        project_pixel(depth, meta, -1, 0)
+    with pytest.raises(ValueError):
+        bridge.call("camera_frame", {"step": 9})
+
+
+def test_high_resolution_images_are_attachments_not_json_arrays():
+    env = environment()
+    env.camera = lambda name: (np.zeros((4, 6, 3), np.uint8), np.zeros((4, 6)), {})
+    env.raw_obs = lambda: {
+        k: np.zeros(3) for k in ("robot0_eef_pos", "robot0_eef_quat", "robot0_gripper_qpos")
+    }
+    data, images = encode_evidence(LiberoPrimitiveBridge(env).call("view_env_state", {}))
+    assert images and data["observation"]["images"]["agentview_high.png"] == {"attachment_index": 1}
+    assert data["terminated"] is False
+
+
+def test_native_terminal_stops_chunk_and_is_only_success_source():
+    env = environment()
+    codec = LiberoCodec()
+
+    def step(action):
+        env.steps += 1
+        env.terminated = True
+
+    env.step = step
+    chunk = ActionChunk(tuple(Action("robot", "native", {"value": [0] * 7}) for _ in range(5)))
+    receipt = codec.execute(env, chunk)
+    assert receipt.executed == 1 and receipt.status == "episode_finished"
+    assert codec.result(env).success
+    env.terminated = False
+    env.truncated = True
+    assert not codec.result(env).success
+    with pytest.raises(ValueError):
+        decode_actions(np.zeros((5, 8)))
+
+
+def test_prompt_file_preserves_policy_text_and_rejects_ambiguity(tmp_path):
+    from openrsi.config.agent import decision_policy
+
+    path = tmp_path / "prompt.md"
+    path.write_text("Read memory, inspect images, act.")
+    assert decision_policy({"instructions_file": str(path)}).instructions == path.read_text()
+    with pytest.raises(ValueError, match="Choose"):
+        decision_policy({"instructions_file": str(path), "instructions": "different"})
+
+
+def test_contact_skill_stops_on_native_success_and_reports_it():
+    from openrsi.components.tools.capabilities import CapabilityRegistry
+    from openrsi.core.decisions import ToolCall, ToolExecutionContext
+    from openrsi.runtime.capability_execution import PolicyBinding, RobotCapabilities
+    from openrsi.runtime.policy_skill import register_policy_skill
+
+    env = environment()
+    codec = LiberoCodec()
+
+    def step(action):
+        env.steps += 1
+        env.terminated = env.steps >= 3
+
+    env.step = step
+    reset = []
+    policy = PolicyBinding(
+        lambda obs, instruction: ActionChunk(
+            tuple(Action("robot", "native", {"value": [0] * 7}) for _ in range(5))
+        ),
+        lambda: reset.append(True),
+    )
+    robot = RobotCapabilities(env, codec, policies={"pi05": policy})
+    registry = CapabilityRegistry()
+    register_policy_skill(
+        registry, robot, {"name": "contact", "policy": "pi05", "stop": None, "check_every": "chunk"}
+    )
+    _, handler = registry.resolve(ToolCall("contact-1", "contact", {"prompt": "contact"}))
+    result = handler(
+        {"prompt": "contact"},
+        ToolExecutionContext("contact-1", robot.observe(), lambda: False, lambda record: None),
+    )
+    assert env.steps == result.executed_steps == 3
+    assert result.data["task_success"] and result.data["success"]
+    assert not result.data["grasp_detected"] and len(reset) == 2
