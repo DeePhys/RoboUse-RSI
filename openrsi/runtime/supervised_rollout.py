@@ -26,6 +26,7 @@ from openrsi.methods.policies import ConsecutiveRisk
 from openrsi.methods.registry import builtin_methods
 from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
 from openrsi.runtime.policy_failure import policy_call
+from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 from openrsi.runtime.services.objects import ObjectAdapter
 from openrsi.utils.serialization import plain
@@ -73,6 +74,7 @@ class WindowSupervisor:
         max_interventions=2,
         bounded=True,
         workflow=None,
+        recorder=None,
     ):
         for name, value, minimum in (
             ("window_chunks", window_chunks, 1),
@@ -91,8 +93,20 @@ class WindowSupervisor:
         self.env, self.policy, self.bridge = environment, policy, bridge
         self.screen, self.judge = StructuredAgent(screen), StructuredAgent(judge)
         self.repair_api = repair_api
-        self.root = Path(directory)
-        self.root.mkdir(parents=True, exist_ok=True)
+        self._owns_recording = recorder is None
+        if recorder is None:
+            recording = ExperimentRecorder(
+                directory,
+                {
+                    "method": "window_supervision",
+                    "window_chunks": window_chunks,
+                    "confirm_windows": confirm_windows,
+                    "risk_threshold": risk_threshold,
+                },
+            )
+            recorder = recording.episode()
+        self.recorder = recorder
+        self.root = recorder.workspace
         self.presentation = ReviewPresentation(
             executor_description="a frozen robot policy in simulation; it owns ordinary task actions",
             return_target="frozen policy",
@@ -108,12 +122,39 @@ class WindowSupervisor:
 
     def event(self, kind, **values):
         value = {"time": time.time(), "event": kind, **plain(values)}
-        with (self.root / "events.jsonl").open("a") as stream:
-            stream.write(json.dumps(value) + "\n")
+        self.recorder.event("runtime", kind, data=value)
         print("[supervision] " + json.dumps(value), flush=True)
 
     def observe(self):
-        return save_observation(self.bridge.observe(), self.root / "observations")
+        observation = self.recorder.call(
+            "benchmark", "observe", self.bridge.observe, role="environment"
+        )
+        presented, metadata = save_observation(observation, self.root / "observations")
+        self.recorder.event(
+            "benchmark",
+            "observation.presented",
+            data={"metadata": metadata, "images": presented.images},
+        )
+        return presented, metadata
+
+    def _policy(self, name, **kwargs):
+        return self.recorder.call(
+            "policy",
+            name,
+            lambda: policy_call(self.env, self.policy, name, **kwargs),
+            kwargs,
+            role="executor",
+        )
+
+    def _review(self, role, client, payload, options):
+        service = client.service
+        # Real RoleClient invocations record their own model and session identity.
+        if hasattr(service, "runtime"):
+            with self.recorder.scope(f"review_{self.calls:06d}", role):
+                return client.decide(payload, **options).result
+        return self.recorder.call(
+            "llm", "generate", lambda: client.decide(payload, **options).result, payload, role=role
+        )
 
     def history_view(self):
         # Context comes from canonical memory units, not rereading artifact files.
@@ -141,14 +182,20 @@ class WindowSupervisor:
         for _ in range(self.window_chunks):
             if self.env.is_episode_end():
                 break
-            policy_call(self.env, self.policy, "update_obs", obs=self.env.get_obs())
-            chunk = policy_call(self.env, self.policy, "get_action")
+            self._policy("update_obs", obs=self.env.get_obs())
+            chunk = self._policy("get_action")
             if len(chunk) == 0:
                 raise ValueError("Empty policy chunk")
             for action in chunk:
                 if self.env.is_episode_end():
                     break
-                self.env.take_action(action)
+                self.recorder.call(
+                    "benchmark",
+                    "execute",
+                    lambda: self.env.take_action(action),
+                    action,
+                    role="environment",
+                )
                 actions.append(Action("robot", "native_policy", plain(action)))
         after, after_meta = self.observe()
         if not actions:
@@ -200,10 +247,10 @@ class WindowSupervisor:
             raise RuntimeError("Screens require an active supervision run")
         client, payload, options = self.review("screen", snapshot)
         if asynchronous:
-            future = self._workers.submit(lambda: client.decide(payload, **options).result)
+            future = self._workers.submit(lambda: self._review("screen", client, payload, options))
         else:
             future = Future()
-            future.set_result(client.decide(payload, **options).result)
+            future.set_result(self._review("screen", client, payload, options))
         self._pending = (future, snapshot)
         return self._pending
 
@@ -226,7 +273,7 @@ class WindowSupervisor:
         client, payload, options = self.review(
             "judge", snapshot, trigger=trigger, verification=verification
         )
-        result = client.decide(payload, **options).result
+        result = self._review("judge", client, payload, options)
         pipeline = InterventionPipeline(
             (PlanReviewStrategy(lambda request: result, verification=verification),)
         )
@@ -250,7 +297,14 @@ class WindowSupervisor:
             self.event("repair_budget_exhausted", step=obs.step)
             return False
         self.bridge.begin_repair()
-        feedback = self.repair_api.execute_plan(decision.action.actions[0].parameters["plan"])
+        plan = decision.action.actions[0].parameters["plan"]
+        feedback = self.recorder.call(
+            "runtime",
+            "intervention.execute",
+            lambda: self.repair_api.execute_plan(plan),
+            {"plan": plan, "trigger": trigger},
+            role="intervention",
+        )
         after, _ = self.observe()
         steps = after.step - obs.step
         # A repair decision and its feedback are a normal memory interaction.
@@ -275,7 +329,7 @@ class WindowSupervisor:
         )
         self.interventions += 1
         self.event("repair", step=after.step, feedback=feedback)
-        policy_call(self.env, self.policy, "reset")  # discard all pre-repair queued predictions
+        self._policy("reset")  # discard all pre-repair queued predictions
         self.verification_due = True
         return True
 
@@ -284,14 +338,16 @@ class WindowSupervisor:
             raise RuntimeError("WindowSupervisor requires its idle owning thread")
         self._running = True
         try:
-            policy_call(self.env, self.policy, "reset")
+            self._policy("reset")
             with ThreadPoolExecutor(max_workers=1, thread_name_prefix="screen") as workers:
                 self._workers = workers
                 self.workflow.run(self)
                 if self._pending is not None:
                     raise RuntimeError("Workflow returned with an unresolved screen")
         except BaseException as exc:
-            self.reason = "infrastructure_error"
+            self.reason = (
+                "interrupted" if isinstance(exc, KeyboardInterrupt) else "infrastructure_error"
+            )
             self.event("error", type=type(exc).__name__, reason=str(exc))
             self.env._policy_failure = {
                 "method": "supervision",
@@ -303,23 +359,41 @@ class WindowSupervisor:
         finally:
             self._running = False
             self._workers = self._pending = None
-            report = {
-                "termination": self.reason,
-                "windows": self.windows,
-                "interventions": self.interventions,
-                "review_calls": self.calls,
-                "memory_units": len(self.memory.units()),
-                "supervision": {
-                    "risk_threshold": self.risk_threshold,
-                    "confirm_windows": self.confirm_windows,
-                    "window_chunks": self.window_chunks,
-                },
-                **self.bridge.result(),
-            }
-            (self.root / "result.json").write_text(json.dumps(report, indent=2))
-            (self.root / "memory.json").write_text(
-                json.dumps(plain([asdict(x) for x in self.memory.units()]), indent=2)
-            )
+            verdict = None
+            try:
+                verdict = self.bridge.result()
+                if self.reason in {"infrastructure_error", "interrupted"}:
+                    verdict = {**verdict, "success": None, "score_available": False}
+                report = {
+                    "termination": self.reason,
+                    "windows": self.windows,
+                    "interventions": self.interventions,
+                    "review_calls": self.calls,
+                    "memory_units": len(self.memory.units()),
+                    "supervision": {
+                        "risk_threshold": self.risk_threshold,
+                        "confirm_windows": self.confirm_windows,
+                        "window_chunks": self.window_chunks,
+                    },
+                    **verdict,
+                }
+                self.recorder.event(
+                    "runtime", "memory.finalized", data={"units": self.memory.units()}
+                )
+            finally:
+                self.recorder.finish(
+                    self.reason,
+                    verdict=verdict,
+                    source="benchmark.result" if verdict else None,
+                    metrics={
+                        "windows": self.windows,
+                        "interventions": self.interventions,
+                        "review_calls": self.calls,
+                    },
+                )
+                self.recorder.experiment.finish(self.reason)
+                if self._owns_recording:
+                    self.recorder.experiment.close()
         return report
 
 
@@ -329,6 +403,7 @@ def run_episode(
     # Reviewer runtime is separate from main-thread environment transport: a
     # blocking network request must not acquire the simulator's service lock.
     method_spec = None
+    recording_settings = {}
     if reviewer_config is None:
         services = {"vlm": ServiceSpec("codex_structured", {"model": model})}
         bindings = {
@@ -341,8 +416,12 @@ def run_episode(
         config = load_mapping(reviewer_config)
         services, bindings = parse_services(config["services"], config["bindings"])
         method_spec = config.get("method")
+        recording_settings = config.get("recording", {})
         if not {"screen", "judge"} <= bindings.keys():
             raise ValueError("Reviewer bindings require screen and judge")
+    from openrsi.config.recording import validate_recording
+
+    recording_mode = validate_recording(recording_settings)
     workflow = builtin_methods().build(method_spec, context_kind="window_supervision")
     reviewer = ServiceRuntime(services, bindings, builtin_registry())
     registry = builtin_registry()
@@ -360,23 +439,30 @@ def run_episode(
     )
     with reviewer, controls:
         Path(directory).mkdir(parents=True, exist_ok=True)
-        (Path(directory) / "bindings.json").write_text(
-            json.dumps(
-                {
-                    "review": reviewer.describe(),
-                    "control": controls.describe(),
-                },
-                indent=2,
-            )
+        recording = ExperimentRecorder(
+            directory,
+            {
+                "services": {k: asdict(v) for k, v in services.items()},
+                "bindings": {k: asdict(v) for k, v in bindings.items()},
+                "method": method_spec,
+                "window_chunks": window_chunks,
+            },
+            mode=recording_mode,
         )
-        return WindowSupervisor(
-            environment=env,
-            policy=client,
-            bridge=bridge,
-            screen=reviewer.role("screen"),
-            judge=reviewer.role("judge"),
-            repair_api=ModelAPI(service=controls.role("repair")),
-            directory=directory,
-            window_chunks=window_chunks,
-            workflow=workflow,
-        ).run()
+        episode = recording.episode()
+        reviewer.recorder = controls.recorder = episode
+        try:
+            return WindowSupervisor(
+                recorder=episode,
+                environment=env,
+                policy=client,
+                bridge=bridge,
+                screen=reviewer.role("screen"),
+                judge=reviewer.role("judge"),
+                repair_api=ModelAPI(service=controls.role("repair")),
+                directory=directory,
+                window_chunks=window_chunks,
+                workflow=workflow,
+            ).run()
+        finally:
+            recording.close()

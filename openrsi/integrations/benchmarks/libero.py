@@ -124,6 +124,17 @@ class LiberoEnvironment:
         self._views = {}
         self.terminated = bool(np.asarray(cpu(term)).any())
         self.truncated = bool(np.asarray(cpu(trunc)).any()) or self.steps >= self.max_steps
+        from openrsi.core.recording import record_evidence
+
+        record_evidence(
+            "benchmark",
+            "control_step.executed",
+            step=self.steps,
+            action=value,
+            state={k: v for k, v in self.observation.items() if "image" not in k},
+            terminated=self.terminated,
+            truncated=self.truncated,
+        )
         self.frames.append(
             {
                 "step": self.steps,

@@ -549,7 +549,9 @@ def run_from_options(args):
         str(policy_python),
         "-u",
         "-m",
-        'openrsi.cli.main', 'serve', 'icl',
+        "openrsi.cli.main",
+        "serve",
+        "icl",
         "--host",
         "127.0.0.1",
         "--port",
@@ -571,7 +573,9 @@ def run_from_options(args):
         str(sim_python),
         "-u",
         "-m",
-        'openrsi.cli.main', 'serve', 'robodojo',
+        "openrsi.cli.main",
+        "serve",
+        "robodojo",
         "--policy-name",
         "ICL",
         "--rollout",
@@ -655,24 +659,25 @@ def run_from_options(args):
     record["gpu_slot"] = gpu_slot
 
     out.mkdir()
-    (out / "harness.json").write_text(json.dumps(config, indent=2))
-    record["code_commit"] = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=CODE,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    (out / "code_diff.patch").write_text(
-        subprocess.run(
-            ["git", "diff", "HEAD"],
-            cwd=CODE,
-            capture_output=True,
-            text=True,
-        ).stdout
+    from openrsi.runtime.recording import ExperimentRecorder
+
+    recording = ExperimentRecorder(
+        out,
+        {"harness": config, **record},
+        mode=os.environ.get("OPENRSI_RECORDING_MODE", "standard"),
+        metadata=record,
     )
-    if args.shots:
-        record["demo_sha256"] = sha(ref / "train_reference_bundle.json")
-    (out / "run.json").write_text(json.dumps(record, indent=2))
+    episode = recording.episode()
+    workspace = episode.workspace
+    harness_path = workspace / "harness.json"
+    harness_path.write_text(json.dumps(config, indent=2))
+    env.update(
+        OPENRSI_RECORDING_ROOT=str(out),
+        OPENRSI_EPISODE_ID=episode.episode_id,
+        ASTRA_HARNESS_CONFIG=str(harness_path),
+        ASTRA_LOG_DIR=str(workspace / "astra"),
+    )
+    benchmark_result = None
 
     def wrapped(interpreter, cmd):
         if conda_exe is None:
@@ -709,7 +714,7 @@ def run_from_options(args):
 
     try:
         if not args.capture_only:
-            with (out / "server.log").open("w") as log:
+            with (workspace / "server.log").open("w") as log:
                 p = subprocess.Popen(
                     wrapped(policy_python, server),
                     cwd=CODE,
@@ -731,7 +736,7 @@ def run_from_options(args):
                         raise TimeoutError("Policy startup exceeded 300 seconds")
                     time.sleep(1)
 
-        with (out / "client.log").open("w") as log:
+        with (workspace / "client.log").open("w") as log:
             q = subprocess.Popen(
                 wrapped(sim_python, client),
                 cwd=CODE,
@@ -784,7 +789,11 @@ def run_from_options(args):
             details = list(result.get("details", {}).values())
             if len(details) != 1 or details[0].get("layout_id") != args.layout:
                 raise RuntimeError("Scored result does not match the selected single layout")
-            (out / "result.json").write_text(json.dumps(result, indent=2))
+            benchmark_result = result
+            from openrsi.runtime.recording import collect_native_video
+
+            collect_native_video(episode, result_path.parent)
+            episode.event("benchmark", "result.received", data={"native_result": result})
             status = "scored_with_error" if result.get("policy_error") else "scored"
     except KeyboardInterrupt:
         status = "interrupted"
@@ -796,16 +805,20 @@ def run_from_options(args):
     finally:
         stop(q)
         stop(p)
-        (out / "status.json").write_text(
-            json.dumps(
-                {
-                    "status": status,
-                    "returncode": rc,
-                    "note": "Process exit is not task success; read evaluator scores.",
-                },
-                indent=2,
-            )
+        details = list((benchmark_result or {}).get("details", {}).values())
+        verdict = {
+            "success": details[0].get("success") if len(details) == 1 else None,
+            "score": (benchmark_result or {}).get("score"),
+            "native_result": benchmark_result,
+        }
+        episode.finish(
+            status,
+            verdict=verdict,
+            source="robodojo.native_evaluator" if benchmark_result else None,
+            metrics={"returncode": rc},
         )
+        recording.finish(status)
+        recording.close()
 
     print(f"{status}: {out}", flush=True)
     return rc

@@ -358,7 +358,6 @@ def test_strict_schema_roundtrip_optional_nested_tool_arguments():
 
 
 def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(tmp_path):
-    import json
     import re
 
     from openrsi.config.exploration import validate_exploration
@@ -472,8 +471,12 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
     assert "Fresh corpus" in reads[0] and "Contact" in reads[1]
     assert not (corpus / "task-specific/task_s0_a0.json").exists()
     assert (corpus / "task-specific/task_s0_a1.json").exists()
-    trace = next((tmp_path / "run/task_s0_a1").glob("trace-*.json"))
-    assert isinstance(json.loads(trace.read_text()), list)
+    from openrsi.analysis.experiments import events
+
+    saved = events(tmp_path / "run", episode_id="task_s0_a1", category="runtime", resolve=True)
+    assert any(r["event"] == "memory.appended" and r["data"]["trace"] for r in saved)
+    assert (tmp_path / "run/products/task_s0_a1/task_s0_a1_recipe.jsonl").exists()
+    assert not (tmp_path / "run/task_s0_a1").exists()
 
 
 def test_reference_memory_and_projection_golden_values():

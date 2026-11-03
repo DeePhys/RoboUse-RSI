@@ -25,6 +25,10 @@ def test_dependency_direction_and_cli_ownership():
         "utils": {p.name for p in PACKAGE.iterdir() if p.is_dir()} - {"utils", "__pycache__"},
         "runtime": {"cli"},
     }
+    # Presentation depends on readers, never on execution or vice versa.
+    for layer in ("analysis", "components", "methods", "integrations", "config", "runtime"):
+        forbidden[layer].add("ui")
+    forbidden["ui"] = {"components", "methods", "runtime", "integrations", "cli"}
     # Check that renamed directories actually exist; an empty scan is not a test.
     for layer in forbidden:
         assert list((PACKAGE / layer).rglob("*.py")), layer

@@ -26,11 +26,34 @@ def rows(path):
 
 def replay(run, output, strategy="anchored"):
     run, output = Path(run), Path(output)
-    episode = next((run / "astra").glob("*/exchanges.jsonl")).parent
-    exchanges = rows(episode / "exchanges.jsonl")
-    observations = {x["step"]: x for x in rows(episode / "observations.jsonl")}
-    receipts = rows(episode / "tool_results.jsonl")
-    calibration = episode / "head_calibration_context.jsonl"
+    output.mkdir(parents=True, exist_ok=True)
+    if (run / "manifest.json").exists():
+        import yaml
+
+        from openrsi.analysis.experiments import events
+
+        records = events(run, resolve=True)
+
+        def saved(name):
+            return [r["data"]["record"] for r in records if r["data"].get("source") == name]
+
+        exchanges = saved("exchanges.jsonl")
+        observations = {x["step"]: x for x in saved("observations.jsonl")}
+        receipts = saved("tool_results.jsonl")
+        calibration_values = saved("head_calibration_context.jsonl")
+        config = yaml.safe_load((run / "config.yaml").read_text())
+        harness = output / "replay-harness.json"
+        harness.write_text(json.dumps(config["harness"]))
+    else:
+        episode = next((run / "astra").glob("*/exchanges.jsonl")).parent
+        exchanges = rows(episode / "exchanges.jsonl")
+        observations = {x["step"]: x for x in rows(episode / "observations.jsonl")}
+        receipts = rows(episode / "tool_results.jsonl")
+        calibration = episode / "head_calibration_context.jsonl"
+        calibration_values = rows(calibration) if calibration.exists() else []
+        harness = run / "harness.json"
+    if not exchanges:
+        raise ValueError("No recorded ICL exchanges to replay")
     position = 0
     matched_actions = 0
 
@@ -53,7 +76,12 @@ def replay(run, output, strategy="anchored"):
     with (
         patch.dict(
             os.environ,
-            {"ASTRA_HARNESS_CONFIG": str(run / "harness.json"), "ASTRA_LOG_DIR": str(output)},
+            {
+                "ASTRA_HARNESS_CONFIG": str(harness),
+                "ASTRA_LOG_DIR": str(output),
+                "OPENRSI_RECORDING_ROOT": str(output),
+                "OPENRSI_EPISODE_ID": "episode_000",
+            },
         ),
         ServiceRuntime(
             {"recording": ServiceSpec("recorded")},
@@ -72,8 +100,8 @@ def replay(run, output, strategy="anchored"):
         # Logs contain encoded camera images already; re-encoding would introduce JPEG loss.
         agent.archive[0] = deepcopy(observations[0])
         agent.step = 0
-        if calibration.exists():
-            agent.head_calibration_context = rows(calibration)[0]
+        if calibration_values:
+            agent.head_calibration_context = calibration_values[0]
         for turn, exchange in enumerate(exchanges):
             assert agent.step == exchange["step"]
             commands = agent.get_action()
@@ -99,7 +127,13 @@ def replay(run, output, strategy="anchored"):
                 )
                 agent.step = step
         agent.finalize()
-        actual_receipts = rows(agent.episode_dir / "tool_results.jsonl")
+        from openrsi.analysis.experiments import events
+
+        actual_receipts = [
+            r["data"]["record"]
+            for r in events(output, resolve=True)
+            if r["data"].get("source") == "tool_results.jsonl"
+        ]
         assert actual_receipts == receipts, "Execution receipts differ"
         report = {
             "requests_matched": position,

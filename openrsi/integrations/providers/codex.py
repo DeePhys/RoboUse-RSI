@@ -78,10 +78,22 @@ def validate_output(result, schema):
 
 
 def generate(payload, *, directory, binary, model, effort, timeout):
+    from openrsi.core.recording import record_evidence
+
     schema = payload["tools"][0]["parameters"]
     (directory / "schema.json").write_text(json.dumps(schema))
     prompt, images = prepare_prompt(payload, directory)
     (directory / "prompt.txt").write_text(prompt)
+    record_evidence(
+        "llm",
+        "request.submitted",
+        prompt=prompt,
+        images=[str(p) for p in images],
+        schema=schema,
+        model=model,
+        effort=effort,
+        visibility="cli_public_input",
+    )
     if effort not in ("low", "medium", "high", "xhigh"):
         raise ValueError(f"Unsupported Codex reasoning effort: {effort}")
     command = [
@@ -131,6 +143,7 @@ def generate(payload, *, directory, binary, model, effort, timeout):
     usage = completed[-1].get("usage", {})
     if any(type(usage.get(k)) is not int for k in ("input_tokens", "output_tokens")):
         raise RuntimeError("Missing actual Codex usage; refusing fabricated accounting")
+    record_evidence("llm", "usage.reported", usage=usage)
     result = json.loads((directory / "action.json").read_text())
     validate_output(result, schema)
     response = {

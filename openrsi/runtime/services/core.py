@@ -1,9 +1,11 @@
 """Service lifecycle, serialization and role routing."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
+from pathlib import Path
 from threading import Condition, RLock, local
 from typing import Any
 from uuid import uuid4
@@ -24,7 +26,11 @@ class ServiceRuntime:
         services: Mapping[str, ServiceSpec],
         bindings: Mapping[str, RoleBinding],
         registry: AdapterRegistry,
+        *,
+        recorder=None,
     ):
+        self.recorder = recorder
+        self.definitions = deepcopy(dict(services))
         self.bindings = deepcopy(dict(bindings))
         self._adapters = {name: registry.create(spec) for name, spec in services.items()}
         self._condition = Condition(RLock())
@@ -54,8 +60,73 @@ class ServiceRuntime:
             for role, b in self.bindings.items()
         }
 
-    def invoke(
-        self, role: str, session: str, operation: str, payload: Any, options: Mapping[str, Any]
+    def invoke(self, role, session, operation, payload, options):
+        from openrsi.core.recording import current_sink
+
+        recorder = self.recorder or current_sink()
+        if recorder is None:
+            return self._invoke(role, session, operation, payload, options)
+        binding = self.bindings[role]
+        spec = self.definitions[binding.service]
+        operations = self._adapters[binding.service].operations
+        if operation == "generate" or "next" in operations and "finish" in operations:
+            category = "llm"
+        elif (
+            "predict_actions" in operations
+            or "get_action" in operations
+            and spec.adapter != "icl_rpc"
+        ):
+            category = "policy"
+        elif {"observe", "execute", "result"} & operations or operation in {
+            "execute_plan",
+            "move_to",
+            "back_project",
+            "view_env_state",
+        }:
+            category = "benchmark"
+        else:
+            category = "runtime"
+        parameters = dict(options)
+        if "directory" in parameters:
+            parameters["directory"] = str(recorder.workspace / Path(parameters["directory"]).name)
+        if "output" in parameters:
+            parameters["output"] = str(recorder.workspace / (uuid4().hex + ".json"))
+        request_id = uuid4().hex
+        return recorder.call(
+            category,
+            operation,
+            lambda: self._invoke(role, session, operation, payload, parameters, request_id),
+            payload,
+            role=role,
+            operation_id=request_id,
+            output_transform=(
+                lambda result: {
+                    "recorded_separately": True,
+                    "result": result.get("result"),
+                    "transitions": len(result.get("transitions", [])),
+                }
+            )
+            if operation == "execution_trace" and recorder.experiment.mode == "standard"
+            else None,
+            metadata={
+                "service_id": binding.service,
+                "session_id": session,
+                "adapter": spec.adapter,
+                "model": spec.settings.get("model"),
+                "settings": spec.settings,
+                "options": {**binding.profile, **parameters},
+                "visibility": "adapter_input_output",
+            },
+        )
+
+    def _invoke(
+        self,
+        role: str,
+        session: str,
+        operation: str,
+        payload: Any,
+        options: Mapping[str, Any],
+        request_id=None,
     ) -> Any:
         # Reserve an invocation before releasing the lifecycle lock. Shutdown rejects
         # new work and waits for all accepted calls (including queued calls) to finish.
@@ -100,7 +171,10 @@ class ServiceRuntime:
                     self._owners[name] = session
                 parameters = deepcopy({**binding.profile, **options})
                 return adapter.call(
-                    operation, payload, parameters, CallContext(role, session, uuid4().hex)
+                    operation,
+                    payload,
+                    parameters,
+                    CallContext(role, session, request_id or uuid4().hex),
                 )
         finally:
             self._calling.depth -= 1

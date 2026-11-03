@@ -7,6 +7,7 @@ actual policy/environment operations using the OpenRSI rollout.
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -18,6 +19,7 @@ class TracedAdapter(ObjectAdapter):
     def __init__(self, *args, trace, **kwargs):
         super().__init__(*args, **kwargs)
         self.trace = Path(trace)
+        self.unified = bool(os.environ.get("OPENRSI_RECORDING_ROOT"))
 
     def call(self, operation, payload, options, context):
         event = {
@@ -36,8 +38,9 @@ class TracedAdapter(ObjectAdapter):
             raise
         finally:
             event["elapsed_s"] = time.time() - event["started"]
-            with self.trace.open("a") as stream:
-                stream.write(json.dumps(event) + "\n")
+            if not self.unified:
+                with self.trace.open("a") as stream:
+                    stream.write(json.dumps(event) + "\n")
 
 
 class EnvironmentProxy:
@@ -93,7 +96,7 @@ def run_episode(environment, model_client, rollout):
     )
     methods = ("reset", "update_obs", "get_action", "notify_action_rejection", "finalize")
     registry.register(
-        "policy_rpc",
+        "icl_rpc",
         lambda spec: TracedAdapter(
             {
                 method: (
@@ -106,16 +109,25 @@ def run_episode(environment, model_client, rollout):
         ),
     )
     with ServiceRuntime(
-        {"sim": ServiceSpec("official_environment"), "policy": ServiceSpec("policy_rpc")},
+        {"sim": ServiceSpec("official_environment"), "policy": ServiceSpec("icl_rpc")},
         {
             "environment": RoleBinding("sim", ("observe", "execute", "episode_done")),
             "policy": RoleBinding("policy", methods),
         },
         registry,
     ) as services:
-        (trace.parent / "service-bindings.json").write_text(
-            json.dumps(services.describe(), indent=2)
-        )
+        recording = None
+        if os.environ.get("OPENRSI_RECORDING_ROOT"):
+            from openrsi.runtime.recording import ExperimentRecorder
+
+            recording = ExperimentRecorder(os.environ["OPENRSI_RECORDING_ROOT"], attach=True)
+            services.recorder = recording.episode(
+                os.environ.get("OPENRSI_EPISODE_ID", "episode_000")
+            )
+        else:
+            (trace.parent / "service-bindings.json").write_text(
+                json.dumps(services.describe(), indent=2)
+            )
         return rollout(
             EnvironmentProxy(environment, services.role("environment")),
             PolicyProxy(model_client, services.role("policy")),

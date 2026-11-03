@@ -4,6 +4,7 @@ Core 定义 OpenRSI 模块之间交换的数据和执行接口，只依赖 Pytho
 
 | 文件 | 职责 |
 | --- | --- |
+| `recording.py` / `recording_format.py` / `conversation_fields.py` | 实验事件契约与交互文件的无损编解码，不执行文件读写 |
 | `types.py` | 公共观测、机器人动作、执行回执、检测/干预事件、一次交互和 episode 结果 |
 | `decisions.py` | 能力描述、agent 决策、工具调用及执行结果；执行上下文携带取消和记录回调 |
 | `ports.py` | `ActionPolicy`、`Environment`、`EnvironmentCodec` 共享协议 |
@@ -61,3 +62,7 @@ ActionPolicy.predict_actions(context) → ActionChunk → ExecutionReceipt
 - `InterventionError` → `PrimitiveExecutionError`。
 - `Observation.environment_state` 移除；原生数据使用显式接口，步数预算使用 `episode_step_limit`。
 - 未使用的 `Camera`、`Gripper`、`JSONRecord`、`ScreenResult` 已删除。没有保留旧 Python 转发入口；CLI 用法保持不变。
+
+## 实验事件契约
+
+`recording.py` 定义四类交互共享的 `ExperimentEvent` 与上下文证据接口；只使用标准库，不负责文件保存。存储由 Runtime 实现，见 [实验记录格式](../runtime/RECORDING.md)。

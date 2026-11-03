@@ -1,0 +1,255 @@
+"""Evidence contract: exact public inputs, causality, interruption and portability."""
+
+import base64
+import json
+import multiprocessing
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from openrsi.analysis.experiments import events, resolve_artifact
+from openrsi.core.recording import record_evidence
+from openrsi.core.services import RoleBinding, ServiceSpec
+from openrsi.runtime.recording import ExperimentRecorder
+from openrsi.runtime.services import AdapterRegistry, ServiceRuntime
+from openrsi.runtime.services.objects import ObjectAdapter
+
+
+def test_exact_order_images_and_shared_history_are_portable(tmp_path):
+    run = ExperimentRecorder(tmp_path / "run", {"api_key": "do-not-save", "model": "local"})
+    episode = run.episode()
+    text = "fixed prompt / " * 100
+    image = "data:image/png;base64," + base64.b64encode(b"test-image-bytes").decode()
+    request = {
+        "messages": [
+            {"role": "user", "content": [text, image]},
+            {"role": "tool", "content": "<TRAJECTORY_GAP start=10 end=25>"},
+        ]
+    }
+    reference = run.blob(request)
+    episode.call("llm", "generate", lambda: {"result": "ok"}, request, role="planner")
+    episode.call("llm", "generate", lambda: {"result": "ok"}, request, role="screen")
+    episode.finish(
+        "environment_terminal", verdict={"success": True, "steps": 6}, source="test_benchmark"
+    )
+    run.finish("completed")
+    assert resolve_artifact(run.root, reference) == request
+    assert reference["messages"][0]["content"][0] == text
+    assert not (run.root / "artifacts/text").exists()
+    assert "do-not-save" not in (run.root / "config.yaml").read_text()
+    assert json.loads((run.root / "result.json").read_text())["metrics"]["control_steps"] == 6
+    # Moving the whole run does not invalidate any evidence.
+    destination = tmp_path / "moved"
+    run.root.rename(destination)
+    assert resolve_artifact(destination, reference) == request
+
+
+def test_roles_sessions_parent_links_and_failures(tmp_path):
+    run = ExperimentRecorder(tmp_path / "run")
+    episode = run.episode()
+    registry = AdapterRegistry()
+
+    def generate(payload, **kwargs):
+        record_evidence("llm", "request.submitted", body=payload, visibility="public_http_body")
+        if payload == "fail":
+            raise RuntimeError("private exception body")
+        record_evidence("llm", "response.received", usage={"input_tokens": 10, "output_tokens": 2})
+        return {"ok": True}
+
+    registry.register("fake", lambda _: ObjectAdapter({"generate": generate}))
+    with ServiceRuntime(
+        {"shared": ServiceSpec("fake", {"model": "test"})},
+        {name: RoleBinding("shared", ("generate",)) for name in ("planner", "screen")},
+        registry,
+        recorder=episode,
+    ) as services:
+        with episode.scope("decision_004"):
+            services.role("planner", session="planning").call("input")
+        with pytest.raises(RuntimeError):
+            services.role("screen", session="screening").call("fail")
+    episode.finish("error")
+    run.finish("error")
+    rows = events(run.root, category="llm", resolve=True)
+    start = next(r for r in rows if r["event"] == "call.started")
+    assert start["role"] == "planner" and start["parent_operation_id"] == "decision_004"
+    assert start["data"]["session_id"] == "planning"
+    assert any(r["role"] == "screen" and r["event"] == "call.failed" for r in rows)
+    assert "private exception body" not in json.dumps(rows)
+    assert json.loads((episode.directory / "result.json").read_text())["task"]["success"] is None
+    assert json.loads((run.root / "result.json").read_text())["execution"]["status"] == "error"
+
+
+def _child_record(root, index):
+    recorder = ExperimentRecorder(root, attach=True).episode("episode_000")
+    for count in range(10):
+        recorder.event("runtime", "worker.tick", data={"worker": index, "count": count})
+
+
+def test_process_and_thread_events_have_unique_monotonic_sequence(tmp_path):
+    run = ExperimentRecorder(tmp_path / "run")
+    episode = run.episode()
+    context = multiprocessing.get_context("spawn")
+    processes = [context.Process(target=_child_record, args=(str(run.root), i)) for i in range(2)]
+    for process in processes:
+        process.start()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        list(pool.map(lambda i: episode.event("llm", "tick", data={"index": i}), range(15)))
+    for process in processes:
+        process.join(timeout=20)
+        assert process.exitcode == 0
+    rows = events(run.root)
+    assert len(rows) == 36
+    assert len({r["event_id"] for r in rows}) == 36
+    assert [r["sequence"] for r in rows] == list(range(1, 37))
+    from openrsi.analysis.interaction_records import read_interaction
+
+    for category in ("runtime", "llm"):
+        saved = [
+            r for p in (episode.directory / category).glob("*.json") for r in read_interaction(p)
+        ]
+        assert sorted(saved, key=lambda r: r["sequence"]) == events(run.root, category=category)
+    assert not list(episode.directory.glob("*.jsonl"))
+    assert not list(episode.directory.glob("*.formatted.json"))
+
+
+def test_arrays_integrity_and_reference_escape(tmp_path):
+    run = ExperimentRecorder(tmp_path / "run")
+    arrays = {
+        "rgb": np.arange(60, dtype=np.uint8).reshape(4, 5, 3),
+        "depth": np.arange(20, dtype=np.float32).reshape(4, 5),
+    }
+    ref = run.blob(arrays)
+    recovered = resolve_artifact(run.root, ref)
+    for name in arrays:
+        np.testing.assert_array_equal(arrays[name], recovered[name])
+    with pytest.raises(ValueError, match="leaves"):
+        resolve_artifact(run.root, {"artifact_ref": "../secret", "sha256": "x"})
+    (run.root / ref["rgb"]["artifact_ref"]).write_text("corrupted")
+    with pytest.raises(ValueError, match="digest"):
+        resolve_artifact(run.root, ref)
+
+
+def test_interruption_retains_started_call_and_unknown_score(tmp_path):
+    run = ExperimentRecorder(tmp_path / "run")
+    episode = run.episode()
+
+    def interrupt():
+        raise KeyboardInterrupt()
+
+    with pytest.raises(KeyboardInterrupt):
+        episode.call("benchmark", "reset", interrupt)
+    episode.finish("interrupted")
+    run.finish("interrupted")
+    rows = events(run.root, category="benchmark")
+    assert [r["event"] for r in rows] == ["call.started", "call.failed"]
+    result = json.loads((run.root / "result.json").read_text())
+    assert result["task"]["success"] is None
+    assert result["execution"]["status"] == "interrupted"
+
+
+def test_default_workspace_is_temporary_and_debug_is_retained(tmp_path):
+    for mode in ("standard", "debug"):
+        run = ExperimentRecorder(tmp_path / mode, mode=mode)
+        work = run.episode().workspace
+        (work / "sdk.jsonl").write_text("raw transport")
+        run.close()
+        assert work.exists() is (mode == "debug")
+
+
+def test_native_evaluation_adapter_keeps_products_and_uses_real_scores(tmp_path):
+    from openrsi.runtime.evaluation.recording import run_recorded_evaluation
+
+    @dataclass
+    class Config:
+        output_dir: Path
+
+    class Env:
+        def reset(self):
+            return {"state": [0]}
+
+        def step(self, action):
+            return {"state": action}, 0, False, {}
+
+    class Model:
+        def infer(self, observation):
+            return [1, 2]
+
+    def evaluate(cfg, *, client, env_factory=lambda *a, **kw: Env()):
+        env = env_factory(cfg, seed=7, episode_idx=0)
+        env.step(client.infer(env.reset()))
+        (cfg.output_dir / "training-label.json").write_text('{"positive": true}')
+        (cfg.output_dir / "result.json").write_text("{}")
+        return {
+            "complete": True,
+            "episodes": [{"episode_index": 0, "success": False, "episode_length": 1}],
+        }
+
+    root = tmp_path / "run"
+    run_recorded_evaluation(evaluate, Config(root), client=Model())
+    assert json.loads((root / "result.json").read_text())["task"]["success"] is False
+    assert (root / "products/native/training-label.json").exists()
+    assert not (root / "products/native/result.json").exists()
+    assert any(r["category"] == "policy" for r in events(root))
+    assert any(r["category"] == "benchmark" for r in events(root))
+
+
+def test_nonterminal_benchmark_is_unscored_and_run_ids_do_not_collide(tmp_path):
+    first = ExperimentRecorder(tmp_path / "a" / "agent")
+    second = ExperimentRecorder(tmp_path / "b" / "agent")
+    assert first.manifest["run_id"] != second.manifest["run_id"]
+    episode = first.episode()
+    episode.finish(
+        "finish",
+        verdict={"success": False, "status": "running", "steps": 5},
+        source="benchmark.result",
+    )
+    first.finish("completed")
+    result = json.loads((first.root / "result.json").read_text())
+    assert result["task"]["success"] is None
+    assert result["metrics"]["control_steps"] == 5
+    assert events(first.root)[0]["run_id"] == first.manifest["run_id"]
+
+
+def test_canonical_video_preserves_sparse_steps_without_execution_trace(tmp_path):
+    from types import SimpleNamespace
+
+    import imageio_ffmpeg
+
+    from openrsi.runtime.agent_run import save_environment_artifacts
+
+    recording = ExperimentRecorder(tmp_path / "run")
+    episode = recording.episode()
+    for step in (0, 0, 10, 25, 25):
+        observation = {
+            "step": step,
+            "images": {"overview": np.full((20, 24, 3), step, dtype=np.uint8)},
+        }
+        episode.call("benchmark", "observe", lambda: observation, role="environment")
+    services = SimpleNamespace(bindings={"environment": SimpleNamespace(operations=("observe",))})
+    save_environment_artifacts(None, services, {}, episode)
+    media = recording.root / "media" / episode.episode_id
+    mapping = json.loads((media / "frames.json").read_text())
+    assert [frame["control_step"] for frame in mapping["frames"]] == [0, 10, 25]
+    assert mapping["timebase"] == "recorded_observations_not_wall_clock"
+    reader = imageio_ffmpeg.read_frames(str(media / "trajectory.mp4"))
+    assert next(reader)["size"] == (320, 256)
+    assert len(list(reader)) == 3
+    rows = events(recording.root, category="runtime")
+    assert rows[-1]["event"] == "media.created"
+    assert rows[-1]["data"]["source"] == "recorded_observations"
+    recording.close()
+
+
+def test_canonical_episode_score_is_exposed_without_overriding_explicit_score():
+    from openrsi.core.types import EpisodeResult
+    from openrsi.runtime.recording import task_result
+
+    result = EpisodeResult(True, 68, "success", {"episode_score": 1.0})
+    assert task_result(result, "benchmark.result")["score"] == 1.0
+    assert (
+        task_result({"success": False, "score": 0, "metrics": {"episode_score": 1}})["score"] == 0
+    )
+    assert task_result({"success": True})["score"] is None

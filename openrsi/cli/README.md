@@ -12,7 +12,7 @@ cli/
 ├── evaluate_commands.py     # 评估、跟踪、定向/分支评估、smoke test
 ├── memory_commands.py       # 记忆构建、标注、检索、示范、记账入口
 ├── assets_commands.py       # 模型下载、benchmark 数据准备入口
-├── analysis_commands.py     # 报告、回放、对照统计入口
+├── analysis_commands.py     # 报告、回放、对照统计、实时界面与记录整理入口
 ├── tools_commands.py        # 模型工具及操作者工具入口
 ├── supervision_commands.py  # 筛查、筛查服务检查、判定 API 入口
 └── scripts/                 # 配置启动与兼容 shell 入口
@@ -32,6 +32,8 @@ openrsi serve robocasa --help
 openrsi benchmark robotwin --smoke-test --output runs/smoke/robotwin
 openrsi icl-batch --help
 openrsi analysis paired RUN_NAME
+openrsi ui runs --port 8765
+openrsi organize-artifacts runs/<run_id>
 ```
 
 `main.py` 将命令映射到 `文件:函数`，例如 `memory select` → `memory_commands:select`。命令函数按需导入业务实现；仅查看帮助不应启动模型或仿真。
@@ -49,6 +51,8 @@ openrsi analysis paired RUN_NAME
 | 遥测上下文格式 | `components/context/` |
 | 测量偏差判断 | `components/detection/telemetry.py` |
 | HTTP 健康检查 | `integrations/transport/health.py` |
+| 实时实验界面 | `ui/server.py`；读取来自 `analysis/live.py` |
+| 已结束实验的附件分类与格式化 | `runtime/recording_migration.py`，保留原目录备份 |
 | 已保存结果的对照统计 | `analysis/paired.py` |
 | 图像编码与拼图 | `utils/image/` |
 

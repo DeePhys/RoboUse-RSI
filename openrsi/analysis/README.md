@@ -4,6 +4,11 @@
 
 | 文件 | 职责 |
 | --- | --- |
+| `live.py` | 面向实时界面的实验发现、逐文件增量读取和附件路径验证 |
+| `conversations.py` | 共享对话配对：输入、输出、工具反馈、调用用量与会话累计 |
+| `interaction_records.py` | 新交互文件与历史 JSONL 的统一读取 |
+| `live_interactions.py` | 从交互文件生成实时增量快照，不落盘派生副本 |
+| `experiments.py` | 新版事件、结果和附件的离线读取与时间线导出 |
 | `records.py` | 读取运行元信息和 JSONL，兼容历史 ICL 日志目录；实时查看允许忽略尚未写完的末行 |
 | `status.py` | 打印运行进度和最近记录，不改变实验 |
 | `summarize.py` | 汇总 ICL 轨迹、调用消耗、IK 拒绝和视频，生成 `summary.json` |
@@ -30,3 +35,9 @@ python -m openrsi analysis supervision /path/to/run --audit --reviewer-config /p
 ```
 
 自定义配置需要支持 `generate` 的 `judge` 角色；未指定时沿用 Codex 默认服务。复审输出独立保存在 `posthoc-judge/output.json`，不覆盖在线判断或 benchmark 分数。
+
+## 统一实验记录
+
+含 `manifest.json` 的新版实验使用 `experiments.py`：按类别与 episode 读取事件、校验并展开附件、输出时间线索引。`status`、`summarize`、`visualize` 同时识别旧 ICL 和新版目录；新版 visualize 生成 `visualization/timeline.json`，保留已录制视频的引用，不伪造缺失画面。见 [实验记录格式](../runtime/RECORDING.md)。
+
+运行时的四栏界面使用 `python -m openrsi ui runs` 启动，详见 [实时实验界面](../ui/README.md)。HTTP 服务和页面属于 `ui/`；本目录只提供读取能力，不依赖 UI 或执行层。

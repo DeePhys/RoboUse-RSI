@@ -18,6 +18,15 @@ def audit(batch, *, model="gpt-6-astra", reviewer_config=None, reviewer=None):
     root = Path(batch).resolve()
     evidence = root / "trajectory/supervision/observations"
     observations = [json.loads(p.read_text()) for p in sorted(evidence.glob("*.json"))]
+    unified = root if (root / "manifest.json").exists() else root / "trajectory/supervision"
+    if (unified / "manifest.json").exists():
+        from openrsi.analysis.experiments import events
+
+        observations = [
+            r["data"]["metadata"]
+            for r in events(unified, category="benchmark", resolve=True)
+            if r["event"] == "observation.presented"
+        ]
     if not observations:
         raise ValueError(f"No saved supervision observations in {evidence}")
     payload = audit_payload(observations)

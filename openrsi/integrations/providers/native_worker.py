@@ -220,6 +220,8 @@ def run(initial):
                     log.write(json.dumps(value, default=str) + "\n")
                     log.flush()
                     method, payload = value.get("method"), value.get("payload") or {}
+                    if method in ("thread/tokenUsage/updated", "item/completed", "turn/completed"):
+                        mailbox.emit({"kind": "telemetry", "method": method, "payload": payload})
                     if method == "thread/tokenUsage/updated":
                         usage = payload.get("token_usage", {})
                         key = json.dumps(usage.get("total", usage), sort_keys=True)

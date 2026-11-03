@@ -18,6 +18,7 @@ def decision_policy(settings):
 
 def validate_config(config):
     allowed = {
+        "recording",
         "method",
         "services",
         "bindings",
@@ -38,6 +39,9 @@ def validate_config(config):
     }
     if set(config) - allowed:
         raise ValueError(f"Unknown agent configuration fields: {sorted(set(config) - allowed)}")
+    from openrsi.config.recording import validate_recording
+
+    validate_recording(config.get("recording", {}))
     for key in ("max_policy_steps", "max_decisions", "max_tool_calls"):
         value = config.get(key, 100)
         if type(value) is not int or value < 1:

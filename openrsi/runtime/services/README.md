@@ -141,3 +141,7 @@ python -m openrsi agent --config openrsi/config/agent.example.json --dry-run
 ```
 
 ICL 与监督的实际启动方式见 [配置与启动](../../config/launch/README.md)和 [RoboDojo 监督](../supervision/NATIVE.md)。服务生命周期与 RPC 往返由 `tests/test_services.py` 等测试覆盖；这与真实模型任务成功率是不同的验证范围。
+
+## 调用记录
+
+`ServiceRuntime(..., recorder=episode_recorder)` 记录角色、服务、会话、请求参数和输入输出附件。嵌套操作通过上下文关联到决策与工具调用；记录器支持后台筛查线程。凭据字段不会进入配置和事件，原生 SDK 内部不可见的上下文不声称已捕获。详见 [实验记录格式](../RECORDING.md)。

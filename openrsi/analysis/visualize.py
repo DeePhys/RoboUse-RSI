@@ -5,11 +5,23 @@ from pathlib import Path
 
 
 def run(batch):
+    if (Path(batch) / "manifest.json").exists():
+        from openrsi.analysis.experiments import export_timeline
+
+        export_timeline(batch, Path(batch) / "visualization" / "timeline.json")
+        return
     summaries = json.loads((Path(batch) / "summary.json").read_text())
     if not isinstance(summaries, list) or not summaries:
         raise ValueError("visualize requires a nonempty ICL summary list; run summarize first")
     for index, summary in enumerate(summaries, 1):
-        _render(batch, summary, index)
+        if summary.get("schema_version"):
+            from openrsi.analysis.experiments import export_timeline
+
+            export_timeline(
+                summary["run"], Path(batch) / "visualization" / f"run-{index}-timeline.json"
+            )
+        else:
+            _render(batch, summary, index)
 
 
 def _render(batch, s, episode):

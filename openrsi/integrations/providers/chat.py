@@ -1,5 +1,6 @@
 import os
 
+from openrsi.core.recording import record_evidence
 from openrsi.core.services import BaseAdapter
 from openrsi.integrations.configuration import endpoint, settings
 
@@ -32,14 +33,18 @@ class ChatAdapter(BaseAdapter):
             raise TypeError("generate requires a list of chat messages")
         if set(options) & {"model", "messages", "stream"}:
             raise ValueError("model/messages/stream cannot be overridden by a role profile")
+        body = {"model": self.config["model"], "messages": payload, **options}
+        record_evidence("llm", "request.submitted", body=body, visibility="public_http_body")
         response = requests.post(
             self.url,
-            json={"model": self.config["model"], "messages": payload, **options},
+            json=body,
             headers=dict(self.headers),
             timeout=float(self.config.get("timeout", 120)),
         )
         response.raise_for_status()
-        return response.json()
+        value = response.json()
+        record_evidence("llm", "response.received", body=value, usage=value.get("usage"))
+        return value
 
     def close(self):
         self.headers.clear()

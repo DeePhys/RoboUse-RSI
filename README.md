@@ -15,6 +15,8 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 | LLM 能调用哪些原语，如何委托 VLA/WAM | [Agent 与原语指南](openrsi/components/agent/README.md#原语清单与开放范围) |
 | 如何运行 Pi0.5 执行、LLM 检测与干预 | [RoboDojo 监督运行](openrsi/runtime/supervision/NATIVE.md) |
 | 记忆如何保存、检索，以及 full / anchor / GAP 的区别 | [Memory 说明](openrsi/components/memory/README.md) |
+| 运行时分栏查看模型、策略、环境与调度日志 | [实时实验界面](openrsi/ui/README.md) |
+| 实验保存哪些信息，如何查看模型、策略、环境与记忆记录 | [实验记录格式](openrsi/runtime/RECORDING.md) |
 | 如何连接本地模型、远程 API、RPC 并分配角色 | [服务与接口](openrsi/runtime/services/README.md) |
 | 可用的模型注册名及其 benchmark、动作格式 | [模型注册表](openrsi/config/policies.py) |
 | 如何组合文件经验、VLA 抓取技能、探索和相对计划重放；RPent 兼容范围 | [记忆驱动的规划与探索](docs/memory-guided-exploration.md) |
@@ -32,7 +34,7 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 ### 1. 安装命令行入口
 
 ```bash
-git clone -b user/xzx/openrsi_v0.1 https://github.com/MichaelGaoZT/OpenRSI.git
+git clone -b xzx/user/openrsi_v0.3 https://github.com/MichaelGaoZT/OpenRSI.git
 cd OpenRSI
 python3 -m venv .venv
 source .venv/bin/activate
@@ -74,6 +76,8 @@ python -m openrsi analysis --help
 ```
 
 运行“Pi0.5 执行 + LLM 监督”时，需要分别启动策略服务和 RoboDojo 环境。
+
+实验运行期间，可在另一个终端执行 `python -m openrsi ui runs`，打开 `http://127.0.0.1:8765`，实时查看 LLM、Policy、Benchmark 和 Runtime 四类日志，展开输入输出及图片附件。
 
 ## 支持范围
 
@@ -149,9 +153,13 @@ RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / grip
 | **相对 Skill 配方生成与重放** | 🟡 | 由分割、深度和工具轨迹生成相对计划；SAM3 + Pi0.5 冻结抓取计划重放已成功，更多运动/恢复分支待实测 |
 | **模型连接与功能角色解耦** | ✅ | 本地模型、HTTP API、RPC 分别适配；规划、检测和干预可绑定或共享模型服务 |
 | **统一服务配置覆盖所有执行模式** | 🟡 | 通用 Agent 已接入；ICL 与既有监督入口尚不能接收任意 services/bindings 组合 |
+| **统一交互记录** | ✅ | 一次调用一个格式化 JSON，输入输出内联、二进制附件去重；界面与分析共用读取器，兼容旧 JSONL |
+| **运行时实验界面** | ✅ | 分栏查看 LLM、Policy、Benchmark、Runtime，支持对话配对、工具反馈、图像和视频 |
 | **轨迹记录、回放与视频分析** | ✅ | 保存模型输入输出、动作回执、记忆和视频；离线回放不等同于重新仿真 |
 | **跨 benchmark 的完整任务评测** | 🟡 | RoboDojo 已验证直控与监督；RoboCasa/RoboTwin 已验证环境启动，策略任务、多种子及记忆/监督对照评测待补齐 |
 
-最近一次验证（2026-11-02）：RoboDojo 上已跑通原生 LLM 工具会话、SAM3 定位、指定 Pi0.5 抓取、经验发布与新会话回读、无 LLM 冻结计划重放。三次同 seed/layout 的流程运行均在 68 步成功；这不代表多任务成功率。配置、视频与验证边界见 [报告](docs/native-tool-validation-20261102.md)。LIBERO-PRO 还完成了一条官方 Pi0.5 + 分层经验的混合控制成功轨迹，详见 [实测报告](docs/libero-pro-validation-20261102.md)。
+模型与经验流程验证（2026-11-02）：RoboDojo 上已跑通原生 LLM 工具会话、SAM3 定位、指定 Pi0.5 抓取、经验发布与新会话回读、无 LLM 冻结计划重放。三次同 seed/layout 的流程运行均在 68 步成功；这不代表多任务成功率。配置、视频与验证边界见 [报告](docs/native-tool-validation-20261102.md)。LIBERO-PRO 还完成了一条官方 Pi0.5 + 分层经验的混合控制成功轨迹，详见 [实测报告](docs/libero-pro-validation-20261102.md)。
+
+记录与界面验证（2026-11-03）：RoboDojo 的 LLM 委托 Pi0.5 抓取轨迹在 69 步获得原生评分 1.0；另用已停止的 ICL 轨迹检查直控记录。统一存储通过两份记录共 1340 条事件的无损还原和实时读取检查，不代表重新运行仿真。
 
 第三方模型和 benchmark 的来源及许可证保留在 `licenses/`；ICL 与监督流程由 OpenRSI 自己组织实现。

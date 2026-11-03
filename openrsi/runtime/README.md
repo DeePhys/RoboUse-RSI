@@ -45,3 +45,7 @@ CLI 的 `agent`、`icl`、`serve`、`supervise` 等命令继续可用。共享�
 详见 [Methods](../methods/README.md)、[Services](services/README.md)、[RoboDojo 监督运行](supervision/NATIVE.md)。
 
 `AgentRunner` 的调用方负责准备/重置环境；`EpisodeRunner.run()` 通过 codec 重置环境和本轮记忆；原生窗口监督由宿主初始化环境后运行。不要把这三种启动契约混用。
+
+## 实验记录
+
+新运行按 LLM、Policy、Benchmark、Runtime 四类保存交互：一次调用一个格式化 JSON，原子更新输入输出，不重复生成 JSONL 或阅读副本；二进制附件去重，任务评分与运行状态分开。目录、保存级别、读取与扩展见 [实验记录格式](RECORDING.md)。

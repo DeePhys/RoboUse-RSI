@@ -13,7 +13,8 @@ openrsi/
 ├── core/           共同数据类型、组件/服务/流程契约
 ├── config/         配置读取、验证、默认值和运行方案
 ├── cli/            参数解析与命令分发
-├── analysis/       已有记录的统计、可视化与报告
+├── analysis/       记录的增量读取、统计、可视化与报告
+├── ui/             本地实验界面：四类日志、详情、附件和视频
 ├── assets/         资源下载和校验
 └── utils/          无业务依赖的基础函数
 ```
@@ -102,6 +103,10 @@ Python 原语调用使用 `ModelAPI(service=...)`；直接连接远程原语服�
 | 服务绑定 | [Services 指南](runtime/services/README.md) |
 | 共享类型与执行契约 | [Core 指南](core/README.md) |
 | 命令入口与参数分发 | [CLI 指南](cli/README.md) |
+| 实验输出、四类交互日志与附件 | [实验记录格式](runtime/RECORDING.md) |
+| 运行中的日志、调用详情与媒体查看 | [实时实验界面](ui/README.md) |
 | 已保存轨迹的统计和可视化 | [Analysis 指南](analysis/README.md) |
 | 基础函数与工具边界 | [Utils 指南](utils/README.md) |
 | YAML 启动方案 | [配置与启动](config/launch/README.md) |
+
+实时界面通过 `analysis` 读取 Runtime 写入的实验记录，既不反向依赖执行层，也不启动模型或仿真。`cli` 启动本地 HTTP 服务；关闭 UI 不影响正在运行的实验。

@@ -106,7 +106,9 @@ def run_from_options(args) -> int:
             device_id=0,
             eval_batch=False,
             policy_name=args.policy_name,
-            additional_info="action_type=joint" if args.rollout == "supervised" else "action_type=ee",
+            additional_info="action_type=joint"
+            if args.rollout == "supervised"
+            else "action_type=ee",
             seed=args.seed,
             physx_monitor_enabled=False,
             eval_num=1,
@@ -149,7 +151,9 @@ def run_from_options(args) -> int:
                     force_add=True,
                 )
             for field in ("depth", "intrinsic_matrix", "extrinsic_matrix"):
-                OmegaConf.update(env_cfg, f"eval_cfg.observation.vision.{field}", True, force_add=True)
+                OmegaConf.update(
+                    env_cfg, f"eval_cfg.observation.vision.{field}", True, force_add=True
+                )
         env_cfg = process_randomization(env_cfg)
         env_cfg, _ = process_config(env_cfg, task_name=args.task)
         OmegaConf.update(env_cfg, "sim.scene.num_envs", 1, force_add=True)
@@ -199,11 +203,15 @@ def run_from_options(args) -> int:
 
             def supervised(instance):
                 bridge = RoboDojoSupervision(instance)
-                return run_episode(instance, instance.model_client, lambda wrapped, client:
-                    supervised_episode(wrapped, client, bridge,
-                        directory=results_root / "supervision", model=args.review_model,
-                        window_chunks=args.window_chunks,
-                        reviewer_config=getattr(args, "reviewer_config", None)))
+                return supervised_episode(
+                    instance,
+                    instance.model_client,
+                    bridge,
+                    directory=results_root / "supervision",
+                    model=args.review_model,
+                    window_chunks=args.window_chunks,
+                    reviewer_config=getattr(args, "reviewer_config", None),
+                )
 
             env.eval_one_episode = types.MethodType(supervised, env)
         if getattr(args, "max_steps", None) is not None:
@@ -218,6 +226,11 @@ def run_from_options(args) -> int:
             return 0
         stage = "run evaluation"
         env.run_eval()
+        if args.rollout == "supervised":
+            from openrsi.runtime.recording import ExperimentRecorder, collect_native_video
+
+            recording = ExperimentRecorder(results_root / "supervision", attach=True)
+            collect_native_video(recording.episode(), env.save_dir)
         return 0
     except BaseException:
         exit_code = 1

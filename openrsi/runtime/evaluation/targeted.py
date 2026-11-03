@@ -1254,7 +1254,9 @@ def run_from_options(args):
     health = client.health()
     if health.get("status") != "ok":
         raise RuntimeError(f"remote Cosmos Policy server is unhealthy: {health!r}")
-    result = run_evaluation(cfg, client=client)
+    from openrsi.runtime.evaluation.recording import run_recorded_evaluation
+
+    result = run_recorded_evaluation(run_evaluation, cfg, client=client)
     print(f"Success rate: {result['success_rate']:.4f}")
     print(f"Total episodes: {result['total_episodes']}")
     print(f"Total successes: {result['total_successes']}")

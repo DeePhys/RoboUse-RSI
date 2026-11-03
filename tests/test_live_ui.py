@@ -1,0 +1,366 @@
+"""Real producer / HTTP reader tests: live appends, partial writes and isolation."""
+
+import base64
+import json
+import threading
+from http.client import HTTPConnection
+from urllib.parse import urlencode
+
+import pytest
+
+from openrsi.analysis.live import LiveExperiments
+from openrsi.runtime.recording import ExperimentRecorder
+from openrsi.ui.server import DashboardServer
+
+
+@pytest.fixture
+def recording(tmp_path):
+    recorder = ExperimentRecorder(tmp_path / "run", {"task": "ui_test"})
+    yield recorder
+    recorder.close()
+
+
+def make_legacy(recording):
+    # Explicit fixture for partial/truncated JSONL compatibility, not new storage.
+    recording.manifest["recording"].pop("storage", None)
+    (recording.root / "manifest.json").write_text(json.dumps(recording.manifest))
+
+
+def test_live_reads_partial_lines_and_late_category_without_missing_events(recording):
+    make_legacy(recording)
+    episode = recording.episode("attempt_0")
+    store = LiveExperiments(recording.root.parent)
+    first = store.snapshot("run")
+    assert first["counts"]["runtime"] == 1
+    episode.event("llm", "response.received", role="planner", data={"text": "你好"})
+    path = episode.directory / "llm.jsonl"
+    complete = path.read_bytes()
+    path.write_bytes(complete[:-4])  # A UTF-8 code point / JSON may be partly written.
+    partial = store.snapshot("run", cursor=first["cursor"])
+    assert partial["events"] == []
+    path.write_bytes(complete)
+    episode.event("benchmark", "step", data={"step": 1})
+    second = store.snapshot("run", cursor=partial["cursor"])
+    assert [e["category"] for e in second["events"]] == ["llm", "benchmark"]
+    assert second["events"][0]["data"]["text"] == "你好"
+    assert store.snapshot("run", cursor=second["cursor"])["events"] == []
+    # Independent file cursors retain even a lower-sequence append in another stream.
+    row = second["events"][0].copy()
+    row.update(sequence=1, category="policy")
+    (episode.directory / "policy.jsonl").write_text(json.dumps(row) + "\n")
+    assert store.snapshot("run", cursor=second["cursor"])["events"][0]["category"] == "policy"
+
+
+def test_pagination_rotation_and_new_episode(recording):
+    make_legacy(recording)
+    episode = recording.episode("a")
+    for index in range(7):
+        episode.event("policy", "predict", data={"index": index})
+    store = LiveExperiments(recording.root)
+    cursor, seen = None, []
+    for _ in range(10):
+        page = store.snapshot(".", cursor=cursor, limit=2)
+        seen.extend(page["events"])
+        cursor = page["cursor"]
+        if not page["more"]:
+            break
+    assert len(seen) == 8 and len({r["event_id"] for r in seen}) == 8
+    path = episode.directory / "policy.jsonl"
+    path.rename(path.with_suffix(".old"))
+    episode.event("policy", "predict", data={"index": 8})
+    rotated = store.snapshot(".", cursor=cursor)
+    assert rotated["resets"] == [{"episode_id": "a", "category": "policy"}]
+    assert rotated["counts"]["policy"] == 1
+    recording.episode("b").event("llm", "new_episode")
+    page = store.snapshot(".", cursor=rotated["cursor"])
+    assert {e["episode_id"] for e in page["events"]} == {"b"}
+    assert all(e["episode_id"] == "a" for e in store.snapshot(".", episode="a")["events"])
+    with pytest.raises(ValueError, match="Unknown episode"):
+        store.snapshot(".", episode="../secret")
+
+
+def test_malformed_complete_line_is_reported_not_confused_with_partial(recording):
+    make_legacy(recording)
+    episode = recording.episode()
+    path = episode.directory / "llm.jsonl"
+    path.write_text("invalid json\n")
+    episode.event("llm", "good")
+    assert not (episode.directory / "llm.formatted.json").exists()
+    page = LiveExperiments(recording.root).snapshot(".")
+    assert len(page["errors"]) == 1
+    assert any(e["event"] == "good" for e in page["events"])
+
+
+def test_discovery_and_attachment_boundaries(recording, tmp_path):
+    store = LiveExperiments(tmp_path)
+    assert [r["key"] for r in store.discover()["runs"]] == ["run"]
+    secret = tmp_path / "secret.txt"
+    secret.write_text("private")
+    ref = recording.bytes(b"hello", ".txt")
+    assert store.attachment("run", ref["artifact_ref"]).is_file()
+    (recording.root / "artifacts" / "outside.txt").symlink_to(secret)
+    (recording.root / "artifacts" / "inside.json").symlink_to(recording.root / "result.json")
+    for name in [
+        "../secret.txt",
+        "config.yaml",
+        "artifacts/../../secret.txt",
+        "artifacts/outside.txt",
+        "artifacts/inside.json",
+        "artifacts/../result.json",
+    ]:
+        with pytest.raises(ValueError):
+            store.attachment("run", name)
+    with pytest.raises(ValueError):
+        store.run("../")
+    with pytest.raises(ValueError):
+        store.snapshot("run", cursor="not a cursor")
+    malformed = base64.urlsafe_b64encode(
+        json.dumps({"episodes/episode_000/runtime.jsonl": 1}).encode()
+    ).decode()
+    recording.episode()
+    with pytest.raises(ValueError, match="cursor"):
+        store.snapshot("run", cursor=malformed)
+
+
+@pytest.fixture
+def server(recording):
+    with DashboardServer(recording.root.parent, port=0) as http:
+        thread = threading.Thread(target=http.serve_forever, daemon=True)
+        thread.start()
+        yield http
+        http.shutdown()
+        thread.join(timeout=5)
+
+
+def request(server, path, *, method="GET", headers=None):
+    connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+    connection.request(method, path, headers=headers or {})
+    response = connection.getresponse()
+    result = response.status, dict(response.getheaders()), response.read()
+    connection.close()
+    return result
+
+
+def test_http_live_calls_artifacts_and_static_assets(server, recording):
+    for path in ["/", "/app.js", "/llm-content.js", "/policy-content.js", "/style.css"]:
+        status, headers, body = request(server, path)
+        assert status == 200 and body
+        assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
+    episode = recording.episode()
+    before = json.loads(request(server, "/api/events?run=run")[2])
+    episode.call(
+        "llm", "generate", lambda: {"answer": "move_to"}, {"messages": ["真实输入"]}, role="planner"
+    )
+    data = json.loads(
+        request(server, "/api/events?" + urlencode({"run": "run", "cursor": before["cursor"]}))[2]
+    )
+    assert [e["event"] for e in data["events"]] == ["call.started", "call.completed"]
+    ref = data["events"][0]["data"]["input_ref"]
+    assert ref == {"messages": ["真实输入"]}
+    grouped = json.loads(request(server, "/api/llm?run=run")[2])
+    assert grouped["items"][0]["interaction"]["input"] == ref
+    assert grouped["items"][0]["interaction"]["output"] == {"answer": "move_to"}
+    assert data["result"]["execution"]["status"] == "running"
+    assert data["result"]["task"]["success"] is None
+    episode.finish("completed", verdict={"success": True})
+    recording.finish("completed")
+    assert (
+        json.loads(request(server, "/api/events?run=run")[2])["result"]["task"]["success"] is True
+    )
+
+
+def test_http_is_read_only_local_and_supports_video_seeking(server, recording):
+    assert request(server, "/api/runs", headers={"Host": "attacker.invalid"})[0] == 403
+    assert request(server, "/api/runs", method="POST")[0] == 405
+    assert request(server, "/api/file?run=run&path=config.yaml")[0] == 400
+    assert request(server, "/api/file?run=run&path=artifacts/missing.png")[0] == 404
+    media = recording.root / "media" / "episode"
+    media.mkdir(parents=True)
+    (media / "test.mp4").write_bytes(b"0123456789")
+    url = "/api/file?" + urlencode({"run": "run", "path": "media/episode/test.mp4"})
+    status, headers, body = request(server, url, headers={"Range": "bytes=2-5"})
+    assert status == 206 and body == b"2345"
+    assert headers["Content-Range"] == "bytes 2-5/10"
+    assert request(server, url, headers={"Range": "bytes=-3"})[2] == b"789"
+    assert request(server, url, headers={"Range": "bytes=11-15"})[0] == 416
+    assert (
+        json.loads(request(server, "/api/media?run=run")[2])["files"][0]["path"]
+        == "media/episode/test.mp4"
+    )
+
+
+def test_bounded_pages_across_categories_and_episodes(recording, monkeypatch):
+    monkeypatch.setattr("openrsi.analysis.live.MAX_BATCH_EVENTS", 3)
+    for name in ("a", "b"):
+        episode = recording.episode(name)
+        for category in ("llm", "policy", "benchmark", "runtime"):
+            episode.event(category, "tick")
+    reader = LiveExperiments(recording.root)
+    cursor, identifiers = None, []
+    for _ in range(10):
+        page = reader.snapshot(".", cursor=cursor)
+        assert len(page["events"]) <= 3
+        identifiers.extend(row["event_id"] for row in page["events"])
+        cursor = page["cursor"]
+        if not page["more"]:
+            break
+    assert len(identifiers) == len(set(identifiers)) == 10
+    assert sum(page["counts"].values()) == 10
+
+
+def test_human_titles_preserve_tool_request_feedback_and_reset_meaning(recording):
+    from openrsi.ui.presentation import EventPresentation
+
+    presenter = EventPresentation(recording.root)
+
+    def describe(category, event, **data):
+        return presenter.describe({"category": category, "event": event, "data": data})
+
+    request_view = describe(
+        "llm",
+        "call.completed",
+        operation="next",
+        output_ref=recording.blob({"kind": "call", "name": "pi0_pick"}),
+    )
+    assert request_view["title"] == "请求工具 · VLA 抓取"
+    assert "后续工具反馈" in request_view["summary"]
+    feedback = describe(
+        "llm",
+        "sdk.event",
+        payload={
+            "item": {"type": "mcpToolCall", "tool": "pi0_pick", "result": {"task_success": True}}
+        },
+    )
+    assert feedback["title"] == "工具反馈 · VLA 抓取"
+    assert feedback["content"]["result"]["task_success"] is True
+    assert (
+        describe(
+            "llm", "sdk.event", payload={"item": {"type": "agentMessage", "text": "需要抓取剪刀"}}
+        )["title"]
+        == "模型说明"
+    )
+    assert (
+        describe("llm", "sdk.event", method="thread/tokenUsage/updated")["title"] == "模型用量更新"
+    )
+    ended = describe(
+        "llm", "sdk.event", method="turn/completed", payload={"turn": {"status": "interrupted"}}
+    )
+    assert ended["status"] == "已中断"
+    assert describe("policy", "call.started", operation="reset")["title"] == "策略状态重置"
+    assert describe("benchmark", "call.started", operation="reset")["title"] == "重置仿真场景"
+
+
+def test_image_preview_references_verified_rasters_and_sdk_base64(server, recording):
+    from openrsi.ui.presentation import EventPresentation
+
+    # A complete tiny PNG, used both as a canonical camera frame and SDK tool image.
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+    )
+    raster = recording.bytes(png, ".png")
+    encoded = recording.bytes(base64.b64encode(png), ".txt")
+    episode = recording.episode()
+    episode.call("benchmark", "observe", lambda: {"step": 25, "images": {"overview": raster}}, {})
+    response = json.loads(request(server, "/api/events?run=run")[2])
+    event = next(e for e in response["events"] if e["event"] == "call.completed")
+    view = response["presentations"][event["event_id"]]
+    assert view["observation"] and view["step"] == 25
+    assert view["images"][0]["reference"]["sha256"] == raster["sha256"]
+    assert "title" not in event and event["data"]["operation"] == "observe"
+    sdk_images = EventPresentation(recording.root).images(
+        {"result": {"content": [{"type": "image", "data": encoded, "mimeType": "image/png"}]}}
+    )
+    assert sdk_images[0]["encoding"] == "base64"
+    for ref, encoding in [(raster, "raster"), (encoded, "base64")]:
+        params = {
+            "run": "run",
+            "path": ref["artifact_ref"],
+            "sha256": ref["sha256"],
+            "encoding": encoding,
+        }
+        status, headers, body = request(server, "/api/image?" + urlencode(params))
+        assert status == 200 and body == png and headers["Content-Type"] == "image/png"
+        params["sha256"] = "0" * 64
+        assert request(server, "/api/image?" + urlencode(params))[0] == 400
+    bad = recording.bytes(b"<svg/>", ".svg")
+    assert (
+        request(
+            server,
+            "/api/image?"
+            + urlencode({"run": "run", "path": bad["artifact_ref"], "sha256": bad["sha256"]}),
+        )[0]
+        == 400
+    )
+    assert request(server, "/api/image?run=run&path=../private.png")[0] == 400
+
+
+def test_http_llm_pairs_calls_and_returns_unchanged_cursor(server, recording):
+    episode = recording.episode()
+    episode.call("llm", "generate", lambda: {"text": "done"}, {"prompt": "task"}, role="planner")
+    status, _, body = request(server, "/api/llm?run=run")
+    assert status == 200
+    snapshot = json.loads(body)
+    assert len(snapshot["items"]) == 1
+    view = snapshot["items"][0]["interaction"]
+    assert view["input"] == {"prompt": "task"} and view["output"] == {"text": "done"}
+    assert view["status"] == "已返回" and view["usage"] is None
+    next_page = json.loads(
+        request(server, "/api/llm?" + urlencode({"run": "run", "cursor": snapshot["cursor"]}))[2]
+    )
+    assert next_page["unchanged"]
+    assert request(server, "/api/llm?run=run&episode=missing")[0] == 400
+
+
+def test_sdk_raster_reference_loads_without_double_base64_decoding(server, recording):
+    import io
+
+    from PIL import Image
+
+    from openrsi.ui.presentation import EventPresentation
+
+    stream = io.BytesIO()
+    Image.new("RGB", (3, 4), (50, 10, 70)).save(stream, format="JPEG")
+    raw = stream.getvalue()
+    content = recording.encode(
+        {"type": "image", "mimeType": "image/jpeg", "data": base64.b64encode(raw).decode()}
+    )
+    image = EventPresentation(recording.root).images(content)[0]
+    ref = image["reference"]
+    status, headers, body = request(
+        server,
+        "/api/image?"
+        + urlencode(
+            {
+                "run": "run",
+                "path": ref["artifact_ref"],
+                "sha256": ref["sha256"],
+                "encoding": image["encoding"],
+            }
+        ),
+    )
+    assert status == 200 and headers["Content-Type"] == "image/jpeg" and body == raw
+
+
+def test_icl_observations_use_recorded_step_not_unlabelled_rpc(recording):
+    from openrsi.ui.presentation import EventPresentation
+
+    episode = recording.episode()
+    image = recording.bytes(
+        base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII="
+        ),
+        ".png",
+    )
+    episode.call("benchmark", "observe", lambda: {"vision": {"cam_head": image}}, {})
+    episode.event(
+        "benchmark",
+        "observation.received",
+        data={"record": {"step": 10, "images": {"cam_head": image}}},
+    )
+    rows = LiveExperiments(recording.root).snapshot(".")["events"]
+    presenter = EventPresentation(recording.root)
+    rpc = next(r for r in rows if r["event"] == "call.completed")
+    observation = next(r for r in rows if r["event"] == "observation.received")
+    assert not presenter.describe(rpc)["observation"]
+    view = presenter.describe(observation)
+    assert view["observation"] and view["step"] == 10 and len(view["images"]) == 1

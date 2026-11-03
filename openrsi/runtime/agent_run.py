@@ -19,16 +19,15 @@ from openrsi.core.decisions import Capability, ToolOutcome
 from openrsi.integrations.models.observation import policy_observation
 from openrsi.methods.registry import builtin_methods
 from openrsi.runtime.agent_loop import AgentRunner
-from openrsi.runtime.artifacts import ArtifactStore
 from openrsi.runtime.capability_execution import (
     PolicyBinding,
     RobotCapabilities,
     register_primitive,
 )
 from openrsi.runtime.policy_skill import register_policy_skill
+from openrsi.runtime.recording import ExperimentRecorder, atomic_json
 from openrsi.runtime.services import ServiceRuntime, builtin_registry
 from openrsi.runtime.services.roles import ServiceEnvironment, ServiceEnvironmentCodec
-from openrsi.utils.serialization import plain
 
 
 def assemble(config, services, directory, *, workflow=None, session=None):
@@ -172,6 +171,7 @@ def assemble(config, services, directory, *, workflow=None, session=None):
         agent = GroundedPlanAgent(**config["replay"])
     runner = AgentRunner(
         workflow=workflow,
+        recorder=getattr(services, "recorder", None),
         agent=agent,
         tools=tools,
         observe=robot.observe,
@@ -204,58 +204,142 @@ def run_from_options(args):
                 )
             )
             return 0
-        args.output.mkdir(parents=True, exist_ok=False)
-        environment, runner = assemble(config, services, args.output, workflow=workflow)
-        environment.reset()
-        try:
-            result = runner.run(
-                trigger={
-                    "action_contract": environment.client.call(operation="action_schema"),
-                    "experience": {
-                        "root": "memory/",
-                        "output": "output/",
-                        "mode": config.get("experience", {}).get("mode", "evaluate"),
-                    },
-                }
-            )
-            (args.output / "result.json").write_text(json.dumps(plain(asdict(result)), indent=2))
-        finally:
-            save_agent_artifacts(runner, args.output)
-            env_role = config.get("environment_role", "environment")
-            if "execution_trace" in bindings[env_role].operations:
-                trajectory = environment.client.call(operation="execution_trace")
-                ArtifactStore(args.output).write("environment-trace.json", trajectory)
-                ArtifactStore(args.output).write("benchmark-result.json", trajectory["result"])
-                from openrsi.analysis.episode_video import write_episode_video
+        execute_agent(config, services, args.output, workflow=workflow)
 
-                write_episode_video(trajectory, args.output / "trajectory.mp4")
     return 0
 
 
-def save_agent_artifacts(runner, directory):
-    directory = Path(directory)
-    (directory / "capabilities.json").write_text(
-        json.dumps(plain([asdict(c) for c in runner.tools.specifications()]), indent=2)
+def execute_agent(config, services, output, *, workflow=None, reset=None):
+    """Shared entry for standalone and simulator-hosted agent runs."""
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    recording = ExperimentRecorder(
+        output, config, mode=config.get("recording", {}).get("mode", "standard")
     )
-    artifacts = ArtifactStore(directory)
-    artifacts.write("memory.json", runner.memory.units())
-    observations = {}
-    for unit in runner.memory.units():
-        for reference in (unit.observation_before, unit.observation_after):
-            observations[reference.key] = runner.memory.store.observation(reference).data
-    artifacts.write("observations.json", observations)
-    for unit in runner.memory.units():
-        artifacts.write(f"trace-{unit.id}.json", runner.memory.trace(unit.id))
-    if getattr(runner, "experience", None) is not None:
-        (directory / "experience.json").write_text(
-            json.dumps(
-                {
-                    "before": runner.experience_snapshot,
-                    "after": runner.experience.corpus.snapshot(),
-                    "reads": runner.experience.reads,
+    episode = recording.episode()
+    services.recorder = episode
+    reason, verdict, result, runner = "error", None, None, None
+    try:
+        environment, runner = assemble(config, services, episode.directory, workflow=workflow)
+        environment.reset(**(reset or {}))
+        result = runner.run(
+            trigger={
+                "action_contract": environment.client.call(operation="action_schema"),
+                "experience": {
+                    "root": "memory/",
+                    "output": "output/",
+                    "mode": config.get("experience", {}).get("mode", "evaluate"),
                 },
-                indent=2,
+            }
+        )
+        env_role = config.get("environment_role", "environment")
+        if "result" in services.bindings[env_role].operations:
+            verdict = environment.client.call(operation="result")
+        save_environment_artifacts(environment, services, config, episode)
+        reason = result.status
+        return {
+            "agent": asdict(result),
+            "benchmark": asdict(verdict) if verdict is not None else None,
+        }
+    except BaseException as exc:
+        reason = "interrupted" if isinstance(exc, KeyboardInterrupt) else "error"
+        episode.event("runtime", "execution.failed", data={"error_type": type(exc).__name__})
+        raise
+    finally:
+        try:
+            if runner is not None:
+                save_agent_artifacts(runner, episode.directory)
+        finally:
+            episode.finish(
+                reason,
+                verdict=verdict,
+                source="benchmark.result" if verdict is not None else None,
+                metrics={"decisions": result.decisions, "tool_calls": result.tool_calls}
+                if result
+                else {},
             )
+            recording.finish(reason)
+            # Finish native sessions before removing their temporary working files.
+            try:
+                services.close()
+            finally:
+                recording.close()
+
+
+def save_environment_artifacts(environment, services, config, episode):
+    env_role = config.get("environment_role", "environment")
+    if "execution_trace" not in services.bindings[env_role].operations:
+        from openrsi.analysis.episode_video import write_recorded_video
+
+        media = episode.experiment.root / "media" / episode.episode_id
+        try:
+            mapping = write_recorded_video(
+                episode.experiment.root, episode.episode_id, media / "trajectory.mp4"
+            )
+        except ImportError as exc:
+            episode.event("runtime", "media.unavailable", data={"missing_dependency": exc.name})
+            return
+        if mapping is not None:
+            atomic_json(media / "frames.json", mapping)
+            episode.event(
+                "runtime",
+                "media.created",
+                data={
+                    "video": str((media / "trajectory.mp4").relative_to(episode.experiment.root)),
+                    "frames": str((media / "frames.json").relative_to(episode.experiment.root)),
+                    "source": "recorded_observations",
+                },
+            )
+        return
+    trajectory = environment.client.call(operation="execution_trace")
+    from openrsi.analysis.episode_video import write_episode_video
+
+    media = episode.experiment.root / "media" / episode.episode_id
+    media.mkdir(parents=True, exist_ok=True)
+    write_episode_video(trajectory, media / "trajectory.mp4")
+    transitions = trajectory.get("transitions", [])
+    atomic_json(
+        media / "frames.json",
+        {
+            "fps": 20,
+            "timebase": "recorded_control_steps_not_wall_clock",
+            "frames": [{"frame": 0, "control_step": 0}]
+            + [
+                {"frame": i + 1, "control_step": t.get("step", i + 1)}
+                for i, t in enumerate(transitions)
+            ],
+        },
+    )
+    episode.event(
+        "runtime",
+        "media.created",
+        data={
+            "video": str((media / "trajectory.mp4").relative_to(episode.experiment.root)),
+            "frames": str((media / "frames.json").relative_to(episode.experiment.root)),
+        },
+    )
+
+
+def save_agent_artifacts(runner, directory):
+    """Save a final state only; per-decision and tool evidence is already incremental."""
+    recorder = getattr(runner, "recorder", None)
+    if recorder is None:
+        return
+    recorder.event(
+        "runtime", "capabilities.registered", data={"capabilities": runner.tools.specifications()}
+    )
+    recorder.event(
+        "runtime", "memory.finalized", data={"unit_ids": [u.id for u in runner.memory.units()]}
+    )
+    if getattr(runner, "experience", None) is not None:
+        recorder.event(
+            "runtime",
+            "experience.snapshot",
+            data={
+                "before": runner.experience_snapshot,
+                "after": runner.experience.corpus.snapshot(),
+                "reads": runner.experience.reads,
+            },
         )
         if runner.experience.mode == "evaluate":
             runner.experience.corpus.verify(runner.experience_snapshot)

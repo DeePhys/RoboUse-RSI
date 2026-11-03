@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from openrsi.core.model_input import GenerationInput
+from openrsi.core.recording import record_evidence
 from openrsi.core.services import BaseAdapter
 from openrsi.integrations.configuration import endpoint, settings
 from openrsi.integrations.providers.strict_schema import decode_strict, strict_schema
@@ -71,6 +72,7 @@ class StructuredChatAdapter(BaseAdapter):
                     "schema": strict_schema(schema),
                 },
             }
+        record_evidence("llm", "request.submitted", body=body, visibility="public_http_body")
         response = requests.post(
             self.url,
             json=body,
@@ -79,6 +81,7 @@ class StructuredChatAdapter(BaseAdapter):
         )
         response.raise_for_status()
         envelope = response.json()
+        record_evidence("llm", "response.received", body=envelope, usage=envelope.get("usage"))
         choice = envelope["choices"][0]
         if choice.get("finish_reason") != "stop":
             raise RuntimeError("Structured model response did not finish normally")

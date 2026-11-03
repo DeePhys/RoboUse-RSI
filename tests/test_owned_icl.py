@@ -177,9 +177,12 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
             assert environment.step == 5 and len(requests) == 2
             assert agent.live_memory.stats["captured_chunks"] == 2
             assert agent.live_memory.stats["omitted_chunks"] == 0
+            from openrsi.analysis.experiments import events
+
             receipts = [
-                json.loads(x)
-                for x in (agent.episode_dir / "tool_results.jsonl").read_text().splitlines()
+                r["data"]["record"]
+                for r in events(tmp_path / "agent", resolve=True)
+                if r["data"].get("source") == "tool_results.jsonl"
             ]
             assert [r["executed_steps"] for r in receipts] == [3, 2]
             assert receipts[-1]["terminal"] and receipts[-1]["unexecuted_steps"] == 1
@@ -189,3 +192,10 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
             server.server_close()
             thread.join()
             agent.close()
+
+    from openrsi.runtime.replay_icl import replay
+
+    replay_result = replay(tmp_path / "agent", tmp_path / "replayed", strategy="full")
+    assert replay_result["requests_matched"] == 2
+    assert replay_result["actions_matched"] == 5
+    assert replay_result["model_calls"] == 0

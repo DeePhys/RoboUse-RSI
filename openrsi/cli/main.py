@@ -17,6 +17,8 @@ COMMANDS = {
     "tools": "tools_commands:model",
     "harness": "tools_commands:harness",
     "analysis": "analysis_commands:report",
+    "ui": "analysis_commands:ui",
+    "organize-artifacts": "analysis_commands:organize_artifacts",
     "replay": "analysis_commands:replay",
     "smoke": "evaluate_commands:smoke",
     "quota": "serve_commands:quota",

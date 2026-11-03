@@ -54,11 +54,22 @@ class RoboDojoSupervision(RoboDojoExecutionMixin):
     def _sim_action(self, action):
         # Repairs spend real simulator actions and the same episode step budget.
         if self.env.is_episode_end():
-            raise PrimitiveExecutionError("Episode ended before repair action", reason="episode_end")
+            raise PrimitiveExecutionError(
+                "Episode ended before repair action", reason="episode_end"
+            )
         if self._intervene_steps >= self._repair_step_limit:
             raise PrimitiveExecutionError("Repair control-step budget exhausted", reason="budget")
         self.env.take_action(dict(action))
         self._intervene_steps += 1
+        from openrsi.core.recording import record_evidence
+
+        record_evidence(
+            "benchmark",
+            "control_step.executed",
+            action=dict(action),
+            step=int(self.env.take_action_cnt[0]),
+            source="intervention",
+        )
 
     def begin_repair(
         self, primitive_budget=REPAIR_LIMITS.max_primitives, step_budget=REPAIR_LIMITS.step_budget

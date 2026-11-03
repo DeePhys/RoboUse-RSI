@@ -110,7 +110,11 @@ def test_confirm_fresh_judge_repair_handback_verify(tmp_path, monkeypatch):
     assert policy.resets == 2
     assert report["interventions"] == 1
     assert [x.provenance for x in loop.memory.records()].count("repair") == 1
-    assert (tmp_path / "memory.json").is_file()
+    from openrsi.analysis.experiments import events
+
+    saved = events(tmp_path, category="runtime", resolve=True)
+    assert any(r["event"] == "memory.finalized" for r in saved)
+    assert not (tmp_path / "memory.json").exists()
 
 
 def test_review_error_stops_after_bounded_lookahead(tmp_path, monkeypatch):

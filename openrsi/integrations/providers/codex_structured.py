@@ -14,6 +14,7 @@ import subprocess
 from pathlib import Path
 
 from openrsi.core.model_input import GenerationInput
+from openrsi.core.recording import record_evidence
 from openrsi.core.services import BaseAdapter
 from openrsi.integrations.configuration import settings
 from openrsi.integrations.providers.strict_schema import decode_strict, strict_schema
@@ -97,6 +98,16 @@ class CodexStructuredAdapter(BaseAdapter):
                 image = directory / f"image-{index:03d}{Path(source).suffix}"
                 shutil.copyfile(source, image)
             command.extend(["-i", str(image)])
+        record_evidence(
+            "llm",
+            "request.submitted",
+            prompt=prompt,
+            images=payload.get("images", []),
+            schema=strict_schema(schema),
+            model=self.config["model"],
+            effort=effort,
+            visibility="cli_public_input",
+        )
         env = os.environ.copy()
         for key in ("ASTRA_API_KEY", "OPENAI_API_KEY", "CODEX_API_KEY"):
             env.pop(key, None)
@@ -151,4 +162,5 @@ class CodexStructuredAdapter(BaseAdapter):
                 indent=2,
             )
         )
+        record_evidence("llm", "response.received", body=output, usage=usage)
         return output

@@ -36,7 +36,7 @@ class NativeSessionAdapter(BaseAdapter):
         self.process = None
         self.log = None
 
-    def _start_process(self, payload, options):
+    def _start_process(self, payload, options, context):
         directory = Path(options["directory"]).resolve().parent / "native-session"
         directory.mkdir(parents=True, exist_ok=False)
         self.log = (directory / "stderr.log").open("w")
@@ -56,11 +56,29 @@ class NativeSessionAdapter(BaseAdapter):
             env=env,
         )
         self.events = queue.Queue()
+        from openrsi.core.recording import current_operation, current_sink
+
+        sink, parent = current_sink(), current_operation()
 
         def read():
             try:
                 for line in self.process.stdout:
-                    self.events.put(json.loads(line))
+                    value = json.loads(line)
+                    if value.get("kind") == "telemetry":
+                        if sink is not None:
+                            sink.event(
+                                "llm",
+                                "sdk.event",
+                                operation_id=parent,
+                                role=context.role,
+                                data={
+                                    "session_id": context.session,
+                                    "visibility": "sdk_public_events",
+                                    **value,
+                                },
+                            )
+                    else:
+                        self.events.put(value)
             except Exception as exc:
                 self.events.put({"kind": "error", "error": str(exc)})
             finally:
@@ -95,7 +113,7 @@ class NativeSessionAdapter(BaseAdapter):
         if self.process is None:
             if "start" not in payload:
                 raise ValueError("First native request must initialize the session")
-            self._start_process(payload, options)
+            self._start_process(payload, options, context)
         elif "start" in payload:
             raise RuntimeError("Native session already started")
         for feedback in payload.get("feedback", []):

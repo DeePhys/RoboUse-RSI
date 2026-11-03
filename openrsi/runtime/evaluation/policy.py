@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import asdict
 
 from openrsi.config.documents import load_mapping
@@ -12,7 +11,7 @@ from openrsi.integrations.models.loading import definition
 from openrsi.integrations.transport.policy import PolicyClient
 
 
-def run(config):
+def run(config, *, recorder=None):
     name = config["benchmark"]
     entry = definition(config["model"])
     if name not in entry.benchmarks:
@@ -28,8 +27,22 @@ def run(config):
     else:
         codec = None
     client = PolicyClient(config["endpoint"])
+    if recorder is not None:
+        from openrsi.runtime.evaluation.recording import RecordedObject
+
+        client = RecordedObject(
+            client, lambda: recorder, "policy", {"reset", "predict_actions"}, "executor"
+        )
     try:
         with load_benchmark(name, settings=config.get("settings"), codec=codec) as session:
+            if recorder is not None:
+                session = RecordedObject(
+                    session,
+                    lambda: recorder,
+                    "benchmark",
+                    {"reset", "observe", "execute", "result", "native_observation"},
+                    "environment",
+                )
             observation = session.reset(**config.get("reset", {}))
             client.reset()
             decisions = 0
@@ -77,7 +90,23 @@ def run_from_options(args):
     config = load_mapping(args.config)
     if args.benchmark and config["benchmark"] != args.benchmark:
         raise ValueError("Requested benchmark differs from episode config")
-    result = run(config)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2) + "\n")
+    from openrsi.runtime.recording import ExperimentRecorder
+
+    # Accept the existing --output result.json spelling, but use its parent as the run root.
+    root = args.output.parent if args.output.suffix == ".json" else args.output
+    recording = ExperimentRecorder(
+        root, config, mode=config.get("recording", {}).get("mode", "standard")
+    )
+    episode = recording.episode()
+    reason, result = "error", None
+    try:
+        result = run(config, recorder=episode)
+        reason = result["status"]
+    except KeyboardInterrupt:
+        reason = "interrupted"
+        raise
+    finally:
+        episode.finish(reason, verdict=result, source="benchmark.result" if result else None)
+        recording.finish(reason)
+        recording.close()
     return 0

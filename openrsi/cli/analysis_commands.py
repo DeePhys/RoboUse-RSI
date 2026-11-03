@@ -78,3 +78,40 @@ def report(argv=None):
 
         audit(batch, model=args.review_model, reviewer_config=args.reviewer_config)
     return module.run(batch)
+
+
+def ui(argv=None):
+    """Launch the local read-only experiment dashboard."""
+    from openrsi.ui.server import serve
+    from openrsi.utils.paths import PROJECT_ROOT
+
+    parser = argparse.ArgumentParser(description="实时查看四类实验日志，不启动模型或仿真。")
+    parser.add_argument(
+        "root",
+        type=Path,
+        nargs="?",
+        default=PROJECT_ROOT / "runs",
+        help="实验目录或包含实验的 runs 目录",
+    )
+    parser.add_argument("--port", type=int, default=command_default("analysis.ui", "port"))
+    args = parser.parse_args(argv)
+    if not 0 <= args.port <= 65535:
+        parser.error("--port must be between 0 and 65535")
+    try:
+        serve(args.root, args.port)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"无法启动实验界面: {exc}\n")
+    return 0
+
+
+def organize_artifacts(argv=None):
+    """Offline maintenance of a finished experiment's attachments."""
+    import json
+
+    from openrsi.runtime.recording_migration import organize_artifacts as organize
+
+    parser = argparse.ArgumentParser(description="分类并格式化已结束实验的附件，保留原目录备份。")
+    parser.add_argument("run", type=Path)
+    args = parser.parse_args(argv)
+    print(json.dumps(organize(args.run), ensure_ascii=False, indent=2))
+    return 0

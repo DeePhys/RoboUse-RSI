@@ -30,10 +30,13 @@ class AgentRunner:
         cancel=None,
         call_options=None,
         workflow=None,
+        recorder=None,
     ):
         for value in (max_decisions, max_tool_calls):
             if type(value) is not int or value < 1:
                 raise ValueError("Agent run bounds must be positive")
+        self.recorder = recorder
+        self._decision_id = None
         self.agent, self.tools, self.observe, self.episode_done = (
             agent,
             tools,
@@ -106,7 +109,24 @@ class AgentRunner:
             deepcopy(self._trigger),
         )
         self._turn += 1
-        decision = self.agent.decide(request, **self.call_options(self._turn))
+        self._decision_id = f"decision_{self._turn:06d}"
+        if self.recorder is None:
+            decision = self.agent.decide(request, **self.call_options(self._turn))
+        else:
+            self.recorder.event(
+                "runtime",
+                "memory.selected",
+                operation_id=self._decision_id,
+                data={"selection": request.history, "observation": observation},
+            )
+            decision = self.recorder.call(
+                "runtime",
+                "agent.decide",
+                lambda: self.agent.decide(request, **self.call_options(self._turn)),
+                request,
+                operation_id=self._decision_id,
+                role="planner",
+            )
         if self.cancel.is_set():
             return self.finish("cancelled")
         if not isinstance(decision, Decision):
@@ -156,7 +176,17 @@ class AgentRunner:
             execution = ToolExecutionContext(call.id, before, self.cancel.is_set, record)
             self._count += 1
             try:
-                outcome = handler(deepcopy(dict(call.arguments)), execution)
+                if self.recorder is None:
+                    outcome = handler(deepcopy(dict(call.arguments)), execution)
+                else:
+                    with self.recorder.scope(self._decision_id):
+                        outcome = self.recorder.call(
+                            "runtime",
+                            call.name,
+                            lambda: handler(deepcopy(dict(call.arguments)), execution),
+                            dict(call.arguments),
+                            operation_id=call.id,
+                        )
                 if not isinstance(outcome, ToolOutcome):
                     raise TypeError("Tool must return ToolOutcome")
             except Exception as exc:
@@ -191,6 +221,14 @@ class AgentRunner:
             )
             result = ToolResult(call, outcome, before, after)
             self.memory.append(result)
+            if self.recorder is not None:
+                self.recorder.event(
+                    "runtime",
+                    "memory.appended",
+                    operation_id=call.id,
+                    parent_operation_id=self._decision_id,
+                    data={"interaction": result, "unit": self.memory.units()[-1], "trace": trace},
+                )
             if violation:
                 raise ValueError(violation)
             # Send summaries, not every child control step, to the next decision.

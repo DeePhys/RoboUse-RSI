@@ -13,6 +13,11 @@ def run(batch):
 
     results = []
     for i, run in enumerate(run_directories(b), 1):
+        if (run / "manifest.json").exists():
+            from openrsi.analysis.experiments import summary
+
+            results.append(summary(run))
+            continue
         info = {
             "episode": i,
             "run": str(run),

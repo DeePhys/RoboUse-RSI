@@ -28,10 +28,30 @@ def import_corpus(source, destination):
 
 def freeze_plan(run_dir, task, output, *, refine_camera=None):
     run_dir, output = Path(run_dir), Path(output)
-    units = json.loads((run_dir / "memory.json").read_text())
-    capabilities = tuple(
-        Capability(**entry) for entry in json.loads((run_dir / "capabilities.json").read_text())
+    unified_root = next(
+        (p for p in (run_dir, *run_dir.parents) if (p / "manifest.json").exists()), None
     )
+    if unified_root is not None:
+        from openrsi.analysis.experiments import events
+
+        episode_ids = json.loads((unified_root / "manifest.json").read_text())["episodes"]
+        if run_dir == unified_root:
+            if len(episode_ids) != 1:
+                raise ValueError("Select an episode directory to freeze a multi-attempt run")
+            run_dir = unified_root / "episodes" / episode_ids[0]
+        records = events(unified_root, episode_id=run_dir.name, category="runtime", resolve=True)
+        units = [r["data"]["unit"] for r in records if r["event"] == "memory.appended"]
+        definitions = [
+            r["data"]["capabilities"] for r in records if r["event"] == "capabilities.registered"
+        ]
+        if not definitions:
+            raise ValueError("No saved capabilities for this episode")
+        capabilities = tuple(Capability(**entry) for entry in definitions[-1])
+    else:
+        units = json.loads((run_dir / "memory.json").read_text())
+        capabilities = tuple(
+            Capability(**entry) for entry in json.loads((run_dir / "capabilities.json").read_text())
+        )
     trace = []
     allowed = {"segment", "back_project", "move_to", "set_gripper", "pi0_pick"}
     for index, unit in enumerate(units):
@@ -50,6 +70,11 @@ def freeze_plan(run_dir, task, output, *, refine_camera=None):
             # an intermediate interruption, or a planner's own success claim.
             verdict_path = run_dir / "result.json"
             verdict = json.loads(verdict_path.read_text()) if verdict_path.is_file() else {}
+            if verdict.get("schema_version"):
+                verdict = {
+                    "benchmark": verdict["task"],
+                    "agent": {"status": verdict["execution"]["reason"]},
+                }
             terminal_success = (
                 index == len(units) - 1
                 and feedback["status"] == "interrupted"
