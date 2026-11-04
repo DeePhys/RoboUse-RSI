@@ -22,6 +22,7 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 | LIBERO-PRO 官方模型、经验库及完整成功轨迹 | [沙拉酱入篮：安装与实测](docs/libero-pro-validation-20261102.md) |
 | 流程方法如何运行、如何调整监督与经验提炼时机 | [Methods：流程设计与扩展](openrsi/methods/README.md) |
 | 在 v0.2 中运行 HexaShell 冻结工具与 shell agent | [HexaShell 安装、运行与复现范围](docs/hexashell.md) |
+| 在同一 RoboDojo host 中运行 PyRUA-Lean 原版 Python cells | [PyRUA-Lean 安装、运行与复现范围](docs/pyrualean.md) |
 | 如何新增模型或 benchmark 接口 | [接入层指南](openrsi/integrations/README.md) |
 | 各目录负责什么、模块之间如何调用 | [代码架构](openrsi/README.md) |
 | 直控与监督案例的过程、LLM 输入输出和视频 | [案例与演示](docs/scissors-supervision-and-icl.md) |

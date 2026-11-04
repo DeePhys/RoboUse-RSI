@@ -7,6 +7,7 @@ from openrsi.methods.workflows.agent import AgentWorkflow
 from openrsi.methods.workflows.episode import EpisodeWorkflow
 from openrsi.methods.workflows.exploration import ExplorationWorkflow
 from openrsi.methods.workflows.hexashell import HexaShellWorkflow
+from openrsi.methods.workflows.pyrualean import PyRUALeanWorkflow
 from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
 
 
@@ -46,6 +47,7 @@ def builtin_methods():
     registry = MethodRegistry()
     registry.register("agent", AgentWorkflow)
     registry.register("hexashell", HexaShellWorkflow)
+    registry.register("pyrualean", PyRUALeanWorkflow)
     registry.register("exploration", ExplorationWorkflow)
     registry.register("episode", EpisodeWorkflow)
     registry.register("window_supervision", WindowSupervisionWorkflow)

@@ -9,6 +9,8 @@ COMMANDS = {
     "launch": "run_commands:launch",
     "agent": "run_commands:agent",
     "hexashell": "hexashell_commands:run",
+    "pyrualean": "pyrualean_commands:run",
+    "pyrualean-worker": "pyrualean_commands:worker",
     "explore": "run_commands:explore",
     "health": "serve_commands:health",
     "icl-batch": "run_commands:batch",

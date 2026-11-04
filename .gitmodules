@@ -13,3 +13,6 @@
 [submodule "third_party/HexaShell"]
 	path = third_party/HexaShell
 	url = https://github.com/HexaFuture/HexaShell.git
+[submodule "third_party/PyRUA-Lean"]
+	path = third_party/PyRUA-Lean
+	url = https://github.com/DAGroup-PKU/PyRUA-Lean.git

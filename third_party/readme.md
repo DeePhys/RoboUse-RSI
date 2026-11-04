@@ -29,3 +29,12 @@ git submodule update --init --depth 1 --filter=blob:none third_party/RoboTwin
 `d1a2a24dc4c528a652b359fd689398530ef941d8`. OpenRSI reconstructs the public
 EpisodeAPI; upstream's private server and evolution loop are not included.
 See [the integration guide](../docs/hexashell.md).
+
+# PyRUA-Lean
+
+`PyRUA-Lean/` is an unmodified Apache-2.0 submodule pinned at
+`a8ed9fab9084c971d684136faf6d21e1afabd5b0`. Its original LICENSE and NOTICE are
+also retained under `licenses/`. OpenRSI uses the online RoboDojo RGB cells
+baseline, including upstream primitives and agent loop. Offline PyRUA-RSI task
+programs and other robot backends are not selected by this integration.
+See [the integration guide](../docs/pyrualean.md).

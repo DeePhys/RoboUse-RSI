@@ -1,11 +1,9 @@
 """Host HexaShell's command stream on the benchmark owner's main thread."""
 
-import hashlib
 import json
 import signal
 import tempfile
 import time
-import types
 from dataclasses import asdict
 from pathlib import Path
 
@@ -227,50 +225,7 @@ def run(environment, config_path, output, *, task, capture_only=False):
 
 
 def run_native(environment, config_path, output, *, task, capture_only=False):
-    """Retain native setup, support-arm interaction, reporting and video saving."""
-    if capture_only:
-        return run(environment, config_path, output, task=task, capture_only=True)
-    output = Path(output)
-    result = None
-    original = environment.eval_one_episode
-    prepared = getattr(environment, "evaluation_prepared", False)
+    from openrsi.runtime.hosts.native_episode import run_reported_episode
 
-    def episode(instance):
-        nonlocal result
-        # run_eval registered the task reward and score predicates exactly once.
-        instance.evaluation_prepared = True
-        result = run(instance, config_path, output, task=task)
-        if not instance.is_episode_end():
-            # A done/command-budget/clean-agent-exit stops the attempt through
-            # RoboDojo's final-check path. This flag means active/valid until
-            # termination, not success; only the reward manager decides success.
-            instance.success[0] = False
-            instance.is_episode_end()
-
-    try:
-        environment.eval_one_episode = types.MethodType(episode, environment)
-        environment.run_eval()
-        report = Path(environment.save_dir) / "_result.json"
-        native = json.loads(report.read_text())
-        details = native.get("details", {})
-        if len(details) != 1:
-            raise ValueError("Expected exactly one native HexaShell episode report")
-        row = next(iter(details.values()))
-        if bool(row["success"]) != result["success"]:
-            raise ValueError("Native report disagrees with the final reward predicate")
-        if int(row["layout_id"]) != int(environment.env_seeds[0]):
-            raise ValueError("Native report refers to a different layout")
-        result["native_report"] = str(report)
-        result["native_report_sha256"] = hashlib.sha256(report.read_bytes()).hexdigest()
-        result["native_score"] = float(row["score"]) * 100
-        ArtifactStore(output).write("result.json", result)
-        return result
-    except BaseException as exc:
-        if result is not None:
-            result.update(completed=False, scored=False, success=None, status="native_report_error")
-            result["error"] = {"type": type(exc).__name__, "detail": str(exc)}
-            ArtifactStore(output).write("result.json", result)
-        raise
-    finally:
-        environment.eval_one_episode = original
-        environment.evaluation_prepared = prepared
+    return run_reported_episode(environment, config_path, output, task=task,
+                                capture_only=capture_only, runner=run, method="HexaShell")
