@@ -42,3 +42,8 @@ runs/
 /third_party/robodojo-runtime/
 /third_party/sam3-model/
 /third_party/sam3-source/
+
+/data/
+/runs/
+/third_party/
+/.gitmodules

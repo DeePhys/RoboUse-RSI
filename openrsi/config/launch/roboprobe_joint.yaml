@@ -1,0 +1,7 @@
+version: 1
+command: [evaluate, roboprobe]
+options:
+  mode: joint
+  seed: 0
+  data_root: data
+  output: runs/roboprobe-joint

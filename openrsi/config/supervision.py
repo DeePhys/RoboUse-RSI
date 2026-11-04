@@ -1,6 +1,7 @@
 """Algorithm settings for policy-led, screened VLM intervention."""
 
 from dataclasses import dataclass
+from typing import Mapping
 
 
 @dataclass(frozen=True)
@@ -64,3 +65,102 @@ class SupervisionConfig:
             if value is not None:
                 values[variable] = str(value)
         return values
+
+
+# Spotter README_zh.md, "复现论文结果" and "配置参考", source revision
+# e90090cbbd625d27f140b771cf72dfe0110b4a9d. The six ablations were reported
+# on RoboCasa; RoboTwin uses that release's separate family defaults.
+SPOTTER_PRESETS = (
+    "qwen-short",
+    "qwen-full",
+    "qwen-one-shot",
+    "gpt-screen",
+    "gpt-no-screen",
+    "gpt-one-shot",
+)
+
+
+@dataclass(frozen=True)
+class SpotterPreset:
+    """Resolved original experiment condition for the existing supervisor."""
+
+    name: str
+    family: str
+    engine: str
+    model: str
+    one_shot: bool
+    supervision: SupervisionConfig
+    telemetry_chunks: int
+    keep_turns: int
+    compact_at: int
+
+    def environment(self) -> dict[str, str]:
+        values = {
+            **self.supervision.environment(self.engine),
+            "OPENRSI_SPOTTER_PRESET": self.name,
+            "FAMILY_OVERRIDE": self.family,
+            "ENGINE": self.engine,
+            "MODEL": self.model,
+            "TEL_CHUNKS": str(self.telemetry_chunks),
+            "QWEN_KEEP_TURNS": str(self.keep_turns),
+            "COMPACT_AT": str(self.compact_at),
+            "STEP_BUDGET_SCALE": "1.8",
+            "FEWSHOT": str(int(self.one_shot)),
+        }
+        if self.family == "robotwin":
+            values["RT_TEL_CHUNKS"] = str(self.telemetry_chunks)
+        if self.engine == "qwen":
+            # The release enables repair thinking by default; its paper did not.
+            values["QWEN_REPAIR_THINK"] = "0"
+        if self.one_shot:
+            values.update(FEWSHOT_STRICT="1", FEWSHOT_ALLOW_MISSING="0")
+        return values
+
+    def validate_environment(
+        self, environment: Mapping[str, str], *, require_all: bool = False
+    ) -> None:
+        """Reject algorithm overrides that would silently change the named condition.
+
+        Missing values are allowed before application. Model endpoints, credentials,
+        simulator paths and example-bank locations remain machine configuration.
+        """
+        conflicts = [
+            key
+            for key, value in self.environment().items()
+            if (require_all or key in environment) and environment.get(key) != value
+        ]
+        if conflicts:
+            raise ValueError(
+                f"Spotter preset {self.name!r} conflicts with environment variables: "
+                + ", ".join(conflicts)
+                + "; unset these variables or omit --preset for a custom experiment"
+            )
+
+
+def spotter_preset(name: str, family: str) -> SpotterPreset:
+    """Resolve a condition without importing models or changing runtime structure."""
+    if name not in SPOTTER_PRESETS:
+        raise ValueError(f"unknown Spotter preset {name!r}; choose from {', '.join(SPOTTER_PRESETS)}")
+    if family not in ("pi05", "cosmos", "robotwin"):
+        raise ValueError("Spotter paper presets require pi05, cosmos or robotwin")
+    short = name == "qwen-short"
+    robotwin = family == "robotwin"
+    engine = "qwen" if name.startswith("qwen-") else "api"
+    return SpotterPreset(
+        name=name,
+        family=family,
+        engine=engine,
+        model="qwen38" if engine == "qwen" else "gpt-6-astra",
+        one_shot=name.endswith("one-shot"),
+        supervision=SupervisionConfig(
+            execution="sync",
+            screen=name != "gpt-no-screen",
+            confirm_windows=1 if short else 2,
+            window_chunks=2 if short or family != "pi05" else 1,
+            max_interventions=3 if short else 5 if robotwin else 8,
+            plan_rounds=3 if robotwin else 5,
+        ),
+        telemetry_chunks=3 if short else 40 if family == "cosmos" else 10,
+        keep_turns=3 if short else 10 if robotwin else 20,
+        compact_at=22000 if short else 40000 if robotwin else 110000,
+    )

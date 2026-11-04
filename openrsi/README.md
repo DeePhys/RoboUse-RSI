@@ -89,6 +89,8 @@ Python 原语调用使用 `ModelAPI(service=...)`；直接连接远程原语服�
 
 `exploration` 已实现“尝试—真实评分—经验提炼—发布—再尝试”，相对 Skill 配方生成与重放也已有实现和 RoboDojo 流程验证。跨任务队列、迁移效果和自动对照评测仍待完善。当前没有独立的 experiments 或 skills 顶层模块：实验启动归 Runtime，方案归 config，结果归 runs，流程策略归 methods。
 
+RoboProbe 的 Inspect joint / Inspect EEF 已按上述边界拆入现有目录：决策和动作计算位于 `components`，模型通信及 RoboDojo 适配位于 `integrations`，执行和证据记录位于 `runtime`，任务经验位于 `config/prompts/roboprobe`，离线评测位于 `analysis/roboprobe`。它通过已有 RoboDojo host 的 `roboprobe_joint` / `roboprobe_eef` rollout 运行；使用专用环境侧循环，与通用 Agent 的 `method` 配置分开。目录映射、启动命令与验证范围见 [融合说明](../docs/roboprobe-integration.md)。
+
 ## 进一步阅读
 
 | 内容 | 文档 |

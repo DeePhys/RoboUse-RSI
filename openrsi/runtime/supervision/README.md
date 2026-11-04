@@ -2,6 +2,10 @@
 
 本页介绍 `openrsi supervise` 的 RoboCasa / RoboTwin 实验入口。**RoboDojo 使用另一条原生 Python 路径**，启动配置、实测过程和模型输入输出见 [RoboDojo 监督运行](NATIVE.md)。两个入口的参数、判定枚举和预算分别定义。
 
+Spotter 六组实验现有显式 `--preset`，原始参数、RoboDojo 适配配置和示范要求见 [六组实验配置](EXPERIMENTS.md)。
+
+本机 2026-11-03 的三组 GPT 自定义实验已进入运行队列：RoboCasa / π0.5、`PnPCabToCounter:500:0`，每组一条轨迹、共用900步上限；GPT 判定通过本机 Codex，启用筛查的两组按用户要求改用 Astra，三组 Qwen 暂缓。原六组预设保持不变，当前运行状态以实验 manifest 和各组结束记录为准，详见 [本批配置与可视化](EXPERIMENTS.md#本机三组-gpt-单轨迹实验2026-11-03)。
+
 这条流程由冻结的 VLA/WAM 策略推进任务。监控模型筛查已经执行的窗口，判定模型只处理需要关注的窗口；确认需要介入后，运行时暂停策略、执行有预算的动作计划，再交还策略并检查修复是否生效。
 
 实现参考 Spotter 官方库 `zqc3117/Spotter`，对照版本为 `e90090cbbd625d27f140b771cf72dfe0110b4a9d`。运行只调用 OpenRSI 自有代码以及第三方模型/benchmark，不导入或执行 Spotter 仓库。已有功能按职责复用，不另设论文专用环境。
@@ -54,6 +58,10 @@ export QWEN_PORTS=8301
 
 ### 筛查、接管与验证
 
+筛查默认使用 Qwen。设 `SCREENER_ENGINE=codex SCREENER_MODEL=gpt-6-astra SCREENER_EFFORT=medium` 可改为本机已登录的 Astra；判定模型由 `--engine` 单独选择。此替换沿用原筛查提示、风险解析、遥测规则和阈值，属于模型替换实验。Codex 不提供 Qwen 的 `max_tokens`、`temperature` 控制；每次筛查的实际模型、参数和调用证据保存在 `screen_w<N>.json` 及 `screen_w<N>_codex/` 中。`--no-screen` 跳过筛查，不调用上述模型。
+
+本批连接异常配置为 `SCREENER_TIMEOUT=180` 秒、`QUOTA_TRIES=1`、`QUOTA_WAIT=30` 秒，分别控制筛查超时和配额重试；`CODEX_FALLBACK_AFTER=0` 关闭独立 API 回退。这些是异常处理设置，不是轨迹步数或干预预算。
+
 - 普通窗口先筛查。默认连续两次报警才进入判定；新的空抓规则命中可立即复核。网络错误、解析错误直接请求复核，不能充当正常结果。
 - 判定返回 `ok`、`intervene` 或 `giveup`。只有 `intervene` 且预算允许才打开动作窗口。无效判定保存原始响应并使 lane 报错，不能默认为 `ok`。
 - `execute_plan` 分段执行，保留 checkpoint、空抓、伺服偏差、接触力与预算终止条件；返回执行记录与新图像供模型决定继续或交还策略。
@@ -68,9 +76,11 @@ export QWEN_PORTS=8301
 
 ## 记忆与产物
 
-冻结经验库在 `openrsi/components/memory/banks/{robocasa,robotwin_noreset}/`。默认 `--learn` 关闭；打开后只写入 `inbox` 草稿，已有经验不会自动改写。图像示范统一存放 `data/fewshot_bank/<family>/<task>/<example>/`，可通过 `FEWSHOT_BANK` 指定外部位置；`--one-shot` 需要已有示范，当前项目不附带官方图像示范下载。
+冻结经验库在 `openrsi/components/memory/banks/{robocasa,robotwin_noreset}/`。默认 `--learn` 关闭；打开后只写入 `inbox` 草稿，已有经验不会自动改写。图像示范统一存放 `data/fewshot_bank/<family>/<task>/<example>/`，可通过 `FEWSHOT_BANK` 指定外部位置；`--one-shot` 需要已有且有效的示范。本机已下载官方 Spotter v1.0 的 RoboCasa 示例，`data/fewshot_bank/SOURCE.json` 和 `validation.json` 保存来源及校验记录；图像属于本机数据资源，未随 Git 仓库分发，其他机器仍需单独准备。
 
 `runs/runs_<name>_<family>/` 保存 results.jsonl、逐窗口帧和遥测、筛查结果、判定输入与输出、动作计划及执行日志；`_truth/` 单独保存评估真值。异步运行额外保存窗口推进、等待与接管时序。
+
+多条件可视化使用 `python3 -m openrsi analysis supervision-compare --manifest <manifest.json>`，默认在清单旁生成 `index.html`。清单为每组指定结果目录、任务、seed、episode 和状态；该命令只读取已保存证据。可在空闲端口使用 `python3 -m http.server 8767 --bind 127.0.0.1 --directory runs` 提供本地页面和相邻轨迹资源；按此命令启动后，本批地址为 `http://127.0.0.1:8767/spotter-six-20261103/`。完整命令、目录规则和刷新方式见 [可视化与实验清单](EXPERIMENTS.md#可视化与实验清单)。
 
 ## 验证范围
 

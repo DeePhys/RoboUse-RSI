@@ -1,0 +1,16 @@
+RoboProbe integration in OpenRSI
+
+Source: https://github.com/RoboProbe/RoboProbe
+Imported local revision: 3c0bc68383a75bf3fa2d7bfc5ab1d1241c7e171e
+License: Apache License, Version 2.0 (RoboProbe-Apache-2.0.txt)
+
+OpenRSI reorganizes the Inspect joint and Inspect EEF harnesses, their RGB-only
+observation and motion helpers, planner transport, memory and recipes, trace
+recording, official result selection and offline analysis. The original
+XPolicyLab package shim, no-op policy server and deployment scripts are
+replaced by OpenRSI's existing package, benchmark host, CLI and launch runtime.
+
+Modified files are identified by the RoboProbe name or a source attribution
+header. Published result JSON files remain upstream reference data; they are
+not results of running the migrated implementation. See
+docs/roboprobe-integration.md for the module mapping and validation scope.

@@ -1,0 +1,7 @@
+version: 1
+command: [evaluate, roboprobe]
+options:
+  mode: eef
+  seed: 0
+  data_root: data
+  output: runs/roboprobe-eef

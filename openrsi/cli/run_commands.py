@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -207,7 +208,7 @@ def build_robodojo_parser() -> argparse.ArgumentParser:
     value.add_argument("--policy-name", default=command_default("run.robodojo", "policy_name"))
     value.add_argument(
         "--rollout",
-        choices=("icl", "policy", "supervised", "agent"),
+        choices=("icl", "policy", "supervised", "agent", "roboprobe_joint", "roboprobe_eef"),
         default=command_default("run.robodojo", "rollout"),
     )
     value.add_argument("--runtime-backend", choices=("eval", "steppable"), default="eval")
@@ -249,6 +250,7 @@ def robodojo(argv=None):
 
 def build_supervise_parser():
     from openrsi.config.runtime import SUPPORTED_FAMILIES
+    from openrsi.config.supervision import SPOTTER_PRESETS
 
     parser = argparse.ArgumentParser(
         description="Run a policy with screening, VLM-confirmed repairs and subsequent verification."
@@ -263,21 +265,27 @@ def build_supervise_parser():
     parser.add_argument("--engine", choices=("qwen", "api", "codex", "claude"), default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument(
-        "--execution",
-        choices=("bounded", "sync"),
-        default=command_default("run.supervise", "execution"),
+        "--preset", choices=SPOTTER_PRESETS,
+        help="use an original Spotter condition; incompatible algorithm overrides are rejected",
     )
     parser.add_argument(
-        "--max-ahead", type=int, default=command_default("run.supervise", "max_ahead")
+        "--execution",
+        choices=("bounded", "sync"),
+        default=None,
+    )
+    parser.add_argument(
+        "--max-ahead", type=int, default=None
     )
     parser.add_argument("--window-chunks", type=int)
     parser.add_argument(
-        "--confirm-windows", type=int, default=command_default("run.supervise", "confirm_windows")
+        "--confirm-windows", type=int, default=None
     )
-    parser.add_argument("--no-screen", action="store_true", help="judge every eligible window")
+    parser.add_argument(
+        "--no-screen", action="store_true", default=None, help="judge every eligible window"
+    )
     parser.add_argument("--max-interventions", type=int)
     parser.add_argument(
-        "--action-budget", type=int, default=command_default("run.supervise", "action_budget")
+        "--action-budget", type=int, default=None
     )
     parser.add_argument("--plan-rounds", type=int)
     parser.add_argument(
@@ -288,9 +296,10 @@ def build_supervise_parser():
         "--sim-gpus", type=int, default=command_default("run.supervise", "sim_gpus")
     )
     parser.add_argument("--run", dest="run_name")
-    parser.add_argument("--one-shot", action="store_true")
+    parser.add_argument("--one-shot", action="store_true", default=None)
     parser.add_argument(
-        "--learn", action="store_true", help="save draft lessons; never overwrite the frozen bank"
+        "--learn", action="store_true", default=None,
+        help="save draft lessons; never overwrite the frozen bank"
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -306,41 +315,65 @@ def build_supervise_parser():
 
 def supervise(argv=None):
     from openrsi.config.runtime import Settings
-    from openrsi.config.supervision import SupervisionConfig
+    from openrsi.config.supervision import SupervisionConfig, spotter_preset
     from openrsi.runtime.supervisor import SupervisorLoop
 
     parser = build_supervise_parser()
     args = parser.parse_args(argv)
     overrides = {
         key: getattr(args, key)
-        for key in ("family", "episodes", "arm", "lanes", "sim_gpus", "run_name", "one_shot")
+        for key in ("family", "episodes", "arm", "lanes", "sim_gpus", "run_name")
     }
-    if args.engine is not None:
-        overrides["engine"] = args.engine
-        overrides["model"] = args.model or engine_model(args.engine)
-    elif args.model is not None:
-        overrides["model"] = args.model
     try:
+        preset = spotter_preset(args.preset, args.family) if args.preset else None
+        values = {
+            key: getattr(args, key)
+            for key in (
+                "execution", "max_ahead", "window_chunks", "confirm_windows",
+                "max_interventions", "action_budget", "plan_rounds", "learn",
+            )
+            if getattr(args, key) is not None
+        }
+        if args.no_screen is not None:
+            values["screen"] = not args.no_screen
+        if preset:
+            for key, value in values.items():
+                if value != getattr(preset.supervision, key):
+                    option = "no-screen" if key == "screen" else key.replace("_", "-")
+                    parser.error(f"--{option} conflicts with --preset {args.preset}")
+            for key in ("engine", "model", "one_shot"):
+                value = getattr(args, key)
+                if value is not None and value != getattr(preset, key):
+                    parser.error(f"--{key.replace('_', '-')} conflicts with --preset {args.preset}")
+            preset.validate_environment(os.environ)
+            overrides.update(
+                engine=preset.engine, model=preset.model, one_shot=preset.one_shot,
+                environment={**os.environ, **preset.environment()},
+            )
+            if args.run_name is None:
+                # The old family/episode default would resume a different condition's run.
+                episode_name = re.sub(r"[^A-Za-z0-9_.-]", "_", Path(args.episodes).stem)
+                overrides["run_name"] = f"{args.family}_{args.preset}_{episode_name}"
+            supervision = preset.supervision
+        else:
+            overrides["one_shot"] = bool(args.one_shot)
+            if args.engine is not None:
+                overrides["engine"] = args.engine
+                overrides["model"] = args.model or engine_model(args.engine)
+            elif args.model is not None:
+                overrides["model"] = args.model
+            defaults = {
+                key: command_default("run.supervise", key)
+                for key in ("execution", "max_ahead", "confirm_windows", "action_budget")
+            }
+            supervision = SupervisionConfig(**{**defaults, **values})
         settings = Settings.from_env(**overrides)
-        supervision = SupervisionConfig(
-            **{
-                key: getattr(args, key)
-                for key in (
-                    "execution",
-                    "max_ahead",
-                    "window_chunks",
-                    "confirm_windows",
-                    "max_interventions",
-                    "action_budget",
-                    "plan_rounds",
-                    "learn",
-                )
-            },
-            screen=not args.no_screen,
-        )
         loop = SupervisorLoop(settings, supervision=supervision)
         if args.preflight:
             report = loop.preflight()
+            if preset:
+                report["preset"] = preset.name
+                report["preset_environment"] = preset.environment()
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return 0 if report["ok"] else 2
         return loop.run(dry_run=args.dry_run).returncode

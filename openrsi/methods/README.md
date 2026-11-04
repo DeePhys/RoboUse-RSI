@@ -124,6 +124,8 @@ method:
 
 `screen_every` 按窗口计数，窗口大小由 `window_chunks` 决定。配置片段本身不能独立启动实验，还需相应服务、角色和环境设置。`launch/*.yaml` 负责命令启动，方法配置放在目标命令读取的运行配置中。
 
+`screening: false` 保留关闭监督的语义。若要跳过筛查而逐窗进入判定，再设置 `judge_without_screen: true`；修复后的窗口仍由 `verify_repairs` 控制验证。`screening: true` 与 `judge_without_screen: true` 不能同时使用。
+
 RoboCasa/RoboTwin 的现有 `supervise` 成对实验驱动不接收这套 `window_supervision` 方法配置。工作流的上下文不匹配会报错，不能只替换 `method.name` 就获得另一套执行能力。
 
 ## 扩展流程

@@ -12,17 +12,29 @@ from openrsi.integrations.configuration import endpoint, settings
 from openrsi.integrations.providers.strict_schema import decode_strict, strict_schema
 
 
+def image_data_url(source):
+    """Encode the shared GenerationInput image contract without changing order."""
+    source = str(source)
+    if source.startswith("data:image/"):
+        return source
+    path = Path(source)
+    mime = mimetypes.guess_type(path.name)[0] or "image/jpeg"
+    return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
+
+
 class StructuredChatAdapter(BaseAdapter):
     operations = frozenset({"generate"})
 
     def __init__(self, spec):
         self.config = settings(
             spec,
-            {"endpoint", "model", "api_key_env", "timeout", "use_json_schema"},
+            {"endpoint", "model", "api_key_env", "timeout", "use_json_schema", "enable_thinking"},
             {"endpoint", "model"},
         )
         self.url = endpoint(self.config["endpoint"]).rstrip("/")
         self.headers = {}
+        if "enable_thinking" in self.config and type(self.config["enable_thinking"]) is not bool:
+            raise ValueError("enable_thinking must be a boolean")
 
     def start(self):
         key = self.config.get("api_key_env")
@@ -36,8 +48,11 @@ class StructuredChatAdapter(BaseAdapter):
         import jsonschema
         import requests
 
-        if set(options) - {"directory", "timeout", "temperature", "max_tokens"}:
+        if set(options) - {"directory", "timeout", "temperature", "max_tokens", "enable_thinking"}:
             raise ValueError("Unknown structured chat options")
+        thinking = options.get("enable_thinking", self.config.get("enable_thinking"))
+        if thinking is not None and type(thinking) is not bool:
+            raise ValueError("enable_thinking must be a boolean")
         schema = payload["schema"]
         jsonschema.Draft202012Validator.check_schema(schema)
         content = [
@@ -49,19 +64,15 @@ class StructuredChatAdapter(BaseAdapter):
             }
         ]
         for source in payload.get("images", []):
-            source = str(source)
-            if source.startswith("data:image/"):
-                url = source
-            else:
-                path = Path(source)
-                mime = mimetypes.guess_type(path.name)[0] or "image/jpeg"
-                url = f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
-            content.append({"type": "image_url", "image_url": {"url": url}})
+            content.append({"type": "image_url", "image_url": {"url": image_data_url(source)}})
         body = {
             "model": self.config["model"],
             "messages": [{"role": "user", "content": content}],
             **{k: v for k, v in options.items() if k in {"temperature", "max_tokens"}},
         }
+        if thinking is not None:
+            # The original Spotter paper setting disables Qwen thinking in all roles.
+            body["chat_template_kwargs"] = {"enable_thinking": thinking}
         if self.config.get("use_json_schema", True):
             body["response_format"] = {
                 "type": "json_schema",
@@ -97,6 +108,7 @@ class StructuredChatAdapter(BaseAdapter):
                     {
                         "role": context.role,
                         "model": self.config["model"],
+                        "images": [str(source) for source in payload.get("images", [])],
                         "usage": envelope.get("usage"),
                         "request_id": context.request_id,
                     },

@@ -27,7 +27,23 @@ PREVIEW=0
 for arg in "$@"; do
   case "$arg" in --dry-run) PREVIEW=1 ;; -h|--help|help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
 done
+# Remember the requested condition before machine configuration can alter it.
+requested_spotter_preset="${OPENRSI_SPOTTER_PRESET:-}"
+requested_spotter_family="${FAMILY_OVERRIDE:-}"
 if [ "$PREVIEW" = 0 ] && [ -f openrsi/config/env.sh ]; then set +u; source openrsi/config/env.sh; set -u; fi
+if [ -n "$requested_spotter_preset" ]; then
+  python3 - "$requested_spotter_preset" "$requested_spotter_family" <<'PY'
+import os
+import sys
+
+from openrsi.config.supervision import spotter_preset
+
+try:
+    spotter_preset(sys.argv[1], sys.argv[2]).validate_environment(os.environ, require_all=True)
+except ValueError as exc:
+    sys.exit(f"Spotter preset changed by environment configuration: {exc}")
+PY
+fi
 
 die() { echo "openrsi/runtime/launch/supervision.sh: $*" >&2; exit 1; }
 usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
@@ -226,7 +242,7 @@ cmd_run() {
       printf "printf '%%s\\n' %q > %q\n" "$smoke_episode" "$qdir/episodes_$fam.txt"
     fi
     local l; for l in $(seq 0 $((lanes - 1))); do
-      echo; echo "# lane $l (simulation port $((8450 + l)), GPU $((l % simgpus)))"
+      echo; echo "# lane $l (simulation port $((${SIM_PORT_BASE:-8450} + l)), GPU $((l % simgpus)))"
       printf '%q ' env "${envs[@]}" "TARGET=$n" bash openrsi/runtime/supervision/driver.sh "$l"
       printf '\n'
     done
@@ -236,7 +252,7 @@ cmd_run() {
   env "${envs[@]}" OPENRSI_SUPERVISION_PREFLIGHT=1 bash openrsi/runtime/supervision/driver.sh 0 || die "supervision resource preflight failed"
   local purl="${POLICY_URL:-http://127.0.0.1:$port}"
   policy_ready "$fam" "$purl" || die "no policy server at $purl -- start it first: python3 -m openrsi.cli.main policy $fam"
-  if [ "$ctrl_only" != 1 ] && { [ "$judge_engine" = qwen ] || [ "${SCREEN:-1}" = 1 ]; }; then
+  if [ "$ctrl_only" != 1 ] && { [ "$judge_engine" = qwen ] || { [ "${SCREEN:-1}" = 1 ] && [ "${SCREENER_ENGINE:-qwen}" = qwen ]; }; }; then
     local qp ok=0
     for qp in $(echo "${QWEN_PORTS:-8301,8302,8303,8304}" | tr ',' ' '); do
       python3 -m openrsi.cli.main health http "http://${SCREENER_HOST:-127.0.0.1}:$qp/v1/models" && ok=$((ok + 1))

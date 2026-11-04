@@ -30,7 +30,12 @@ class _OfflineClient:
 
 
 def run_from_options(args) -> int:
+    if getattr(args, "reviewer_config", None) is not None:
+        args.reviewer_config = args.reviewer_config.expanduser().resolve()
+    roboprobe = getattr(args, "rollout", "policy") in ("roboprobe_joint", "roboprobe_eef")
     if getattr(args, "runtime_backend", "eval") == "steppable":
+        if roboprobe:
+            raise ValueError("RoboProbe requires --runtime-backend eval")
         from openrsi.runtime.hosts.robodojo_steppable import run_from_options as run_steppable
 
         return run_steppable(args)
@@ -59,6 +64,10 @@ def run_from_options(args) -> int:
     # not sufficient because EVAL_RESULT_PATH is absolute in global_configs.
     os.environ["OPENRSI_DATA_ROOT"] = str(data_root)
     os.environ["OPENRSI_RESULTS_ROOT"] = str(results_root)
+    if roboprobe:
+        from openrsi.runtime.roboprobe.host import prepare_environment_paths
+
+        prepare_environment_paths(ROBODOJO, results_root, os.environ)
     os.chdir(results_root)
 
     # Configure the clean submodule before any RoboDojo module copies these globals.
@@ -85,7 +94,7 @@ def run_from_options(args) -> int:
         from omegaconf import OmegaConf
 
         eval_env_module = importlib.import_module("src.eval_client.eval_env")
-        if args.capture_only or args.rollout == "agent":
+        if args.capture_only or args.rollout == "agent" or roboprobe:
             # EvalEnv constructs its transport in __init__, before the adapter
             # can replace env.model_client. Inject the no-op client at that one
             # owned boundary so capture-only never waits for a policy server.
@@ -106,7 +115,9 @@ def run_from_options(args) -> int:
             device_id=0,
             eval_batch=False,
             policy_name=args.policy_name,
-            additional_info="action_type=joint" if args.rollout == "supervised" else "action_type=ee",
+            additional_info=(
+                "action_type=joint" if args.rollout == "supervised" or roboprobe else "action_type=ee"
+            ),
             seed=args.seed,
             physx_monitor_enabled=False,
             eval_num=1,
@@ -193,6 +204,10 @@ def run_from_options(args) -> int:
 
         if args.rollout == "icl":
             env.eval_one_episode = types.MethodType(owned_rollout, env)
+        if roboprobe:
+            from openrsi.runtime.roboprobe.host import bind_rollout
+
+            bind_rollout(env, args.rollout)
         if args.rollout == "supervised":
             from openrsi.runtime.recovery.robodojo_supervision import RoboDojoSupervision
             from openrsi.runtime.supervised_rollout import run_episode as supervised_episode
@@ -203,6 +218,7 @@ def run_from_options(args) -> int:
                     supervised_episode(wrapped, client, bridge,
                         directory=results_root / "supervision", model=args.review_model,
                         window_chunks=args.window_chunks,
+                        task=args.task,
                         reviewer_config=getattr(args, "reviewer_config", None)))
 
             env.eval_one_episode = types.MethodType(supervised, env)
@@ -210,6 +226,8 @@ def run_from_options(args) -> int:
             if args.max_steps <= 0:
                 raise ValueError("max_steps must be positive")
             env.step_lim = min(env.step_lim, args.max_steps)
+            if roboprobe:
+                env._openrsi_step_limit = int(args.max_steps)
         if args.rollout == "agent":
             from openrsi.runtime.hosts.robodojo_agent import run
 

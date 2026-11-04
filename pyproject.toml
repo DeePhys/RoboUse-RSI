@@ -13,10 +13,11 @@ license-files = ["licenses/*.txt"]
 openrsi = "openrsi.cli.main:main"
 
 [tool.setuptools.package-data]
-openrsi = ["**/*.sh", "config/prompts/*.md", "config/profiles/*.json", "config/*.json", "config/references/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "components/memory/banks/**/*.md"]
+openrsi = ["**/*.sh", "config/prompts/*.md", "config/prompts/roboprobe/*.md", "config/profiles/*.json", "config/*.json", "config/references/*.json", "config/references/roboprobe/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "components/memory/banks/**/*.md"]
 
 [project.optional-dependencies]
 runtime = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "requests>=2.28", "PyYAML>=6", "jsonschema>=4"]
+roboprobe = ["numpy>=1.23", "Pillow>=9", "PyYAML>=6", "requests>=2.31", "openai==3.8.0", "h5py>=3.8", "opencv-python-headless>=4.8"]
 
 [tool.ruff]
 target-version = "py310"

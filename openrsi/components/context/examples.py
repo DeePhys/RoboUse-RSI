@@ -4,6 +4,47 @@ import json
 import re
 
 
+def examples_payload(entries, *, family, task, bank, max_images=0, image_offset=0):
+    """Render selected examples with numbered native image attachments; never read files.
+
+    The caller supplies validated entries, normally from
+    memory.supervision_examples.load_supervision_examples(). ``image_offset``
+    is the number of attachments preceding this block in the final request.
+    """
+    if any(type(value) is not int or value < 0 for value in (max_images, image_offset)):
+        raise ValueError("Example image budgets and offsets must be nonnegative integers")
+    text = examples_text(entries, family=family, task=task, bank=bank, max_images=max_images)
+    images = []
+
+    def attach(match):
+        path = match.group(1)
+        if path not in images:
+            images.append(path)
+        number = image_offset + images.index(path) + 1
+        return f"[Worked-example image: attachment {number}]"
+
+    text = re.sub(r"\[\[IMAGE:([^\]]+)\]\]", attach, text)
+    if max_images and len(images) > max_images:
+        raise ValueError(
+            f"Worked examples require {len(images)} core images, exceeding max_images={max_images}"
+        )
+    return {
+        "prompt": text,
+        "images": images,
+        "example_ids": [entry.id for entry in entries],
+        "examples": [
+            {
+                "id": entry.id,
+                "source": entry.source,
+                "family": entry.content.data["family"],
+                "task": entry.scope.key,
+                "kind": entry.content.data["kind"],
+            }
+            for entry in entries
+        ],
+    }
+
+
 def examples_text(entries, *, family, task, bank, max_images=0, images_as="markers"):
     if not entries:
         return ""

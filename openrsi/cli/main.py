@@ -51,6 +51,7 @@ GROUPS = {
         "robodojo": "run_commands:robodojo",
     },
     "evaluate": {
+        "roboprobe": "roboprobe_commands:evaluate",
         "policy": "evaluate_commands:policy",
         "robocasa": "evaluate_commands:robocasa",
         "tracked": "evaluate_commands:tracked",
@@ -58,6 +59,7 @@ GROUPS = {
         "branching": "evaluate_commands:branching",
     },
     "judge-api": {
+        "codex": "supervision_commands:codex",
         "responses": "supervision_commands:responses",
         "qwen": "supervision_commands:qwen",
     },

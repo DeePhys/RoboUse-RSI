@@ -72,7 +72,8 @@ with build_services(config) as services:
 | adapter | 输入 → 输出 | 主要配置 |
 | --- | --- | --- |
 | `chat_http` | messages → Chat Completions 原始响应 | endpoint、model；可选 api_key_env、timeout |
-| `structured_chat` | GenerationInput → 校验后的结构化结果 | endpoint、model；可选 api_key_env、timeout、use_json_schema |
+| `structured_chat` | GenerationInput → 校验后的结构化结果 | endpoint、model；可选 api_key_env、timeout、use_json_schema、enable_thinking |
+| `structured_responses` | GenerationInput → 校验后的结构化结果 | endpoint、model；可选 api_key_env（默认 OPENAI_API_KEY）、timeout、network_mode、use_json_schema；profile 支持 effort/max_output_tokens |
 | `codex_actions` | Responses 风格上下文 → act 工具响应 | model、可选 binary；调用时传 directory；profile 可设置 effort/timeout |
 | `codex_structured` | GenerationInput → 校验后的结构化结果 | model、可选 binary；调用时传 directory；profile 可设置 effort/timeout |
 | `judge` | SessionInput → JudgeResponse | engine=`api` 或 `qwen`；调用时传 output；continue_session 控制角色会话续接 |
@@ -83,7 +84,7 @@ with build_services(config) as services:
 | `benchmark` | reset/observe/execute/episode_done/result/action_schema | name；settings 为构造参数，reset_options 为场景初始化参数 |
 | `http_rpc` | 操作参数 dict → RPC 原始返回值 | endpoint、methods 白名单；可选 read_operations、exclusive、timeout |
 
-`GenerationInput` 在 `core/model_input.py`；`SessionInput`、`JudgeResponse` 在 `integrations/providers/judge_contracts.py`。`judge` 的 API 引擎支持完整 Responses endpoint、api_key_env 和 proxy；Qwen 引擎沿用 QWEN_HOST/QWEN_PORTS。需要独立 endpoint 或认证的结构化审查，可用 `structured_chat`。
+`GenerationInput` 在 `core/model_input.py`；`SessionInput`、`JudgeResponse` 在 `integrations/providers/judge_contracts.py`。`judge` 的 API 引擎支持完整 Responses endpoint、api_key_env 和 proxy；Qwen 引擎沿用 QWEN_HOST/QWEN_PORTS。原生结构化审查可通过 `structured_chat` 接 Qwen，或通过 `structured_responses` 接 GPT Responses。两者都保留输入图片顺序、校验结果，历史由 context 模块选择。Qwen 的论文无思考设置为 `enable_thinking: false`。Responses 的 `network_mode: system` 使用系统代理配置，`direct` 为直接连接。
 
 适配器不安装依赖、不下载权重、不推断机器人动作格式。模型、checkpoint、benchmark 和执行环境必须匹配。
 

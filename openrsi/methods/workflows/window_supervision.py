@@ -10,12 +10,17 @@ from openrsi.methods.policies import ConsecutiveRisk
 class WindowSupervisionWorkflow:
     context_kind = "window_supervision"
     screening: bool = True
+    judge_without_screen: bool = False
     screen_every: int = 1
     verify_repairs: bool = True
 
     def __post_init__(self):
-        if type(self.screening) is not bool or type(self.verify_repairs) is not bool:
-            raise ValueError("screening and verify_repairs must be booleans")
+        if any(type(value) is not bool for value in (
+            self.screening, self.judge_without_screen, self.verify_repairs
+        )):
+            raise ValueError("screening, judge_without_screen and verify_repairs must be booleans")
+        if self.screening and self.judge_without_screen:
+            raise ValueError("judge_without_screen requires screening=false")
         if type(self.screen_every) is not int or self.screen_every < 1:
             raise ValueError("screen_every must be positive")
 
@@ -51,6 +56,8 @@ class WindowSupervisionWorkflow:
                     pending = ticket
                 else:
                     resolve(ticket)
+            elif self.judge_without_screen:
+                context.expert()
         if pending is not None:
             verdict, _ = context.await_screen(pending)
             context.event("terminal_screen", **verdict)

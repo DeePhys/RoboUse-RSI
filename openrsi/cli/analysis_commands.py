@@ -39,13 +39,30 @@ def replay(argv=None):
 
 
 def report(argv=None):
+    import sys
+
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "roboprobe":
+        from openrsi.cli.roboprobe_analysis import report as roboprobe_report
+
+        return roboprobe_report(arguments[1:])
+    if arguments and arguments[0] == "supervision-compare":
+        parser = argparse.ArgumentParser(description="Render saved Spotter experiment trajectories.")
+        parser.add_argument("--manifest", type=Path, required=True)
+        parser.add_argument("--output", type=Path)
+        options = parser.parse_args(arguments[1:])
+        from openrsi.analysis.supervision_compare import write_dashboard
+
+        print(write_dashboard(options.manifest, options.output))
+        return 0
+
     from openrsi.utils.paths import PROJECT_ROOT
 
     parser = argparse.ArgumentParser(
         description="Inspect saved results without simulator startup; --audit explicitly requests a model review."
     )
     parser.add_argument(
-        "operation", choices=("status", "summarize", "visualize", "supervision", "paired")
+        "operation", choices=("status", "summarize", "visualize", "supervision", "paired", "roboprobe", "supervision-compare")
     )
     parser.add_argument("batch", type=Path, nargs="?")
     parser.add_argument(
