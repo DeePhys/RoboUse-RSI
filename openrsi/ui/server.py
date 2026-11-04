@@ -113,6 +113,33 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self.json_response({**snapshot, **result})
         elif url.path == "/api/media":
             self.json_response({"files": store.media(get("run", "."))})
+        elif url.path == "/api/robot-image":
+            from openrsi.analysis.training_records import dataset_cell
+
+            root, _ = store.run(get("run", "."))
+            feature = get("feature", "")
+            if not feature.startswith("observation.images."):
+                raise ValueError("Not a robot camera feature")
+            value = dataset_cell(
+                root,
+                {
+                    "robot_ref": get("dataset", ""),
+                    "frame": int(get("frame", "-1")),
+                    "feature": feature,
+                },
+            )
+            raw = value.get("bytes") if isinstance(value, dict) else None
+            if (
+                not isinstance(raw, bytes)
+                or len(raw) > 16 * 1024 * 1024
+                or not raw.startswith(b"\x89PNG\r\n\x1a\n")
+            ):
+                raise ValueError("Invalid robot image")
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
         elif url.path == "/api/image":
             path = store.attachment(get("run", "."), get("path", ""))
             with path.open("rb") as stream:

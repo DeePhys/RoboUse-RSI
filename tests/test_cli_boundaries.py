@@ -139,8 +139,8 @@ def test_icl_batch_stops_on_failure_and_records_exit(monkeypatch, tmp_path):
 def test_paired_summary_ignores_incomplete_live_row(tmp_path):
     from openrsi.analysis.paired import summarize
 
-    path = tmp_path / "runs_test_pi05/results.jsonl"
-    path.parent.mkdir()
+    path = tmp_path / "test/20261104-143052-s0/results.jsonl"
+    path.parent.mkdir(parents=True)
     path.write_text('{"control_success":true,"treatment_success":null}\n{"partial"')
     (line,) = summarize(tmp_path, "test")
     assert "1 episodes" in line and "control 100.0% (1/1)" in line

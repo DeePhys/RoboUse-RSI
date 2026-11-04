@@ -16,7 +16,7 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 | 如何运行 Pi0.5 执行、LLM 检测与干预 | [RoboDojo 监督运行](openrsi/runtime/supervision/NATIVE.md) |
 | 记忆如何保存、检索，以及 full / anchor / GAP 的区别 | [Memory 说明](openrsi/components/memory/README.md) |
 | 运行时分栏查看模型、策略、环境与调度日志 | [实时实验界面](openrsi/ui/README.md) |
-| 实验保存哪些信息，如何查看模型、策略、环境与记忆记录 | [实验记录格式](openrsi/runtime/RECORDING.md) |
+| 实验数据如何用于 VLM / 机器人训练，以及如何查看运行记录 | [训练数据](openrsi/runtime/DATASETS.md) · [运行记录](openrsi/runtime/RECORDING.md) · [实验命名](openrsi/runtime/NAMING.md) |
 | 如何连接本地模型、远程 API、RPC 并分配角色 | [服务与接口](openrsi/runtime/services/README.md) |
 | 可用的模型注册名及其 benchmark、动作格式 | [模型注册表](openrsi/config/policies.py) |
 | 如何组合文件经验、VLA 抓取技能、探索和相对计划重放；RPent 兼容范围 | [记忆驱动的规划与探索](docs/memory-guided-exploration.md) |
@@ -146,6 +146,7 @@ RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / grip
 
 | 功能 | 状态 | 当前支持 / 后续工作 |
 | --- | :---: | --- |
+| **VLM / LeRobot 训练数据保存** | ✅ | 日志按运行保留在 `runs/`，LLaMA-Factory 多模态样本与 LeRobot 视频/动作数据统一保存到独立训练集合，支持跨实验索引；逐控制步对齐状态/动作/图像，LeRobot 官方读回校验，缺失上下文或控制字段时明确标注/保留原记录。见[训练数据](openrsi/runtime/DATASETS.md) |
 | **YAML/JSON 配置 + CLI 启动** | ✅ | 配置任务、模型、预算和记忆策略，支持命令预览 |
 | **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration` 四种工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
 | **可配置检测时机** | ✅ | episode 执行前/后检测可选；窗口监督支持筛查开关、频率和修复后验证 |

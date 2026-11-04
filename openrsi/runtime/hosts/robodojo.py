@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import importlib
 import inspect
+import json
 import os
 import sys
 import traceback
@@ -50,6 +51,9 @@ def run_from_options(args) -> int:
     )
     if not layout.is_file():
         raise FileNotFoundError(layout)
+    from openrsi.assets.prepare_robodojo import validate_layout_visual_assets
+
+    validate_layout_visual_assets(data_root, json.loads(layout.read_text()))
     results_root.mkdir(parents=True, exist_ok=True)
 
     # ``env.global_configs`` snapshots these roots at import time.  The
@@ -197,6 +201,30 @@ def run_from_options(args) -> int:
 
         if args.rollout == "icl":
             env.eval_one_episode = types.MethodType(owned_rollout, env)
+        experiment_output = None
+        experiment_spec = None
+        if args.rollout in {"supervised", "agent"}:
+            from openrsi.config.experiment import experiment_identity
+            from openrsi.runtime.run_paths import run_directory
+
+            experiment_spec = {
+                "benchmark": "robodojo",
+                "task": args.task,
+                "seed": args.seed,
+            }
+            if args.rollout == "supervised":
+                experiment_spec["method"] = "supervised-policy"
+                naming_config = {"experiment": experiment_spec}
+            else:
+                from openrsi.config.documents import load_mapping
+
+                naming_config = load_mapping(args.agent_config)
+                experiment_spec = {**naming_config.get("experiment", {}), **experiment_spec}
+                naming_config = {**naming_config, "experiment": experiment_spec}
+            if getattr(args, "experiment_name", None):
+                experiment_spec["name"] = args.experiment_name
+            experiment_output = run_directory(experiment_identity(naming_config), results_root)
+            print(f"Experiment output: {experiment_output}", flush=True)
         if args.rollout == "supervised":
             from openrsi.runtime.recovery.robodojo_supervision import RoboDojoSupervision
             from openrsi.runtime.supervised_rollout import run_episode as supervised_episode
@@ -207,7 +235,8 @@ def run_from_options(args) -> int:
                     instance,
                     instance.model_client,
                     bridge,
-                    directory=results_root / "supervision",
+                    directory=experiment_output,
+                    experiment=experiment_spec,
                     model=args.review_model,
                     window_chunks=args.window_chunks,
                     reviewer_config=getattr(args, "reviewer_config", None),
@@ -222,14 +251,20 @@ def run_from_options(args) -> int:
             from openrsi.runtime.hosts.robodojo_agent import run
 
             stage = "run configured agent workflow"
-            run(env, args.agent_config, results_root / "agent", layout=args.layout)
+            run(
+                env,
+                args.agent_config,
+                experiment_output,
+                layout=args.layout,
+                experiment=experiment_spec,
+            )
             return 0
         stage = "run evaluation"
         env.run_eval()
         if args.rollout == "supervised":
             from openrsi.runtime.recording import ExperimentRecorder, collect_native_video
 
-            recording = ExperimentRecorder(results_root / "supervision", attach=True)
+            recording = ExperimentRecorder(experiment_output, attach=True)
             collect_native_video(recording.episode(), env.save_dir)
         return 0
     except BaseException:

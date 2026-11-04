@@ -115,3 +115,17 @@ def organize_artifacts(argv=None):
     args = parser.parse_args(argv)
     print(json.dumps(organize(args.run), ensure_ascii=False, indent=2))
     return 0
+
+
+def organize_records(argv=None):
+    import argparse
+    from pathlib import Path
+
+    from openrsi.cli.output import emit
+    from openrsi.runtime.recording_names_migration import organize_record_names
+
+    parser = argparse.ArgumentParser(description="按顺序重命名已结束实验的日志和附件，并更新引用。")
+    parser.add_argument("run", type=Path)
+    args = parser.parse_args(argv)
+    emit(organize_record_names(args.run))
+    return 0

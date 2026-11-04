@@ -75,7 +75,12 @@ def snapshot(root, manifest, identifiers, cursor, limit):
                 raise ValueError()
         except (ValueError, TypeError) as exc:
             raise ValueError("Invalid interaction cursor") from exc
-    after = state.get("sequence", 0) if state.get("scope") == scope else 0
+    primary = manifest.get("recording", {}).get("primary", "interactions")
+    naming = manifest.get("recording", {}).get("file_naming")
+    changed = bool(cursor) and (
+        state.get("primary", "interactions") != primary or state.get("file_naming") != naming
+    )
+    after = state.get("sequence", 0) if state.get("scope") == scope and not changed else 0
     counts = dict.fromkeys(sorted(CATEGORIES), 0)
     candidates, errors = [], []
     with consistent_read(root):
@@ -98,6 +103,8 @@ def snapshot(root, manifest, identifiers, cursor, limit):
     token = {
         "format": LAYOUT,
         "scope": scope,
+        "primary": primary,
+        "file_naming": naming,
         "sequence": selected[-1]["sequence"] if selected else after,
     }
     return {
@@ -111,7 +118,13 @@ def snapshot(root, manifest, identifiers, cursor, limit):
         "counts": counts,
         "errors": errors,
         "more": len(candidates) > len(selected),
-        "resets": [],
+        "resets": [
+            {"episode_id": identifier, "category": category}
+            for identifier in identifiers
+            for category in sorted(CATEGORIES)
+        ]
+        if changed
+        else [],
         "cursor": base64.urlsafe_b64encode(json.dumps(token).encode()).decode(),
     }
 

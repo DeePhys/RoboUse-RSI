@@ -15,8 +15,10 @@ from openrsi.runtime.services.objects import EnvironmentAdapter
 from openrsi.utils.paths import PROJECT_ROOT
 
 
-def run(environment, config_path, output, *, layout):
+def run(environment, config_path, output, *, layout, experiment=None):
     config = resolve_agent_paths(load_mapping(config_path), PROJECT_ROOT)
+    if experiment is not None:
+        config["experiment"] = {**config.get("experiment", {}), **experiment}
     exploration = "run" in config
     if exploration:
         agent_config, definitions, bindings = validate_exploration(config)

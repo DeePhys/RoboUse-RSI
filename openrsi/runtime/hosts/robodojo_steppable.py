@@ -16,6 +16,25 @@ def run_from_options(args):
     output = args.results_root.expanduser().resolve()
     output.mkdir(parents=True, exist_ok=True)
     config = args.agent_config.resolve() if args.agent_config is not None else None
+    experiment = None
+    if not args.capture_only:
+        from openrsi.config.documents import load_mapping
+        from openrsi.config.experiment import experiment_identity
+        from openrsi.runtime.run_paths import run_directory
+
+        naming_config = load_mapping(config)
+        experiment = {
+            **naming_config.get("experiment", {}),
+            "benchmark": "robodojo",
+            "task": args.task,
+            "seed": args.seed,
+        }
+        if getattr(args, "experiment_name", None):
+            experiment["name"] = args.experiment_name
+        output = run_directory(
+            experiment_identity({**naming_config, "experiment": experiment}), output
+        )
+        print(f"Experiment output: {output}", flush=True)
     os.environ["ROBODOJO_ASSETS_ROOT"] = str(args.data_root.expanduser().resolve())
     os.environ["ROBODOJO_PLACEMENT_SETTLE_STEPS"] = str(args.placement_settle_steps)
     os.environ["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")
@@ -42,7 +61,7 @@ def run_from_options(args):
             return 0
         from openrsi.runtime.hosts.robodojo_agent import run
 
-        run(environment, config, output / "agent", layout=args.layout)
+        run(environment, config, output, layout=args.layout, experiment=experiment)
     finally:
         environment.close()
     return 0

@@ -7,11 +7,23 @@ from openrsi.config.agent import validate_config
 
 
 def validate_exploration(config):
-    if set(config) - {"run", "method", "cell", "reset", "distiller", "reference", "recording"}:
+    if set(config) - {
+        "run",
+        "method",
+        "cell",
+        "reset",
+        "distiller",
+        "reference",
+        "recording",
+        "experiment",
+    }:
         raise ValueError("Unknown exploration fields")
     from openrsi.config.recording import validate_recording
 
     validate_recording(config.get("recording", {}))
+    from openrsi.config.experiment import validate_experiment
+
+    validate_experiment(config.get("experiment", {}))
     safe_name(config["cell"])
     run = deepcopy(config["run"])
     settings = run.get("experience", {})

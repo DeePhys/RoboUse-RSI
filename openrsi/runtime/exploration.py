@@ -54,7 +54,7 @@ class ExplorationRunner:
             episode.event("runtime", kind, data=values)
 
     def run(self):
-        self.output.mkdir(parents=True, exist_ok=False)
+        self.output.mkdir(parents=True, exist_ok=True)
         mode = self.config.get("recording", self.run_config.get("recording", {})).get(
             "mode", "standard"
         )
@@ -82,7 +82,9 @@ class ExplorationRunner:
         if index != len(self._attempts):
             raise ValueError("Attempts must execute once in order")
         cell = f"{self.config['cell']}_a{index}"
-        episode = self.recorder.episode(cell, metadata={"attempt_index": index})
+        episode = self.recorder.episode(
+            f"episode_{index:03d}", metadata={"attempt_index": index, "cell": cell}
+        )
         self.services.recorder = episode
         directory = episode.directory
         products = self.output / "products" / cell
@@ -202,6 +204,7 @@ def run_exploration(config, output, *, dry_run=False):
     if dry_run:
         return {
             "execution": "not_started",
+            "output": str(output),
             "method": config.get("method", {"name": "exploration"}),
             "services": list(definitions),
             "memory": config["run"]["experience"],

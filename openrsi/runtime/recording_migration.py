@@ -13,7 +13,6 @@ from uuid import uuid4
 
 from openrsi.core.recording import SCHEMA_VERSION
 from openrsi.utils.artifact_files import (
-    artifact_file,
     decode_base64_image,
     json_document,
     pretty_json,
@@ -71,6 +70,7 @@ def organize_artifacts(directory):
             shutil.copytree(root, stage, dirs_exist_ok=True, copy_function=os.link)
             shutil.rmtree(stage / "artifacts", ignore_errors=True)
             (stage / "artifacts").mkdir()
+            (stage / ".artifact-index.json").unlink(missing_ok=True)
             migration = _Migration(root, stage, manifest)
             for name in before:
                 if name.startswith("artifacts/"):
@@ -149,11 +149,15 @@ class _Migration:
         return path, path.read_bytes()
 
     def save(self, data, suffix, group=None):
-        data, relative = artifact_file(data, suffix, group=group)
-        destination = self.stage / relative
-        if not destination.exists():
-            _write(destination, data)
-        return {"artifact_ref": relative.as_posix(), "sha256": hashlib.sha256(data).hexdigest()}
+        from openrsi.runtime.recording_artifacts import write_artifact
+
+        return write_artifact(
+            self.stage,
+            data,
+            suffix,
+            lambda path, value: _write(path, pretty_json(value)),
+            group=group,
+        )
 
     def artifact(self, name, *, original=False):
         original = original or name.startswith("artifacts/text/originals/")

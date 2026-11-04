@@ -77,6 +77,9 @@ class RoboDojoCodec:
         for action in chunk.actions:
             if environment.is_episode_end():
                 break
+            from openrsi.integrations.benchmarks.recording import capture, record_transition
+
+            captured = capture(self, environment)
             payload = dict(action.parameters)
             before = int(_single(getattr(environment, "take_action_cnt", executed)))
             environment.take_action(payload)
@@ -84,6 +87,8 @@ class RoboDojoCodec:
             if after - before not in (0, 1):
                 raise ValueError("Single native action changed the control step by more than one")
             executed += after - before
+            if after - before == 1:
+                record_transition(self, environment, captured, payload)
             if after == before:
                 break
             if environment.is_episode_end():

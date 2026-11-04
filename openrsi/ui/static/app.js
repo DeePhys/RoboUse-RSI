@@ -38,7 +38,7 @@ function drawRuns() {
   $('run-count').textContent = state.runs.length;
   for (const run of runs) {
     const b = node('button', 'run-item' + (run.key === state.key ? ' active' : ''));
-    b.append(node('strong', '', run.manifest.name || run.key), node('small', '', date(run.manifest.created_at)));
+    b.append(node('strong', '', run.manifest.name), node('small', '', date(run.manifest.created_at) + (run.manifest.experiment?.seed != null ? ` · seed ${run.manifest.experiment.seed}` : '')));
     const s = run.result?.execution?.status;
     b.append(node('span', 'run-state', (s === 'running' ? '● ' : '○ ') + (statusLabels[s] || '等待记录')));
     b.title = run.key; b.addEventListener('click', () => selectRun(run.key)); $('runs').append(b);
@@ -77,7 +77,7 @@ function selectRun(key) {
   state.key = key; state.episode = ''; $('episode').replaceChildren(new Option('全部轨迹', ''));
   state.search = ''; $('event-search').value = ''; resetStream(); drawRuns();
   const run = state.runs.find(r => r.key === key);
-  $('run-title').textContent = run?.manifest.name || key;
+  $('run-title').textContent = run ? run.manifest.name : key;
   $('run-subtitle').textContent = key; $('media-button').disabled = false;
   history.replaceState(null, '', '?' + new URLSearchParams({run: key}));
   $('execution').textContent = '读取中'; $('verdict').textContent = '尚未评分';
@@ -95,7 +95,7 @@ function updateOverview(data) {
   const success = result.task?.success;
   $('verdict').textContent = success === true ? (!state.episode && options.length > 1 ? '至少一条成功' : '成功') : success === false ? '未成功' : '尚未评分';
   $('verdict').className = success === true ? 'positive' : success === false ? 'negative' : '';
-  $('run-subtitle').textContent = `${date(data.manifest.created_at)} · ${options.length} 条轨迹`; $('run-title').title = state.key;
+  $('run-subtitle').textContent = `${date(data.manifest.created_at)}${data.manifest.experiment?.seed != null ? ` · seed ${data.manifest.experiment.seed}` : ''} · ${options.length} 条轨迹`; $('run-title').title = state.key;
   $('total').textContent = Object.values(state.counts).reduce((a, b) => a + b, 0).toLocaleString();
   const run = state.runs.find(r => r.key === state.key); if (run) run.result = data.result;
 }
@@ -234,7 +234,7 @@ function getView(event) {
   return {...view, role: view.role || roleNames[event.role] || event.role, model:view.model || viewState.models.get(event.operation_id)};
 }
 const cameraNames = {overview:'头部相机',cam_head:'头部相机',left_hand:'左腕相机',cam_left_wrist:'左腕相机',right_hand:'右腕相机',cam_right_wrist:'右腕相机',montage:'多相机拼图'};
-function imageURL(item, run) { return '/api/image?' + new URLSearchParams({run, path:item.reference.artifact_ref, sha256:item.reference.sha256, encoding:item.encoding || 'raster'}); }
+function imageURL(item, run) { if (item.reference.robot_ref) return '/api/robot-image?' + new URLSearchParams({run, dataset:item.reference.robot_ref, frame:item.reference.frame, feature:item.reference.feature}); return '/api/image?' + new URLSearchParams({run, path:item.reference.artifact_ref, sha256:item.reference.sha256, encoding:item.encoding || 'raster'}); }
 function imageTile(item, run) {
   const figure = node('figure', 'image-tile'), button = node('button', 'image-open'), image = node('img');
   const label = cameraNames[item.label] || item.label || '观测图像';

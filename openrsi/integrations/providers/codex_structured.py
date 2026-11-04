@@ -147,7 +147,9 @@ class CodexStructuredAdapter(BaseAdapter):
         usage = completed[-1].get("usage", {})
         if any(type(usage.get(k)) is not int for k in ("input_tokens", "output_tokens")):
             raise RuntimeError("Missing measured model usage")
-        output = json.loads((directory / "output.json").read_text())
+        raw_text = (directory / "output.json").read_text()
+        record_evidence("llm", "response.received", body={"raw_text": raw_text}, usage=usage)
+        output = json.loads(raw_text)
         output = decode_strict(output, schema)
         jsonschema.validate(output, schema)
         (directory / "call.json").write_text(
@@ -162,5 +164,4 @@ class CodexStructuredAdapter(BaseAdapter):
                 indent=2,
             )
         )
-        record_evidence("llm", "response.received", body=output, usage=usage)
         return output

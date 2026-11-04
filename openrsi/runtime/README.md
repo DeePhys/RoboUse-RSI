@@ -10,6 +10,7 @@ Runtime 把方法、组件和外部接口装配为可运行任务，负责执行
 | `services/` | 服务生命周期、角色路由、会话独占、本地对象绑定；具体连接在 integrations |
 | `hosts/` | 将 benchmark、原语、模型与预算装配成可运行服务 |
 | `launch/`、`icl_run.py`、`agent_run.py` | 配置装配、预检、所属进程启动与关闭 |
+| `run_paths.py` | 实验运行目录分配、同秒并发防覆盖；名称字段由 `config/experiment.py` 校验与生成 |
 | `icl/` | RoboDojo ICL 协议的观测归档、记忆/上下文装配、真实执行反馈与调用用量结算 |
 | [episode.py](episode.py) | 动作策略执行上下文；方法决定前后检查与干预顺序，Runtime 保留重规划预算和交互记录 |
 | 各 `*_rollout.py`、`candidate_loop.py` | 不同原生执行协议的适配、步进和终止判断 |
@@ -48,4 +49,6 @@ CLI 的 `agent`、`icl`、`serve`、`supervise` 等命令继续可用。共享�
 
 ## 实验记录
 
-新运行按 LLM、Policy、Benchmark、Runtime 四类保存交互：一次调用一个格式化 JSON，原子更新输入输出，不重复生成 JSONL 或阅读副本；二进制附件去重，任务评分与运行状态分开。目录、保存级别、读取与扩展见 [实验记录格式](RECORDING.md)。
+日志按运行留在 `runs/`，训练数据统一发布到可独立搬迁的 `data/datasets/default/`，集合索引支持跨实验选取。默认同时保存 [LLaMA-Factory 多模态样本与 LeRobot 数据集](DATASETS.md)、JSON 交互及多模态附件。四类交互文件持续用于实时查看、回看与追踪，结束后仍保留；训练样本通过路径或事件序号关联原记录。[运行记录细节](RECORDING.md)。
+
+实验分组、运行目录和命名覆盖方式见[实验命名](NAMING.md)。

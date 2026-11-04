@@ -8,6 +8,7 @@ from pathlib import Path
 from openrsi.analysis.live import contained
 
 OPERATIONS = {
+    "robot.frame": "机器人训练帧",
     "observe": "获取场景观测",
     "execute": "执行机器人动作",
     "episode_done": "检查任务是否结束",
@@ -94,6 +95,16 @@ class EventPresentation:
         return json.loads(raw) if path.suffix == ".json" else raw.decode()
 
     def value(self, ref):
+        if isinstance(ref, dict) and "robot_ref" in ref:
+            if ref.get("feature", "").startswith("observation.images."):
+                return ref
+            from openrsi.analysis.training_records import dataset_cell
+
+            return dataset_cell(self.root, ref)
+        if isinstance(ref, dict) and any(
+            isinstance(v, dict) and "robot_ref" in v for v in ref.values()
+        ):
+            return {k: self.value(v) for k, v in ref.items()}
         if isinstance(ref, dict) and ref.get("encoding") in {"json", "text"}:
             if ref.get("encoding") == "text" and "source_ref" in ref:
                 return self.value(ref["source_ref"])
@@ -109,6 +120,13 @@ class EventPresentation:
             if budget[0] < 0 or depth > 9 or len(found) >= 12:
                 return
             if isinstance(item, dict):
+                if "robot_ref" in item:
+                    if item.get("feature", "").startswith("observation.images."):
+                        key = (item["robot_ref"], item["frame"], item["feature"])
+                        if key not in seen:
+                            seen.add(key)
+                            found.append({"reference": item, "label": label, "encoding": "lerobot"})
+                    return
                 if item.get("type") == "image" and isinstance(item.get("data"), dict):
                     reference = item["data"]
                     if reference.get("artifact_ref"):
@@ -253,7 +271,7 @@ class EventPresentation:
             category == "benchmark"
             and (
                 (op == "observe" and event == "call.completed" and step is not None)
-                or event == "observation.received"
+                or event in {"observation.received", "robot.frame"}
             )
             and bool(images)
         )

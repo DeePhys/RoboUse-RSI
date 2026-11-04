@@ -16,7 +16,11 @@ def agent(argv=None):
         description="Run a configured decision agent with bounded robot/tool capabilities."
     )
     parser.add_argument("--config", required=True, type=Path)
-    parser.add_argument("--output", type=Path, default=Path("runs/agent"))
+    parser.add_argument(
+        "--output", type=Path, help="Exact run directory; otherwise allocate a named run"
+    )
+    parser.add_argument("--results-root", type=Path)
+    parser.add_argument("--experiment-name")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     from openrsi.runtime.agent_run import run_from_options
@@ -25,16 +29,27 @@ def agent(argv=None):
 
 
 def explore(argv=None):
-    parser = argparse.ArgumentParser(description="Run repeated attempts with experience distillation and publication.")
+    parser = argparse.ArgumentParser(
+        description="Run repeated attempts with experience distillation and publication."
+    )
     parser.add_argument("--config", required=True, type=Path)
-    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--results-root", type=Path)
+    parser.add_argument("--experiment-name")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     from openrsi.config.documents import load_mapping
+    from openrsi.config.exploration import validate_exploration
     from openrsi.runtime.exploration import run_exploration
+    from openrsi.runtime.run_paths import configured_output
     from openrsi.utils.serialization import plain
 
-    result = run_exploration(load_mapping(args.config), args.output, dry_run=args.dry_run)
+    config = load_mapping(args.config)
+    validate_exploration(config)
+    output = configured_output(config, args)
+    if not args.dry_run:
+        print(f"Experiment output: {output}", file=sys.stderr, flush=True)
+    result = run_exploration(config, output, dry_run=args.dry_run)
     print(json.dumps(plain(result), ensure_ascii=False, indent=2))
     return 0
 
@@ -143,6 +158,7 @@ def build_icl_parser():
         help="Directory containing Assets/ and runtime-data/",
     )
     ap.add_argument("--results-root", default=str(get_results_root()))
+    ap.add_argument("--experiment-name")
     ap.add_argument(
         "--reference",
         type=Path,
@@ -202,6 +218,7 @@ def build_robodojo_parser() -> argparse.ArgumentParser:
     value.add_argument("--layout", required=True, type=int)
     value.add_argument("--data-root", required=True, type=Path)
     value.add_argument("--results-root", required=True, type=Path)
+    value.add_argument("--experiment-name")
     value.add_argument("--port", required=True, type=int)
     value.add_argument("--host", default=command_default("run.robodojo", "host"))
     value.add_argument("--policy-name", default=command_default("run.robodojo", "policy_name"))
@@ -213,7 +230,9 @@ def build_robodojo_parser() -> argparse.ArgumentParser:
     value.add_argument("--runtime-backend", choices=("eval", "steppable"), default="eval")
     value.add_argument("--placement-settle-steps", type=int, default=20)
     value.add_argument("--capture-only", action="store_true")
-    value.add_argument("--agent-config", type=Path, help="Generic agent or exploration YAML for the agent rollout")
+    value.add_argument(
+        "--agent-config", type=Path, help="Generic agent or exploration YAML for the agent rollout"
+    )
     value.add_argument(
         "--max-steps", type=int, help="Explicit test action budget, including repairs"
     )
@@ -287,7 +306,7 @@ def build_supervise_parser():
     parser.add_argument(
         "--sim-gpus", type=int, default=command_default("run.supervise", "sim_gpus")
     )
-    parser.add_argument("--run", dest="run_name")
+    parser.add_argument("--experiment-name")
     parser.add_argument("--one-shot", action="store_true")
     parser.add_argument(
         "--learn", action="store_true", help="save draft lessons; never overwrite the frozen bank"
@@ -313,7 +332,7 @@ def supervise(argv=None):
     args = parser.parse_args(argv)
     overrides = {
         key: getattr(args, key)
-        for key in ("family", "episodes", "arm", "lanes", "sim_gpus", "run_name", "one_shot")
+        for key in ("family", "episodes", "arm", "lanes", "sim_gpus", "experiment_name", "one_shot")
     }
     if args.engine is not None:
         overrides["engine"] = args.engine
@@ -395,3 +414,26 @@ def launch(argv=None):
         emit(result)
         return 0
     return result
+
+
+def directory(argv=None):
+    """Shared path allocation for shell launchers; preview never creates files."""
+    parser = argparse.ArgumentParser(description="Allocate an experiment/run directory.")
+    parser.add_argument("--benchmark", required=True)
+    parser.add_argument("--task", required=True)
+    parser.add_argument("--method", required=True)
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--name")
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    from openrsi.config.experiment import experiment_identity
+    from openrsi.runtime.run_paths import run_directory
+
+    spec = {
+        k: getattr(args, k)
+        for k in ("benchmark", "task", "method", "seed", "name")
+        if getattr(args, k) is not None
+    }
+    print(run_directory(experiment_identity({"experiment": spec}), args.root, dry_run=args.dry_run))
+    return 0

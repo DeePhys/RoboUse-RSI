@@ -1,0 +1,15 @@
+{
+  "framework": {
+    "name": "LLaMA-Factory",
+    "repository": "https://github.com/hiyouga/LLaMA-Factory.git",
+    "revision": "a3e7f60ae68a9a836fd878a9745a28b62ad33881",
+    "path": "third_party/LLaMA-Factory"
+  },
+  "model": {
+    "repository": "Qwen/Qwen3-VL-2B-Instruct",
+    "revision": "89644892e4d85e24eaac8bacfd4f463576704203",
+    "path": "data/checkpoints/Qwen3-VL-2B-Instruct",
+    "download_endpoint": "https://hf-mirror.com",
+    "proxy": false
+  }
+}

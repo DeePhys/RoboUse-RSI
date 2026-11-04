@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import base64
 import fcntl
-import hashlib
 import json
 import math
+import os
 import re
 import subprocess
 import tempfile
 import threading
 import time
+import warnings
 from contextlib import contextmanager
 from dataclasses import asdict, fields, is_dataclass
 from datetime import datetime, timezone
@@ -21,6 +22,7 @@ from uuid import uuid4
 import numpy as np
 
 from openrsi.analysis.interaction_records import interaction_paths, read_episode_events
+from openrsi.analysis.token_usage import usage_metrics
 from openrsi.core.recording import (
     CATEGORIES,
     SCHEMA_VERSION,
@@ -31,7 +33,6 @@ from openrsi.core.recording import (
 from openrsi.core.recording_format import LAYOUT, is_interaction_layout
 from openrsi.runtime.recording_interactions import write_interaction
 from openrsi.utils.artifact_files import (
-    artifact_file,
     decode_base64_image,
 )
 
@@ -114,6 +115,8 @@ class ExperimentRecorder:
         self.root.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         self._temporary = None
+        self._owns_recording = not attach
+        self._closed = False
         manifest = self.root / "manifest.json"
         if attach:
             self.manifest = json.loads(manifest.read_text())
@@ -125,15 +128,35 @@ class ExperimentRecorder:
             if manifest.exists():
                 raise FileExistsError(manifest)
             self.mode = mode
+            from openrsi.config.experiment import experiment_identity
+            from openrsi.config.paths import datasets_root
+
+            identity = experiment_identity(config)
             self.manifest = {
                 "schema_version": SCHEMA_VERSION,
                 "run_id": uuid4().hex,
-                "name": self.root.name,
+                "name": identity["name"],
+                "experiment": identity,
+                "run_label": self.root.name,
                 "created_at": now(),
                 "recording": {
                     "mode": mode,
+                    "dataset_root": str(
+                        datasets_root(
+                            (config or {}).get("recording", {}).get("dataset_root")
+                            if isinstance(config or {}, dict)
+                            else None
+                        )
+                    ),
                     "artifact_layout": "typed-v1",
                     "storage": LAYOUT,
+                    "file_naming": "ordered-v1",
+                    "target": os.environ.get(
+                        "OPENRSI_RECORDING_PRIMARY",
+                        (config or {}).get("recording", {}).get("primary", "both"),
+                    )
+                    if isinstance(config or {}, dict)
+                    else "both",
                 },
                 "metadata": redact(metadata or {}),
                 "episodes": [],
@@ -212,15 +235,9 @@ class ExperimentRecorder:
             yield
 
     def bytes(self, value, suffix, *, group=None):
-        value, path = artifact_file(value, suffix, group=group)
-        digest = hashlib.sha256(value).hexdigest()
-        target = self.root / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if not target.exists():
-            temporary = target.with_name(target.name + f".{uuid4().hex}.tmp")
-            temporary.write_bytes(value)
-            temporary.replace(target)
-        return {"artifact_ref": path.as_posix(), "sha256": digest}
+        from openrsi.runtime.recording_artifacts import write_artifact
+
+        return write_artifact(self.root, value, suffix, atomic_json, group=group)
 
     def encode(self, value, *, external=True):
         value = redact(value)
@@ -350,9 +367,63 @@ class ExperimentRecorder:
         return path
 
     def close(self):
+        if self._closed:
+            return
+        self._closed = True
         if self._temporary is not None:
+            self._preserve_diagnostic_logs(Path(self._temporary.name))
             self._temporary.cleanup()
             self._temporary = None
+        if not (self.root / "manifest.json").is_file():
+            return  # A temporary caller-owned experiment may already be removed.
+        manifest = json.loads((self.root / "manifest.json").read_text())
+        result = json.loads((self.root / "result.json").read_text())
+        if (
+            self._owns_recording
+            and self.mode != "debug"
+            and manifest["recording"].get("target") in {"training", "both"}
+            and manifest["recording"].get("primary") not in {"training-v1", "dual-v1"}
+            and result["execution"]["status"] not in {"running", "not_started"}
+        ):
+            try:
+                from openrsi.runtime.datasets.recording import finalize_with_runtime
+
+                finalize_with_runtime(self.root)
+                self.manifest = json.loads((self.root / "manifest.json").read_text())
+            except Exception as exc:
+                # Preserve the durable journal when a dependency or schema is
+                # unsupported. Never mislabel it as a finalized training dataset.
+                manifest = json.loads((self.root / "manifest.json").read_text())
+                manifest["recording"]["finalization_error"] = redact(str(exc))
+                atomic_json(self.root / "manifest.json", manifest)
+                warnings.warn(
+                    f"Training data not finalized; journal retained: {redact(str(exc)).strip().splitlines()[-1]}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+
+    def _preserve_diagnostic_logs(self, workspace):
+        """Keep process diagnostics for unfinished/failed runs, not inference caches."""
+        result = json.loads((self.root / "result.json").read_text())
+        for directory in workspace.iterdir():
+            if not directory.is_dir() or directory.is_symlink():
+                continue
+            result_path = self.root / "episodes" / directory.name / "result.json"
+            episode = json.loads(result_path.read_text()) if result_path.exists() else result
+            if result["execution"]["status"] in {"completed", "budget_exhausted"} and episode[
+                "execution"
+            ]["status"] in {"completed", "budget_exhausted"}:
+                continue
+            # Each worker owns a workspace; preserve duplicate log names separately.
+            target = self.root / "diagnostics" / directory.name / workspace.name
+            for source in directory.rglob("*.log"):
+                if source.is_symlink() or not source.is_file():
+                    continue
+                if any(p.is_symlink() for p in source.parents if p.is_relative_to(directory)):
+                    continue
+                destination = target / source.relative_to(directory)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(redact(source.read_text(errors="replace")), encoding="utf-8")
 
 
 class EpisodeRecorder:
@@ -379,6 +450,9 @@ class EpisodeRecorder:
             raise ValueError(f"Invalid event category: {category}")
         encoded = self.experiment.encode(data or {})
         with self.experiment.locked():
+            current_manifest = json.loads((self.experiment.root / "manifest.json").read_text())
+            if current_manifest["recording"].get("primary") in {"training-v1", "dual-v1"}:
+                raise ValueError("Training dataset is finalized; start a new experiment")
             state_path = self.experiment.root / ".recording-sequence"
             sequence = int(state_path.read_text()) + 1 if state_path.exists() else 1
             atomic_json(state_path, sequence)
@@ -476,26 +550,7 @@ class EpisodeRecorder:
             records = [row for row in rows if row["category"] == category]
             totals[f"{category}_calls"] = sum(r["event"] == "call.started" for r in records)
             totals[f"{category}_failed_calls"] = sum(r["event"] == "call.failed" for r in records)
-        usage_by_operation = {}
-        for row in sorted(rows, key=lambda r: r["sequence"]):
-            data = row["data"]
-            usage = data.get("usage")
-            if row["event"] in {"cache", "codex_transport"}:
-                usage = data.get("record", {}).get("usage")
-            if row["event"] == "sdk.event" and data.get("method") == "thread/tokenUsage/updated":
-                usage = data.get("payload", {}).get("token_usage", {}).get("total")
-            if isinstance(usage, dict):
-                usage = dict(usage)
-                if "cached_input_tokens" not in usage:
-                    cached = (usage.get("input_tokens_details") or {}).get("cached_tokens")
-                    if type(cached) is int:
-                        usage["cached_input_tokens"] = cached
-                usage_by_operation[row["operation_id"]] = usage
-        for name in ("input_tokens", "output_tokens", "cached_input_tokens"):
-            values = [u.get(name) for u in usage_by_operation.values() if type(u.get(name)) is int]
-            if values:
-                totals[name] = sum(values)
-        totals["usage_observations"] = len(usage_by_operation)
+        totals.update(usage_metrics(rows))
         return totals
 
     def finish(self, reason, *, verdict=None, source=None, metrics=None):

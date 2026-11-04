@@ -2,7 +2,6 @@
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by OpenRSI.
 """One shared launcher for ICL tasks; no API request is made by --dry-run."""
 
-import datetime
 import fcntl
 import hashlib
 import json
@@ -13,6 +12,7 @@ import signal
 import socket
 import subprocess
 import time
+import traceback
 from pathlib import Path
 
 from openrsi.components.context.image_budget import (
@@ -64,6 +64,9 @@ def policy_socket_ready(port):
 
 
 def asset_preflight(data_root, layout_path):
+    from openrsi.assets.prepare_robodojo import validate_layout_visual_assets
+
+    visual_paths = validate_layout_visual_assets(data_root, json.loads(layout_path.read_text()))
     lock = json.loads((CONFIG / "data.lock.json").read_text())["assets"]
     manifest_path = data_root / ".openrsi-assets.json"
     if not manifest_path.is_file():
@@ -108,6 +111,9 @@ def asset_preflight(data_root, layout_path):
             raise ValueError(
                 f"Selected layout is outside the explicit asset manifest: {layout_path}"
             )
+        missing_visual = sorted(set(visual_paths) - set(checked))
+        if missing_visual:
+            raise ValueError(f"Visual materials are outside the asset manifest: {missing_visual}")
     elif scope != "complete-tree" or manifest.get("include") != lock["include"]:
         raise ValueError(f"Unknown or incomplete asset manifest scope: {manifest_path}")
     return {
@@ -492,20 +498,28 @@ def run_from_options(args):
     if args.omit_max_output_tokens:
         config.pop("max_output_tokens", None)
     effort = config.get("reasoning_effort", "xhigh")
-    horizon_tag = f"pred{config['predict_horizon']}_exec{config['execute_horizon']}"
-    live_anchor_tag = f"livek{config.get('live_anchor_count', 0)}"
-    output_tag = "out" + str(config.get("max_output_tokens") or "default")
-    task_doc_tag = f"taskdoc-{config.get('official_task_documentation_version', 'none')}"
-
     with socket.socket() as s:
         s.bind(("127.0.0.1", args.port or 0))
         port = s.getsockname()[1]
 
-    runid = (
-        datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-        + f"_{args.task}_{args.shots}shot_s{args.seed}_{args.variant}_l{args.layout}_reasoning-{effort}_{output_tag}_{horizon_tag}_{live_anchor_tag}_{task_doc_tag}"
-    )
-    out = results_root / runid
+    from openrsi.config.experiment import experiment_identity
+    from openrsi.runtime.run_paths import run_directory
+
+    experiment = {
+        "benchmark": "robodojo",
+        "task": args.task,
+        "method": "icl",
+        "seed": args.seed,
+        "variant": "full"
+        if args.memory_strategy == "full"
+        else f"anchor{config.get('live_anchor_interval', 25)}",
+    }
+    if getattr(args, "experiment_name", None):
+        experiment["name"] = args.experiment_name
+    identity = experiment_identity({"experiment": experiment})
+    out = run_directory(identity, results_root, dry_run=args.dry_run)
+    # Native benchmark products need uniqueness across experiment groups too.
+    runid = identity["name"] + "--" + out.name
 
     env = os.environ.copy()
     env["OPENRSI_CODEX_MODEL"] = args.model
@@ -603,6 +617,7 @@ def run_from_options(args):
         client.append("--capture-only")
         server = []
     record = {
+        "experiment": experiment,
         "arguments": vars(args),
         "memory_strategy": args.memory_strategy,
         "memory_backend": "openrsi.components.memory.trajectory."
@@ -658,7 +673,6 @@ def run_from_options(args):
     gpu_slot, lock = acquire_gpu_slot(args.gpu, args.gpu_slot, results_root=results_root)
     record["gpu_slot"] = gpu_slot
 
-    out.mkdir()
     from openrsi.runtime.recording import ExperimentRecorder
 
     recording = ExperimentRecorder(
@@ -798,9 +812,20 @@ def run_from_options(args):
     except KeyboardInterrupt:
         status = "interrupted"
         rc = 130
-    except Exception:
+    except Exception as exc:
         status = "failed"
         rc = 1
+        episode.event(
+            "runtime",
+            "experiment.failed",
+            data={
+                "error_type": type(exc).__name__,
+                "message": str(exc),
+                "traceback": traceback.format_exc(),
+                "client_returncode": q.poll() if q is not None else None,
+                "policy_returncode": p.poll() if p is not None else None,
+            },
+        )
         raise
     finally:
         stop(q)

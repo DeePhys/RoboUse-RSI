@@ -144,7 +144,9 @@ def generate(payload, *, directory, binary, model, effort, timeout):
     if any(type(usage.get(k)) is not int for k in ("input_tokens", "output_tokens")):
         raise RuntimeError("Missing actual Codex usage; refusing fabricated accounting")
     record_evidence("llm", "usage.reported", usage=usage)
-    result = json.loads((directory / "action.json").read_text())
+    raw_text = (directory / "action.json").read_text()
+    record_evidence("llm", "response.received", body={"raw_text": raw_text}, usage=usage)
+    result = json.loads(raw_text)
     validate_output(result, schema)
     response = {
         "id": "codex-" + uuid.uuid4().hex,

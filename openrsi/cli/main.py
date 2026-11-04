@@ -8,6 +8,7 @@ from importlib import import_module
 COMMANDS = {
     "launch": "run_commands:launch",
     "agent": "run_commands:agent",
+    "run-path": "run_commands:directory",
     "explore": "run_commands:explore",
     "health": "serve_commands:health",
     "icl-batch": "run_commands:batch",
@@ -18,12 +19,14 @@ COMMANDS = {
     "harness": "tools_commands:harness",
     "analysis": "analysis_commands:report",
     "ui": "analysis_commands:ui",
+    "organize-records": "analysis_commands:organize_records",
     "organize-artifacts": "analysis_commands:organize_artifacts",
     "replay": "analysis_commands:replay",
     "smoke": "evaluate_commands:smoke",
     "quota": "serve_commands:quota",
 }
 GROUPS = {
+    "datasets": {"finalize": "dataset_commands:finalize"},
     "screen": {"window": "supervision_commands:screen", "health": "supervision_commands:health"},
     "memory": {
         "corpus": "memory_commands:corpus",

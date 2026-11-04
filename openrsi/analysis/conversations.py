@@ -1,26 +1,6 @@
 """Pair observable LLM inputs and outputs; session telemetry is not a dialogue."""
 
-
-def _usage(value):
-    if not isinstance(value, dict):
-        return None
-    aliases = {
-        "input_tokens": ("input_tokens", "prompt_tokens"),
-        "output_tokens": ("output_tokens", "completion_tokens"),
-        "cached_input_tokens": ("cached_input_tokens",),
-    }
-    result = {}
-    for target, keys in aliases.items():
-        for key in keys:
-            if type(value.get(key)) is int:
-                result[target] = value[key]
-                break
-    cached = (value.get("prompt_tokens_details") or value.get("input_tokens_details") or {}).get(
-        "cached_tokens"
-    )
-    if type(cached) is int:
-        result["cached_input_tokens"] = cached
-    return result or None
+from openrsi.analysis.token_usage import normalize_usage as _usage
 
 
 def conversations(rows, presenter, execution=None, *, operation_names=None, role_names=None):
@@ -150,6 +130,14 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
                 and call.get("call_id")
             ):
                 function_tools[(group["first"]["episode_id"], call["call_id"])] = group
+        for source in group["rows"]:
+            for identifier in source["data"].get("tool_call_ids", []):
+                function_tools[(group["first"]["episode_id"], identifier)] = group
+        if isinstance(output, dict):
+            for choice in output.get("choices", []):
+                for call in choice.get("message", {}).get("tool_calls", []):
+                    if call.get("id"):
+                        function_tools[(group["first"]["episode_id"], call["id"])] = group
     for row in rows:
         if row.get("category") == "runtime" and row["event"] == "tool_results":
             receipt = read(row["data"].get("record"))

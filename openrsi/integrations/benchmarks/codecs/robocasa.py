@@ -47,9 +47,13 @@ class RoboCasaCodec:
         for action in chunk.actions:
             if self.episode_done(env):
                 break
+            from openrsi.integrations.benchmarks.recording import capture, record_transition
+
+            captured = capture(self, env)
             self.last_observation, _, self.done, _ = env.step(action.parameters["value"])
             executed += 1
             self.steps += 1
+            record_transition(self, env, captured, action.parameters["value"])
         return ExecutionReceipt(
             len(chunk.actions),
             executed,

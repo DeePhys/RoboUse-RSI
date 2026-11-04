@@ -90,7 +90,13 @@ def test_migration_rewrites_nested_digests_backs_up_and_is_idempotent(legacy):
     assert not list((root / "artifacts").glob("*.*"))
     for path in (root / "artifacts").rglob("*"):
         if path.is_file():
-            assert hashlib.sha256(path.read_bytes()).hexdigest() == path.stem
+            index = json.loads((root / ".artifact-index.json").read_text())
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            group = path.parent.relative_to(root / "artifacts").as_posix()
+            assert (
+                index["files"][f"{group}/{digest}{path.suffix}"]
+                == path.relative_to(root).as_posix()
+            )
             if path.suffix == ".json":
                 assert '\n  "' in path.read_text()
     assert organize_artifacts(root)["changed"] is False

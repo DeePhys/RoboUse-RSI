@@ -72,3 +72,9 @@ bash openrsi/cli/scripts/launch.sh openrsi/config/launch/icl_anchored.yaml --dry
 配置格式、覆盖优先级和示例见 [配置驱动运行](../config/launch/README.md)。
 
 `agent --config ...` 和 `explore --config ...` 分别交给对应 Runtime 装配，方法由配置中的 `method` 选择。CLI 不实现决策循环、风险升级或经验发布顺序；自定义流程通过 `openrsi.methods` 扩展入口安装后按名称选用。`explore` 的内部 Agent 流程配置在 `run.method`；各入口不能任意互换方法，详见 [Methods](../methods/README.md)。
+
+Agent、探索和 policy 评测未指定 `--output` 时，自动创建实验名 / 时间与种子目录；ICL 和 RoboDojo 使用 `--results-root` 作为父目录。可用 `--experiment-name` 指定实验组，详见[实验命名](../runtime/NAMING.md)。
+
+已结束实验的顺序命名整理：`python -m openrsi organize-records <run>`，实现位于 `runtime/recording_names_migration.py`，同步更新日志、附件及训练引用。
+
+训练数据提取：`python -m openrsi datasets finalize runs/<experiment>/<run>`。默认汇入 `data/datasets/default/`；首次导出可用 `--output <collection>` 指定其他集合。运行结束时自动执行同样的提取，日志保留在 `runs/`。见 [训练数据](../runtime/DATASETS.md)。

@@ -253,3 +253,125 @@ def test_canonical_episode_score_is_exposed_without_overriding_explicit_score():
         task_result({"success": False, "score": 0, "metrics": {"episode_score": 1}})["score"] == 0
     )
     assert task_result({"success": True})["score"] is None
+
+
+def test_usage_counts_provider_calls_not_transport_copies(tmp_path):
+    run = ExperimentRecorder(tmp_path / "run")
+    episode = run.episode()
+    for index in range(2):
+        usage = {
+            "input_tokens": 10,
+            "output_tokens": 2,
+            "input_tokens_details": {"cached_tokens": 3},
+        }
+        episode.event("llm", "usage.reported", operation_id=f"call-{index}", data={"usage": usage})
+        episode.event(
+            "llm", "response.received", operation_id=f"call-{index}", data={"usage": usage}
+        )
+        for event in ("codex_transport", "cache"):
+            episode.event(
+                "llm", event, operation_id=f"request-{index}", data={"record": {"usage": usage}}
+            )
+    # Missing operation IDs must not collapse unrelated provider responses.
+    episode.event(
+        "llm", "response.received", data={"usage": {"prompt_tokens": 4, "completion_tokens": 1}}
+    )
+    episode.event(
+        "llm", "response.received", data={"usage": {"prompt_tokens": 4, "completion_tokens": 1}}
+    )
+    result = episode.finish("completed")
+    aggregate = run.finish("completed")
+    assert result["metrics"]["input_tokens"] == 28
+    assert result["metrics"]["output_tokens"] == 6
+    assert result["metrics"]["cached_input_tokens"] == 6
+    assert result["metrics"]["usage_observations"] == 4
+    assert aggregate["metrics"]["input_tokens"] == 28
+
+
+def test_native_usage_is_latest_total_per_service_session(tmp_path):
+    episode = ExperimentRecorder(tmp_path / "run").episode()
+    for service in ("planner", "monitor"):
+        for index, total in enumerate((10, 20, 20)):
+            op = f"{service}-{index}"
+            episode.event(
+                "llm",
+                "call.started",
+                operation_id=op,
+                data={
+                    "operation": "next",
+                    "service_id": service,
+                    "session_id": "same-name",
+                },
+            )
+            episode.event(
+                "llm", "usage.reported", operation_id=op, data={"usage": {"input_tokens": 10}}
+            )
+            episode.event(
+                "llm",
+                "sdk.event",
+                operation_id=op,
+                data={
+                    "session_id": "same-name",
+                    "method": "thread/tokenUsage/updated",
+                    "payload": {
+                        "token_usage": {
+                            "total": {"input_tokens": total, "output_tokens": total // 2}
+                        }
+                    },
+                },
+            )
+    episode.event(
+        "llm",
+        "usage.reported",
+        operation_id="independent-call",
+        data={"usage": {"input_tokens": 5}},
+    )
+    metrics = episode.metrics()
+    assert metrics["input_tokens"] == 45
+    assert metrics["output_tokens"] == 20
+    assert metrics["usage_observations"] == 3
+
+
+@pytest.mark.parametrize("reason", ["failed", "interrupted", "running", "completed"])
+@pytest.mark.parametrize("mode", ["standard", "replay"])
+def test_diagnostic_logs_survive_unsuccessful_close(tmp_path, reason, mode):
+    run = ExperimentRecorder(tmp_path / "run", mode=mode)
+    episode = run.episode()
+    work = episode.workspace
+    secret = "sk-" + "a" * 40
+    (work / "client.log").write_text(f"Traceback: simulator failed; {secret}")
+    nested = work / "worker"
+    nested.mkdir()
+    (nested / "stderr.log").write_text("worker stopped")
+    (work / "requests.jsonl").write_text("temporary payload")
+    outside = tmp_path / "external.log"
+    outside.write_text("must not follow symlinks")
+    (work / "external.log").symlink_to(outside)
+    episode.finish(reason)
+    run.finish(reason)
+    run.close()
+    run.close()  # Closing twice must not duplicate diagnostics.
+    assert not work.exists()
+    logs = list((run.root / "diagnostics").rglob("*.log"))
+    if reason == "completed":
+        assert logs == []
+    else:
+        assert sorted(p.name for p in logs) == ["client.log", "stderr.log"]
+        client = next(p for p in logs if p.name == "client.log").read_text()
+        assert "Traceback: simulator failed" in client
+        assert secret not in client and "[REDACTED]" in client
+    assert not list((run.root / "diagnostics").rglob("*.jsonl"))
+
+
+def test_failed_episode_logs_survive_even_when_overall_run_completed(tmp_path):
+    run = ExperimentRecorder(tmp_path / "run")
+    failed = run.episode("failed")
+    (failed.workspace / "client.log").write_text("failure details")
+    failed.finish("failed")
+    completed = run.episode("completed")
+    (completed.workspace / "client.log").write_text("normal output")
+    completed.finish("completed")
+    run.finish("completed")
+    run.close()
+    logs = list((run.root / "diagnostics").rglob("*.log"))
+    assert len(logs) == 1 and logs[0].read_text() == "failure details"

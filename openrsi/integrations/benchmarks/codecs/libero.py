@@ -39,7 +39,11 @@ class LiberoCodec:
                 or set(action.parameters) != {"value"}
             ):
                 raise ValueError("LIBERO expects a native OSC vector")
+            from openrsi.integrations.benchmarks.recording import capture, record_transition
+
+            captured = capture(self, env)
             env.step(action.parameters["value"])
+            record_transition(self, env, captured, action.parameters["value"])
             count += 1
         return ExecutionReceipt(
             len(chunk.actions),

@@ -189,6 +189,9 @@ def assemble(config, services, directory, *, workflow=None, session=None):
 def run_from_options(args):
     config = load_mapping(args.config)
     definitions, bindings = validate_config(config)
+    from openrsi.runtime.run_paths import configured_output
+
+    output = configured_output(config, args)
     workflow = builtin_methods().build(config.get("method"), context_kind="agent")
     with ServiceRuntime(definitions, bindings, builtin_registry()) as services:
         if args.dry_run:
@@ -199,12 +202,14 @@ def run_from_options(args):
                         "agent": config["agent"],
                         "method": config.get("method", {"name": "agent"}),
                         "execution": "not_started",
+                        "output": str(output),
                     },
                     indent=2,
                 )
             )
             return 0
-        execute_agent(config, services, args.output, workflow=workflow)
+        print(f"Experiment output: {output}", flush=True)
+        execute_agent(config, services, output, workflow=workflow)
 
     return 0
 
@@ -212,7 +217,7 @@ def run_from_options(args):
 def execute_agent(config, services, output, *, workflow=None, reset=None):
     """Shared entry for standalone and simulator-hosted agent runs."""
     output = Path(output)
-    output.mkdir(parents=True, exist_ok=False)
+    output.mkdir(parents=True, exist_ok=True)
     recording = ExperimentRecorder(
         output, config, mode=config.get("recording", {}).get("mode", "standard")
     )

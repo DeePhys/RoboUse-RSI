@@ -29,7 +29,7 @@ export POLICY_URL=http://127.0.0.1:8900
 export QWEN_PORTS=8301
 .venv/bin/python -m openrsi supervise pi05 OpenSingleDoor:0:0 \
   --engine qwen --execution bounded --max-ahead 1 --window-chunks 1 \
-  --arm treat --max-interventions 8 --action-budget 8 --run door_supervised
+  --arm treat --max-interventions 8 --action-budget 8 --experiment-name door-supervised
 ```
 
 `pi05`、`cosmos` 对应 RoboCasa；`robotwin` 对应 RoboTwin。RoboDojo 监督已通过 `serve robodojo --rollout supervised` 实跑；本页的 `supervise` 宿主不接收 RoboDojo family，不能直接混用。
@@ -70,7 +70,7 @@ export QWEN_PORTS=8301
 
 冻结经验库在 `openrsi/components/memory/banks/{robocasa,robotwin_noreset}/`。默认 `--learn` 关闭；打开后只写入 `inbox` 草稿，已有经验不会自动改写。图像示范统一存放 `data/fewshot_bank/<family>/<task>/<example>/`，可通过 `FEWSHOT_BANK` 指定外部位置；`--one-shot` 需要已有示范，当前项目不附带官方图像示范下载。
 
-`runs/runs_<name>_<family>/` 保存 results.jsonl、逐窗口帧和遥测、筛查结果、判定输入与输出、动作计划及执行日志；`_truth/` 单独保存评估真值。异步运行额外保存窗口推进、等待与接管时序。
+`runs/<experiment-name>/<时间-seed>/` 保存 results.jsonl、逐窗口帧和遥测、筛查结果、判定输入与输出、动作计划及执行日志；`_truth/` 单独保存评估真值。异步运行额外保存窗口推进、等待与接管时序。
 
 ## 验证范围
 

@@ -189,12 +189,33 @@ class WindowSupervisor:
             for action in chunk:
                 if self.env.is_episode_end():
                     break
+                from copy import deepcopy
+
+                from openrsi.integrations.benchmarks.recording import control_frequency
+
+                control_before = deepcopy(self.env.get_obs())
                 self.recorder.call(
                     "benchmark",
                     "execute",
                     lambda: self.env.take_action(action),
                     action,
                     role="environment",
+                )
+                control_after = self.env.get_obs()
+                self.recorder.event(
+                    "benchmark",
+                    "robot.transition",
+                    data={
+                        "observation": control_before,
+                        "action": action,
+                        "next_observation": control_after,
+                        "fps": control_frequency(self.env, control_before),
+                        "action_schema": {
+                            "interface": "RoboDojo.take_action",
+                            "representation": "native_command",
+                        },
+                        "source": "supervised_policy_control_step",
+                    },
                 )
                 actions.append(Action("robot", "native_policy", plain(action)))
         after, after_meta = self.observe()
@@ -398,7 +419,15 @@ class WindowSupervisor:
 
 
 def run_episode(
-    env, client, bridge, *, directory, model="gpt-6-astra", window_chunks=1, reviewer_config=None
+    env,
+    client,
+    bridge,
+    *,
+    directory,
+    model="gpt-6-astra",
+    window_chunks=1,
+    reviewer_config=None,
+    experiment=None,
 ):
     # Reviewer runtime is separate from main-thread environment transport: a
     # blocking network request must not acquire the simulator's service lock.
@@ -446,6 +475,8 @@ def run_episode(
                 "bindings": {k: asdict(v) for k, v in bindings.items()},
                 "method": method_spec,
                 "window_chunks": window_chunks,
+                "recording": recording_settings,
+                "experiment": experiment or {"method": "supervised-policy"},
             },
             mode=recording_mode,
         )

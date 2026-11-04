@@ -4,9 +4,7 @@ import hashlib
 import json
 import os
 import shutil
-import tempfile
 from dataclasses import asdict
-from datetime import datetime
 from pathlib import Path
 
 from openrsi.config.icl_batch import ICLBatchConfig
@@ -39,7 +37,8 @@ def episode_command(config, destination, policy_python, sim_python, data):
         str(policy_python),
         "-u",
         "-m",
-        'openrsi.cli.main', 'icl',
+        "openrsi.cli.main",
+        "icl",
         config.task,
         "--shots",
         str(config.shots),
@@ -76,7 +75,7 @@ def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=Fal
     policy_python = os.environ.get("OPENRSI_POLICY_PYTHON", str(root / ".venv/bin/python"))
     sim_python = os.environ.get("OPENRSI_SIM_PYTHON", str(root / ".venv/bin/python"))
     batch_root = Path(
-        output or os.environ.get("OPENRSI_TRIAL_RESULTS_ROOT", root / "runs/icl-codex")
+        output or os.environ.get("OPENRSI_TRIAL_RESULTS_ROOT", root / "runs/batches")
     ).resolve()
     data = data_root()
     if dry_run:
@@ -94,8 +93,21 @@ def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=Fal
     )
     # License acceptance, credentials, and proxy settings are supplied by the caller.
     batch_root.mkdir(parents=True, exist_ok=True)
-    prefix = datetime.now().strftime("%Y%m%d_%H%M%S") + f"_{config.effort}_h{config.horizon}_"
-    destination = Path(tempfile.mkdtemp(prefix=prefix, dir=batch_root))
+    from openrsi.config.experiment import experiment_identity
+    from openrsi.runtime.run_paths import run_directory
+
+    identity = experiment_identity(
+        {
+            "experiment": {
+                "benchmark": "robodojo",
+                "task": config.task,
+                "method": "icl-batch",
+                "variant": config.memory_strategy,
+                "seed": config.seed,
+            }
+        }
+    )
+    destination = run_directory(identity, batch_root)
     (destination / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
     files = sorted(
         path

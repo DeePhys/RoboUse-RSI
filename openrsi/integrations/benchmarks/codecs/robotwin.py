@@ -64,10 +64,14 @@ class RoboTwinCodec:
         for action in chunk.actions:
             if self.episode_done(environment):
                 break
+            from openrsi.integrations.benchmarks.recording import capture, record_transition
+
+            captured = capture(self, environment)
             payload = action.parameters.get("value", action.parameters)
             environment.take_action(payload, action_type=self.action_type)
             executed += 1
             self.steps = int(getattr(environment, "take_action_cnt", self.steps + 1))
+            record_transition(self, environment, captured, payload)
             if self.episode_done(environment):
                 break
         return ExecutionReceipt(

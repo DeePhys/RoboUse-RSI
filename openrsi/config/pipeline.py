@@ -108,7 +108,7 @@ class PipelineConfig:
             arguments.extend(("--arm", str(arm)))
         name = self.run.get("name")
         if name:
-            arguments.extend(("--run", str(name)))
+            arguments.extend(("--experiment-name", str(name)))
         return arguments
 
     def environment(self) -> dict[str, str]:

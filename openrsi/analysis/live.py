@@ -48,6 +48,15 @@ class LiveExperiments:
         manifest = read_json(contained(path, "manifest.json"))
         if not isinstance(manifest, dict) or manifest.get("schema_version") != SCHEMA_VERSION:
             raise ValueError("Select an experiment with a supported manifest.json")
+        experiment = manifest.get("experiment")
+        if (
+            not isinstance(experiment, dict)
+            or not isinstance(experiment.get("name"), str)
+            or manifest.get("name") != experiment["name"]
+            or not isinstance(manifest.get("run_label"), str)
+            or not manifest["run_label"]
+        ):
+            raise ValueError("Experiment requires current naming metadata")
         return path, manifest
 
     def discover(self):
@@ -72,6 +81,8 @@ class LiveExperiments:
                     not isinstance(metadata, dict)
                     or "schema_version" not in metadata
                     or "run_id" not in metadata
+                    or "experiment" not in metadata
+                    or "run_label" not in metadata
                 ):
                     continue  # Other tools also use manifest.json for non-experiment files.
                 run, manifest = self.run(key)

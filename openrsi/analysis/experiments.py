@@ -17,6 +17,10 @@ def resolve_artifact(root, value):
         return [resolve_artifact(root, v) for v in value]
     if not isinstance(value, dict):
         return value
+    if "robot_ref" in value:
+        from openrsi.analysis.training_records import dataset_cell
+
+        return dataset_cell(root, value)
     if "artifact_ref" not in value:
         return {k: resolve_artifact(root, v) for k, v in value.items()}
     path = (root / value["artifact_ref"]).resolve()

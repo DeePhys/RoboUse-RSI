@@ -14,6 +14,8 @@
 | `unified-resolved.txt` | 解析后的完整依赖快照，供安装脚本使用 |
 | `apply-compat.py` | 按顺序应用补丁；已应用则跳过，冲突则报错 |
 | `patches/` | Isaac Sim 6 兼容、挂起对话框设置和 RoboDojo 的 OpenRSI 接口补丁 |
+| `llamafactory-requirements.in` / `llamafactory-resolved.txt` / `finetuning-sources.json` | 独立 LoRA 环境的依赖与源码/模型版本 |
+| `check-finetuning.py` / `check-lora-adapter.py` | 用官方转换器检查截断，验证保存的 adapter 并重新加载推理；见 [微调实测](../docs/qwen3-vl-lora-smoke.md) |
 | `setup-benchmarks.py` | 只校验共享 benchmark 源码与锁文件，不下载或创建 checkout |
 | `smoke-unified.py` | `models` 检查模型组件；`sim` 检查 RoboDojo 的基础物理与相机 |
 
@@ -116,3 +118,7 @@ Objaverse XML 已改为新版结构，不能直接混用。本机从固定版本
 ## LIBERO-PRO 参考环境
 
 使用独立 `.venvs/libero-pro`（Python 3.11 / MuJoCo 3.3.0 / robosuite 1.5.2）和 `.venvs/libero-policy`，源码固定版本见 [清单](libero-reference-sources.json)。官方 Pi0.5 已在沙拉酱入篮任务跑通完整轨迹。[安装命令与验证记录](../docs/libero-pro-validation-20261102.md)。不要用该环境替换现有 RoboDojo 或 RoboCasa 环境。
+
+## 训练数据写入环境
+
+LeRobot 的数据写入依赖与仿真及 policy 分开，使用 `.venvs/datasets` 或 `OPENRSI_DATASET_PYTHON` 指定解释器。依赖固定在 [datasets-requirements.in](datasets-requirements.in)，准备方式及验证规则见 [训练数据](../openrsi/runtime/DATASETS.md)。不需要在每个 Isaac Sim 环境安装 LeRobot。

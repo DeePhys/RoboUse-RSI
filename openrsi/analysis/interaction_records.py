@@ -12,6 +12,7 @@ def interaction_paths(directory, category=None):
     directory = Path(directory)
     for name in [category] if category else sorted(CATEGORIES):
         yield from sorted((directory / name).glob("*.json"))
+        yield from sorted((directory / "diagnostics").glob(f"{name}-*.json"))
 
 
 def read_episode_events(directory, *, category=None, storage=None, live=False):
@@ -37,4 +38,15 @@ def read_interaction(path):
     path = Path(path)
     if path.is_symlink() or path.parent.is_symlink():
         raise ValueError("Interaction files cannot be symbolic links")
-    return unpack_interaction(json.loads(path.read_text(encoding="utf-8")))
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if document.get("format") == "vlm-dialogue-v1":
+        from openrsi.analysis.training_records import dialogue_events
+
+        return dialogue_events(document)
+    if document.get("format") == "robot-trajectory-v1":
+        from openrsi.analysis.training_records import robot_events
+
+        return robot_events(document)
+    if document.get("format") == "diagnostics-v1":
+        return document["events"]
+    return unpack_interaction(document)

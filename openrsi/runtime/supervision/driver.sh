@@ -13,7 +13,7 @@
 # moved with the hand" and "a step clearly failed, so change course"; the former is the checkpoint, the latter the abort conditions,
 # and both are kept.
 case "${1:-}" in
-  -h|--help) echo 'Usage: judge_driver_v7.sh LANE (configure RUN, FAMILY_OVERRIDE, NGPU and other settings through the environment)'; exit 0 ;;
+  -h|--help) echo 'Usage: judge_driver_v7.sh LANE (configure OPENRSI_RUN_DIRECTORY, OPENRSI_QUEUE_DIRECTORY, FAMILY_OVERRIDE and NGPU through the environment)'; exit 0 ;;
 esac
 LANE=${1:?lane}
 [[ "$LANE" =~ ^[0-9]+$ ]] || { echo 'lane must be a nonnegative integer' >&2; exit 2; }
@@ -80,11 +80,6 @@ REXPORT=$PORT
 # In v7 the driver, not the model, executes the plan (the model has no Bash). It still goes through the model-side rex:
 # same endpoint, same server-side limits; only the caller is now the driver.
 REX="python3 -m openrsi.cli.main tools --endpoint http://$SIM_HOST:$PORT"
-RUN=${RUN:-r4}
-OUT=$P/runs/runs_${RUN}_$FAMILY
-RESULTS=$OUT/results.jsonl
-QUEUE=$P/runs/runs_${RUN}/episodes_$FAMILY.txt
-RUN=${RUN:-r4}
 TARGET=${TARGET:-6}; WINDOW=${WINDOW:-2}; LOOKAHEAD=${LOOKAHEAD:-0}
 # ASYNC_SCREEN=1 (2026-09-22, user): the policy keeps running while the screener and the judge look
 # at a finished window. A background runner advances window after window; the loop below always
@@ -231,6 +226,9 @@ if [ "${OPENRSI_SUPERVISION_PREFLIGHT:-0}" = 1 ]; then
   printf '{"ok":true,"family":"%s","async_mode":%s}\n' "$FAMILY" "$ASYNC"
   exit 0
 fi
+OUT=${OPENRSI_RUN_DIRECTORY:?launch through openrsi supervise to allocate a run directory}
+RESULTS=$OUT/results.jsonl
+QUEUE=${OPENRSI_QUEUE_DIRECTORY:?missing experiment queue directory}/episodes_$FAMILY.txt
 mkdir -p "$OUT/lane$LANE" "$OUT/claims"
 touch "$RESULTS"
 

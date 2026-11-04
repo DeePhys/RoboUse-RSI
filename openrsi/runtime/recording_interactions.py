@@ -1,20 +1,23 @@
-"""Atomic updates to the canonical interaction files; caller holds the run lock."""
-
-import hashlib
+"""Atomic updates to canonical interactions; caller holds the run lock."""
 
 from openrsi.analysis.interaction_records import read_interaction
 from openrsi.core.recording_format import pack_interaction
+from openrsi.runtime.recording_names import interaction_index, interaction_name
 
 
 def write_interaction(directory, row, write_json):
-    # Hash only the operation identifier, never use caller-controlled text as a path.
+    category = directory / row["category"]
+    index = interaction_index(category)
     operation = row.get("operation_id")
-    name = (
-        "call-" + hashlib.sha256(operation.encode()).hexdigest()[:24]
-        if operation
-        else f"event-{row['sequence']:09d}"
-    )
-    path = directory / row["category"] / f"{name}.json"
+    name = index["operations"].get(operation) if operation else None
+    if name is None:
+        name = interaction_name(index["next"], row["data"].get("operation", row["event"]))
+        index["next"] += 1
+        if operation:
+            index["operations"][operation] = name
+        # Reserve before writing: interrupted writers cannot reuse a number.
+        write_json(category / ".recording-index", index)
+    path = category / name
     rows = read_interaction(path) if path.exists() else []
     rows.append(row)
     write_json(path, pack_interaction(rows))

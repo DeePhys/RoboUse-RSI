@@ -290,7 +290,8 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
     lane = port - 8450
     assert lane >= 0
     (tmp_path / "openrsi").symlink_to(ROOT / "openrsi", target_is_directory=True)
-    queue = tmp_path / "runs/runs_test/episodes_pi05.txt"
+    run_root = tmp_path / "runs/robocasa-test-supervised-policy/20261104-143052-s0"
+    queue = run_root / "queue/episodes_pi05.txt"
     queue.parent.mkdir(parents=True)
     queue.write_text("OpenSingleDoor:0:0\n")
     env = {
@@ -299,7 +300,8 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
         "PYTHONPATH": str(ROOT),
         "JUDGE_REPO_ROOT": str(tmp_path),
         "FAMILY_OVERRIDE": "pi05",
-        "RUN": "test",
+        "OPENRSI_RUN_DIRECTORY": str(run_root),
+        "OPENRSI_QUEUE_DIRECTORY": str(queue.parent),
         "NGPU": "1",
         "TARGET": "1",
         "WINDOW": "1",
@@ -343,7 +345,7 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
         assert not state.executed
     else:
         assert completed.returncode == 0, completed.stdout + completed.stderr
-        result = json.loads((tmp_path / "runs/runs_test_pi05/results.jsonl").read_text())
+        result = json.loads((run_root / "results.jsonl").read_text())
         assert result["treatment_success"]
         if mode == "bounded":
             assert state.overlap and state.first_review_windows == 2

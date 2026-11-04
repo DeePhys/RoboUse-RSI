@@ -93,7 +93,12 @@ def run_from_options(args):
     from openrsi.runtime.recording import ExperimentRecorder
 
     # Accept the existing --output result.json spelling, but use its parent as the run root.
-    root = args.output.parent if args.output.suffix == ".json" else args.output
+    from openrsi.runtime.run_paths import configured_output
+
+    config.setdefault("experiment", {}).setdefault("method", "policy")
+    output = configured_output(config, args)
+    root = output.parent if output.suffix == ".json" else output
+    print(f"Experiment output: {root}", flush=True)
     recording = ExperimentRecorder(
         root, config, mode=config.get("recording", {}).get("mode", "standard")
     )

@@ -388,6 +388,9 @@ def send_request(
         "payload_sha256": hashlib.sha256(body).hexdigest(),
         "retry": False,
     }
+    from openrsi.core.recording import record_evidence
+
+    record_evidence("llm", "request.submitted", body=wire_payload, visibility="public_http_body")
     on_event("request", {**diagnostic, "payload": payload})
 
     def record(event, **fields):
@@ -418,8 +421,15 @@ def send_request(
                 response = read_sse_response(
                     reply, record, None if remaining is None else started + remaining
                 )
+                record_evidence(
+                    "llm", "response.received", body=response, usage=response.get("usage")
+                )
             else:
-                response = _validate_json_response(from_wire_response(json.load(reply), api_mode))
+                wire_response = json.load(reply)
+                record_evidence(
+                    "llm", "response.received", body=wire_response, usage=wire_response.get("usage")
+                )
+                response = _validate_json_response(from_wire_response(wire_response, api_mode))
         record("completed", response_id=response.get("id"), response_status=response.get("status"))
     except urllib.error.HTTPError as exc:
         # Bound and redact error text; never log Authorization or arbitrary headers.

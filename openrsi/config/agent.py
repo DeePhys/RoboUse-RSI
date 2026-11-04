@@ -19,6 +19,7 @@ def decision_policy(settings):
 def validate_config(config):
     allowed = {
         "recording",
+        "experiment",
         "method",
         "services",
         "bindings",
@@ -42,6 +43,9 @@ def validate_config(config):
     from openrsi.config.recording import validate_recording
 
     validate_recording(config.get("recording", {}))
+    from openrsi.config.experiment import validate_experiment
+
+    validate_experiment(config.get("experiment", {}))
     for key in ("max_policy_steps", "max_decisions", "max_tool_calls"):
         value = config.get(key, 100)
         if type(value) is not int or value < 1:

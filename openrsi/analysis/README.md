@@ -5,6 +5,8 @@
 | 文件 | 职责 |
 | --- | --- |
 | `live.py` | 面向实时界面的实验发现、逐文件增量读取和附件路径验证 |
+| `training.py` / `training_records.py` / `dataset_paths.py` | 定位独立训练集合，读取精简内部对话记录、LeRobot 帧及界面视图；标准训练入口见 runtime/DATASETS.md |
+| `token_usage.py` | 正式调用用量去重，以及 SDK 会话累计统计 |
 | `conversations.py` | 共享对话配对：输入、输出、工具反馈、调用用量与会话累计 |
 | `interaction_records.py` | 新交互文件与历史 JSONL 的统一读取 |
 | `live_interactions.py` | 从交互文件生成实时增量快照，不落盘派生副本 |

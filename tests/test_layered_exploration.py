@@ -473,7 +473,7 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
     assert (corpus / "task-specific/task_s0_a1.json").exists()
     from openrsi.analysis.experiments import events
 
-    saved = events(tmp_path / "run", episode_id="task_s0_a1", category="runtime", resolve=True)
+    saved = events(tmp_path / "run", episode_id="episode_001", category="runtime", resolve=True)
     assert any(r["event"] == "memory.appended" and r["data"]["trace"] for r in saved)
     assert (tmp_path / "run/products/task_s0_a1/task_s0_a1_recipe.jsonl").exists()
     assert not (tmp_path / "run/task_s0_a1").exists()

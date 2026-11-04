@@ -1,0 +1,202 @@
+"""Export observed conversations using LLaMA-Factory's ShareGPT image schema."""
+
+import json
+from pathlib import Path
+
+from openrsi.analysis.experiments import resolve_artifact
+
+FORMAT = "llamafactory-sharegpt-v1"
+
+
+def _dump(value):
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _content(value, root, images):
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    if not isinstance(value, list):
+        raise ValueError("Message content must be text or supported multimodal blocks")
+    parts = []
+    for block in value:
+        kind = block.get("type") if isinstance(block, dict) else None
+        if kind in {"text", "input_text", "output_text"}:
+            parts.append(block["text"])
+        elif kind in {"image", "input_image", "image_url"}:
+            ref = block.get("image", block.get("image_url"))
+            if isinstance(ref, dict) and "url" in ref:
+                ref = ref["url"]
+            if not isinstance(ref, dict) or "artifact_ref" not in ref:
+                raise ValueError("Training image must be a durable local attachment")
+            # Validate containment and digest using the same reader as raw interactions.
+            resolve_artifact(root, ref)
+            path = (root / ref["artifact_ref"]).resolve()
+            from PIL import Image
+
+            with Image.open(path) as image:
+                image.verify()
+            images.append(path.relative_to(root.resolve()).as_posix())
+            parts.append("<image>")
+        else:
+            raise ValueError(f"Unsupported training content block: {kind}")
+    return "\n".join(parts)
+
+
+def sharegpt(sample, root):
+    """Normalize one eligible request/response; never export adapter-only targets."""
+    if not sample["training"]["eligible"]:
+        raise ValueError("Incomplete context or no observed provider response")
+    messages = sample["messages"]
+    if sample["training"]["target_message_index"] != len(messages) - 1:
+        raise ValueError("Training target must be the final assistant message")
+    images, conversations, system = [], [], []
+    tags = {"user": "human", "assistant": "gpt", "tool": "observation"}
+    for index, message in enumerate(messages):
+        role = message.get("role")
+        text = _content(message.get("content"), Path(root), images)
+        if role == "system":
+            if conversations:
+                raise ValueError(
+                    "System instructions inside conversation require explicit conversion"
+                )
+            system.append(text)
+            continue
+        if role not in tags:
+            raise ValueError(f"Unsupported message role: {role}")
+        tag = tags[role]
+        if message.get("tool_calls"):
+            if role != "assistant" or text:
+                raise ValueError("Mixed text/tool-call response requires explicit conversion")
+            calls = []
+            for call in message["tool_calls"]:
+                function = call["function"]
+                arguments = function["arguments"]
+                if isinstance(arguments, str):
+                    arguments = json.loads(arguments)
+                calls.append({"name": function["name"], "arguments": arguments})
+            tag, text = "function_call", _dump(calls[0] if len(calls) == 1 else calls)
+        # Consecutive user blocks are one input turn. Never merge the target
+        # with a historical assistant turn, which would change the loss target.
+        if conversations and tag == "human" and conversations[-1]["from"] == tag:
+            conversations[-1]["value"] += "\n" + text
+        else:
+            conversations.append({"from": tag, "value": text})
+        if index == len(messages) - 1 and role != "assistant":
+            raise ValueError("Missing assistant target")
+    if len(conversations) % 2 or not conversations:
+        raise ValueError("ShareGPT requires alternating input/output turns")
+    for index, turn in enumerate(conversations):
+        allowed = {"human", "observation"} if index % 2 == 0 else {"gpt", "function_call"}
+        if turn["from"] not in allowed:
+            raise ValueError("Conversation roles do not alternate in ShareGPT order")
+    # API-level output constraints have no dedicated ShareGPT column. Render
+    # them as explicit system instructions and retain their source in index.json.
+    constraints = {
+        k: sample[k] for k in ("response_format", "text", "tool_choice") if sample.get(k)
+    }
+    if constraints:
+        system.append("Response constraints supplied with this request:\n" + _dump(constraints))
+    if sum(turn["value"].count("<image>") for turn in conversations) != len(images):
+        raise ValueError("Image placeholders must match image attachments one for one")
+    if any("<image>" in item for item in system):
+        raise ValueError("System image placeholders are not supported")
+    return {
+        "conversations": conversations,
+        "images": images,
+        "system": "\n\n".join(system),
+        "tools": _dump(sample["tools"]) if sample.get("tools") else "",
+    }
+
+
+def export_episode(root, episode_id, samples):
+    """Write a standard JSON array plus a separate provenance/exclusion index."""
+    from openrsi.runtime.recording import atomic_json
+
+    root = Path(root)
+    directory = root / "training" / episode_id / "llm"
+    directory.mkdir(parents=True, exist_ok=True)
+    exported, index = [], []
+    samples = sorted(samples, key=lambda pair: pair[1]["metadata"]["events"][0]["sequence"])
+    for path, sample in samples:
+        metadata = {
+            **sample["metadata"],
+            "interaction_path": path.relative_to(root).as_posix(),
+        }
+        entry = {
+            "row": None,
+            "metadata": metadata,
+            "training": sample["training"],
+            "request_options": {
+                key: sample[key]
+                for key in ("response_format", "text", "tool_choice")
+                if key in sample
+            },
+        }
+        try:
+            value = sharegpt(sample, root)
+        except (ValueError, OSError, KeyError, TypeError) as exc:
+            entry["excluded_reason"] = str(exc)
+        else:
+            entry["row"] = len(exported)
+            exported.append(value)
+        index.append(entry)
+    atomic_json(directory / "samples.json", exported)
+    atomic_json(directory / "index.json", {"format": FORMAT, "samples": index})
+    # Replace old derived samples only; source interactions and images stay intact.
+    for path in directory.glob("round-*.json"):
+        path.unlink()
+    return {
+        "llm_format": FORMAT,
+        "llm_samples": len(exported),
+        "eligible_llm_samples": len(exported),
+        "excluded_llm_samples": len(samples) - len(exported),
+        "llm_path": directory.relative_to(root).as_posix(),
+        "llm_dataset": f"openrsi_{episode_id}",
+        "llm_file": (directory / "samples.json").relative_to(root).as_posix(),
+        "llm_index": (directory / "index.json").relative_to(root).as_posix(),
+    }
+
+
+def write_catalog(root, datasets):
+    from openrsi.runtime.recording import atomic_json
+
+    root = Path(root)
+    directory = root / "training"
+    directory.mkdir(parents=True, exist_ok=True)
+    atomic_json(
+        directory / "dataset_info.json",
+        {
+            data["llm_dataset"]: {
+                "file_name": str(Path(data["llm_file"]).relative_to("training")),
+                "formatting": "sharegpt",
+                "columns": {
+                    "messages": "conversations",
+                    "images": "images",
+                    "system": "system",
+                    "tools": "tools",
+                },
+            }
+            for data in datasets.values()
+            if data["llm_samples"]
+        },
+    )
+    # Staging may hardlink an earlier README: replace, never mutate that inode.
+    (directory / "README.md").unlink(missing_ok=True)
+    (directory / "README.md").write_text(
+        "# LLaMA-Factory 数据集\n\n"
+        "`dataset_info.json` 注册非空数据集，`<episode>/llm/samples.json` 是 ShareGPT JSON 数组。\n"
+        "`index.json` 的 row 为数组下标；未导出项附有原因。失败任务也可能包含有效交互，"
+        "请按 index 中的任务结果筛选训练数据。\n\n"
+        "在 LLaMA-Factory 训练配置中设置：\n\n```yaml\n"
+        "dataset_dir: /absolute/path/to/run/training\n"
+        "media_dir: /absolute/path/to/run\n"
+        "dataset: openrsi_episode_000\n"
+        "mask_history: true\ntrain_on_prompt: false\n```\n\n"
+        "替换为实际路径和 dataset_info.json 中的名称，并选择模型对应的 template。"
+        "图片复用实验 artifacts；移动数据时请保留整个实验目录。"
+        "API 输出约束显式加入 system，图片按原顺序转换为 <image>；"
+        "原始请求与回答仍可从 index 的 interaction_path 查看。\n",
+        encoding="utf-8",
+    )
