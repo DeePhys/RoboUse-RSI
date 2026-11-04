@@ -10,7 +10,6 @@ import json
 import os
 import sys
 import traceback
-import types
 from pathlib import Path
 
 from openrsi.integrations.benchmarks.dependencies import ROBODOJO
@@ -31,6 +30,9 @@ class _OfflineClient:
 
 
 def run_from_options(args) -> int:
+    from openrsi.config.benchmark_runtime import validate_runtime
+
+    validate_runtime()
     if getattr(args, "runtime_backend", "eval") == "steppable":
         from openrsi.runtime.hosts.robodojo_steppable import run_from_options as run_steppable
 
@@ -59,17 +61,14 @@ def run_from_options(args) -> int:
     # ``env.global_configs`` snapshots these roots at import time.  The
     # launcher normally exports them, but this direct adapter is also a
     # supported entry point (for capture-only and one-layout debugging), so
-    # set them before importing any RoboDojo runtime module.  Changing cwd is
-    # not sufficient because EVAL_RESULT_PATH is absolute in global_configs.
+    # configure them before importing task modules that copy asset globals.
     os.environ["OPENRSI_DATA_ROOT"] = str(data_root)
     os.environ["OPENRSI_RESULTS_ROOT"] = str(results_root)
     os.chdir(results_root)
 
-    # Configure the clean submodule before any RoboDojo module copies these globals.
-    global_configs = importlib.import_module("env.global_configs")
-    global_configs.ASSETS_PATH = str(assets)
-    global_configs.OBJECTS_PATH = str(assets / "Object/RoboDojo")
-    global_configs.ROBOTS_PATH = str(assets / "Robots")
+    from openrsi.integrations.benchmarks.robodojo_adapter import configure_assets
+
+    configure_assets(data_root)
 
     import faulthandler
 
@@ -87,13 +86,6 @@ def run_from_options(args) -> int:
     stage = "import RoboDojo runtime"
     try:
         from omegaconf import OmegaConf
-
-        eval_env_module = importlib.import_module("src.eval_client.eval_env")
-        if args.capture_only or args.rollout == "agent":
-            # EvalEnv constructs its transport in __init__, before the adapter
-            # can replace env.model_client. Inject the no-op client at that one
-            # owned boundary so capture-only never waits for a policy server.
-            eval_env_module.WsModelClient = _OfflineClient
         from utils.load_file import load_yaml
         from utils.pipeline_utils import process_config, process_randomization
 
@@ -170,7 +162,18 @@ def run_from_options(args) -> int:
             force_add=True,
         )
         stage = "create RoboDojo environment"
-        env = create_environment("robodojo", config=env_cfg, app=simulation_app)
+        client_options = (
+            {"client_factory": _OfflineClient}
+            if args.capture_only or args.rollout == "agent"
+            else {}
+        )
+        env = create_environment(
+            "robodojo",
+            config=env_cfg,
+            app=simulation_app,
+            results_root=results_root,
+            **client_options,
+        )
 
         # Upstream currently enumerates matching files and may renumber gaps.
         # Replace that lookup with the exact public layout ID selected by the CLI.
@@ -181,8 +184,6 @@ def run_from_options(args) -> int:
         env.seed_manager.ed_idx = 1
         env.seed_manager.idx = 0
         env.env_seeds = [args.layout]
-        if args.capture_only:
-            env.model_client = _OfflineClient()
         stage = "reset task scene"
         env.reset(seed=[args.layout])
 
@@ -193,14 +194,20 @@ def run_from_options(args) -> int:
             run(env)
             return 0
 
+        from openrsi.runtime import policy_rollout
         from openrsi.runtime.icl_rollout import eval_one_episode
+        from openrsi.runtime.robodojo_evaluation import bind_evaluation
         from openrsi.runtime.service_rollout import run_episode
 
-        def owned_rollout(instance):
-            return run_episode(instance, instance.model_client, eval_one_episode)
+        def owned_rollout(instance, client):
+            return run_episode(instance, client, eval_one_episode)
 
         if args.rollout == "icl":
-            env.eval_one_episode = types.MethodType(owned_rollout, env)
+            bind_evaluation(env, owned_rollout)
+        elif args.rollout == "policy":
+            bind_evaluation(
+                env, policy_rollout.eval_one_episode, policy_rollout.eval_one_episode_batch
+            )
         experiment_output = None
         experiment_spec = None
         if args.rollout in {"supervised", "agent"}:
@@ -229,11 +236,11 @@ def run_from_options(args) -> int:
             from openrsi.runtime.recovery.robodojo_supervision import RoboDojoSupervision
             from openrsi.runtime.supervised_rollout import run_episode as supervised_episode
 
-            def supervised(instance):
+            def supervised(instance, client):
                 bridge = RoboDojoSupervision(instance)
                 return supervised_episode(
                     instance,
-                    instance.model_client,
+                    client,
                     bridge,
                     directory=experiment_output,
                     experiment=experiment_spec,
@@ -242,7 +249,7 @@ def run_from_options(args) -> int:
                     reviewer_config=getattr(args, "reviewer_config", None),
                 )
 
-            env.eval_one_episode = types.MethodType(supervised, env)
+            bind_evaluation(env, supervised)
         if getattr(args, "max_steps", None) is not None:
             if args.max_steps <= 0:
                 raise ValueError("max_steps must be positive")

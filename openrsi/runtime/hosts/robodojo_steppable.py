@@ -9,6 +9,9 @@ from openrsi.runtime.hosts.kit_args import isolated_kit_arguments
 
 
 def run_from_options(args):
+    from openrsi.config.benchmark_runtime import validate_runtime
+
+    validate_runtime()
     if not args.capture_only and (args.rollout != "agent" or args.agent_config is None):
         raise ValueError("Steppable backend requires an agent workflow configuration")
     if args.placement_settle_steps < 1:

@@ -7,6 +7,7 @@ import shutil
 from dataclasses import asdict
 from pathlib import Path
 
+from openrsi.config.benchmark_runtime import simulator_python
 from openrsi.config.icl_batch import ICLBatchConfig
 from openrsi.config.paths import data_root
 from openrsi.runtime.launch.commands import launch_environment
@@ -73,7 +74,7 @@ def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=Fal
     template = Path(template or root / "openrsi/config/icl/protocols/zero_shot_b25.json").resolve()
     profile = build_profile(config, template)
     policy_python = os.environ.get("OPENRSI_POLICY_PYTHON", str(root / ".venv/bin/python"))
-    sim_python = os.environ.get("OPENRSI_SIM_PYTHON", str(root / ".venv/bin/python"))
+    sim_python = simulator_python()
     batch_root = Path(
         output or os.environ.get("OPENRSI_TRIAL_RESULTS_ROOT", root / "runs/batches")
     ).resolve()

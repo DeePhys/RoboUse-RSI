@@ -8,6 +8,7 @@ import os
 import sys
 from pathlib import Path
 
+from openrsi.config.benchmark_runtime import simulator_python, validate_runtime
 from openrsi.config.cli_defaults import command_default, engine_model
 
 
@@ -165,7 +166,7 @@ def build_icl_parser():
         help="Explicit verified reference directory; required for tasks without a configured 1-shot bundle",
     )
     ap.add_argument(
-        "--sim-python", default=os.environ.get("OPENRSI_SIM_PYTHON", str(CODE / ".venv/bin/python"))
+        "--sim-python", default=simulator_python()
     )
     ap.add_argument(
         "--policy-python",
@@ -256,6 +257,7 @@ def robodojo(argv=None):
         parser.parse_args(arguments)
     from openrsi.runtime.hosts.robodojo_imports import configure_imports
 
+    validate_runtime()
     configure_imports("sim")
     from isaaclab.app import AppLauncher
 

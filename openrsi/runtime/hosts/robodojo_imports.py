@@ -17,6 +17,7 @@ def python_paths(role="policy"):
         str(CODE / "openrsi/integrations/benchmarks/sim_imports"),
         str(CODE),
         str(ROBODOJO),
+        str(ROBODOJO / "XPolicyLab"),
         str(CUROBO),
         *(str(p) for p in sorted((ISAACLAB / "source").glob("*")) if p.is_dir()),
     ]

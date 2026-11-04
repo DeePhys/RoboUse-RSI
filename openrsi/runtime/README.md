@@ -13,6 +13,7 @@ Runtime 把方法、组件和外部接口装配为可运行任务，负责执行
 | `run_paths.py` | 实验运行目录分配、同秒并发防覆盖；名称字段由 `config/experiment.py` 校验与生成 |
 | `icl/` | RoboDojo ICL 协议的观测归档、记忆/上下文装配、真实执行反馈与调用用量结算 |
 | [episode.py](episode.py) | 动作策略执行上下文；方法决定前后检查与干预顺序，Runtime 保留重规划预算和交互记录 |
+| `robodojo_evaluation.py` | 为 RoboDojo 实例绑定执行回调，保留原生评分，处理策略失败记录及可选中断评分标记 |
 | 各 `*_rollout.py`、`candidate_loop.py` | 不同原生执行协议的适配、步进和终止判断 |
 | `recovery/`、`supervision/` | 现有恢复分支、回放与成对监督实验驱动 |
 | `datasets/`、`evaluation/`、`validation/` | 数据准备、评测执行、运行前检查 |

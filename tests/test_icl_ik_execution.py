@@ -1,12 +1,11 @@
 # Adapted under MIT; see licenses/RoboICL-MIT.txt.
 """Offline regression tests for the current RoboICL IK rejection path.
 
-These tests intentionally load the checked-out RoboDojo dispatch method and
+These tests exercise the owned dispatch adapter and
 the current ``openrsi.runtime.icl_rollout`` module.  They do not import Isaac Sim, start a
 policy server, call an API, or require benchmark assets.
 """
 
-import ast
 import json
 import os
 import sys
@@ -31,23 +30,9 @@ from openrsi.components.detection.ik_continuity import (  # noqa: E402
 
 
 def _dispatch_method():
-    """Compile the current nested ``EvalEnv.take_action_batch`` method."""
-    source = ROBODOJO / "src" / "eval_client" / "eval_env.py"
-    tree = ast.parse(source.read_text(encoding="utf-8"))
-    node = next(
-        item
-        for item in ast.walk(tree)
-        if isinstance(item, ast.FunctionDef) and item.name == "take_action_batch"
-    )
-    namespace = {
-        "deepcopy": deepcopy,
-        "np": np,
-        "IKContinuityError": IKContinuityError,
-        "read_joint_limits": __import__("openrsi.integrations.benchmarks.control.robodojo", fromlist=["read_joint_limits"]).read_joint_limits,
-    }
-    module = ast.Module(body=[node], type_ignores=[])
-    exec(compile(ast.fix_missing_locations(module), str(source), "exec"), namespace)
-    return namespace["take_action_batch"]
+    from openrsi.integrations.benchmarks.control.robodojo_execution import take_action_batch
+
+    return take_action_batch
 
 
 def _ee_action(left_gripper=0.4, right_gripper=0.5):
@@ -200,6 +185,34 @@ class CurrentDispatchTests(unittest.TestCase):
         self.assertEqual(env.take_action_cnt, [0])
         self.assertEqual(env.ik_continuity_guard.previous_targets, {})
         env.robot_manager.control_manager.push.assert_not_called()
+
+    def test_queue_failure_does_not_count_or_commit_target(self):
+        env = _dispatch_env({"left": [0.05] * 6, "right": [0.05] * 6})
+        env.robot_manager.control_manager.push.side_effect = RuntimeError("queue failed")
+        with self.assertRaisesRegex(RuntimeError, "queue failed"):
+            type(self).dispatch(env, [_ee_action()], env_idx_list=[0])
+        self.assertEqual(env.take_action_cnt, [0])
+        self.assertEqual(env.ik_continuity_guard.previous_targets, {})
+        env.step.assert_not_called()
+        env.reward_manager.step.assert_not_called()
+
+    def test_finished_environments_are_excluded_from_queue_and_rewards(self):
+        env = _dispatch_env({}, guard=False)
+        env.num_envs = 2
+        env.take_action_cnt = [20, 0]
+        env.end_flag = [False, False]
+        type(self).dispatch(env, [_joint_action(), _joint_action()], env_idx_list=[0, 1])
+        self.assertEqual(env.take_action_cnt, [20, 1])
+        self.assertEqual(env.robot_manager.control_manager.push.call_args.args[0], [1])
+        self.assertEqual(len(env.robot_manager.control_manager.push.call_args.args[1]), 1)
+        env.reward_manager.step.assert_called_once_with(env_idx_list=[1])
+
+    def test_no_active_environments_do_not_dispatch_or_score(self):
+        env = _dispatch_env({}, guard=False)
+        env.take_action_cnt = [20]
+        type(self).dispatch(env, [_joint_action()], env_idx_list=[0])
+        env.robot_manager.control_manager.push.assert_not_called()
+        env.reward_manager.step.assert_not_called()
 
     def test_joint_hold_refreshes_baseline_for_next_ee_action(self):
         env = _dispatch_env({"left": [0.10] * 6, "right": [0.10] * 6})

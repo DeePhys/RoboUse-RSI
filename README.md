@@ -42,7 +42,7 @@ python -m pip install -e '.[runtime]'
 python -m openrsi --help
 ```
 
-Python 需要 3.10 或更高版本；RoboDojo 的共享仿真环境使用 Python 3.12。上面的安装只包含框架依赖，模型权重、仿真器和任务资产需要另行准备。RoboCasa、RoboTwin 使用各自的独立环境。
+Python 需要 3.10 或更高版本；RoboDojo 仿真使用独立的 Python 3.11 / Isaac Sim 5.1 环境，安装见[环境指南](environment/README.md)。上面的安装只包含框架依赖，模型权重、仿真器和任务资产需要另行准备。RoboCasa、RoboTwin 使用各自的独立环境。
 
 ### 2. 选择运行配置
 

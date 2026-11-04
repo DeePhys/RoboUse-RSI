@@ -76,11 +76,11 @@ JSON
 
 ### 3. 启动仿真与监督循环
 
-在第二个终端运行。下例中的 `OMNI_KIT_ACCEPT_EULA=YES` 表示已接受 NVIDIA 许可条款；`PATH` 用于让仿真找到虚拟环境中的视频编码工具。
+先按[环境指南](../../../environment/README.md)准备 Python 3.11 / Sim 5.1，再在第二个终端运行。已有 `.venvs/robodojo-cloth` 也可替换下例的 `.venvs/robodojo`。下例中的 `OMNI_KIT_ACCEPT_EULA=YES` 表示已接受 NVIDIA 许可条款；`PATH` 用于让仿真找到虚拟环境中的视频编码工具。
 
 ```bash
-PATH="$PWD/.venv/bin:$PATH" OMNI_KIT_ACCEPT_EULA=YES \
-.venv/bin/python -m openrsi.cli.main serve robodojo \
+PATH="$PWD/.venvs/robodojo/bin:$PATH" OMNI_KIT_ACCEPT_EULA=YES \
+.venvs/robodojo/bin/python -m openrsi.cli.main serve robodojo \
   --task general_pickup --seed 0 --layout 0 \
   --data-root data/robodojo \
   --results-root runs/my-supervised-trial/trajectory \

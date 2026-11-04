@@ -33,25 +33,24 @@ def test_robocasa_factory_preserves_native_arguments(monkeypatch):
     suite.make.assert_called_once_with(**settings)
 
 
-@pytest.mark.parametrize("name", ["robodojo", "robotwin"])
-def test_native_benchmark_factory_calls_only_simulator(name):
-    native = SimpleNamespace(
-        create_eval_env=Mock(return_value=object()), task=Mock(return_value=object())
-    )
+def test_robodojo_factory_routes_to_owned_adapter():
+    with (
+        patch("openrsi.integrations.benchmarks.loading.configure_imports"),
+        patch("openrsi.integrations.benchmarks.robodojo_adapter.create_environment") as create,
+    ):
+        config, app = object(), object()
+        assert create_environment("robodojo", config=config, app=app) is create.return_value
+        create.assert_called_once_with(config=config, app=app)
+
+
+def test_robotwin_factory_calls_native_task():
+    native = SimpleNamespace(task=Mock(return_value=object()))
     with (
         patch("openrsi.integrations.benchmarks.loading.configure_imports"),
         patch("importlib.import_module", return_value=native),
     ):
-        if name == "robodojo":
-            config, app = object(), object()
-            assert (
-                create_environment(name, config=config, app=app)
-                is native.create_eval_env.return_value
-            )
-            native.create_eval_env.assert_called_once_with(config=config, app=app)
-        else:
-            assert create_environment(name, task_name="task") is native.task.return_value
-            native.task.assert_called_once_with()
+        assert create_environment("robotwin", task_name="task") is native.task.return_value
+        native.task.assert_called_once_with()
 
 
 def test_robocasa_session_terminal_chunk_and_thread_affinity():
@@ -237,10 +236,10 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
 
     def importing(name):
         if name == "env.global_configs":
-            return SimpleNamespace()
+            return SimpleNamespace(BENCHMARK="RoboDojo")
         raise RuntimeError("simulator import failed")
 
-    with patch.object(module.importlib, "import_module", side_effect=importing):
+    with patch("openrsi.config.benchmark_runtime.validate_runtime"), patch.object(module.importlib, "import_module", side_effect=importing):
         with pytest.raises(SystemExit) as stopped:
             module.run_from_options(args)
     assert stopped.value.code == 1

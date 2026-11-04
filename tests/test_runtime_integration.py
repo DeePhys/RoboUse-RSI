@@ -85,12 +85,15 @@ class RuntimeIntegrationTests(unittest.TestCase):
             self.assertNotIn("_cf_", source, path)
 
     def test_benchmark_main_owns_simulator_launch(self):
-        with patch("openrsi.runtime.launch.benchmark.subprocess.run") as process:
+        with (
+            patch.dict("os.environ", {"ROBODOJO_PYTHON": "/custom/sim51/bin/python"}),
+            patch("openrsi.runtime.launch.benchmark.subprocess.run") as process,
+        ):
             process.return_value.returncode = 0
             self.assertEqual(run_benchmark(["robodojo", "--task", "deposit_coin"]), 0)
         self.assertEqual(
             process.call_args.args[0][:5],
-            [str(ROOT / ".venv/bin/python"), "-m", "openrsi.cli.main", "serve", "robodojo"],
+            ["/custom/sim51/bin/python", "-m", "openrsi.cli.main", "serve", "robodojo"],
         )
 
     def test_robotwin_uses_official_evaluation_entrypoint(self):

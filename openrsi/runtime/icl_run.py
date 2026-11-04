@@ -19,6 +19,7 @@ from openrsi.components.context.image_budget import (
     anchored_image_budget,
     reference_image_count,
 )
+from openrsi.config.benchmark_runtime import simulator_python
 from openrsi.config.icl_tasks import (
     layout_path as configured_layout_path,
 )
@@ -325,7 +326,7 @@ def check(
 ):
     data_root = get_data_root(data_root)
     sim_python = python_path(
-        sim_python or os.environ.get("OPENRSI_SIM_PYTHON", str(CODE / ".venv/bin/python"))
+        simulator_python(explicit=sim_python)
     )
     policy_python = python_path(
         policy_python or os.environ.get("OPENRSI_POLICY_PYTHON", str(CODE / ".venv/bin/python"))

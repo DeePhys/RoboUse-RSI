@@ -5,6 +5,7 @@
 | 位置 | 职责 |
 | --- | --- |
 | `loading.py` | 创建原生环境，选择适配器；第三方依赖延迟加载 |
+| `robodojo_adapter.py` | 配置资产路径、构造时注入客户端、固定结果路径，绑定当前实例的控制和观测适配 |
 | `service.py` | 将 BenchmarkSession 暴露为带操作白名单的服务适配器 |
 | `references/robodojo/` | RoboDojo 示范来源读取、校验和输入转换；不选择在线历史 |
 | `protocol.py` | `BenchmarkSession` 实现 core 的环境协议，统一生命周期、线程约束与显式原生观测访问 |
@@ -42,6 +43,14 @@ Runtime 恢复执行组件
 - `state/` 不调用模型或重置策略。Runtime 在恢复物理状态后恢复自身执行账本，并处理策略缓存。
 
 既有恢复流程的预算选项、计划修正规则和 RPC 操作名保持原语义。当前没有统一不同历史实验的计步协议，也不意味着三种仿真器具备相同的控制能力。
+
+## RoboDojo 接入
+
+`robodojo_adapter.py` 使用官方环境工厂，构造完成后恢复临时客户端绑定与工作目录。`control/robodojo_execution.py` 在动作进入原生队列前执行 IK 连续性检查，入队成功后更新计数；`observations/robodojo_capture.py` 调用原生观测并按配置检查图像。它们不修改第三方源码或全局环境类。
+
+原生插值、IK 求解、任务物理与评分仍由 RoboDojo 提供。`runtime/robodojo_evaluation.py` 为当前环境绑定 OpenRSI rollout，并负责策略异常后的证据保存和中断评分标记。默认失败中止；只有显式配置才对健康的当前状态进行中断评分。使用独立仿真进程，资源根目录必须在任务模块导入前配置。
+
+固定版本的 RoboDojo / IsaacLab 源码保持不变；Python 3.11 / Sim 5.1 环境在启动前检查。Sim 6 暂不支持，不再通过源码补丁兼容。安装与旧补丁移除见 [环境说明](../../../environment/README.md)。
 
 ## 相邻功能归属
 

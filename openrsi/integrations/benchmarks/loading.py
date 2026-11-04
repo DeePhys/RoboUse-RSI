@@ -35,6 +35,9 @@ def configure_imports(name):
         if not root.is_dir():
             raise FileNotFoundError(root)
         paths = [str(root)]
+        if name == "robodojo":
+            # Only the native transport definition is imported; no policy is loaded.
+            paths += [str(root / "XPolicyLab")]
         if name == "robotwin":
             paths += [str(root / "description/utils"), str(root / "envs/curobo/src")]
         sys.path[:] = paths + [p for p in sys.path if p not in paths]
@@ -58,7 +61,9 @@ def create_environment(name, *, settings=None, **kwargs):
         importlib.import_module("robocasa")  # registers tasks with robosuite
         return importlib.import_module("robosuite").make(**values)
     if name == "robodojo":
-        return importlib.import_module("src.eval_client.eval_env").create_eval_env(**values)
+        from openrsi.integrations.benchmarks.robodojo_adapter import create_environment as create
+
+        return create(**values)
     task_name = values.pop("task_name")
     if values:
         raise ValueError("RoboTwin constructor takes task_name; pass scene settings to reset")

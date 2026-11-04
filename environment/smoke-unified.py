@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser()
 p.add_argument('mode', choices=['models', 'sim'])
 args = p.parse_args()
-assert sys.version_info[:2] == (3, 12), sys.version
+
 
 if args.mode == 'models':
     import numpy as np
@@ -39,17 +39,21 @@ if args.mode == 'models':
         'numpy': np.__version__, 'pi05_class': str(pi05),
         'pi_gemma_logits': list(logits.shape), 'openwam_attention': list(output.shape), 'checkpoint_inference': 'not tested'}, indent=2))
 else:
-    # All three components use this interpreter; simulation runs in its own process.
+    # Simulation uses its own supported runtime; model dependencies stay separate.
     os.environ.setdefault('OMNI_KIT_ACCEPT_EULA', 'YES')
     rd = ROOT / 'third_party/RoboDojo'
     sys.path[:0] = [str(ROOT), str(rd)]
+    from openrsi.config.benchmark_runtime import validate_runtime
+    validate_runtime()
+    from openrsi.runtime.hosts.robodojo_imports import configure_imports
+    configure_imports('sim')
     os.chdir(rd)
     import faulthandler
     faulthandler.dump_traceback_later(90, repeat=True)
     from isaaclab.app import AppLauncher
     from env.camera_manager.capture.render_sync import zero_delay_kit_args
     launcher = AppLauncher(headless=True, enable_cameras=True, device='cuda:0',
-        kit_args=zero_delay_kit_args())
+        kit_args=zero_delay_kit_args() + ' --/app/hangDetector/enabled=false')
     app = launcher.app
     exit_code = 0
     try:
