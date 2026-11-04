@@ -77,10 +77,17 @@ def sharegpt(sample, root):
                     arguments = json.loads(arguments)
                 calls.append({"name": function["name"], "arguments": arguments})
             tag, text = "function_call", _dump(calls[0] if len(calls) == 1 else calls)
-        # Consecutive user blocks are one input turn. Never merge the target
-        # with a historical assistant turn, which would change the loss target.
-        if conversations and tag == "human" and conversations[-1]["from"] == tag:
-            conversations[-1]["value"] += "\n" + text
+        # ShareGPT alternates input/output groups. Tool feedback followed by a
+        # fresh sensor/user message is one input group, not a missing assistant.
+        # Preserve the role boundary as text; exact API roles remain in the log.
+        # Never merge the target with a historical assistant output.
+        if (
+            conversations
+            and tag in {"human", "observation"}
+            and conversations[-1]["from"] in {"human", "observation"}
+        ):
+            boundary = "\n" if tag == conversations[-1]["from"] else f"\n\n[{role}]\n"
+            conversations[-1]["value"] += boundary + text
         else:
             conversations.append({"from": tag, "value": text})
         if index == len(messages) - 1 and role != "assistant":

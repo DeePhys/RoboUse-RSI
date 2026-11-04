@@ -1,0 +1,49 @@
+{
+  "scope": "New motion-planning and supervision integration; existing RPent attributions also remain applicable.",
+  "sources": [
+    {
+      "repository": "https://github.com/RoboProbe/RoboProbe",
+      "revision": "3c0bc68383a75bf3fa2d7bfc5ab1d1241c7e171e",
+      "imported_via": "78316fad5fc3c479a7c22d4b8823872838dfbc9d",
+      "license_file": "RoboProbe-Apache-2.0.txt",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_license_verified": true,
+      "locations": [
+        "openrsi/components/agent/motion_planning",
+        "openrsi/components/actions/joint_targets.py",
+        "openrsi/components/actions/cartesian.py",
+        "openrsi/components/memory/memory_in/motion_demonstrations.py",
+        "openrsi/components/memory/memory_out/recent_images.py",
+        "openrsi/core/motion.py",
+        "openrsi/integrations/benchmarks/motion",
+        "openrsi/integrations/providers/tool_client.py",
+        "openrsi/integrations/providers/tool_responses.py",
+        "openrsi/integrations/providers/tool_worker.py",
+        "openrsi/config/prompts/roboprobe",
+        "openrsi/config/references/roboprobe",
+        "openrsi/config/motion_planning.py",
+        "openrsi/config/motion_prompts.py",
+        "openrsi/config/motion_batch.py",
+        "openrsi/runtime/motion_planning",
+        "openrsi/analysis/dimension_scores.py"
+      ],
+      "notice": "RoboProbe-NOTICE.txt"
+    },
+    {
+      "repository": "https://github.com/zqc3117/Spotter",
+      "revision": "e90090cbbd625d27f140b771cf72dfe0110b4a9d",
+      "imported_via": "78316fad5fc3c479a7c22d4b8823872838dfbc9d",
+      "license_file": "Spotter-MIT.txt",
+      "license_sha256": "29828ade576068fe556ff146806aad2502cb19a3b59db3e4c6b3868dd104520f",
+      "upstream_license_verified": true,
+      "locations": [
+        "openrsi/config/supervision.py",
+        "openrsi/components/memory/memory_out/reviews.py",
+        "openrsi/components/memory/supervision_examples.py",
+        "openrsi/runtime/supervised_rollout.py",
+        "openrsi/methods/workflows/window_supervision.py"
+      ],
+      "notice": "Spotter-NOTICE.txt"
+    }
+  ]
+}

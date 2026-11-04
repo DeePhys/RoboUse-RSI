@@ -40,6 +40,8 @@ def load_examples(bank):
             raw = json.loads((folder / "raw.json").read_text())
         except (OSError, ValueError):
             continue
+        if not isinstance(notes, dict) or not isinstance(raw, dict):
+            continue
         if notes.get("approved") is True and (folder / "exemplar.txt").is_file():
             entries.append(
                 load_example(

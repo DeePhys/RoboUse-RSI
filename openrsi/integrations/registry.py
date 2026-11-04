@@ -13,6 +13,7 @@ def builtin_registry():
     from openrsi.integrations.providers.codex_structured import CodexStructuredAdapter
     from openrsi.integrations.providers.native_session import NativeSessionAdapter
     from openrsi.integrations.providers.structured_chat import StructuredChatAdapter
+    from openrsi.integrations.providers.structured_responses import StructuredResponsesAdapter
     from openrsi.integrations.transport.local_adapter import LocalAdapter
 
     registry = AdapterRegistry()
@@ -21,6 +22,7 @@ def builtin_registry():
         "sam3": Sam3Adapter,
         "local_adapter": LocalAdapter,
         "structured_chat": StructuredChatAdapter,
+        "structured_responses": StructuredResponsesAdapter,
         "codex_actions": CodexActionAdapter,
         "codex_structured": CodexStructuredAdapter,
         "native_session": NativeSessionAdapter,

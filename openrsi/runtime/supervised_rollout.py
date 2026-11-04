@@ -18,8 +18,9 @@ from openrsi.components.context.window_review import review_payload
 from openrsi.components.intervention.pipeline import InterventionPipeline, InterventionRequest
 from openrsi.components.intervention.window_review import PlanReviewStrategy
 from openrsi.components.memory.episode import InteractionMemory
+from openrsi.components.memory.memory_out.reviews import review_history
 from openrsi.components.tools import ModelAPI
-from openrsi.config.context import ReviewPresentation
+from openrsi.config.context import ReviewHistory, ReviewPresentation
 from openrsi.config.documents import load_mapping
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, MonitorResult
 from openrsi.methods.policies import ConsecutiveRisk
@@ -75,6 +76,8 @@ class WindowSupervisor:
         bounded=True,
         workflow=None,
         recorder=None,
+        history_config=None,
+        examples=None,
     ):
         for name, value, minimum in (
             ("window_chunks", window_chunks, 1),
@@ -83,6 +86,10 @@ class WindowSupervisor:
             if type(value) is not int or value < minimum:
                 raise ValueError(f"{name} must be an integer >= {minimum}")
         ConsecutiveRisk(risk_threshold, confirm_windows)
+        if type(bounded) is not bool:
+            raise ValueError("bounded must be a boolean")
+        if history_config is not None and not isinstance(history_config, ReviewHistory):
+            raise ValueError("history_config must be ReviewHistory")
         self.workflow = workflow if workflow is not None else WindowSupervisionWorkflow()
         if self.workflow.context_kind != "window_supervision":
             raise ValueError("WindowSupervisor requires a window_supervision workflow")
@@ -115,7 +122,8 @@ class WindowSupervisor:
         self.confirm_windows, self.risk_threshold = confirm_windows, risk_threshold
         self.max_interventions, self.bounded = max_interventions, bounded
         self.memory = InteractionMemory()
-        self.history = []
+        self.history_config = history_config if history_config is not None else ReviewHistory()
+        self.examples = examples
         self.windows = self.interventions = self.calls = 0
         self.verification_due = False
         self.reason = "benchmark_terminal"
@@ -158,16 +166,7 @@ class WindowSupervisor:
 
     def history_view(self):
         # Context comes from canonical memory units, not rereading artifact files.
-        return [
-            {
-                "start": i.observation.step,
-                "end": i.result_observation.step,
-                "source": i.provenance,
-                "executed": i.receipt.executed,
-                "feedback": i.proposed_action.execution_note,
-            }
-            for i in self.memory.context()[-6:]
-        ]
+        return review_history(self.memory.records(), **asdict(self.history_config))[0]
 
     def _check_active(self):
         if not self._running or get_ident() != self._owner:
@@ -243,14 +242,19 @@ class WindowSupervisor:
 
     def review(self, role, snapshot, *, trigger=None, verification=False):
         self.calls += 1
+        telemetry, past_reviews = review_history(
+            self.memory.records(), **asdict(self.history_config)
+        )
         payload = review_payload(
             snapshot,
-            self.history_view(),
+            telemetry,
             role=role,
             trigger=trigger,
             verification=verification,
             risk_threshold=self.risk_threshold,
             presentation=self.presentation,
+            past_reviews=past_reviews if role == "judge" else (),
+            examples=self.examples if role == "judge" else None,
         )
         # Background worker never touches the simulator or mutable memory.
         client = self.screen if role == "screen" else self.judge
@@ -289,12 +293,29 @@ class WindowSupervisor:
     def expert(self, *, trigger=None, verification=False):
         self._check_active()
         obs, meta = self.observe()
-        previous = self.memory.context()[-1].observation if self.memory.context() else obs
+        executed = [i for i in self.memory.records() if i.provenance != "judge"]
+        previous = executed[-1].observation if executed else obs
         snapshot = {"metadata": meta, "images": [previous.images["montage"], obs.images["montage"]]}
         client, payload, options = self.review(
             "judge", snapshot, trigger=trigger, verification=verification
         )
         result = self._review("judge", client, payload, options)
+        # A judgment is a zero-action annotation in the same canonical memory.
+        # Only public snapshot evidence is retained; prompts are not nested.
+        review_observation = replace(
+            obs, images={f"review_{i}": image for i, image in enumerate(snapshot["images"])}
+        )
+        self.memory.append(Interaction(
+            review_observation,
+            ActionChunk((), source="judge"),
+            ExecutionReceipt(0, 0, "observed", final_step=obs.step),
+            review_observation,
+            monitor_events=(MonitorResult(
+                source="judge", reason=result["reason"],
+                evidence={"snapshot": snapshot["metadata"], "decision": result},
+            ),),
+            provenance="judge",
+        ))
         pipeline = InterventionPipeline(
             (PlanReviewStrategy(lambda request: result, verification=verification),)
         )
@@ -395,6 +416,12 @@ class WindowSupervisor:
                         "risk_threshold": self.risk_threshold,
                         "confirm_windows": self.confirm_windows,
                         "window_chunks": self.window_chunks,
+                        "bounded": self.bounded,
+                        "max_interventions": self.max_interventions,
+                        "history": asdict(self.history_config),
+                        "screening": getattr(self.workflow, "screening", None),
+                        "judge_without_screen": getattr(self.workflow, "judge_without_screen", None),
+                        "examples": (self.examples or {}).get("examples", []),
                     },
                     **verdict,
                 }
@@ -410,6 +437,7 @@ class WindowSupervisor:
                         "windows": self.windows,
                         "interventions": self.interventions,
                         "review_calls": self.calls,
+                        "supervision": report["supervision"] if "report" in locals() else {},
                     },
                 )
                 self.recorder.experiment.finish(self.reason)
@@ -428,11 +456,13 @@ def run_episode(
     window_chunks=1,
     reviewer_config=None,
     experiment=None,
+    task=None,
 ):
     # Reviewer runtime is separate from main-thread environment transport: a
     # blocking network request must not acquire the simulator's service lock.
     method_spec = None
     recording_settings = {}
+    supervision = {}
     if reviewer_config is None:
         services = {"vlm": ServiceSpec("codex_structured", {"model": model})}
         bindings = {
@@ -446,12 +476,41 @@ def run_episode(
         services, bindings = parse_services(config["services"], config["bindings"])
         method_spec = config.get("method")
         recording_settings = config.get("recording", {})
-        if not {"screen", "judge"} <= bindings.keys():
-            raise ValueError("Reviewer bindings require screen and judge")
+        supervision = config.get("supervision", {})
     from openrsi.config.recording import validate_recording
 
     recording_mode = validate_recording(recording_settings)
     workflow = builtin_methods().build(method_spec, context_kind="window_supervision")
+    required_roles = {"judge"} | ({"screen"} if getattr(workflow, "screening", True) else set())
+    if not required_roles <= bindings.keys():
+        raise ValueError(f"Reviewer bindings require {sorted(required_roles)}")
+    if not isinstance(supervision, dict) or set(supervision) - {
+        "history", "bounded", "confirm_windows", "risk_threshold", "max_interventions",
+        "one_shot", "fewshot_bank", "window_chunks",
+    }:
+        raise ValueError("Unknown native supervision settings")
+    history_settings = supervision.get("history", {})
+    if not isinstance(history_settings, dict) or set(history_settings) - {
+        "telemetry_chunks", "keep_recent_turns",
+    }:
+        raise ValueError("history requires telemetry_chunks and/or keep_recent_turns")
+    history_config = ReviewHistory(**history_settings)
+    one_shot = supervision.get("one_shot", False)
+    if type(one_shot) is not bool or type(supervision.get("bounded", True)) is not bool:
+        raise ValueError("one_shot and bounded must be booleans")
+    examples = None
+    if one_shot:
+        from openrsi.components.context.examples import examples_payload
+        from openrsi.components.memory.supervision_examples import load_supervision_examples
+
+        if not task or not supervision.get("fewshot_bank"):
+            raise ValueError("one_shot requires task and fewshot_bank")
+        bank = Path(supervision["fewshot_bank"]).expanduser()
+        if not bank.is_absolute():
+            bank = Path(reviewer_config).resolve().parent / bank
+        bank = bank.resolve()
+        entries = load_supervision_examples(bank, family="robodojo", task=task, count=1)
+        examples = examples_payload(entries, family="robodojo", task=task, bank=bank)
     reviewer = ServiceRuntime(services, bindings, builtin_registry())
     registry = builtin_registry()
     registry.register(
@@ -488,12 +547,17 @@ def run_episode(
                 environment=env,
                 policy=client,
                 bridge=bridge,
-                screen=reviewer.role("screen"),
+                screen=reviewer.role("screen") if "screen" in bindings else None,
                 judge=reviewer.role("judge"),
                 repair_api=ModelAPI(service=controls.role("repair")),
                 directory=directory,
-                window_chunks=window_chunks,
+                window_chunks=supervision.get("window_chunks", window_chunks),
                 workflow=workflow,
+                history_config=history_config,
+                examples=examples,
+                **{key: supervision[key] for key in (
+                    "bounded", "confirm_windows", "risk_threshold", "max_interventions"
+                ) if key in supervision},
             ).run()
         finally:
             recording.close()

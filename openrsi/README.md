@@ -90,6 +90,8 @@ Python 原语调用使用 `ModelAPI(service=...)`；直接连接远程原语服�
 
 `exploration` 已实现“尝试—真实评分—经验提炼—发布—再尝试”，相对 Skill 配方生成与重放也已有实现和 RoboDojo 流程验证。跨任务队列、迁移效果和自动对照评测仍待完善。当前没有独立的 experiments 或 skills 顶层模块：实验启动归 Runtime，方案归 config，结果归 runs，流程策略归 methods。
 
+运动规划能力按现有分层接入：`methods/workflows/motion_planning.py` 决定观察、规划、执行的循环；`components/agent/motion_planning` 编译关节目标或末端路径；`integrations` 提供模型通信和原生规划器；`runtime/motion_planning` 使用公共动作类型、RoboDojo codec 和统一实验记录器。启动使用 `evaluate motion`，参数与来源见 [运动规划接入](../docs/roboprobe-integration.md)。
+
 ## 进一步阅读
 
 | 内容 | 文档 |

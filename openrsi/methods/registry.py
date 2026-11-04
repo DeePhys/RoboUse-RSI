@@ -42,7 +42,10 @@ class MethodRegistry:
 
 
 def builtin_methods():
+    from openrsi.methods.workflows.motion_planning import MotionPlanningWorkflow
+
     registry = MethodRegistry()
+    registry.register("motion_planning", MotionPlanningWorkflow)
     registry.register("agent", AgentWorkflow)
     registry.register("exploration", ExplorationWorkflow)
     registry.register("episode", EpisodeWorkflow)

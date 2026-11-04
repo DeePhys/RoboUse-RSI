@@ -2,6 +2,8 @@
 
 这条流程让 Pi0.5 执行动作，LLM 按窗口检查任务进展。连续出现风险后，LLM 用当前观测判定是否干预；OpenRSI 执行有限的修复原语，交回策略，再复核一次。执行、筛查和判定是不同角色，筛查与判定可以共用一个模型服务。
 
+Spotter 的 short/full context、1-shot 和无 screener 判定已接入本入口，六份可编辑配置见 [实验配置](EXPERIMENTS.md)。这些新增组合通过离线闭环测试；下述旧实测记录仅对应当时的 Pi0.5 + Codex 配置。
+
 已用 **RoboDojo + Pi0.5 + Codex / `gpt-6-astra`** 实跑检测、干预、交回和复核闭环。最近的抓剪刀轨迹发生两次干预，但最终任务失败；流程可运行与任务成功分别记录。完整过程及模型输入输出见 [监督运行实测案例](../../../docs/examples/supervision-20261031/README.md)。
 
 | 想了解什么 | 对应内容 |
@@ -66,13 +68,15 @@ cat > runs/my-supervised-trial/reviewer.json <<'JSON'
 JSON
 ```
 
-`screen` 只输出风险与理由，`judge` 输出继续、修复或停止。共用服务不代表共享对话历史；每次请求由当前证据和记忆重新组装。
+`screen` 只输出风险与理由，`judge` 输出继续、修复或停止。共用服务不代表共享对话历史；每次请求由当前证据和记忆重新组装。可通过 `supervision.history` 配置遥测长度和 judge 历史图片保留轮数。
 
-不指定 `--reviewer-config` 时，当前默认值是 **screen=`medium`、judge=`xhigh`**，模型由 `--review-model` 指定。指定配置后，服务与模型以配置文件为准，必须同时提供 `screen` 和 `judge`。该入口支持 JSON 和 YAML。
+不指定 `--reviewer-config` 时，当前默认值是 **screen=`medium`、judge=`xhigh`**，模型由 `--review-model` 指定。指定配置后，服务与模型以配置文件为准；开启筛查时必须同时提供 `screen` 和 `judge`，无筛查判定可只提供 `judge`。该入口支持 JSON 和 YAML。
 
 配置可添加 `method: {name: window_supervision, settings: {screening: true, screen_every: 1, verify_repairs: true}}`，分别控制是否筛查、每几个执行窗口筛查一次、是否验证修复。下文运行顺序描述默认设置；扩展方式见 [Methods 指南](../../methods/README.md)。
 
-角色可以绑定不同服务，但适配器必须支持本流程的 `prompt / images / schema → 结构化 JSON` 契约及调用参数。现有实测使用 `codex_structured`；不能仅把它改成 `chat_http` 就认为 Qwen 或其他 API 已接通。
+要做 no-screener 实验，设置 `screening: false, judge_without_screen: true`，每个执行窗口直接进入 judge，修复后窗口仍只允许验证。仅设置 `screening: false` 保留原来的“关闭监督”语义。
+
+角色可以绑定不同服务，适配器必须支持本流程的 `prompt / images / schema → 结构化 JSON` 契约。`structured_chat` 对接 Qwen，支持 `enable_thinking: false`；`structured_responses` 对接 GPT Responses；`codex_structured` 使用本机 Codex。三者均有离线接口测试，真实仿真实测记录仍只涵盖上面的 Codex 组合。`chat_http` 的消息合同不同，不能直接替换。
 
 ### 3. 启动仿真与监督循环
 
@@ -141,14 +145,14 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 | 角色 | 当前证据 | 输出 |
 | --- | --- | --- |
 | `screen` | 窗口起止步数、任务指令、两端机器人状态、两张相机拼图、近期交互摘要 | `risk`（0–10）与 `reason` |
-| `judge` | 当前状态、最近交互起点与当前的两张图、近期摘要、触发筛查结果 | `verdict`、`reason`、`plan` |
+| `judge` | 当前状态、最近执行交互起点与当前的两张图、近期摘要、触发筛查结果；按配置加入历史判定与示范 | `verdict`、`reason`、`plan` |
 | 修复后复核 | 修复后的策略窗口证据、近期摘要，`verification=true` | `continue / stop`，空计划 |
 
 图像包含头部和两只腕部相机，以图中标签识别视角和步数。模型可见本体状态，包括关节、末端位姿及夹爪状态；benchmark 的成功谓词、评分和隐藏物体位姿不进入这些提示。
 
-本路径使用 `InteractionMemory()` 保存完整的策略窗口与修复交互。每次提示里的 `recent_memory` 只取 **最近 6 条交互摘要**，字段是 `start / end / source / executed / feedback`。普通策略窗口的 `feedback` 在当前实现中为空；修复交互携带执行反馈。筛查和判定结果另外记录在事件及调用文件中，干预事件也关联到修复记忆。
+本路径使用 `InteractionMemory()` 保存完整的策略窗口、修复交互和零动作 judge 注释。未配置历史选项时，`recent_memory` 仍取最近6条执行交互摘要，字段是 `start / end / source / executed / feedback`。`supervision.history.telemetry_chunks` 可改变该长度；普通策略窗口的 `feedback` 为空，修复交互携带执行反馈。筛查与判定也记录在事件和调用文件中。
 
-这是一种近期历史截取，不采用 ICL 的时间采样点或 GAP，也不把完整策略动作数组、所有历史图片或过去全部 LLM 对话发送给监督模型。运行时从进程内记忆取上下文，`memory.json` 是结束时的导出文件。第 77 步实际输入如何包含 60–67 步修复反馈，见 [案例中的复核请求](../../../docs/examples/supervision-20261031/README.md#修复后的复核)。
+`keep_recent_turns > 0` 时，judge 还接收首轮及近期判定的图片和决定，较旧轮保留截短文本；screen 不接收 judge 历史与示范。此选择不采用 ICL 时间采样或 GAP，也不发送完整策略动作数组。运行时从进程内统一记忆取上下文，`memory.json` 是结束时的导出文件。旧默认配置第77步的输入见 [案例中的复核请求](../../../docs/examples/supervision-20261031/README.md#修复后的复核)。
 
 ## 结果与文件
 

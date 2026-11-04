@@ -63,6 +63,9 @@ def build_fewshot_parser():
     ap.add_argument("--n", type=int, default=command_default("memory.fewshot", "n"))
     ap.add_argument("--check", action="store_true", help="verify every task gets n=1,2,3 exemplars")
     ap.add_argument(
+        "--strict", action="store_true", help="require exactly n approved examples and all images"
+    )
+    ap.add_argument(
         "--max-images",
         type=int,
         default=command_default("memory.fewshot", "max_images"),
@@ -85,6 +88,7 @@ def fewshot(argv=None):
     from openrsi.components.context.examples import examples_text
     from openrsi.components.memory.memory_in.examples import load_examples
     from openrsi.components.memory.memory_out.fewshot_select import pick
+    from openrsi.components.memory.supervision_examples import load_supervision_examples
     from openrsi.config.memory import defaults, fewshot_root
 
     bank = fewshot_root(os.environ)
@@ -99,7 +103,13 @@ def fewshot(argv=None):
         for fam in ("cosmos", "pi05"):
             for t in tasks:
                 for n in (1, 2, 3):
-                    pk = pick(fam, t, n, examples=examples)
+                    if a.strict:
+                        try:
+                            pk = load_supervision_examples(bank, family=fam, task=t, count=n)
+                        except (OSError, ValueError):
+                            pk = ()
+                    else:
+                        pk = pick(fam, t, n, examples=examples)
                     if len(pk) < n:
                         bad += 1
                     if n == 2:
@@ -119,9 +129,19 @@ def fewshot(argv=None):
                         )
         print("SHORTFALLS:", bad)
         return 1 if bad else 0
+    if options.strict and options.n < 0:
+        parser.error("--n must be nonnegative")
     if options.n <= 0:
         return 0
-    picks = pick(options.family, options.task, options.n, examples=examples)
+    if options.strict:
+        try:
+            picks = load_supervision_examples(
+                bank, family=options.family, task=options.task, count=options.n
+            )
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    else:
+        picks = pick(options.family, options.task, options.n, examples=examples)
     if len(picks) < options.n:
         import sys
 

@@ -17,6 +17,7 @@ from openrsi.core.model_input import GenerationInput
 from openrsi.core.recording import record_evidence
 from openrsi.core.services import BaseAdapter
 from openrsi.integrations.configuration import settings
+from openrsi.integrations.providers.codex_events import is_recoverable_transport_notice
 from openrsi.integrations.providers.strict_schema import decode_strict, strict_schema
 
 
@@ -131,10 +132,23 @@ class CodexStructuredAdapter(BaseAdapter):
             for x in (directory / "events.jsonl").read_text().splitlines()
             if x.strip()
         ]
-        completed = [r for r in records if r.get("type") == "turn.completed"]
-        if not completed or any(r.get("type") in ("turn.failed", "error") for r in records):
+        turns = [r for r in records if r.get("type", "").startswith("turn.")]
+        if (
+            not turns
+            or turns[-1].get("type") != "turn.completed"
+            or any(r.get("type") == "turn.failed" for r in records)
+        ):
             raise RuntimeError("Codex inference did not complete")
-        for record in records:
+        completion_index = max(
+            i for i, r in enumerate(records) if r.get("type") == "turn.completed"
+        )
+        notices = []
+        for index, record in enumerate(records):
+            if is_recoverable_transport_notice(record) and index < completion_index:
+                notices.append(record)
+                continue
+            if record.get("type") == "error":
+                raise RuntimeError("Codex reported an error")
             item = record.get("item", {})
             if item.get("type") == "error":
                 raise RuntimeError("Codex reported an error item")
@@ -144,7 +158,7 @@ class CodexStructuredAdapter(BaseAdapter):
                 "agent_message",
             ):
                 raise RuntimeError("Tool activity is prohibited in structured inference")
-        usage = completed[-1].get("usage", {})
+        usage = turns[-1].get("usage", {})
         if any(type(usage.get(k)) is not int for k in ("input_tokens", "output_tokens")):
             raise RuntimeError("Missing measured model usage")
         raw_text = (directory / "output.json").read_text()
@@ -158,8 +172,10 @@ class CodexStructuredAdapter(BaseAdapter):
                     "role": context.role,
                     "request_id": context.request_id,
                     "model": self.config["model"],
+                    "images": [str(source) for source in payload.get("images", [])],
                     "effort": effort,
                     "usage": usage,
+                    "transport_notices": notices,
                 },
                 indent=2,
             )

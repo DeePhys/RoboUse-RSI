@@ -10,11 +10,16 @@ from typing import Any, Mapping
 class Observation:
     """Public sensor evidence. Native payloads and privileged state stay in adapters."""
 
-    instruction: str
-    step: int
+    instruction: str = ""
+    step: int = 0
     images: Mapping[str, Any] = field(default_factory=dict)
     robot_state: Mapping[str, Any] = field(default_factory=dict)
     episode_step_limit: int | None = None
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+
+    @property
+    def remaining_steps(self):
+        return None if self.episode_step_limit is None else max(0, self.episode_step_limit - self.step)
 
     def __post_init__(self):
         if self.episode_step_limit is not None and (
@@ -28,6 +33,7 @@ class Action:
     actuator: str
     command: str
     parameters: Mapping[str, Any] = field(default_factory=dict)
+    metadata: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

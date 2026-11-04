@@ -82,12 +82,18 @@ def build_env_and_cfg(
         # that only resolves when CWD happens to be
         # $COSMOS_POLICY_ROOT/src/cosmos-policy/ (the collector's own
         # convention). Pinned to an absolute location instead so this replay
-        # module works regardless of caller CWD. COSMOS_POLICY_ROOT (see
-        # openrsi/config/env.sh.example) sets the prefix.
+        # module works regardless of caller CWD. COSMOS_POLICY_SRC supports a
+        # direct checkout; COSMOS_POLICY_ROOT retains the original nested layout.
         controller_configs_path=Path(
-            os.environ.get("COSMOS_POLICY_ROOT", "/workspace/cosmos_policy")
+            os.environ.get(
+                "COSMOS_POLICY_SRC",
+                str(
+                    Path(os.environ.get("COSMOS_POLICY_ROOT", "/workspace/cosmos_policy"))
+                    / "src/cosmos-policy"
+                ),
+            )
         )
-        / "src/cosmos-policy/cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl",
+        / "cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl",
     )
     episode_idx = int(anchor["episode_index"])
     env = create_robocasa_env(cfg, seed=cfg.seed, episode_idx=episode_idx)

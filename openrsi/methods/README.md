@@ -124,6 +124,8 @@ method:
 
 `screen_every` 按窗口计数，窗口大小由 `window_chunks` 决定。配置片段本身不能独立启动实验，还需相应服务、角色和环境设置。`launch/*.yaml` 负责命令启动，方法配置放在目标命令读取的运行配置中。
 
+`screening: false` 保留关闭监督的语义。若要跳过筛查而逐窗进入判定，再设置 `judge_without_screen: true`；修复后的窗口仍由 `verify_repairs` 控制验证。`screening: true` 与 `judge_without_screen: true` 不能同时使用。
+
 RoboCasa/RoboTwin 的现有 `supervise` 成对实验驱动不接收这套 `window_supervision` 方法配置。工作流的上下文不匹配会报错，不能只替换 `method.name` 就获得另一套执行能力。
 
 ## 扩展流程
@@ -168,3 +170,5 @@ one_decision = "my_rsi.workflows:OneDecision"
 方法能够重组的粒度取决于执行接口。Agent 的 `execute()` 已经包含工具执行与记忆写入，不能只修改 Workflow 就把两者任意拆开；Agent 上下文也没有后台监督操作。若研究需要新的操作或并发方式，应先扩展 `core` 契约及 Runtime，再编写调用它的方法。
 
 算法实现见 [Components](../components/README.md)，执行机制见 [Runtime](../runtime/README.md)，外层经验流程见 [记忆驱动的规划与探索](../../docs/memory-guided-exploration.md)。
+
+运动规划流程由 `workflows/motion_planning.py` 的 `MotionPlanningWorkflow` 提供，使用 `motion_planning` context：`done → observe → decide → execute`。Runtime 提供仿真和记录能力；关节或末端目标编译仍在 components，可分别替换。参见 [接入说明](../../docs/roboprobe-integration.md)。

@@ -25,6 +25,7 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 | 四种流程如何运行、如何调整监督与经验提炼时机 | [Methods：流程设计与扩展](openrsi/methods/README.md) |
 | 如何新增模型或 benchmark 接口 | [接入层指南](openrsi/integrations/README.md) |
 | 各目录负责什么、模块之间如何调用 | [代码架构](openrsi/README.md) |
+| LLM 关节目标 / 末端路径规划、近期图像记忆与来源说明 | [运动规划接入](docs/roboprobe-integration.md) |
 | 直控与监督案例的过程、LLM 输入输出和视频 | [案例与演示](docs/scissors-supervision-and-icl.md) |
 | 2026-10-31 直控与监督的真实轨迹验证 | [验证报告](docs/refactor-validation-2026-10-31.md) |
 | 项目目标、后续建设阶段与验收安排 | [设计与计划](docs/openrsi-design-and-roadmap.md) |

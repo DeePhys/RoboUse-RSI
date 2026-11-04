@@ -11,6 +11,7 @@ OPERATIONS = {
     "robot.frame": "机器人训练帧",
     "observe": "获取场景观测",
     "execute": "执行机器人动作",
+    "execute_motion": "执行规划的机器人路径",
     "episode_done": "检查任务是否结束",
     "result": "读取任务评分",
     "action_schema": "读取动作规范",
@@ -39,6 +40,11 @@ OPERATIONS = {
     "execute_plan": "执行干预计划",
 }
 EVENTS = {
+    "motion.planned": "机器人路径规划完成",
+    "motion.configured": "记录运动规划配置",
+    "motion.stopped": "停止运动规划",
+    "motion.summary": "汇总运动规划执行",
+    "motion.failed": "运动规划失败",
     "memory.selected": "选择上下文记忆",
     "memory.appended": "写入执行记忆",
     "memory.finalized": "保存本次记忆",

@@ -33,7 +33,12 @@ def run_from_options(args) -> int:
     from openrsi.config.benchmark_runtime import validate_runtime
 
     validate_runtime()
+    if getattr(args, "reviewer_config", None) is not None:
+        args.reviewer_config = args.reviewer_config.expanduser().resolve()
+    roboprobe = getattr(args, "rollout", "policy") in ("motion_joint", "motion_eef")
     if getattr(args, "runtime_backend", "eval") == "steppable":
+        if roboprobe:
+            raise ValueError("RoboProbe requires --runtime-backend eval")
         from openrsi.runtime.hosts.robodojo_steppable import run_from_options as run_steppable
 
         return run_steppable(args)
@@ -64,6 +69,10 @@ def run_from_options(args) -> int:
     # configure them before importing task modules that copy asset globals.
     os.environ["OPENRSI_DATA_ROOT"] = str(data_root)
     os.environ["OPENRSI_RESULTS_ROOT"] = str(results_root)
+    if roboprobe:
+        from openrsi.runtime.motion_planning.host import prepare_environment_paths
+
+        prepare_environment_paths(ROBODOJO, results_root, os.environ)
     os.chdir(results_root)
 
     from openrsi.integrations.benchmarks.robodojo_adapter import configure_assets
@@ -102,9 +111,11 @@ def run_from_options(args) -> int:
             device_id=0,
             eval_batch=False,
             policy_name=args.policy_name,
-            additional_info="action_type=joint"
-            if args.rollout == "supervised"
-            else "action_type=ee",
+            additional_info=(
+                "action_type=joint"
+                if args.rollout == "supervised" or roboprobe
+                else "action_type=ee"
+            ),
             seed=args.seed,
             physx_monitor_enabled=False,
             eval_num=1,
@@ -164,7 +175,7 @@ def run_from_options(args) -> int:
         stage = "create RoboDojo environment"
         client_options = (
             {"client_factory": _OfflineClient}
-            if args.capture_only or args.rollout == "agent"
+            if args.capture_only or args.rollout == "agent" or roboprobe
             else {}
         )
         env = create_environment(
@@ -210,7 +221,7 @@ def run_from_options(args) -> int:
             )
         experiment_output = None
         experiment_spec = None
-        if args.rollout in {"supervised", "agent"}:
+        if args.rollout in {"supervised", "agent", "motion_joint", "motion_eef"}:
             from openrsi.config.experiment import experiment_identity
             from openrsi.runtime.run_paths import run_directory
 
@@ -219,8 +230,10 @@ def run_from_options(args) -> int:
                 "task": args.task,
                 "seed": args.seed,
             }
-            if args.rollout == "supervised":
-                experiment_spec["method"] = "supervised-policy"
+            if args.rollout == "supervised" or roboprobe:
+                experiment_spec["method"] = (
+                    args.rollout.replace("_", "-") if roboprobe else "supervised-policy"
+                )
                 naming_config = {"experiment": experiment_spec}
             else:
                 from openrsi.config.documents import load_mapping
@@ -232,6 +245,12 @@ def run_from_options(args) -> int:
                 experiment_spec["name"] = args.experiment_name
             experiment_output = run_directory(experiment_identity(naming_config), results_root)
             print(f"Experiment output: {experiment_output}", flush=True)
+        if roboprobe:
+            from openrsi.runtime.motion_planning.host import bind_rollout
+
+            env._openrsi_motion_directory = experiment_output
+            env._openrsi_experiment = experiment_spec
+            bind_rollout(env, args.rollout)
         if args.rollout == "supervised":
             from openrsi.runtime.recovery.robodojo_supervision import RoboDojoSupervision
             from openrsi.runtime.supervised_rollout import run_episode as supervised_episode
@@ -247,6 +266,7 @@ def run_from_options(args) -> int:
                     model=args.review_model,
                     window_chunks=args.window_chunks,
                     reviewer_config=getattr(args, "reviewer_config", None),
+                    task=args.task,
                 )
 
             bind_evaluation(env, supervised)
@@ -254,6 +274,8 @@ def run_from_options(args) -> int:
             if args.max_steps <= 0:
                 raise ValueError("max_steps must be positive")
             env.step_lim = min(env.step_lim, args.max_steps)
+            if roboprobe:
+                env._openrsi_step_limit = int(args.max_steps)
         if args.rollout == "agent":
             from openrsi.runtime.hosts.robodojo_agent import run
 
@@ -268,6 +290,8 @@ def run_from_options(args) -> int:
             return 0
         stage = "run evaluation"
         env.run_eval()
+        if getattr(env, "_openrsi_motion_error", None) is not None:
+            raise env._openrsi_motion_error
         if args.rollout == "supervised":
             from openrsi.runtime.recording import ExperimentRecorder, collect_native_video
 

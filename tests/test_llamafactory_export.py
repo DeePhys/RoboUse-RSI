@@ -130,3 +130,30 @@ def test_upgrade_keeps_raw_bytes_and_removes_only_empty_robot_folders(tmp_path):
     assert (collection_directory(run.root) / exported["images"][0]).is_file()
     assert "response_format" in exported["system"]
     assert finalize_with_runtime(run.root)["episode_000"] == result
+
+
+def test_tool_feedback_then_sensor_input_is_one_sharegpt_input_group(tmp_path):
+    value = sample(
+        [
+            {"role": "user", "content": "Lift the object"},
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [{"function": {"name": "move_eef", "arguments": '{"left_z": 0.4}'}}],
+            },
+            {"role": "tool", "content": "Accepted."},
+            {"role": "user", "content": "Measured left_z=0.4; object still on table."},
+            {"role": "assistant", "content": "Close the gripper first."},
+        ]
+    )
+    output = sharegpt(value, tmp_path)
+    assert [turn["from"] for turn in output["conversations"]] == [
+        "human",
+        "function_call",
+        "observation",
+        "gpt",
+    ]
+    assert output["conversations"][2]["value"] == (
+        "Accepted.\n\n[user]\nMeasured left_z=0.4; object still on table."
+    )
+    assert value["messages"][3]["role"] == "user"  # Source interaction is untouched.

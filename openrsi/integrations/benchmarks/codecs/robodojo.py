@@ -79,6 +79,7 @@ class RoboDojoCodec:
                 break
             from openrsi.integrations.benchmarks.recording import capture, record_transition
 
+            self._action_fields = tuple(action.parameters)
             captured = capture(self, environment)
             payload = dict(action.parameters)
             before = int(_single(getattr(environment, "take_action_cnt", executed)))
@@ -129,11 +130,21 @@ class RoboDojoCodec:
     def action_schema(self, environment: Any) -> Mapping[str, Any]:
         return {
             "interface": "RoboDojo.EvalEnv.take_action",
-            "action_type": "absolute_ee_or_joint",
-            "fields": (
-                "left_ee_pose",
-                "left_ee_joint_state",
-                "right_ee_pose",
-                "right_ee_joint_state",
+            "action_type": (
+                "absolute_ee"
+                if any(name.endswith("_ee_pose") for name in getattr(self, "_action_fields", ()))
+                else "joint"
+                if hasattr(self, "_action_fields")
+                else "absolute_ee_or_joint"
+            ),
+            "fields": getattr(
+                self,
+                "_action_fields",
+                (
+                    "left_ee_pose",
+                    "left_ee_joint_state",
+                    "right_ee_pose",
+                    "right_ee_joint_state",
+                ),
             ),
         }

@@ -98,11 +98,45 @@ def responses(argv=None):
     return run_from_options(options)
 
 
+def codex(argv=None):
+    parser = argparse.ArgumentParser(description="Persistent, tool-free Codex supervision judge")
+    parser.add_argument("--prompt", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--image")
+    parser.add_argument("--resume")
+    parser.add_argument("--binary", default="codex")
+    parser.add_argument("--model", default=command_default("supervision.responses", "model"))
+    parser.add_argument(
+        "--effort",
+        choices=("low", "medium", "high", "xhigh"),
+        default=command_default("supervision.responses", "effort"),
+    )
+    parser.add_argument(
+        "--timeout", type=float, default=command_default("supervision.responses", "timeout")
+    )
+    options = parser.parse_args(argv)
+    from openrsi.integrations.providers.codex_judge import run_from_options
+
+    return run_from_options(options)
+
+
 def build_screen_parser():
     ap = argparse.ArgumentParser(description="Command-line arguments for screen.".split("\n")[0])
     ap.add_argument("--montage", required=True, help="overview image for this window (PNG/JPEG)")
     ap.add_argument("--telemetry", required=True, help="telemetry table text file for this window")
     ap.add_argument("--task", required=True)
+    ap.add_argument(
+        "--engine",
+        choices=("qwen", "codex"),
+        default=os.environ.get("SCREENER_ENGINE", "qwen"),
+        help="screening transport; codex uses the locally signed-in model",
+    )
+    ap.add_argument("--model", default=os.environ.get("SCREENER_MODEL"))
+    ap.add_argument(
+        "--effort",
+        choices=("low", "medium", "high", "xhigh"),
+        default=os.environ.get("SCREENER_EFFORT", "medium"),
+    )
     ap.add_argument(
         "--prev-flags",
         default=command_default("supervision.screen", "prev_flags"),
