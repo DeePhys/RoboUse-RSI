@@ -27,7 +27,7 @@ import os
 import re
 import shutil
 
-from openrsi.context.examples import pass_example_text, repair_example_text
+from openrsi.components.context.examples import pass_example_text, repair_example_text
 from openrsi.utils.paths import PROJECT_ROOT
 
 GOOD_STOPS = {

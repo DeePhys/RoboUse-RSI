@@ -8,19 +8,19 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.config.intervention import PlanRules
-from openrsi.context.strategies import ICLContextStrategy
-from openrsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
-from openrsi.detection.pipeline import (
+from openrsi.components.context.strategies import ICLContextStrategy
+from openrsi.components.detection.pipeline import (
     DetectorMonitor,
     MonitorPipeline,
     monitor_result,
     risk_finding,
 )
-from openrsi.detection.types import DetectionInput, DetectionOutput
-from openrsi.detection.vlm import detect as diagnose
-from openrsi.intervention.pipeline import InterventionDecision, InterventionPipeline
-from openrsi.memory.episode import InteractionMemory
+from openrsi.components.detection.types import DetectionInput, DetectionOutput
+from openrsi.components.detection.vlm import detect as diagnose
+from openrsi.components.intervention.pipeline import InterventionDecision, InterventionPipeline
+from openrsi.components.memory.episode import InteractionMemory
+from openrsi.config.intervention import PlanRules
+from openrsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
 from openrsi.runtime.episode import EpisodeRunner
 from openrsi.runtime.recovery.robodojo import RoboDojoExecutionMixin
 from openrsi.runtime.recovery.robotwin import RoboTwinExecutionMixin
@@ -186,7 +186,7 @@ def test_generic_plan_rules_allow_policy_or_direct_grasp_and_keep_fault_guards(c
 
 
 def test_robocasa_rules_are_explicit_and_keep_motion_limits():
-    from openrsi.intervention.robocasa_rules import RoboCasaPlanRules, _repair_gate_check
+    from openrsi.components.intervention.robocasa_rules import RoboCasaPlanRules, _repair_gate_check
 
     host = RoboCasaPlanRules()
     assert host._policy_step_gate([{"op": "policy"}]) is None
@@ -235,14 +235,16 @@ def test_config_file_controls_rules_and_screening(tmp_path):
 def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
     root = Path(__file__).resolve().parents[1] / "openrsi"
     forbidden = (
-        "openrsi.services",
+        "openrsi.runtime.services",
         "openrsi.runtime",
-        "openrsi.benchmark",
-        "openrsi.robot",
-        "openrsi.memory",
+        "openrsi.integrations.benchmarks",
+        "openrsi.integrations",
+        "openrsi.methods",
+        "openrsi.components.memory",
     )
     for package in ("detection", "intervention"):
-        for path in (root / package).rglob("*.py"):
+        assert (root / "components" / package).is_dir()
+        for path in (root / "components" / package).rglob("*.py"):
             for node in ast.walk(ast.parse(path.read_text())):
                 imports = (
                     [node.module or ""]
@@ -252,3 +254,65 @@ def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
                     else []
                 )
                 assert not any(name.startswith(forbidden) for name in imports), path
+
+
+def test_episode_workflow_can_change_check_phase_without_replacing_components():
+    from openrsi.methods.registry import builtin_methods
+
+    runner, env, memory, policy = episode(phase="before_execution")
+    runner.workflow = builtin_methods().build(
+        {"name": "episode", "settings": {"check_before": False, "check_after": True}},
+        context_kind="episode",
+    )
+    result = runner.run()
+    assert result.steps == 2 and len(env.executed) == 2
+    assert all(r.provenance == "agent" for r in memory.records())
+    assert all(len(r.monitor_events) == 1 for r in memory.records())
+    assert not any(r.intervention_events for r in memory.records())
+
+
+def test_executed_evidence_survives_post_monitor_exception():
+    runner, env, memory, policy = episode()
+
+    def check(request):
+        if request.phase == "after_execution":
+            raise RuntimeError("review service unavailable")
+        return ()
+
+    runner.monitor = Mock(evaluate=check, actionable=lambda results: None)
+    with pytest.raises(RuntimeError, match="review service unavailable"):
+        runner.run()
+    records = memory.records()
+    assert env.step == 1 and len(records) == 1
+    assert (records[0].observation.step, records[0].result_observation.step) == (0, 1)
+    assert records[0].receipt.executed == 1
+
+
+def test_custom_episode_cannot_drop_executed_memory_or_exceed_replan_budget():
+    class Unrecorded:
+        context_kind = "episode"
+
+        def run(self, context):
+            context.execute(context.propose())
+            return context.finish()
+
+    runner, env, memory, _ = episode()
+    runner.workflow = Unrecorded()
+    with pytest.raises(RuntimeError, match="without recording"):
+        runner.run()
+    assert env.step == 1 and len(memory.records()) == 1
+
+    class IgnoreBudget:
+        context_kind = "episode"
+
+        def run(self, context):
+            while context.request_replan():
+                pass
+            context.propose()
+
+    runner, env, memory, policy = episode()
+    runner.workflow = IgnoreBudget()
+    with pytest.raises(RuntimeError, match="Replan budget"):
+        runner.run()
+    policy.predict_actions.assert_not_called()
+    assert env.step == 0

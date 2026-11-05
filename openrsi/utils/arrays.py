@@ -1,7 +1,8 @@
 """Shared copy arrays implementation."""
 
-import numpy as np
 from typing import Mapping
+
+import numpy as np
 
 
 def copy_arrays(observation: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:

@@ -8,6 +8,11 @@ from unittest.mock import Mock
 
 import pytest
 
+from openrsi.components.memory.definition.query import MemoryEntry, MemoryQuery, MemoryScope
+from openrsi.components.memory.definition.unit import TypedContent
+from openrsi.components.memory.episode import AnchoredInteractionMemory, InteractionMemory
+from openrsi.components.memory.memory_out.experience import retrieve
+from openrsi.components.memory.protocols.interaction import StructuredContextProtocol
 from openrsi.core.types import (
     ActionChunk,
     ExecutionReceipt,
@@ -16,11 +21,6 @@ from openrsi.core.types import (
     MonitorResult,
     Observation,
 )
-from openrsi.memory.definition.query import MemoryEntry, MemoryQuery, MemoryScope
-from openrsi.memory.definition.unit import TypedContent
-from openrsi.memory.episode import AnchoredInteractionMemory, InteractionMemory
-from openrsi.memory.memory_out.experience import retrieve
-from openrsi.memory.protocols.interaction import StructuredContextProtocol
 
 
 def observation(step, value):
@@ -177,11 +177,12 @@ def test_scopes_do_not_leak_between_tasks_or_episodes():
 
 
 def test_scoped_experience_documents_validate_location(tmp_path):
-    from openrsi.memory.definition import schema
-    from openrsi.memory.management.store import BANK_ROOT
-    from openrsi.memory.memory_in.experience import load_experiences
+    from memory_fixtures import sample_memory
 
-    meta, body = schema.split_frontmatter(BANK_ROOT / "global/closed-gripper-is-not-a-grasp.md")
+    from openrsi.components.memory.definition import schema
+    from openrsi.components.memory.memory_in.experience import load_experiences
+
+    meta, body = sample_memory()
     meta.update(scope="task", scope_key="pick", related=[])
     folder = tmp_path / "tasks/pick"
     folder.mkdir(parents=True)
@@ -195,7 +196,7 @@ def test_scoped_experience_documents_validate_location(tmp_path):
 
 
 def test_annotation_uses_injected_service_and_never_auto_approves(tmp_path):
-    from openrsi.memory.memory_in.examples import load_examples
+    from openrsi.components.memory.memory_in.examples import load_examples
     from openrsi.runtime.datasets.annotation import annotate
 
     folder = tmp_path / "robotwin/pick/example"
@@ -235,9 +236,9 @@ def test_annotation_uses_injected_service_and_never_auto_approves(tmp_path):
 
 
 def test_loaded_examples_render_without_reopening_source_files(tmp_path):
-    from openrsi.context.examples import examples_text
-    from openrsi.memory.memory_in.examples import load_examples
-    from openrsi.memory.memory_out.fewshot_select import pick
+    from openrsi.components.context.examples import examples_text
+    from openrsi.components.memory.memory_in.examples import load_examples
+    from openrsi.components.memory.memory_out.fewshot_select import pick
 
     folder = tmp_path / "robotwin/pick/example"
     folder.mkdir(parents=True)
@@ -254,7 +255,7 @@ def test_loaded_examples_render_without_reopening_source_files(tmp_path):
 
 
 def test_attempt_log_reader_and_renderer(tmp_path):
-    from openrsi.context.attempts import attempts_text
+    from openrsi.components.context.attempts import attempts_text
     from openrsi.runtime.recovery.attempts import load_attempts
 
     (tmp_path / "plan_w2_a1_r0.json").write_text('[{"op":"nudge","dxyz":[0,0,0.01]}]')
@@ -266,7 +267,7 @@ def test_attempt_log_reader_and_renderer(tmp_path):
 
 
 def test_memory_core_layers_do_not_own_workflows_or_provider_messages():
-    root = Path(__file__).resolve().parents[1] / "openrsi/memory"
+    root = Path(__file__).resolve().parents[1] / "openrsi/components/memory"
     for path in root.rglob("*.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
@@ -283,15 +284,22 @@ def test_memory_core_layers_do_not_own_workflows_or_provider_messages():
                         "subprocess",
                         "openrsi.runtime",
                         "openrsi.cli",
-                        "openrsi.services",
-                        "openrsi.context",
+                        "openrsi.integrations",
+                        "openrsi.methods",
+                        "openrsi.components.context",
                     )
                 )
                 for name in names
             ), path
             if "protocols" not in path.parts:
                 assert not any(
-                    name.startswith(("openrsi.benchmark", "openrsi.robot", "openrsi.detection"))
+                    name.startswith(
+                        (
+                            "openrsi.integrations.benchmarks",
+                            "openrsi.components.actions",
+                            "openrsi.components.detection",
+                        )
+                    )
                     for name in names
                 ), path
             if (

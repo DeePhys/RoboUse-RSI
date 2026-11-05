@@ -1,0 +1,12 @@
+version: 1
+command: hexashell
+options:
+  mode: cells
+  config: openrsi/config/robot_cells.example.json
+  task: fold_clothes
+  variant: standard
+  seed: 0
+  layout: 0
+  gpu: 0
+  data_root: data/robodojo
+  sim_python: .venvs/robodojo-cloth/bin/python

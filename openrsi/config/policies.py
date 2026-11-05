@@ -13,8 +13,20 @@ class ModelDefinition:
 
 
 POLICIES = {
+    "pi05_libero_rlinf": ModelDefinition(
+        "openrsi.integrations.models.pi05_libero:Model",
+        ("libero_pro",),
+        "libero.rgb_state",
+        "libero.osc_vector",
+    ),
+    "pi05_rlinf": ModelDefinition(
+        "openrsi.integrations.models.pi05_rlinf:Model",
+        ("robodojo",),
+        "robodojo.rgb_state",
+        "robodojo.joint_vector",
+    ),
     "pi05_flash": ModelDefinition(
-        "openrsi.robot.models.pi05_flash:Model",
+        "openrsi.integrations.models.pi05_flash:Model",
         ("robodojo",),
         "robodojo.rgb_state",
         "robodojo.joint_vector",
@@ -27,25 +39,25 @@ POLICIES = {
         kind="workflow",
     ),
     "pi05": ModelDefinition(
-        "openrsi.robot.models.pi05:Model",
+        "openrsi.integrations.models.pi05:Model",
         ("robocasa",),
         "robocasa.pi05_observation",
         "robocasa.control_vector",
     ),
     "pi05_openpi": ModelDefinition(
-        "openrsi.robot.models.pi05_openpi:Model",
+        "openrsi.integrations.models.pi05_openpi:Model",
         ("robodojo",),
         "robodojo.rgb_state",
         "robodojo.configured_action",
     ),
     "openwam": ModelDefinition(
-        "openrsi.robot.models.openwam:Model",
+        "openrsi.integrations.models.openwam:Model",
         ("robodojo",),
         "robodojo.rgb_state",
         "robodojo.absolute_ee",
     ),
     "robotwin_pi05": ModelDefinition(
-        "openrsi.robot.models.robotwin_pi05:load",
+        "openrsi.integrations.models.robotwin_pi05:load",
         ("robotwin",),
         "robotwin.pi05",
         "robotwin.joint_vector",

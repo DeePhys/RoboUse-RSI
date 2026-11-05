@@ -11,7 +11,7 @@
 #   --sim-gpus N     GPUs the simulation services are spread over, GPU 0..N-1 (default: all visible)
 #   --arm A          both (control + treatment on each episode, default) | treat | ctrl
 #   --one-shot       add one worked example to the judge (needs the example bank, see README)
-#   --run NAME       run name (default <family>_<set>); rerunning a name resumes it
+#   --experiment-name NAME  experiment group; each launch creates a new time/seed run
 #   --dry-run        print the commands instead of running them
 # Every paper setting can still be overridden through the environment (see README, "Configuration").
 set -euo pipefail
@@ -27,7 +27,23 @@ PREVIEW=0
 for arg in "$@"; do
   case "$arg" in --dry-run) PREVIEW=1 ;; -h|--help|help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
 done
+# Remember the requested condition before machine configuration can alter it.
+requested_spotter_preset="${OPENRSI_SPOTTER_PRESET:-}"
+requested_spotter_family="${FAMILY_OVERRIDE:-}"
 if [ "$PREVIEW" = 0 ] && [ -f openrsi/config/env.sh ]; then set +u; source openrsi/config/env.sh; set -u; fi
+if [ -n "$requested_spotter_preset" ]; then
+  python3 - "$requested_spotter_preset" "$requested_spotter_family" <<'PY'
+import os
+import sys
+
+from openrsi.config.supervision import spotter_preset
+
+try:
+    spotter_preset(sys.argv[1], sys.argv[2]).validate_environment(os.environ, require_all=True)
+except ValueError as exc:
+    sys.exit(f"Spotter preset changed by environment configuration: {exc}")
+PY
+fi
 
 die() { echo "openrsi/runtime/launch/supervision.sh: $*" >&2; exit 1; }
 usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
@@ -137,10 +153,10 @@ cmd_run() {
   local fam=${1:-}; [ -n "$fam" ] || die "usage: openrsi/runtime/launch/supervision.sh run <pi05|cosmos|robotwin> [SET] [options]"; shift
   local set=smoke direct_episode=""
   if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then set=$1; shift; fi
-  local lanes=1 simgpus="" arm=both run="" dry=0 oneshot=0
+  local lanes=1 simgpus="" arm=both run="" dry=0 oneshot=0 experiment_name=""
   while [ $# -gt 0 ]; do case "$1" in
     --lanes) need_value "$@"; lanes=$2; shift 2 ;; --sim-gpus) need_value "$@"; simgpus=$2; shift 2 ;; --arm) need_value "$@"; arm=$2; shift 2 ;;
-    --run) need_value "$@"; run=$2; shift 2 ;; --one-shot) oneshot=1; shift ;; --dry-run) dry=1; shift ;; -h|--help) usage ;; *) die "unknown option $1" ;; esac; done
+    --experiment-name) need_value "$@"; experiment_name=$2; shift 2 ;; --one-shot) oneshot=1; shift ;; --dry-run) dry=1; shift ;; -h|--help) usage ;; *) die "unknown option $1" ;; esac; done
 
   positive_int --lanes "$lanes"
   [ -z "$simgpus" ] || positive_int --sim-gpus "$simgpus"
@@ -152,11 +168,6 @@ cmd_run() {
     *) case "$set" in /*) queue_src="$set" ;; *) queue_src="$CALLER_PWD/$set" ;; esac
        [ -f "$queue_src" ] || die "episodes must be TASK:SEED:EPISODE or a file containing those records" ;;
   esac
-  if [ -z "$run" ]; then
-    run="${fam}_$(basename "${set%.txt}")"
-    run=${run//[^[:alnum:]_.-]/_}
-  fi
-  [[ "$run" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || die "--run must be a plain run name"
   local ctrl_only=0 skip_ctrl=0
   case "$arm" in both) ;; treat) skip_ctrl=1 ;; ctrl) ctrl_only=1 ;; *) die "--arm must be both, treat or ctrl" ;; esac
   if [ -z "$simgpus" ]; then
@@ -175,8 +186,28 @@ cmd_run() {
   if [ -z "$judge_model" ]; then
     case "$judge_engine" in qwen) judge_model=qwen38 ;; api) judge_model=gpt-6-astra ;; codex) judge_model=gpt-5.6-luna ;; claude) judge_model=claude-opus-5 ;; *) die "unknown ENGINE '$judge_engine'" ;; esac
   fi
+  local qdir out
+  local bench="${OPENRSI_BENCHMARK:-$([ "$fam" = robotwin ] && echo robotwin || echo robocasa)}"
+  local task_label="$(basename "${set%.txt}")" seed_label=""
+  if [ -n "$direct_episode" ]; then
+    task_label=${direct_episode%%:*}
+    seed_label=${direct_episode#*:}; seed_label=${seed_label%%:*}
+  elif [ "$set" = smoke ]; then
+    if [ "$fam" = robotwin ]; then task_label=adjust_bottle; seed_label=0
+    else task_label=PnPCabToCounter; seed_label=195; fi
+  fi
+  local method_label="supervised-policy-$fam"
+  [ "$arm" != ctrl ] || method_label="policy-$fam"
+  local -a naming=(--benchmark "$bench" --task "$task_label" --method "$method_label")
+  [ -z "$seed_label" ] || naming+=(--seed "$seed_label")
+  [ -z "$experiment_name" ] || naming+=(--name "$experiment_name")
+  [ "$dry" != 1 ] || naming+=(--dry-run)
+  out=$(python3 -m openrsi.cli.main run-path "${naming[@]}")
+  qdir="$out/queue"
+  run=$(basename "$out")
   local -a envs=(
     ON_POD=1 RUN="$run" NGPU="$simgpus" FAMILY_OVERRIDE="$fam"
+    OPENRSI_RUN_DIRECTORY="$out" OPENRSI_QUEUE_DIRECTORY="$qdir"
     OPENRSI_BENCHMARK="${OPENRSI_BENCHMARK:-$([ "$fam" = robotwin ] && echo robotwin || echo robocasa)}"
     SIM_HOST="${SIM_HOST:-127.0.0.1}" SIM_MANAGED="${SIM_MANAGED:-0}" POLICY_URL="${POLICY_URL:-http://127.0.0.1:$port}"
     ROBOCASA_BIN="${ROBOCASA_BIN:-${COSMOS_POLICY_ENV:+$COSMOS_POLICY_ENV/bin}}"
@@ -208,7 +239,6 @@ cmd_run() {
     die "--one-shot needs the example bank; download it first (README: Model Preparation)"
   fi
 
-  local qdir="runs/runs_$run" out="runs/runs_${run}_$fam"
   local n
   if [ -n "$queue_src" ]; then n=$(grep -v '^#' "$queue_src" | grep -c .); else n=1; fi
   echo "run '$run': $fam, set $set ($n episode(s)), $lanes lane(s), sim on $simgpus GPU(s), arm=$arm"
@@ -226,7 +256,7 @@ cmd_run() {
       printf "printf '%%s\\n' %q > %q\n" "$smoke_episode" "$qdir/episodes_$fam.txt"
     fi
     local l; for l in $(seq 0 $((lanes - 1))); do
-      echo; echo "# lane $l (simulation port $((8450 + l)), GPU $((l % simgpus)))"
+      echo; echo "# lane $l (simulation port $((${SIM_PORT_BASE:-8450} + l)), GPU $((l % simgpus)))"
       printf '%q ' env "${envs[@]}" "TARGET=$n" bash openrsi/runtime/supervision/driver.sh "$l"
       printf '\n'
     done
@@ -236,7 +266,7 @@ cmd_run() {
   env "${envs[@]}" OPENRSI_SUPERVISION_PREFLIGHT=1 bash openrsi/runtime/supervision/driver.sh 0 || die "supervision resource preflight failed"
   local purl="${POLICY_URL:-http://127.0.0.1:$port}"
   policy_ready "$fam" "$purl" || die "no policy server at $purl -- start it first: python3 -m openrsi.cli.main policy $fam"
-  if [ "$ctrl_only" != 1 ] && { [ "$judge_engine" = qwen ] || [ "${SCREEN:-1}" = 1 ]; }; then
+  if [ "$ctrl_only" != 1 ] && { [ "$judge_engine" = qwen ] || { [ "${SCREEN:-1}" = 1 ] && [ "${SCREENER_ENGINE:-qwen}" = qwen ]; }; }; then
     local qp ok=0
     for qp in $(echo "${QWEN_PORTS:-8301,8302,8303,8304}" | tr ',' ' '); do
       python3 -m openrsi.cli.main health http "http://${SCREENER_HOST:-127.0.0.1}:$qp/v1/models" && ok=$((ok + 1))

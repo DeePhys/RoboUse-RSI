@@ -1,0 +1,19 @@
+{
+  "directory": "data/exchange/model",
+  "services": {
+    "model": {
+      "adapter": "codex_structured",
+      "settings": {"model": "gpt-6-astra"}
+    }
+  },
+  "bindings": {
+    "model": {
+      "service": "model",
+      "operation": "generate",
+      "profile": {"effort": "xhigh", "timeout": 360}
+    }
+  },
+  "role": "model",
+  "timeout": 1800,
+  "max_requests": 16
+}

@@ -8,16 +8,19 @@ OpenRSI contains adapted supervision, screening, prompts, lesson banks,
 few-shot mining/selection, model transports and benchmark recovery code from
 this project, organized by function rather than retaining the upstream package.
 Principal locations: openrsi/runtime/{supervision,hosts,evaluation,recovery},
-openrsi/detection, openrsi/config/prompts, openrsi/memory,
-openrsi/benchmark/{control,observations,rendering,state}, openrsi/robot/perception,
-openrsi/services/{providers,servers,inference}, and their openrsi/cli entrypoints.
+openrsi/components/detection, openrsi/config/prompts, openrsi/components/memory,
+openrsi/integrations/benchmarks/{control,observations,rendering,state}, openrsi/components/perception,
+openrsi/integrations/providers, openrsi/integrations/models/servers,
+openrsi/integrations/transport/inference, and their openrsi/cli entrypoints.
 
 Upstream THIRD_PARTY_NOTICES identifies RPent-derived files under Apache-2.0:
 recovery_explore/{__init__,env_service,primitives,rpc_transport}.py and
 recovery_explore/memory_bank/{_yamlish,manager,schema}.py.
 The corresponding OpenRSI code is in runtime/hosts/robocasa.py,
-benchmark/control/robocasa*.py, benchmark/observations/robocasa_service.py,
-services/http_rpc.py, utils/io/yaml.py, memory/management and memory/definition.
+integrations/benchmarks/control/robocasa*.py,
+integrations/benchmarks/observations/robocasa_service.py,
+integrations/transport/http_rpc.py, utils/io/yaml.py,
+components/memory/management and components/memory/definition.
 Copyright 2026 The RPent Authors. License: RPent-Apache-2.0.txt.
 Existing origin headers are retained. OpenRSI changes include module relocation,
 CLI extraction, shared protocols, native benchmark adaptation and validation,
@@ -25,3 +28,17 @@ and fixes to resource lookup and supervision response handling.
 
 External models and benchmark dependencies retain their own licenses.
 The reviewed Spotter checkout is reference material, not a runtime dependency.
+
+The six experiment conditions in config/supervision.py follow the reference
+README reproduction table and family settings. Native review history selection
+in components/memory/memory_out/reviews.py adapts first/recent image retention
+and older-turn text limits to OpenRSI's canonical interaction memory. Native
+RoboDojo configurations are adaptations, not the original RoboCasa protocol.
+Strict demonstration preparation and structured Responses transport reuse the
+existing migrated selectors, renderers, and provider helpers. Official image
+demonstration banks are separate data downloads and are not bundled here.
+
+OpenRSI default-data revision: historical memory, evaluation records and
+empirical task advice are not bundled as default inputs. Interface templates
+were rewritten to describe current task/tool contracts. Optional reference
+resources require explicit selection; past results do not validate these defaults.

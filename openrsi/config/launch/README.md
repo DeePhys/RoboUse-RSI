@@ -49,19 +49,53 @@ options:
 | --- | --- |
 | `defaults/cli.json` | CLI 的基础默认值与 engine 默认模型表；不包含参数语法 |
 | `launch/*.yaml` | 一次具体运行：选择命令、任务、模型、预算和输出位置 |
-| 现有模型、agent、pipeline 配置 | 组件定义和角色绑定，继续使用原校验与装配逻辑 |
+| `models/*.json` / `*.yaml` | 模型注册名、权重/设备及服务启动设置 |
+| `agent.example.json` | 通用 Agent 的 `method`、模型服务、角色、能力、记忆和预算 |
+| `reviewers.example.json` | RoboDojo 原生窗口监督的 `method`、screen/judge 服务与角色 |
+| `services.example.json` / PipelineConfig | Python episode 的组件与角色装配；通过 `build_services(config)` 使用 |
 | Python 配置类与 CLI 参数声明 | 类型约束、必填项、合法取值和跨字段验证 |
 
 覆盖顺序是：`--set` 覆盖方案 options；方案提供的选项覆盖目标 CLI 默认值。未提供的选项仍遵循原有环境变量/配置类的默认规则。方案不是另一套业务执行框架，它最后调用现有 OpenRSI 命令。
 
-agent、policy 服务、policy evaluation、PipelineConfig 的配置文件同时支持 YAML 和 JSON；不会把运行记录、模型协议或其他任意 JSON 资源自动解释为 YAML。
+agent、RoboDojo 的 reviewer-config、policy 服务、policy evaluation、PipelineConfig 的配置文件同时支持 YAML 和 JSON；不会把运行记录、模型协议或其他任意 JSON 资源自动解释为 YAML。
+
+## 方法配置放在哪里
+
+`launch` 负责启动命令，`method` 由目标运行入口读取，两层配置分别校验：
+
+| 目标入口 | 方法配置位置 |
+| --- | --- |
+| `agent --config ...` | Agent 配置顶层的 `method` |
+| `explore --config ...` | 外层 `method` 选择探索流程，`run.method` 选择内部 Agent 流程 |
+| RoboDojo `--reviewer-config ...` | reviewer 配置中的 `method`，使用窗口监督上下文 |
+| Python `EpisodeRunner` | 用 registry 构建流程后注入 `workflow` 参数 |
+
+例如，下面是已有探索配置中的流程片段，省略了必需的服务、角色、经验与任务设置：
+
+```yaml
+method:
+  name: exploration
+  settings:
+    attempts: 3
+    stop_on_success: true
+    reflect: true
+    publish: true
+run:
+  method:
+    name: agent
+```
+
+`method.settings` 传入流程类构造函数；不是模型推理参数。不要把这段直接放进 `launch` 方案顶层。单次 Agent 的完整配置可参考 [LIBERO-PRO 示例](../experiments/native_tool_libero.yaml)，流程与扩展方式见 [Methods 指南](../../methods/README.md)。
 
 ## 示例
 
+- `memory_guided_robodojo.yaml`：启动通用 Agent 与经验探索外循环；内部组件配置见 `config/experiments/memory_guided_exploration.yaml`，依赖和复现边界见 [方法指南](../../../docs/memory-guided-exploration.md)。
 - `icl_anchored.yaml`：Codex、xhigh、anchor 记忆、10 步动作窗口。
 - `icl_batch.yaml`：独立 ICL 批次；前四个位置参数依次为轨迹数、推理档位、记忆策略、动作窗口。
-- `supervised_policy.yaml`：Pi0.5 执行、同步监督；策略和筛查服务需按原流程准备。
+- `supervised_policy.yaml`：RoboCasa 的 `supervise pi05` 同步监督示例；策略和筛查服务需按原流程准备。RoboDojo 使用 [原生监督入口](../../runtime/supervision/NATIVE.md)，不是该方案。
 - `robocasa_smoke.yaml`：通过 benchmark 入口运行 RoboCasa smoke test。
 - `policy_server.yaml`：读取现有模型定义并启动服务；先修改模型配置中的权重路径。
 
 这些示例用于明确配置形式，不表示本轮已经运行过对应仿真或模型。
+
+`launch` 配置选择要执行的命令，`method` 配置选择目标执行器的流程，两者不是同一层。可替换方法的配置位置和支持范围见 [Methods 指南](../../methods/README.md)。

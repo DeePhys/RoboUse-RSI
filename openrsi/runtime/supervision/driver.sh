@@ -13,7 +13,7 @@
 # moved with the hand" and "a step clearly failed, so change course"; the former is the checkpoint, the latter the abort conditions,
 # and both are kept.
 case "${1:-}" in
-  -h|--help) echo 'Usage: judge_driver_v7.sh LANE (configure RUN, FAMILY_OVERRIDE, NGPU and other settings through the environment)'; exit 0 ;;
+  -h|--help) echo 'Usage: judge_driver_v7.sh LANE (configure OPENRSI_RUN_DIRECTORY, OPENRSI_QUEUE_DIRECTORY, FAMILY_OVERRIDE and NGPU through the environment)'; exit 0 ;;
 esac
 LANE=${1:?lane}
 [[ "$LANE" =~ ^[0-9]+$ ]] || { echo 'lane must be a nonnegative integer' >&2; exit 2; }
@@ -53,7 +53,11 @@ fi
 POD=${SIM_POD:-<sim-pod>}; NS=${JUDGE_NS:-<namespace>}
 # 8 lanes in parallel: lanes 0-3 = cosmos, lanes 4-7 = pi0.5
 # Simulation services are spread over 4 GPUs; the policy service runs cosmos on GPU0 and pi0.5 on GPU1
-PORT=$((8450+LANE))
+SIM_PORT_BASE=${SIM_PORT_BASE:-8450}
+[[ "$SIM_PORT_BASE" =~ ^[0-9]{1,5}$ ]] || { echo 'SIM_PORT_BASE must be a port between 1 and 65535' >&2; exit 2; }
+SIM_PORT_BASE=$((10#$SIM_PORT_BASE))
+PORT=$((SIM_PORT_BASE+LANE))
+[ "$SIM_PORT_BASE" -ge 1 ] && [ "$PORT" -le 65535 ] || { echo 'SIM_PORT_BASE + lane must be a port between 1 and 65535' >&2; exit 2; }
 if [ "$ON_POD" = 1 ]; then NGPU=${NGPU:-2}; else NGPU=${NGPU:-4}; fi
 [[ "$NGPU" =~ ^[1-9][0-9]*$ ]] || { echo 'NGPU must be a positive integer' >&2; exit 2; }
 CUDA=$((10#$LANE % NGPU))
@@ -80,11 +84,6 @@ REXPORT=$PORT
 # In v7 the driver, not the model, executes the plan (the model has no Bash). It still goes through the model-side rex:
 # same endpoint, same server-side limits; only the caller is now the driver.
 REX="python3 -m openrsi.cli.main tools --endpoint http://$SIM_HOST:$PORT"
-RUN=${RUN:-r4}
-OUT=$P/runs/runs_${RUN}_$FAMILY
-RESULTS=$OUT/results.jsonl
-QUEUE=$P/runs/runs_${RUN}/episodes_$FAMILY.txt
-RUN=${RUN:-r4}
 TARGET=${TARGET:-6}; WINDOW=${WINDOW:-2}; LOOKAHEAD=${LOOKAHEAD:-0}
 # ASYNC_SCREEN=1 (2026-09-22, user): the policy keeps running while the screener and the judge look
 # at a finished window. A background runner advances window after window; the loop below always
@@ -177,6 +176,8 @@ TEL_CHUNKS=${TEL_CHUNKS:-20}; export TEL_CHUNKS
 # FEWSHOT=N: N worked examples (mined from the learn seed by python3 -m openrsi.cli.main memory build) go into
 # the judge brief, pictures interleaved. 0 = the prompt is byte-for-byte what it was before.
 FEWSHOT=${FEWSHOT:-0}
+# Explicit experiment presets require the requested examples, with usable image evidence.
+FEWSHOT_STRICT=${FEWSHOT_STRICT:-0}
 # Reuse existing control-arm results instead of rerunning (the control arm does not depend on the judge model)
 REUSE_CONTROL=${REUSE_CONTROL:-}
 
@@ -195,20 +196,20 @@ if [ "$FAMILY" = robotwin ]; then
   # Accept bank labels, repository-relative paths and absolute external banks.
   RT_MEMORY_BANK=${RT_MEMORY_BANK:-robotwin_noreset}
   case "$RT_MEMORY_BANK" in
-    memory_bank_robotwin|memory_bank_robotwin_noreset|robotwin|robotwin_noreset) MEMORY_BANK="$P/openrsi/memory/banks/robotwin_noreset" ;;
+    memory_bank_robotwin|memory_bank_robotwin_noreset|robotwin|robotwin_noreset) MEMORY_BANK="$P/data/memory/robotwin_noreset" ;;
     /*) MEMORY_BANK="$RT_MEMORY_BANK" ;;
     */*) MEMORY_BANK="$P/$RT_MEMORY_BANK" ;;
-    *) MEMORY_BANK="$P/openrsi/memory/banks/$RT_MEMORY_BANK" ;;
+    *) MEMORY_BANK="$P/data/memory/$RT_MEMORY_BANK" ;;
   esac
   export MEMORY_BANK
-  # The frozen bank must already exist; learning creates only its draft inbox.
-else export MEMORY_BANK=${MEMORY_BANK:-$P/openrsi/memory/banks/robocasa}; fi
-[ -d "$MEMORY_BANK/global" ] || { echo "missing memory bank" >&2; exit 4; }
+  # This user-owned bank starts empty; learning creates draft inbox entries.
+else export MEMORY_BANK=${MEMORY_BANK:-$P/data/memory/robocasa}; fi
+mkdir -p "$MEMORY_BANK/global" || exit 4
 # SCREEN=1 requires the screener module. Without this check it would only surface at the first window, and screen_window.py
 # is fail-closed: without a screener it returns flag=true, so the whole run silently becomes --arm a.
 if [ "$SCREEN" = 1 ]; then
-  [ -f "${SCREENER_DIR:-$P/openrsi/detection}/screener.py" ] || {
-    echo "missing screener module: ${SCREENER_DIR:-$P/openrsi/detection}/screener.py" >&2
+  [ -f "${SCREENER_DIR:-$P/openrsi/components/detection}/screener.py" ] || {
+    echo "missing screener module: ${SCREENER_DIR:-$P/openrsi/components/detection}/screener.py" >&2
     echo "--arm b needs it. Point SCREENER_DIR at it, or use --arm a instead." >&2; exit 4; }
 fi
 # FEWSHOT>0 requires the example bank. The bank is gitignored (100+ MB of PNGs), and when it is missing
@@ -220,8 +221,12 @@ if [ "${FEWSHOT:-0}" -gt 0 ] 2>/dev/null; then
     echo "missing 1-shot example bank: $FS_BANK" >&2
     echo "FEWSHOT=$FEWSHOT needs it. Rebuild it with python3 -m openrsi.cli.main memory build (needs past runs to mine)," >&2
     echo "point FEWSHOT_BANK elsewhere, or set FEWSHOT=0 explicitly to run 0-shot." >&2
-    echo "(to proceed anyway, set FEWSHOT_ALLOW_MISSING=1)" >&2
-    [ "${FEWSHOT_ALLOW_MISSING:-0}" = 1 ] || exit 4
+    if [ "$FEWSHOT_STRICT" = 1 ]; then
+      echo "FEWSHOT_STRICT=1 requires the bank; FEWSHOT_ALLOW_MISSING cannot override it." >&2
+    else
+      echo "(to proceed anyway, set FEWSHOT_ALLOW_MISSING=1)" >&2
+    fi
+    { [ "$FEWSHOT_STRICT" != 1 ] && [ "${FEWSHOT_ALLOW_MISSING:-0}" = 1 ]; } || exit 4
   fi
   [ -f "$P/openrsi/cli/memory_commands.py" ] || { echo "missing file: openrsi/cli/memory_commands.py" >&2; exit 4; }
 fi
@@ -231,6 +236,9 @@ if [ "${OPENRSI_SUPERVISION_PREFLIGHT:-0}" = 1 ]; then
   printf '{"ok":true,"family":"%s","async_mode":%s}\n' "$FAMILY" "$ASYNC"
   exit 0
 fi
+OUT=${OPENRSI_RUN_DIRECTORY:?launch through openrsi supervise to allocate a run directory}
+RESULTS=$OUT/results.jsonl
+QUEUE=${OPENRSI_QUEUE_DIRECTORY:?missing experiment queue directory}/episodes_$FAMILY.txt
 mkdir -p "$OUT/lane$LANE" "$OUT/claims"
 touch "$RESULTS"
 
@@ -537,51 +545,12 @@ claude_turn(){ # $1=prompt file $2=output json $3=deadline $4=optional image $5=
             --think "${QWEN_TURN_THINK:-$QWEN_REPAIR_THINK}" \
             --timeout "$3" ${SID:+--resume "$SID"} ${4:+--image "$4"} ); rc=$?
     elif [ "$ENGINE" = "codex" ]; then
-      local txt="${2%.json}.out" ev="${2%.json}.jsonl"
-      local args=()
-      if [ -n "$SID" ]; then
-        # Note: the resume subcommand has no -C/--cd; passing it gives a usage error and an empty output file,
-        # and downstream treats an empty result as "ok". The working directory is handled by the cd in run_with_deadline.
-        args=(exec resume "$SID" "$(cat "$1")" --skip-git-repo-check
-              --dangerously-bypass-approvals-and-sandbox -m "$MODEL"
-              -c "model_reasoning_effort=$REASONING" -o "$txt" --json)
-      else
-        args=(exec "$(cat "$1")" --skip-git-repo-check
-              --dangerously-bypass-approvals-and-sandbox -s danger-full-access -m "$MODEL"
-              -c "model_reasoning_effort=$REASONING" -C "$CD" -o "$txt" --json)
-      fi
-      [ -n "${4:-}" ] && [ -f "${4:-}" ] && args+=(-i "$4")
-      rm -f "$txt"
-      local t0=$(date +%s)
-      ( cd "$CD" && run_with_deadline "$3" "$ev" codex "${args[@]}" ); rc=$?
-      local t1=$(date +%s)
-      # codex does not report duration_ms the way claude does, so time it here;
-      # otherwise comparing per-call latency across the three models later would mean back-computing from episode wall clock.
-            # The compaction threshold applies to codex too, provided the event stream has turn.completed usage:
-      # if present, map it to claude's field names in usage (cached_input_tokens -> cache_read);
-      # without usage nothing is written, ctx below comes out 0, and the codex path behaves as before.
-      python3 - "$txt" "$ev" "$2" "$(( (t1 - t0) * 1000 ))" << 'PY'
-import json, sys, os
-txt, ev, out, ms = sys.argv[1:5]
-result = open(txt).read() if os.path.exists(txt) else ""
-tid = ""; usage = None
-if os.path.exists(ev):
-    for line in open(ev):
-        try: d = json.loads(line)
-        except Exception: continue
-        tid = d.get("thread_id") or tid
-        if not result and d.get("type") == "error":
-            result = json.dumps(d)[:2000]
-        u = d.get("usage") if d.get("type") == "turn.completed" else None
-        if isinstance(u, dict) and "input_tokens" in u:
-            cached = int(u.get("cached_input_tokens") or 0)
-            usage = {"input_tokens": max(int(u.get("input_tokens") or 0) - cached, 0),
-                     "cache_creation_input_tokens": 0, "cache_read_input_tokens": cached,
-                     "output_tokens": int(u.get("output_tokens") or 0)}
-rec = {"result": result, "session_id": tid, "duration_ms": int(ms)}
-if usage: rec["usage"] = usage
-json.dump(rec, open(out, "w"), ensure_ascii=False)
-PY
+      # Keep the conversation, attach both live and demonstration images, and
+      # prohibit tools in the transport rather than giving the judge shell access.
+      ( cd "$CD" && run_with_deadline "$3" /dev/null \
+          python3 -m openrsi.cli.main judge-api codex \
+            --prompt "$1" --out "$2" --model "$MODEL" --effort "$REASONING" \
+            --timeout "$3" ${SID:+--resume "$SID"} ${4:+--image "$4"} ); rc=$?
     else
       local args=(-p "$(cat "$1")" --model $MODEL --output-format json \
                   --allowedTools "$tools")
@@ -1758,7 +1727,11 @@ RELAXEOF
         # Qwen vLLM: 20 pictures per request and a 32k context -> keep the block's pictures few.
         FS_MAXIMG=${FEWSHOT_MAX_IMAGES:-0}; [ "$ENGINE" = qwen ] && FS_MAXIMG=${FEWSHOT_MAX_IMAGES:-6}
         FS_TASK="$TASK"
-        FS_BLOCK=$(python3 -m openrsi.cli.main memory fewshot --family "$FAMILY" --task "$FS_TASK" --n "$FEWSHOT" --images-as $FS_AS --max-images $FS_MAXIMG 2>>$OUT/lane$LANE/driver.log)
+        FS_STRICT_ARGS=(); [ "$FEWSHOT_STRICT" = 1 ] && FS_STRICT_ARGS+=(--strict)
+        if ! FS_BLOCK=$(python3 -m openrsi.cli.main memory fewshot --family "$FAMILY" --task "$FS_TASK" --n "$FEWSHOT" --images-as "$FS_AS" --max-images "$FS_MAXIMG" "${FS_STRICT_ARGS[@]}" 2>>$OUT/lane$LANE/driver.log); then
+          log "  few-shot: example preparation failed (FEWSHOT=$FEWSHOT, task=$FS_TASK); stopping lane"
+          exit 4
+        fi
         if [ -n "$FS_BLOCK" ]; then
           { printf '%s\n' "$FS_BLOCK"; echo "------------------------------------------------------------"; echo; } >> $CD/p_w$W.txt
           log "  few-shot: $(printf '%s\n' "$FS_BLOCK" | grep -c '^=== Worked example') example(s) added to the brief (FEWSHOT=$FEWSHOT, task=$FS_TASK)"
@@ -2566,6 +2539,8 @@ c,t,s,e,ctrl,ts,nj,ni,ev,win,lane,fam,la,nc,nscr,cs,tsec,cd=sys.argv[1:19]
 def _sum(pat, key, scale):
     tot = 0.0
     for f in glob.glob(os.path.join(cd, pat)):
+        # Codex audit metadata repeats the response timing; count each call once.
+        if f.endswith(".call.json"): continue
         try:
             v = (json.load(open(f)) or {}).get(key)
             if v: tot += float(v) / scale

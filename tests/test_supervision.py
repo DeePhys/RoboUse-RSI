@@ -15,10 +15,10 @@ from unittest.mock import Mock
 
 import pytest
 
+from openrsi.components.detection import screener
+from openrsi.components.detection.types import DetectionInput
 from openrsi.config.runtime import Settings
 from openrsi.config.supervision import SupervisionConfig
-from openrsi.detection import screener
-from openrsi.detection.types import DetectionInput
 from openrsi.runtime.supervisor import SupervisorLoop
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -287,10 +287,10 @@ def protocol_server():
 def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, protocol_server):
     state = ProtocolFixture(mode)
     port = protocol_server(state)
-    lane = port - 8450
-    assert lane >= 0
+    lane = 0
     (tmp_path / "openrsi").symlink_to(ROOT / "openrsi", target_is_directory=True)
-    queue = tmp_path / "runs/runs_test/episodes_pi05.txt"
+    run_root = tmp_path / "runs/robocasa-test-supervised-policy/20261104-143052-s0"
+    queue = run_root / "queue/episodes_pi05.txt"
     queue.parent.mkdir(parents=True)
     queue.write_text("OpenSingleDoor:0:0\n")
     env = {
@@ -299,12 +299,14 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
         "PYTHONPATH": str(ROOT),
         "JUDGE_REPO_ROOT": str(tmp_path),
         "FAMILY_OVERRIDE": "pi05",
-        "RUN": "test",
+        "OPENRSI_RUN_DIRECTORY": str(run_root),
+        "OPENRSI_QUEUE_DIRECTORY": str(queue.parent),
         "NGPU": "1",
         "TARGET": "1",
         "WINDOW": "1",
         "ON_POD": "1",
         "SIM_HOST": "127.0.0.1",
+        "SIM_PORT_BASE": str(port),
         "SIM_MANAGED": "1",
         "ENGINE": "qwen",
         "MODEL": "fixture",
@@ -343,7 +345,7 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
         assert not state.executed
     else:
         assert completed.returncode == 0, completed.stdout + completed.stderr
-        result = json.loads((tmp_path / "runs/runs_test_pi05/results.jsonl").read_text())
+        result = json.loads((run_root / "results.jsonl").read_text())
         assert result["treatment_success"]
         if mode == "bounded":
             assert state.overlap and state.first_review_windows == 2
@@ -381,3 +383,54 @@ def test_one_shot_preflight_requires_approved_example_and_allows_policy_fallback
         Settings(family="robotwin", one_shot=True, environment={"FEWSHOT_BANK": str(tmp_path)})
     )
     assert not twin.preflight()["ok"]  # tabletop tasks cannot borrow kitchen demonstrations
+
+
+def test_result_summary_counts_model_call_duration_once(tmp_path):
+    # Execute the actual result writer with both response and Codex audit files.
+    # Audit metadata repeats duration_ms and must not count as another model call.
+    for name, duration in (
+        ("judge_w1", 1100),
+        ("judge_w2", 2200),
+        ("act_w2_a1_r0", 3300),
+        ("act1/session/exec_1", 4400),
+    ):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        for suffix in (".json", ".call.json"):
+            path.with_suffix(suffix).write_text(json.dumps({"duration_ms": duration}))
+    (tmp_path / "screen_w1.json").write_text('{"dt": 0.5}')
+    script = (ROOT / "openrsi/runtime/supervision/driver.sh").read_text()
+    writer = script.rsplit("<< 'PY' >> $RESULTS\n", 1)[1].split("\nPY", 1)[0]
+    arguments = [
+        "cell",
+        "OpenSingleDoor",
+        "500",
+        "0",
+        "None",
+        "False",
+        "2",
+        "1",
+        "[]",
+        "1",
+        "0",
+        "pi05",
+        "0",
+        "0",
+        "1",
+        "-1",
+        "30",
+        str(tmp_path),
+        "0",
+        "0",
+    ]
+    completed = subprocess.run(
+        [sys.executable, "-", *arguments],
+        input=writer,
+        text=True,
+        capture_output=True,
+        timeout=10,
+        check=True,
+    )
+    result = json.loads(completed.stdout)
+    assert result["model_s"] == pytest.approx(11.0)
+    assert result["screen_s"] == pytest.approx(0.5)

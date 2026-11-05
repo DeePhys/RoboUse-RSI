@@ -44,7 +44,7 @@ def run(method: str, arguments: list[str]) -> int:
         if config.services or config.bindings:
             raise ValueError(
                 "The CLI runners do not consume "
-                "service bindings. Use config.build_services() with EpisodeRunner.from_services()."
+                "service bindings. Use runtime.services.assembly.build_services(config) with EpisodeRunner.from_services()."
             )
         if config.agent.get("policy_family") == "icl":
             from openrsi.cli.run_commands import icl as run_icl

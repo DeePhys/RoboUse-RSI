@@ -57,60 +57,6 @@ INCLUDED, so a privileged read is always visible in the audit trail.
 
 from __future__ import annotations
 
-from openrsi.intervention.robocasa_rules import _repair_gate_check
-
-from openrsi.benchmark.observations.robocasa_service import RoboCasaObservationMixin
-from openrsi.runtime.recovery.robocasa import RoboCasaExecutionMixin
-
-from openrsi.benchmark.observations.robocasa import _camera_names
-
-from openrsi.benchmark.control.robocasa_support import (
-    _servo_steps,
-    _grip_empty_w_for,
-    _DirectEnvHandle,
-    AimStepCap,
-    EpisodeStepBudgetExhausted,
-)
-
-from openrsi.config.control.robocasa import (
-    DEFAULT_CAMERA_KEYS,
-    MAIN_CAMERA,
-    DEFAULT_PORT,
-    DEFAULT_RENDER_SIZE,
-    COSMOS_NUM_CANDIDATES,
-    MOVE_TO_STEP_CLIP,
-    MOVE_TO_MAX_STEPS,
-    MOVE_TO_TOL,
-    LIFT_STEP_CLIP,
-    LIFT_MAX_STEPS,
-    GRIPPER_STEPS,
-    GRIP_EMPTY_W,
-    GRIP_EMPTY_W_MUG,
-    GRIP_NOTEMPTY_W,
-    ANCHOR_TOL_M,
-    RECALL_MAX_M,
-    MOVE_TO_FREE_MAX_M,
-    AIM_MAX_BOTTOM_M,
-    AIM_MIN_PIX_FIXED,
-    AIM_RELOOK_R_M,
-    PIXEL_FRAME,
-    AIM_MAX_TILT_DEG,
-    AIM_MAX_STEPS,
-    MAX_RESETS,
-    BASE_MAX_STEPS,
-    BASE_MAX_CMD,
-    MAX_STEP_M,
-    CONTACT_FORCE_ABORT_N,
-    MAX_STEP_RAD,
-    ROTATE_SUBSTEPS,
-    COSMOS_SEED_ORIGIN,
-    _BLOWUP_TASK_PREFIXES,
-    _BLOWUP_MOVE_TO_MAX_M,
-    _FAULT_STOPS,
-)
-
-import os as _os
-
 import json
 import math
 import os
@@ -123,16 +69,31 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from openrsi.robot import candidates as cosmos_call
-from openrsi.runtime.candidate_loop import ChunkResult, run_best_of_k_closed_loop
-from openrsi.runtime.recovery import anchors as snapshot_bridge
-from openrsi.benchmark.rendering import robocasa as render_guard
-from openrsi.benchmark.control.robocasa import RecoveryPrimitives
-from openrsi.services.http_rpc import (
+from openrsi.components.actions import candidates as cosmos_call
+from openrsi.config.control.robocasa import (
+    AIM_MAX_STEPS,
+    COSMOS_SEED_ORIGIN,
+    DEFAULT_RENDER_SIZE,
+    GRIP_NOTEMPTY_W,
+    MAX_RESETS,
+)
+from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
+from openrsi.integrations.benchmarks.control.robocasa_support import (
+    AimStepCap,
+    EpisodeStepBudgetExhausted,
+    _DirectEnvHandle,
+    _grip_empty_w_for,
+)
+from openrsi.integrations.benchmarks.observations.robocasa_service import RoboCasaObservationMixin
+from openrsi.integrations.benchmarks.rendering import robocasa as render_guard
+from openrsi.integrations.transport.http_rpc import (
     MainThreadServeMixin,
     RpcFacade,
     configure_egl_device,
 )
+from openrsi.runtime.candidate_loop import ChunkResult, run_best_of_k_closed_loop
+from openrsi.runtime.recovery import anchors as snapshot_bridge
+from openrsi.runtime.recovery.robocasa import RoboCasaExecutionMixin
 
 # Our three cameras. This constant is only the fallback default so the
 # module imports cleanly off the simulation host).
@@ -568,7 +529,7 @@ class RecoveryEnvService(
 
     def _refresh_observation(self) -> None:
         """Re-read the env's observation into the service's caches."""
-        from openrsi.benchmark.observations.robocasa import prepare_observation
+        from openrsi.integrations.benchmarks.observations.robocasa import prepare_observation
 
         env = self._env
         getter = getattr(env, "_get_observations", None)
@@ -596,7 +557,7 @@ class RecoveryEnvService(
         one step of the episode, exactly like a policy step in harness_advance, and
         it is refused once the episode's step budget is used up.
         """
-        from openrsi.benchmark.observations.robocasa import prepare_observation
+        from openrsi.integrations.benchmarks.observations.robocasa import prepare_observation
 
         env = self._require_env()
         charge = bool(self._charge_clock) and self._episode is not None
@@ -765,7 +726,7 @@ class RecoveryEnvService(
         """Restore a failure anchor's snapshot, hash-verified, into this env.
 
         The state_sha256 check is NOT re-implemented here: it lives inside
-        ``openrsi.benchmark.state.robocasa.restore_simulator_snapshot`` (which raises
+        ``openrsi.integrations.benchmarks.state.robocasa.restore_simulator_snapshot`` (which raises
         "restored flattened simulator state hash differs from anchor") and is
         reached through ``snapshot_bridge.restore``. A mismatch propagates to the
         caller as an RPC error -- never swallowed, never downgraded to a warning.
@@ -840,8 +801,8 @@ class RecoveryEnvService(
         The captured state is kept in memory; ``reset_to_failure`` rewinds to it
         as many times as the explorer wants.
         """
+        from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
         from openrsi.runtime.recovery import failure as ff
-        from openrsi.benchmark.control.robocasa import RecoveryPrimitives
 
         if self._env is not None:
             raise RuntimeError(
@@ -1294,8 +1255,8 @@ class RecoveryEnvService(
         after a ``lift``, like a robot. The harness still scores the episode with
         ``harness_oracle_grasp`` / ``resume_episode``.
         """
-        from openrsi.benchmark.observations.robocasa import _gripper_aperture
-        from openrsi.runtime.evaluation.robocasa import TASK_MAX_STEPS, _to_environment_action
+        from openrsi.integrations.benchmarks.observations.robocasa import _gripper_aperture
+        from openrsi.runtime.evaluation.robocasa import _to_environment_action
 
         env = self._require_env()
         if not self._allow_cosmos:
@@ -1413,7 +1374,7 @@ class RecoveryEnvService(
     # Both arms resume from the same episode clock, so the comparison is fair.
 
     def _policy_client(self) -> Any:
-        from openrsi.services.inference.client import CosmosPolicyClient
+        from openrsi.integrations.transport.inference.client import CosmosPolicyClient
 
         endpoint = self._policy_endpoint
         if not endpoint:
@@ -1667,17 +1628,16 @@ class RecoveryEnvService(
         seed in the SAME process.
         """
 
+        from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
         from openrsi.runtime.evaluation.branching import (
             _array_sha256,
             _attempt_evidence,
             _privileged_snapshot,
             deterministic_policy_seed,
         )
-        from openrsi.runtime.evaluation.robocasa import TASK_MAX_STEPS, _to_environment_action
         from openrsi.runtime.evaluation.oracle import evaluate_initial_failure
-
+        from openrsi.runtime.evaluation.robocasa import TASK_MAX_STEPS, _to_environment_action
         from openrsi.runtime.recovery import failure as ff
-        from openrsi.benchmark.control.robocasa import RecoveryPrimitives
 
         if self._env is not None:
             raise RuntimeError(
@@ -1992,10 +1952,9 @@ class RecoveryEnvService(
         after which the harness advances it segment by segment with ``harness_advance``, inserting the judge in between.
         """
 
+        from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
         from openrsi.runtime.evaluation.robocasa import TASK_MAX_STEPS
-
         from openrsi.runtime.recovery import failure as ff
-        from openrsi.benchmark.control.robocasa import RecoveryPrimitives
 
         if self._env is not None:
             raise RuntimeError(
@@ -2081,15 +2040,15 @@ class RecoveryEnvService(
         and it advances the episode's ``next_query_index`` -- this really moves the episode forward,
         rather than resampling repeatedly from the same point.
         """
-        from openrsi.runtime.evaluation.branching import deterministic_policy_seed
-        from openrsi.benchmark.observations.robocasa import _gripper_aperture
-        from openrsi.runtime.evaluation.robocasa import TASK_MAX_STEPS, _to_environment_action
-        from openrsi.benchmark.control.robocasa import (
+        from openrsi.integrations.benchmarks.control.robocasa import (
+            BASE_MODE_INDEX,
+            GRIPPER_INDEX,
             OSC_POS_SCALE,
             OSC_ROT_SCALE,
-            GRIPPER_INDEX,
-            BASE_MODE_INDEX,
         )
+        from openrsi.integrations.benchmarks.observations.robocasa import _gripper_aperture
+        from openrsi.runtime.evaluation.branching import deterministic_policy_seed
+        from openrsi.runtime.evaluation.robocasa import _to_environment_action
 
         if self._episode is None:
             raise RuntimeError("no episode: call harness_episode_begin first")
@@ -2312,8 +2271,10 @@ class RecoveryEnvService(
         # Ground truth: object world coordinates + whether it is grasped. The harness side uses it to mark objects on the replay page,
         # so human reviewers need not search the image by eye. The judge never gets these fields (it receives only the overview image).
         try:
+            from openrsi.integrations.benchmarks.observations.robocasa import (
+                _grasped_object_names as _gon,
+            )
             from openrsi.runtime.recovery import anchors as _sb
-            from openrsi.benchmark.observations.robocasa import _grasped_object_names as _gon
 
             truth = {
                 "object_xyz": [float(v) for v in _sb.target_object_xyz(env)],
@@ -2386,7 +2347,7 @@ class RecoveryEnvService(
         rescue the episode".
         """
         from openrsi.runtime.evaluation.branching import deterministic_policy_seed
-        from openrsi.runtime.evaluation.robocasa import TASK_MAX_STEPS, _to_environment_action
+        from openrsi.runtime.evaluation.robocasa import _to_environment_action
 
         if self._episode is None:
             raise RuntimeError(

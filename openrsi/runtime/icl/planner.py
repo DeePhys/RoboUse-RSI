@@ -24,13 +24,22 @@ def codex_request(self, payload):
     self.pending_reserved_tokens += reserve
     self.reserved_tokens += reserve
     directory = (
-        Path(os.environ["ASTRA_LOG_DIR"])
+        (
+            self._recording().workspace
+            if hasattr(self, "_recording")
+            else Path(os.environ["ASTRA_LOG_DIR"])
+        )
         / "codex"
         / f"request-{self.request_count:04d}-{uuid.uuid4().hex[:8]}"
     )
     directory.mkdir(parents=True)
     if not hasattr(self, "_service_runtime"):
-        from openrsi.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
+        from openrsi.runtime.services import (
+            RoleBinding,
+            ServiceRuntime,
+            ServiceSpec,
+            builtin_registry,
+        )
 
         self._service_runtime = ServiceRuntime(
             {
@@ -54,6 +63,7 @@ def codex_request(self, payload):
             },
             builtin_registry(),
         )
+        self._service_runtime.recorder = self._recording() if hasattr(self, "_recording") else None
         self._planner_service = self._service_runtime.role("planner")
         import atexit
 

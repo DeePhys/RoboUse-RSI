@@ -1,17 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "openrsi"
 version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = []
+license-files = ["licenses/*.txt", "licenses/*THIRD-PARTY.md", "licenses/integration-sources.json", "licenses/HexaShell-current-files.json", "licenses/native-methods-integration.json"]
 
 [project.scripts]
 openrsi = "openrsi.cli.main:main"
 
 [tool.setuptools.package-data]
-openrsi = ["**/*.sh", "config/prompts/*.md", "config/profiles/*.json", "config/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "memory/banks/**/*.md"]
+openrsi = ["ui/static/*.html", "ui/static/*.css", "ui/static/*.js", "**/*.sh", "config/prompts/*.md", "config/prompts/roboprobe/*.md", "config/references/roboprobe/*.json", "config/profiles/*.json", "config/*.json", "config/*.yaml", "config/references/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "config/prompts/python_cells/*.md", "config/prompts/robot_cells/*.md", "config/prompts/emerge/*/*.md"]
 
 [project.optional-dependencies]
-runtime = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "requests>=2.28", "PyYAML>=6", "jsonschema>=4"]
+runtime = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "requests>=2.28", "PyYAML>=6", "jsonschema>=4", "imageio-ffmpeg>=0.4"]
+
+motion = ["openai==3.8.0", "h5py>=3.8", "opencv-python-headless>=4.8"]
+
+hexashell = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "opencv-python-headless>=4.8", "transforms3d>=0.4", "httpx>=0.27"]
+pyrualean = ["numpy>=1.26,<2", "scipy>=1.10", "Pillow>=9",  "httpx>=0.27"]
 
 [tool.ruff]
 target-version = "py310"

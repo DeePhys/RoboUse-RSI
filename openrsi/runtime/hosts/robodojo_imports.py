@@ -2,7 +2,7 @@
 
 import sys
 
-from openrsi.benchmark.dependencies import CUROBO, ISAACLAB, ROBODOJO
+from openrsi.integrations.benchmarks.dependencies import CUROBO, ISAACLAB, ROBODOJO
 from openrsi.utils.paths import PROJECT_ROOT
 
 CODE = PROJECT_ROOT
@@ -14,9 +14,10 @@ def python_paths(role="policy"):
     if role == "policy":
         return [str(CODE)]
     return [
-        str(CODE / "openrsi/benchmark/sim_imports"),
+        str(CODE / "openrsi/integrations/benchmarks/sim_imports"),
         str(CODE),
         str(ROBODOJO),
+        str(ROBODOJO / "XPolicyLab"),
         str(CUROBO),
         *(str(p) for p in sorted((ISAACLAB / "source").glob("*")) if p.is_dir()),
     ]

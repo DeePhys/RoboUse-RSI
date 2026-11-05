@@ -7,18 +7,6 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from openrsi.config.documents import load_mapping
-from openrsi.context.strategies import DirectContextStrategy, ICLContextStrategy
-from openrsi.detection.pipeline import MonitorPipeline, MonitorStrategy
-from openrsi.intervention.pipeline import InterventionPipeline, InterventionStrategy
-from openrsi.memory.episode import (
-    AnchoredInteractionMemory,
-    EpisodeInteractionMemory,
-    InteractionMemory,
-)
-from openrsi.memory.memory_out.interaction import (
-    RecentInteractionSelector,
-    UniformInteractionSelector,
-)
 
 
 def _section(data: Mapping[str, Any], name: str) -> Mapping[str, Any]:
@@ -61,7 +49,7 @@ class PipelineConfig:
         return config
 
     def validate(self) -> None:
-        from openrsi.services.config import parse_services
+        from openrsi.config.services import parse_services
 
         parse_services(self.services, self.bindings)
         if not self.benchmark.get("name"):
@@ -108,7 +96,7 @@ class PipelineConfig:
             arguments.extend(("--arm", str(arm)))
         name = self.run.get("name")
         if name:
-            arguments.extend(("--run", str(name)))
+            arguments.extend(("--experiment-name", str(name)))
         return arguments
 
     def environment(self) -> dict[str, str]:
@@ -128,75 +116,3 @@ class PipelineConfig:
             if intervention_enabled
             else "0",
         }
-
-    def build_context(self):
-        strategy = self.context["strategy"]
-        if strategy == "direct":
-            return DirectContextStrategy()
-        if strategy == "icl":
-            return ICLContextStrategy(
-                include_monitor_events=bool(self.context.get("include_monitor_events", False)),
-                include_intervention_events=bool(
-                    self.context.get("include_intervention_events", False)
-                ),
-            )
-        raise ValueError(f"unknown context strategy: {strategy}")
-
-    def build_memory(
-        self, maximum: int | None = None, *, benchmark_protocol=None, context_protocol=None
-    ):
-        strategy = self.memory["strategy"]
-        if strategy == "full":
-            return InteractionMemory(
-                maximum, benchmark_protocol=benchmark_protocol, context_protocol=context_protocol
-            )
-        if strategy == "anchored":
-            return AnchoredInteractionMemory(
-                int(self.memory["capacity"]),
-                maximum,
-                benchmark_protocol=benchmark_protocol,
-                context_protocol=context_protocol,
-            )
-        if self.context["strategy"] == "icl" or context_protocol is not None:
-            raise ValueError("ICL context requires full or anchored memory")
-        if strategy == "uniform":
-            selector = UniformInteractionSelector()
-        elif strategy == "recent":
-            selector = RecentInteractionSelector()
-        else:
-            raise ValueError(f"unknown memory strategy: {strategy}")
-        return EpisodeInteractionMemory(
-            selector, int(self.memory.get("capacity", 0)), benchmark_protocol=benchmark_protocol
-        )
-
-    def build_monitor(
-        self, strategies: Mapping[str, MonitorStrategy] | None = None
-    ) -> MonitorPipeline:
-        registry = strategies or {}
-        names = self.monitor.get("strategies", [])
-        selected = tuple(registry[name] for name in names if name in registry)
-        missing = [name for name in names if name not in registry]
-        if missing:
-            raise ValueError(f"unknown monitor strategies: {', '.join(missing)}")
-        return MonitorPipeline(str(self.monitor.get("mode", "off")), selected)
-
-    def build_intervention(
-        self, strategies: Mapping[str, InterventionStrategy] | None = None
-    ) -> InterventionPipeline:
-        if not self.intervention.get("enabled", False):
-            return InterventionPipeline()
-        registry = strategies or {}
-        names = self.intervention.get("strategies", [])
-        selected = tuple(registry[name] for name in names if name in registry)
-        missing = [name for name in names if name not in registry]
-        if missing:
-            raise ValueError(f"unknown intervention strategies: {', '.join(missing)}")
-        return InterventionPipeline(selected)
-
-    def build_services(self, registry=None):
-        """Validate adapters/bindings without network I/O; start lazily on use."""
-        from openrsi.services import ServiceRuntime, builtin_registry
-        from openrsi.services.config import parse_services
-
-        definitions, bindings = parse_services(self.services, self.bindings)
-        return ServiceRuntime(definitions, bindings, registry or builtin_registry())

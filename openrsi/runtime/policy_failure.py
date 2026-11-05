@@ -2,11 +2,12 @@
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by OpenRSI.
 """Fail-closed policy RPC handling and preservation, without model API access."""
 
-from openrsi.services.errors import safe_error_code
 import json
 import os
 import shutil
 from pathlib import Path
+
+from openrsi.integrations.providers.errors import safe_error_code
 
 
 class PolicyServiceError(RuntimeError):

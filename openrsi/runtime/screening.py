@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Window failure detector: run local Qwen before calling the planning agent.
+"""Window failure detector: run the configured screener before the planning agent.
 
 Behaviour:
 * The judge is called only if ``flag`` is true; if false, log it and move on to the next window.
@@ -29,14 +29,15 @@ import json
 import os
 import socket
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 from openrsi.utils.paths import PACKAGE_ROOT
 
-# The screener module (screener.py) sits next to this file. SCREENER_DIR can point elsewhere,
+# The built-in screener is a detection component. SCREENER_DIR can point elsewhere,
 # for older deployments that keep it outside the repository.
-SCREENER_DIR = os.environ.get("SCREENER_DIR") or str(PACKAGE_ROOT / "detection")
+SCREENER_DIR = os.environ.get("SCREENER_DIR") or str(PACKAGE_ROOT / "components/detection")
 # Lease directory (VLLM_LEASE_DIR). An external GPU holder, if one is used, can watch this directory to yield the card;
 # if it runs on another machine this must be a path on a shared volume. Unset = no lease coordination (the holder never yields).
 _LEASE_DIR = os.environ.get("VLLM_LEASE_DIR", "")
@@ -85,7 +86,9 @@ class _Lease:
 
 
 def run_from_options(a):
-
+    engine = getattr(a, "engine", None) or os.environ.get("SCREENER_ENGINE", "qwen")
+    model = getattr(a, "model", None) or os.environ.get("SCREENER_MODEL")
+    effort = getattr(a, "effort", None) or os.environ.get("SCREENER_EFFORT", "medium")
     result = {
         "flag": True,
         "risk": None,
@@ -94,12 +97,13 @@ def run_from_options(a):
         "port": None,
         "dt": None,
         "source": "screener",
+        "engine": engine,
     }
 
     # Import failure is handled separately: it is a configuration problem, not a runtime fault, and must not fall into the fail-closed path below.
     try:
-        if Path(SCREENER_DIR).resolve() == PACKAGE_ROOT / "detection":
-            from openrsi.detection import screener
+        if Path(SCREENER_DIR).resolve() == PACKAGE_ROOT / "components/detection":
+            from openrsi.components.detection import screener
         else:
             sys.path.insert(0, SCREENER_DIR)
             import screener  # type: ignore
@@ -122,25 +126,55 @@ def run_from_options(a):
     try:
         # Cross-machine: the client defaults to 127.0.0.1; when the driver is not on the service host, point it at that host's IP.
         from openrsi.config.detection import ScreeningSettings
-        from openrsi.services.chat_client import ReplicatedChatClient
+        from openrsi.runtime.services.chat_client import ReplicatedChatClient
 
         settings = ScreeningSettings.from_environment(os.environ, host=a.host)
+        model = model or ("gpt-6-astra" if engine == "codex" else settings.model)
+        result["model"] = model
         img = Path(a.montage).read_bytes()
         tel = Path(a.telemetry).read_text(encoding="utf-8", errors="replace")
         prev = [t.strip().lower() == "true" for t in a.prev_flags.split(",") if t.strip()]
-        with _Lease(a.tag):
+        if engine == "codex":
+            from contextlib import nullcontext
+
+            from openrsi.runtime.services.screen_client import CodexScreenClient
+
+            directory = (
+                Path(a.out).with_suffix("").with_name(Path(a.out).stem + "_codex")
+                if a.out
+                else Path(tempfile.mkdtemp(prefix="openrsi-screen-codex-"))
+            )
+            service = CodexScreenClient(
+                directory=directory,
+                model=model,
+                effort=effort,
+                timeout=float(os.environ.get("SCREENER_TIMEOUT", settings.timeout)),
+            )
+            result.update(effort=effort, call_directories=service.calls)
+            lease = nullcontext()
+        elif engine == "qwen":
+            from dataclasses import replace
+
+            settings = replace(settings, model=model)
+            service = ReplicatedChatClient(settings)
+            lease = _Lease(a.tag)
+        else:
+            raise ValueError(f"Unsupported screener engine: {engine}")
+        with lease:
             # Native detection owns telemetry interpretation; runtime owns I/O and the GPU lease.
-            if Path(SCREENER_DIR).resolve() == PACKAGE_ROOT / "detection":
+            if Path(SCREENER_DIR).resolve() == PACKAGE_ROOT / "components/detection":
                 r = screener.screen(
                     img,
                     tel,
                     a.task,
                     prev,
                     family=str(a.family),
-                    service=ReplicatedChatClient(settings),
+                    service=service,
                     settings=settings,
                 )
             else:
+                if engine != "qwen":
+                    raise ValueError("External SCREENER_DIR supports only its Qwen transport")
                 screener.HOST = a.host
                 r = screener.screen(img, tel, a.task, prev)
         if not isinstance(r, dict) or type(r.get("flag")) is not bool:

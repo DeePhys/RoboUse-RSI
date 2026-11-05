@@ -7,8 +7,8 @@ import traceback
 from dataclasses import asdict
 from pathlib import Path
 
-from openrsi.benchmark.loading import benchmark_root, load_benchmark
 from openrsi.core.types import Action, ActionChunk
+from openrsi.integrations.benchmarks.loading import benchmark_root, load_benchmark
 
 
 def run(name, output, *, task=None, steps=3, seed=0):
@@ -31,7 +31,7 @@ def run(name, output, *, task=None, steps=3, seed=0):
     stage = "configuration"
     try:
         if name == "robotwin":
-            from openrsi.benchmark.robotwin import reset_options
+            from openrsi.integrations.benchmarks.robotwin import reset_options
 
             task = task or "handover_block"
             settings = {"task_name": task}

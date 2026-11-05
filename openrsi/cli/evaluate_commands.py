@@ -117,7 +117,9 @@ def build_policy_parser():
     parser = argparse.ArgumentParser(description="Command-line arguments for evaluate.")
     parser.add_argument("--benchmark", choices=("robocasa", "robotwin"))
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--results-root", type=Path)
+    parser.add_argument("--experiment-name")
     return parser
 
 

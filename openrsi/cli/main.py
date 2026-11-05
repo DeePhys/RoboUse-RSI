@@ -8,6 +8,13 @@ from importlib import import_module
 COMMANDS = {
     "launch": "run_commands:launch",
     "agent": "run_commands:agent",
+    "run-path": "run_commands:directory",
+    "hexashell": "hexashell_commands:run",
+    "pyrualean": "pyrualean_commands:run",
+    "robot-cells-worker": "robot_cells_commands:worker",
+    "pyrualean-worker": "pyrualean_commands:worker",
+    "explore": "run_commands:explore",
+    "campaign": "run_commands:campaign",
     "health": "serve_commands:health",
     "icl-batch": "run_commands:batch",
     "supervise": "run_commands:supervise",
@@ -16,13 +23,19 @@ COMMANDS = {
     "tools": "tools_commands:model",
     "harness": "tools_commands:harness",
     "analysis": "analysis_commands:report",
+    "ui": "analysis_commands:ui",
+    "organize-records": "analysis_commands:organize_records",
+    "organize-artifacts": "analysis_commands:organize_artifacts",
     "replay": "analysis_commands:replay",
     "smoke": "evaluate_commands:smoke",
     "quota": "serve_commands:quota",
 }
 GROUPS = {
+    "datasets": {"finalize": "dataset_commands:finalize"},
     "screen": {"window": "supervision_commands:screen", "health": "supervision_commands:health"},
     "memory": {
+        "corpus": "memory_commands:corpus",
+        "freeze": "memory_commands:freeze",
         "build": "memory_commands:build",
         "annotate": "memory_commands:annotate",
         "select": "memory_commands:select",
@@ -30,8 +43,16 @@ GROUPS = {
         "reference": "memory_commands:reference",
         "ledger": "memory_commands:ledger",
     },
-    "assets": {"models": "assets_commands:models", "robodojo": "assets_commands:robodojo"},
+    "assets": {
+        "task-pack": "assets_commands:task_pack",
+        "download": "assets_commands:download",
+        "models": "assets_commands:models",
+        "robodojo": "assets_commands:robodojo",
+    },
     "serve": {
+        "file-relay": "serve_commands:file_relay",
+        "adapter": "serve_commands:adapter",
+        "planner": "serve_commands:planner",
         "policy": "serve_commands:policy",
         "icl": "serve_commands:icl",
         "pi05": "serve_commands:pi05",
@@ -42,6 +63,7 @@ GROUPS = {
         "robodojo": "run_commands:robodojo",
     },
     "evaluate": {
+        "motion": "motion_commands:evaluate",
         "policy": "evaluate_commands:policy",
         "robocasa": "evaluate_commands:robocasa",
         "tracked": "evaluate_commands:tracked",
@@ -49,6 +71,7 @@ GROUPS = {
         "branching": "evaluate_commands:branching",
     },
     "judge-api": {
+        "codex": "supervision_commands:codex",
         "responses": "supervision_commands:responses",
         "qwen": "supervision_commands:qwen",
     },

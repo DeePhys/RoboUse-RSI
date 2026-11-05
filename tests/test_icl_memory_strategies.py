@@ -1,25 +1,20 @@
 """Basic ICL keeps full history; anchor sampling is an explicit independent choice."""
 
-import contextlib
-import io
 import json
-import os
-import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
-from openrsi.config.pipeline import PipelineConfig
-from openrsi.context.strategies import ICLContextStrategy
-from openrsi.context.types import ContextRequest
-from openrsi.memory.definition.unit import GapView, UnitView
-from openrsi.memory.episode import AnchoredInteractionMemory, InteractionMemory
-from openrsi.memory.trajectory import TrajectoryMemory
-from openrsi.config import icl_arguments as icl
-from openrsi.utils.paths import PROJECT_ROOT
 from openrsi.cli.dispatch import run
+from openrsi.components.context.strategies import ICLContextStrategy
+from openrsi.components.context.types import ContextRequest
+from openrsi.components.memory.definition.unit import GapView, UnitView
+from openrsi.components.memory.episode import AnchoredInteractionMemory, InteractionMemory
+from openrsi.components.memory.trajectory import TrajectoryMemory
+from openrsi.config.pipeline import PipelineConfig
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
+from openrsi.runtime.assembly.pipeline import build_memory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -94,7 +89,7 @@ def test_defaults_and_invalid_sampling_options(tmp_path):
     config = PipelineConfig.load(path)
     assert config.context["strategy"] == "icl"
     assert config.memory == {"strategy": "full"}
-    assert type(config.build_memory()) is InteractionMemory
+    assert type(build_memory(config)) is InteractionMemory
     data["memory"] = {"strategy": "full", "capacity": 25}
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="omit memory.capacity"):
@@ -139,7 +134,7 @@ def test_icl_routes_full_and_reproduction_profile_routes_anchored():
 
 
 def test_owned_agent_selects_memory_without_monkeypatch(tmp_path, monkeypatch):
-    from openrsi.memory.trajectory import AnchoredTrajectoryMemory
+    from openrsi.components.memory.trajectory import AnchoredTrajectoryMemory
     from openrsi.runtime.icl.policy import ICLAgent
 
     config = tmp_path / "harness.json"

@@ -13,6 +13,12 @@ def run(batch):
             path = directory / filename
             if path.exists():
                 print(filename, path.read_text()[:2500])
+        if (directory / "manifest.json").exists():
+            from openrsi.analysis.experiments import events
+
+            rows = events(directory, live=True)
+            print("recorded events:", len(rows), "last:", rows[-1]["event"] if rows else None)
+            continue
         decisions = log_rows(directory, "decisions.jsonl", live=True)
         if decisions:
             last = decisions[-1]

@@ -7,7 +7,6 @@ Reading Settings never executes that file, imports a simulator, or creates files
 from __future__ import annotations
 
 import os
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
@@ -29,7 +28,7 @@ class Settings:
     sim_gpus: int = 1
     arm: str = "both"
     episodes: str = "smoke"
-    run_name: str | None = None
+    experiment_name: str | None = None
     one_shot: bool = False
     environment: Mapping[str, str] = field(default_factory=dict, repr=False)
 
@@ -46,10 +45,10 @@ class Settings:
             raise ValueError("engine must be qwen, api, codex or claude")
         if not self.episodes:
             raise ValueError("episodes must not be empty")
-        if self.run_name is not None and (
-            not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", self.run_name)
-        ):
-            raise ValueError("run_name must be a plain name containing letters, digits, _, . or -")
+        if self.experiment_name is not None:
+            from openrsi.config.experiment import validate_experiment
+
+            validate_experiment({"name": self.experiment_name})
 
     @classmethod
     def from_env(cls, environ: Mapping[str, str] | None = None, **overrides: object) -> Settings:
@@ -73,7 +72,7 @@ class Settings:
             if env.get("SKIP_CONTROL") == "1"
             else "both",
             "episodes": env.get("EPISODES", "smoke"),
-            "run_name": env.get("RUN"),
+            "experiment_name": env.get("OPENRSI_EXPERIMENT_NAME"),
             "one_shot": int(env.get("FEWSHOT", "0")) > 0,
             "environment": env,
         }
@@ -95,8 +94,8 @@ class Settings:
             "--arm",
             self.arm,
         ]
-        if self.run_name:
-            args.extend(("--run", self.run_name))
+        if self.experiment_name:
+            args.extend(("--experiment-name", self.experiment_name))
         if self.one_shot:
             args.append("--one-shot")
         if dry_run:

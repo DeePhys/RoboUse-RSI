@@ -2,9 +2,6 @@
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by OpenRSI.
 """One shared launcher for ICL tasks; no API request is made by --dry-run."""
 
-from openrsi.utils.hashing import file_sha256 as sha
-
-import datetime
 import fcntl
 import hashlib
 import json
@@ -14,15 +11,15 @@ import shutil
 import signal
 import socket
 import subprocess
-import sys
 import time
+import traceback
 from pathlib import Path
 
-from openrsi.config.paths import CODE, CONFIG
-from openrsi.runtime.hosts.robodojo_imports import python_paths
-from openrsi.benchmark.dependencies import verify_submodules
-from openrsi.config.paths import data_root as get_data_root
-from openrsi.config.paths import results_root as get_results_root
+from openrsi.components.context.image_budget import (
+    anchored_image_budget,
+    reference_image_count,
+)
+from openrsi.config.benchmark_runtime import simulator_python
 from openrsi.config.icl_tasks import (
     layout_path as configured_layout_path,
 )
@@ -36,12 +33,14 @@ from openrsi.config.icl_tasks import (
 from openrsi.config.icl_tasks import (
     reference_path as configured_reference_path,
 )
+from openrsi.config.paths import CODE, CONFIG
+from openrsi.config.paths import data_root as get_data_root
+from openrsi.config.paths import results_root as get_results_root
 from openrsi.config.reference_setting import load_reference_setting, reference_record
-from openrsi.context.image_budget import (
-    anchored_image_budget,
-    reference_image_count,
-)
-from openrsi.services.responses_protocol import validate_api_mode, validate_endpoint
+from openrsi.integrations.benchmarks.dependencies import verify_submodules
+from openrsi.integrations.providers.responses_protocol import validate_api_mode, validate_endpoint
+from openrsi.runtime.hosts.robodojo_imports import python_paths
+from openrsi.utils.hashing import file_sha256 as sha
 
 GPU_SLOTS = 2
 
@@ -60,12 +59,15 @@ def python_path(value):
 
 
 def policy_socket_ready(port):
-    from openrsi.services.policy import PolicyClient
+    from openrsi.integrations.transport.policy import PolicyClient
 
     PolicyClient(f"http://127.0.0.1:{port}").health()
 
 
 def asset_preflight(data_root, layout_path):
+    from openrsi.assets.prepare_robodojo import validate_layout_visual_assets
+
+    visual_paths = validate_layout_visual_assets(data_root, json.loads(layout_path.read_text()))
     lock = json.loads((CONFIG / "data.lock.json").read_text())["assets"]
     manifest_path = data_root / ".openrsi-assets.json"
     if not manifest_path.is_file():
@@ -110,6 +112,9 @@ def asset_preflight(data_root, layout_path):
             raise ValueError(
                 f"Selected layout is outside the explicit asset manifest: {layout_path}"
             )
+        missing_visual = sorted(set(visual_paths) - set(checked))
+        if missing_visual:
+            raise ValueError(f"Visual materials are outside the asset manifest: {missing_visual}")
     elif scope != "complete-tree" or manifest.get("include") != lock["include"]:
         raise ValueError(f"Unknown or incomplete asset manifest scope: {manifest_path}")
     return {
@@ -321,7 +326,7 @@ def check(
 ):
     data_root = get_data_root(data_root)
     sim_python = python_path(
-        sim_python or os.environ.get("OPENRSI_SIM_PYTHON", str(CODE / ".venv/bin/python"))
+        simulator_python(explicit=sim_python)
     )
     policy_python = python_path(
         policy_python or os.environ.get("OPENRSI_POLICY_PYTHON", str(CODE / ".venv/bin/python"))
@@ -494,20 +499,28 @@ def run_from_options(args):
     if args.omit_max_output_tokens:
         config.pop("max_output_tokens", None)
     effort = config.get("reasoning_effort", "xhigh")
-    horizon_tag = f"pred{config['predict_horizon']}_exec{config['execute_horizon']}"
-    live_anchor_tag = f"livek{config.get('live_anchor_count', 0)}"
-    output_tag = "out" + str(config.get("max_output_tokens") or "default")
-    task_doc_tag = f"taskdoc-{config.get('official_task_documentation_version', 'none')}"
-
     with socket.socket() as s:
         s.bind(("127.0.0.1", args.port or 0))
         port = s.getsockname()[1]
 
-    runid = (
-        datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-        + f"_{args.task}_{args.shots}shot_s{args.seed}_{args.variant}_l{args.layout}_reasoning-{effort}_{output_tag}_{horizon_tag}_{live_anchor_tag}_{task_doc_tag}"
-    )
-    out = results_root / runid
+    from openrsi.config.experiment import experiment_identity
+    from openrsi.runtime.run_paths import run_directory
+
+    experiment = {
+        "benchmark": "robodojo",
+        "task": args.task,
+        "method": "icl",
+        "seed": args.seed,
+        "variant": "full"
+        if args.memory_strategy == "full"
+        else f"anchor{config.get('live_anchor_interval', 25)}",
+    }
+    if getattr(args, "experiment_name", None):
+        experiment["name"] = args.experiment_name
+    identity = experiment_identity({"experiment": experiment})
+    out = run_directory(identity, results_root, dry_run=args.dry_run)
+    # Native benchmark products need uniqueness across experiment groups too.
+    runid = identity["name"] + "--" + out.name
 
     env = os.environ.copy()
     env["OPENRSI_CODEX_MODEL"] = args.model
@@ -551,7 +564,9 @@ def run_from_options(args):
         str(policy_python),
         "-u",
         "-m",
-        'openrsi.cli.main', 'serve', 'icl',
+        "openrsi.cli.main",
+        "serve",
+        "icl",
         "--host",
         "127.0.0.1",
         "--port",
@@ -573,7 +588,9 @@ def run_from_options(args):
         str(sim_python),
         "-u",
         "-m",
-        'openrsi.cli.main', 'serve', 'robodojo',
+        "openrsi.cli.main",
+        "serve",
+        "robodojo",
         "--policy-name",
         "ICL",
         "--rollout",
@@ -601,9 +618,10 @@ def run_from_options(args):
         client.append("--capture-only")
         server = []
     record = {
+        "experiment": experiment,
         "arguments": vars(args),
         "memory_strategy": args.memory_strategy,
-        "memory_backend": "openrsi.memory.trajectory."
+        "memory_backend": "openrsi.components.memory.trajectory."
         + ("TrajectoryMemory" if args.memory_strategy == "full" else "AnchoredTrajectoryMemory"),
         "provider": args.provider,
         "robodojo_task": task,
@@ -656,25 +674,25 @@ def run_from_options(args):
     gpu_slot, lock = acquire_gpu_slot(args.gpu, args.gpu_slot, results_root=results_root)
     record["gpu_slot"] = gpu_slot
 
-    out.mkdir()
-    (out / "harness.json").write_text(json.dumps(config, indent=2))
-    record["code_commit"] = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=CODE,
-        capture_output=True,
-        text=True,
-    ).stdout.strip()
-    (out / "code_diff.patch").write_text(
-        subprocess.run(
-            ["git", "diff", "HEAD"],
-            cwd=CODE,
-            capture_output=True,
-            text=True,
-        ).stdout
+    from openrsi.runtime.recording import ExperimentRecorder
+
+    recording = ExperimentRecorder(
+        out,
+        {"harness": config, **record},
+        mode=os.environ.get("OPENRSI_RECORDING_MODE", "standard"),
+        metadata=record,
     )
-    if args.shots:
-        record["demo_sha256"] = sha(ref / "train_reference_bundle.json")
-    (out / "run.json").write_text(json.dumps(record, indent=2))
+    episode = recording.episode()
+    workspace = episode.workspace
+    harness_path = workspace / "harness.json"
+    harness_path.write_text(json.dumps(config, indent=2))
+    env.update(
+        OPENRSI_RECORDING_ROOT=str(out),
+        OPENRSI_EPISODE_ID=episode.episode_id,
+        ASTRA_HARNESS_CONFIG=str(harness_path),
+        ASTRA_LOG_DIR=str(workspace / "astra"),
+    )
+    benchmark_result = None
 
     def wrapped(interpreter, cmd):
         if conda_exe is None:
@@ -711,7 +729,7 @@ def run_from_options(args):
 
     try:
         if not args.capture_only:
-            with (out / "server.log").open("w") as log:
+            with (workspace / "server.log").open("w") as log:
                 p = subprocess.Popen(
                     wrapped(policy_python, server),
                     cwd=CODE,
@@ -733,7 +751,7 @@ def run_from_options(args):
                         raise TimeoutError("Policy startup exceeded 300 seconds")
                     time.sleep(1)
 
-        with (out / "client.log").open("w") as log:
+        with (workspace / "client.log").open("w") as log:
             q = subprocess.Popen(
                 wrapped(sim_python, client),
                 cwd=CODE,
@@ -786,28 +804,47 @@ def run_from_options(args):
             details = list(result.get("details", {}).values())
             if len(details) != 1 or details[0].get("layout_id") != args.layout:
                 raise RuntimeError("Scored result does not match the selected single layout")
-            (out / "result.json").write_text(json.dumps(result, indent=2))
+            benchmark_result = result
+            from openrsi.runtime.recording import collect_native_video
+
+            collect_native_video(episode, result_path.parent)
+            episode.event("benchmark", "result.received", data={"native_result": result})
             status = "scored_with_error" if result.get("policy_error") else "scored"
     except KeyboardInterrupt:
         status = "interrupted"
         rc = 130
-    except Exception:
+    except Exception as exc:
         status = "failed"
         rc = 1
+        episode.event(
+            "runtime",
+            "experiment.failed",
+            data={
+                "error_type": type(exc).__name__,
+                "message": str(exc),
+                "traceback": traceback.format_exc(),
+                "client_returncode": q.poll() if q is not None else None,
+                "policy_returncode": p.poll() if p is not None else None,
+            },
+        )
         raise
     finally:
         stop(q)
         stop(p)
-        (out / "status.json").write_text(
-            json.dumps(
-                {
-                    "status": status,
-                    "returncode": rc,
-                    "note": "Process exit is not task success; read evaluator scores.",
-                },
-                indent=2,
-            )
+        details = list((benchmark_result or {}).get("details", {}).values())
+        verdict = {
+            "success": details[0].get("success") if len(details) == 1 else None,
+            "score": (benchmark_result or {}).get("score"),
+            "native_result": benchmark_result,
+        }
+        episode.finish(
+            status,
+            verdict=verdict,
+            source="robodojo.native_evaluator" if benchmark_result else None,
+            metrics={"returncode": rc},
         )
+        recording.finish(status)
+        recording.close()
 
     print(f"{status}: {out}", flush=True)
     return rc

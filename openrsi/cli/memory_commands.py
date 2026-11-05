@@ -63,6 +63,9 @@ def build_fewshot_parser():
     ap.add_argument("--n", type=int, default=command_default("memory.fewshot", "n"))
     ap.add_argument("--check", action="store_true", help="verify every task gets n=1,2,3 exemplars")
     ap.add_argument(
+        "--strict", action="store_true", help="require exactly n approved examples and all images"
+    )
+    ap.add_argument(
         "--max-images",
         type=int,
         default=command_default("memory.fewshot", "max_images"),
@@ -82,10 +85,11 @@ def fewshot(argv=None):
     import glob
     import os
 
+    from openrsi.components.context.examples import examples_text
+    from openrsi.components.memory.memory_in.examples import load_examples
+    from openrsi.components.memory.memory_out.fewshot_select import pick
+    from openrsi.components.memory.supervision_examples import load_supervision_examples
     from openrsi.config.memory import defaults, fewshot_root
-    from openrsi.context.examples import examples_text
-    from openrsi.memory.memory_in.examples import load_examples
-    from openrsi.memory.memory_out.fewshot_select import pick
 
     bank = fewshot_root(os.environ)
     examples = load_examples(bank)
@@ -99,7 +103,13 @@ def fewshot(argv=None):
         for fam in ("cosmos", "pi05"):
             for t in tasks:
                 for n in (1, 2, 3):
-                    pk = pick(fam, t, n, examples=examples)
+                    if a.strict:
+                        try:
+                            pk = load_supervision_examples(bank, family=fam, task=t, count=n)
+                        except (OSError, ValueError):
+                            pk = ()
+                    else:
+                        pk = pick(fam, t, n, examples=examples)
                     if len(pk) < n:
                         bad += 1
                     if n == 2:
@@ -119,9 +129,19 @@ def fewshot(argv=None):
                         )
         print("SHORTFALLS:", bad)
         return 1 if bad else 0
+    if options.strict and options.n < 0:
+        parser.error("--n must be nonnegative")
     if options.n <= 0:
         return 0
-    picks = pick(options.family, options.task, options.n, examples=examples)
+    if options.strict:
+        try:
+            picks = load_supervision_examples(
+                bank, family=options.family, task=options.task, count=options.n
+            )
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    else:
+        picks = pick(options.family, options.task, options.n, examples=examples)
     if len(picks) < options.n:
         import sys
 
@@ -226,11 +246,11 @@ def select(argv=None):
     options = parser.parse_args(argv)
     import os
 
+    from openrsi.components.context.experience import experience_text
+    from openrsi.components.memory.definition.query import MemoryQuery, MemoryScope
+    from openrsi.components.memory.memory_in.experience import load_experiences
+    from openrsi.components.memory.memory_out.experience import retrieve, visible_entries
     from openrsi.config.memory import bank_root
-    from openrsi.context.experience import experience_text
-    from openrsi.memory.definition.query import MemoryQuery, MemoryScope
-    from openrsi.memory.memory_in.experience import load_experiences
-    from openrsi.memory.memory_out.experience import retrieve, visible_entries
 
     scopes = [MemoryScope()]
     if options.task:
@@ -255,4 +275,52 @@ def select(argv=None):
     text = experience_text(selected, index=options.index)
     if text:
         print(text)
+    return 0
+
+
+def corpus(argv=None):
+    import json
+
+    parser = argparse.ArgumentParser(
+        description="Inspect or import a layered experience corpus without rewriting its contents."
+    )
+    parser.add_argument("operation", choices=("snapshot", "import"))
+    parser.add_argument("--root", required=True, type=Path)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args(argv)
+    from openrsi.components.memory.management.corpus import ExperienceCorpus
+    from openrsi.runtime.memory_corpus import import_corpus
+
+    if args.operation == "import":
+        if args.output is None:
+            parser.error("import requires --output")
+        value = import_corpus(args.root, args.output)
+    else:
+        value = ExperienceCorpus(args.root).snapshot()
+        if args.output:
+            with args.output.open("x") as stream:
+                json.dump(value, stream, indent=2)
+    print(json.dumps(value, indent=2))
+    return 0
+
+
+def freeze(argv=None):
+    import json
+
+    parser = argparse.ArgumentParser(
+        description="Export a grounded relative plan from an actual tool/perception trace."
+    )
+    parser.add_argument("--run", required=True, type=Path)
+    parser.add_argument("--task", required=True)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--refine-camera", choices=("cam_left_wrist", "cam_right_wrist"))
+    args = parser.parse_args(argv)
+    from openrsi.runtime.memory_corpus import freeze_plan
+
+    print(
+        json.dumps(
+            freeze_plan(args.run, args.task, args.output, refine_camera=args.refine_camera),
+            indent=2,
+        )
+    )
     return 0

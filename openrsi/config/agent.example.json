@@ -1,4 +1,7 @@
 {
+  "method": {
+    "name": "agent"
+  },
   "services": {
     "model": {
       "adapter": "codex_structured",

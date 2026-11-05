@@ -1,0 +1,54 @@
+# No learned skills or task solutions are bundled. Files are produced at runtime.
+experiment:
+  name: libero-embodied-evo-transfer
+method:
+  name: campaign
+knowledge:
+  shared: skills_lessons
+stages:
+  - name: explore-scene-0
+    executor: agent
+    config_file: embodied_evo.example.json
+    overrides:
+      agent:
+        policy:
+          instructions: >-
+            Read existing knowledge, explore the current scene with short Python cells,
+            and write reusable Skills/Lessons from observed evidence before finishing.
+            The campaign freezes knowledge after exploration. Do not freeze it yourself.
+            Respect action_contract; reset is unavailable within a trial.
+    knowledge: {name: shared, access: write}
+  - name: explore-scene-1
+    executor: agent
+    config_file: embodied_evo.example.json
+    overrides:
+      services:
+        environment:
+          settings:
+            settings: {task: 1, seed: 0}
+      experiment: {task: spatial-1, seed: 0}
+      agent:
+        policy:
+          instructions: >-
+            Read the knowledge learned in previous scenes. Explore this scene using
+            short Python cells and update Skills/Lessons from observations.
+            The outer campaign owns publication. Respect action_contract.
+    knowledge: {name: shared, access: write}
+  - name: freeze-knowledge
+    freeze: shared
+  - name: evaluate-new-seed
+    executor: agent
+    config_file: embodied_evo.test.example.json
+    overrides:
+      services:
+        environment:
+          settings:
+            settings: {task: 0, seed: 1}
+      experiment: {task: spatial-0, seed: 1}
+      agent:
+        policy:
+          instructions: >-
+            Read the frozen knowledge with knowledge.read and apply useful Skills/Lessons
+            to this scene. Use short Python cells. Variables from exploration are absent.
+            Do not modify knowledge or reset. Respect action_contract.
+    knowledge: {name: shared, access: read}

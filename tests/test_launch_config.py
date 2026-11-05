@@ -121,7 +121,7 @@ def test_invalid_route_never_starts_process(tmp_path, command):
 
 def test_recipe_executes_real_analysis_command_and_preserves_exit(tmp_path):
     runs = tmp_path / "runs"
-    results = runs / "runs_demo_pi05/results.jsonl"
+    results = runs / "demo/20261104-143052-s0/results.jsonl"
     results.parent.mkdir(parents=True)
     results.write_text('{"control_success":false,"treatment_success":true}\n')
     path = recipe(

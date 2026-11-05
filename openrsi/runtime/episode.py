@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, replace
+from threading import get_ident
 from typing import Any
 
-from openrsi.context.strategies import ContextStrategy
-from openrsi.context.types import ContextRequest, Demonstration, ModelContext
+from openrsi.components.context.strategies import ContextStrategy
+from openrsi.components.context.types import ContextRequest, Demonstration, ModelContext
+from openrsi.components.detection.pipeline import MonitorInput, MonitorPipeline
+from openrsi.components.intervention.pipeline import InterventionPipeline, InterventionRequest
+from openrsi.components.memory.episode import EpisodeInteractionMemory, InteractionMemory
 from openrsi.core.ports import ActionPolicy, EnvironmentCodec
 from openrsi.core.types import (
     ActionChunk,
@@ -16,9 +20,7 @@ from openrsi.core.types import (
     Interaction,
     InterventionEvent,
 )
-from openrsi.detection.pipeline import MonitorInput, MonitorPipeline
-from openrsi.intervention.pipeline import InterventionPipeline, InterventionRequest
-from openrsi.memory.episode import EpisodeInteractionMemory, InteractionMemory
+from openrsi.methods.workflows.episode import EpisodeWorkflow
 
 
 class EpisodeRunner:
@@ -36,7 +38,10 @@ class EpisodeRunner:
         intervention: InterventionPipeline | None = None,
         demonstrations: tuple[Demonstration, ...] = (),
         max_replans: int = 3,
+        workflow=None,
+        recorder=None,
     ) -> None:
+        self.recorder = recorder
         self.environment = environment
         self.codec = codec
         self.policy = policy
@@ -48,6 +53,17 @@ class EpisodeRunner:
         if type(max_replans) is not int or max_replans < 1:
             raise ValueError("max_replans must be positive")
         self.max_replans = max_replans
+        self.workflow = workflow if workflow is not None else EpisodeWorkflow()
+        if self.workflow.context_kind != "episode":
+            raise ValueError("EpisodeRunner requires an episode workflow")
+        self._owner, self._running = get_ident(), False
+        self._pending = None
+        self._replans = 0
+
+    def _call(self, category, operation, function, payload=None):
+        if self.recorder is None:
+            return function()
+        return self.recorder.call(category, operation, function, payload)
 
     @classmethod
     def from_services(
@@ -63,13 +79,14 @@ class EpisodeRunner:
         **kwargs,
     ):
         """Caller owns services; model-to-action conversion remains explicit."""
-        from openrsi.services.roles import (
+        from openrsi.runtime.services.roles import (
             ServiceActionPolicy,
             ServiceEnvironment,
             ServiceEnvironmentCodec,
             identity,
         )
 
+        kwargs.setdefault("recorder", getattr(services, "recorder", None))
         return cls(
             environment=ServiceEnvironment(services.role(environment_role)),
             codec=ServiceEnvironmentCodec(),
@@ -82,7 +99,9 @@ class EpisodeRunner:
         )
 
     def _intervene(self, request):
-        decision = self.intervention.handle(request)
+        decision = self._call(
+            "runtime", "intervention.decide", lambda: self.intervention.handle(request), request
+        )
         event = decision.event or InterventionEvent(
             "pipeline",
             decision.status,
@@ -104,111 +123,155 @@ class EpisodeRunner:
         )
         return decision
 
-    def _stopped(self, status):
-        return replace(self.codec.result(self.environment), status="intervention_" + status)
+    def _check_active(self):
+        if not self._running or get_ident() != self._owner:
+            raise RuntimeError("Episode execution requires its active owning thread")
+
+    def ended(self):
+        self._check_active()
+        return self.codec.episode_done(self.environment)
+
+    def finish(self, status=None):
+        self._check_active()
+        result = self.codec.result(self.environment)
+        return replace(result, status="intervention_" + status) if status else result
+
+    def propose(self):
+        self._check_active()
+        if self._pending is not None:
+            raise RuntimeError("Record pending execution before another proposal")
+        if self._replans >= self.max_replans:
+            raise RuntimeError("Replan budget exhausted")
+        model_context = self.context.build(
+            ContextRequest(
+                observation=self._observation,
+                interactions=self.memory.context(),
+                trajectory=self.memory.context_items(self._observation),
+                demonstrations=self.demonstrations,
+                action_schema=self.codec.action_schema(self.environment),
+            )
+        )
+        return self._call(
+            "runtime",
+            "policy.propose",
+            lambda: self.policy.predict_actions(model_context),
+            model_context,
+        )
+
+    def check(self, phase, proposed, interaction=None):
+        self._check_active()
+        request = MonitorInput(
+            phase=phase,
+            observation=self._observation,
+            proposed_action=proposed,
+            interaction=interaction,
+            history=self.memory.records(),
+        )
+        return self._call(
+            "runtime", "detection.evaluate", lambda: self.monitor.evaluate(request), request
+        )
+
+    def actionable(self, results):
+        return self.monitor.actionable(results)
+
+    def intervene(self, trigger, proposed):
+        self._check_active()
+        return self._intervene(
+            InterventionRequest(
+                trigger=trigger,
+                observation=self._observation,
+                failed_action=proposed,
+                history=self.memory.records(),
+                capabilities=self.codec.action_schema(self.environment),
+            )
+        )
+
+    def request_replan(self):
+        self._check_active()
+        self._replans += 1
+        return self._replans < self.max_replans
+
+    def execute(self, proposed, *, monitor_events=(), provenance="agent"):
+        self._check_active()
+        if self._pending is not None:
+            raise RuntimeError("Record pending execution before another action")
+        if self.ended():
+            raise RuntimeError("Cannot execute after episode termination")
+        before = self._observation
+        receipt = self._call(
+            "benchmark", "execute", lambda: self.codec.execute(self.environment, proposed), proposed
+        )
+        self._observation = self._call(
+            "benchmark", "observe", lambda: self.codec.observe(self.environment)
+        )
+        self._replans = 0
+        self._pending = Interaction(
+            observation=before,
+            proposed_action=proposed,
+            receipt=receipt,
+            result_observation=self._observation,
+            monitor_events=monitor_events,
+            provenance=provenance,
+        )
+        return self._pending
+
+    def record(self, interaction, post_results=()):
+        self._check_active()
+        if interaction is not self._pending or interaction is None:
+            raise ValueError("Only the pending interaction can be recorded once")
+        self.memory.append(
+            replace(
+                interaction,
+                monitor_events=interaction.monitor_events + post_results,
+            )
+        )
+        if self.recorder is not None:
+            self.recorder.event(
+                "runtime",
+                "memory.appended",
+                data={
+                    "interaction": replace(
+                        interaction, monitor_events=interaction.monitor_events + post_results
+                    )
+                },
+            )
+        self._pending = None
 
     def run(self, **reset_options) -> EpisodeResult:
-        self.codec.reset(self.environment, **reset_options)
-        observation = self.codec.observe(self.environment)
-        self.memory.reset(maximum=observation.episode_step_limit)
-        replans = 0
-        while not self.codec.episode_done(self.environment):
-            model_context = self.context.build(
-                ContextRequest(
-                    observation=observation,
-                    interactions=self.memory.context(),
-                    trajectory=self.memory.context_items(observation),
-                    demonstrations=self.demonstrations,
-                    action_schema=self.codec.action_schema(self.environment),
-                )
+        if self._running or get_ident() != self._owner:
+            raise RuntimeError("EpisodeRunner requires its idle owning thread")
+        self._running = True
+        self._replans = 0
+        result, reason = None, "error"
+        try:
+            self._call(
+                "benchmark",
+                "reset",
+                lambda: self.codec.reset(self.environment, **reset_options),
+                reset_options,
             )
-            proposed = self.policy.predict_actions(model_context)
-            pre_results = self.monitor.evaluate(
-                MonitorInput(
-                    phase="before_execution",
-                    observation=observation,
-                    proposed_action=proposed,
-                    history=self.memory.records(),
-                )
+            self._observation = self._call(
+                "benchmark", "observe", lambda: self.codec.observe(self.environment)
             )
-            trigger = self.monitor.actionable(pre_results)
-            if trigger is not None:
-                decision = self._intervene(
-                    InterventionRequest(
-                        trigger=trigger,
-                        observation=observation,
-                        failed_action=proposed,
-                        history=self.memory.records(),
-                        capabilities=self.codec.action_schema(self.environment),
+            self.memory.reset(maximum=self._observation.episode_step_limit)
+            result = self.workflow.run(self)
+            if self._pending is not None:
+                raise RuntimeError("Workflow returned without recording execution")
+            if not isinstance(result, EpisodeResult):
+                raise TypeError("Episode workflow must return EpisodeResult")
+            reason = result.status
+            return result
+        except KeyboardInterrupt:
+            reason = "interrupted"
+            raise
+        finally:
+            try:
+                # Preserve executed evidence if review or a custom workflow fails.
+                if self._pending is not None:
+                    self.record(self._pending)
+            finally:
+                self._running = False
+                if self.recorder is not None:
+                    self.recorder.finish(
+                        reason, verdict=result, source="benchmark.result" if result else None
                     )
-                )
-                if decision.terminate:
-                    return self._stopped(decision.status)
-                if decision.action is not None:
-                    proposed = decision.action
-                elif decision.replan:
-                    replans += 1
-                    if replans >= self.max_replans:
-                        return self._stopped("replan_budget")
-                    continue
-
-            replans = 0
-            receipt = self.codec.execute(self.environment, proposed)
-            result_observation = self.codec.observe(self.environment)
-            interaction = Interaction(
-                observation=observation,
-                proposed_action=proposed,
-                receipt=receipt,
-                result_observation=result_observation,
-                monitor_events=pre_results,
-            )
-            post_results = self.monitor.evaluate(
-                MonitorInput(
-                    phase="after_execution",
-                    observation=result_observation,
-                    proposed_action=proposed,
-                    interaction=interaction,
-                    history=self.memory.records(),
-                )
-            )
-            self.memory.append(
-                Interaction(
-                    observation=interaction.observation,
-                    proposed_action=interaction.proposed_action,
-                    receipt=interaction.receipt,
-                    result_observation=interaction.result_observation,
-                    monitor_events=interaction.monitor_events + post_results,
-                )
-            )
-            if self.codec.episode_done(self.environment):
-                return self.codec.result(self.environment)
-            trigger = self.monitor.actionable(post_results)
-            if trigger is not None:
-                decision = self._intervene(
-                    InterventionRequest(
-                        trigger=trigger,
-                        observation=result_observation,
-                        failed_action=proposed,
-                        history=self.memory.records(),
-                        capabilities=self.codec.action_schema(self.environment),
-                    )
-                )
-                if decision.terminate:
-                    return self._stopped(decision.status)
-                if decision.action is not None:
-                    recovery_start = result_observation
-                    recovery_receipt = self.codec.execute(self.environment, decision.action)
-                    result_observation = self.codec.observe(self.environment)
-                    self.memory.append(
-                        Interaction(
-                            observation=recovery_start,
-                            proposed_action=decision.action,
-                            receipt=recovery_receipt,
-                            result_observation=result_observation,
-                            provenance="intervention",
-                        )
-                    )
-                    if self.codec.episode_done(self.environment):
-                        return self.codec.result(self.environment)
-            observation = result_observation
-        return self.codec.result(self.environment)

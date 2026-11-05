@@ -5,13 +5,13 @@
   "train": {
     "shots": 1,
     "blocks_per_demonstration": 12,
-    "selector": "The starts below are authoritative. For new settings, use the deterministic selector implemented in openrsi.memory.memory_in.reference_build.select_starts.",
-    "implementation": "openrsi.memory.memory_in.reference_build.select_starts"
+    "selector": "The starts below are authoritative. For new settings, use the deterministic selector implemented in openrsi.components.memory.memory_in.reference_build.select_starts.",
+    "implementation": "openrsi.components.memory.memory_in.reference_build.select_starts"
   },
   "live": {
     "retained_blocks": 12,
     "selector": "Eleven fixed, uniformly spaced time anchors retain the first complete interaction crossing each anchor; the twelfth slot retains the latest complete interaction.",
-    "implementation": "openrsi.memory.trajectory.AnchoredTrajectoryMemory"
+    "implementation": "openrsi.components.memory.trajectory.AnchoredTrajectoryMemory"
   },
   "source_repository": {
     "repo_id": "RoboDojo-Benchmark/RoboDojo",

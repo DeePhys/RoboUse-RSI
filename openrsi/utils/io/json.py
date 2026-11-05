@@ -1,4 +1,4 @@
-"""Atomic JSON replacement with independent temporary files for concurrent writers."""
+"""Atomic JSON replacement with explicit durability and formatting options."""
 
 import json
 import os
@@ -7,8 +7,9 @@ from pathlib import Path
 from typing import Any, Mapping
 
 
-def atomic_write_json(path: Path, value: Mapping[str, Any]) -> None:
+def atomic_json(path, value, *, durable=False, sort_keys=False, ensure_ascii=False):
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(
@@ -20,11 +21,24 @@ def atomic_write_json(path: Path, value: Mapping[str, Any]) -> None:
             delete=False,
         ) as stream:
             temporary = Path(stream.name)
-            json.dump(dict(value), stream, indent=2, sort_keys=True, allow_nan=False)
+            json.dump(
+                value,
+                stream,
+                indent=2,
+                sort_keys=sort_keys,
+                ensure_ascii=ensure_ascii,
+                allow_nan=False,
+            )
             stream.write("\n")
             stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, path)
+            if durable:
+                os.fsync(stream.fileno())
+        temporary.replace(path)
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def atomic_write_json(path: Path, value: Mapping[str, Any]) -> None:
+    """Durable, sorted mapping writer used by numeric evaluation products."""
+    atomic_json(path, dict(value), durable=True, sort_keys=True, ensure_ascii=True)

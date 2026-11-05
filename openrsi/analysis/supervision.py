@@ -17,6 +17,12 @@ def run(batch):
 
     root = Path(batch).resolve()
     evidence = root / "trajectory/supervision"
+    unified = root if (root / "manifest.json").exists() else evidence
+    if (unified / "manifest.json").exists():
+        from openrsi.analysis.experiments import export_timeline
+
+        export_timeline(unified, root / "visualization" / "timeline.json")
+        return 0
     result = json.loads((evidence / "result.json").read_text())
     events = [json.loads(s) for s in (evidence / "events.jsonl").read_text().splitlines()]
     output = root / "visualization"

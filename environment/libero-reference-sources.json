@@ -1,0 +1,17 @@
+{
+  "LIBERO": {
+    "url": "https://github.com/RLinf/LIBERO",
+    "commit": "a8323074d93a09e32bd898630a70531b1f51bc77",
+    "path": "third_party/libero-reference"
+  },
+  "LIBERO-PRO": {
+    "url": "https://github.com/RLinf/LIBERO-PRO",
+    "commit": "d1e11fb181b8544487d27742c0caa3a4d46452ad",
+    "path": "third_party/liberopro-reference"
+  },
+  "RLinf": {
+    "url": "https://github.com/RLinf/RLinf",
+    "commit": "2348ece3df113874671478be1360ae3115b346e3",
+    "path": "third_party/rlinf-reference"
+  }
+}

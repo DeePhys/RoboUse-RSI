@@ -4,8 +4,8 @@ import json
 
 from openrsi.config.documents import load_mapping
 from openrsi.config.policies import definition
-from openrsi.robot.loading import load_model
-from openrsi.services.policy import serve
+from openrsi.integrations.models.loading import load_model
+from openrsi.integrations.transport.policy import serve
 
 
 def load_policy(name, settings=None, *, benchmark=None):

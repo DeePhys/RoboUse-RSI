@@ -13,21 +13,21 @@ from urllib.error import HTTPError
 import numpy as np
 import pytest
 
+from openrsi.components.actions.candidates import CosmosCallConfig
+from openrsi.components.actions.chunks import native_chunk
+from openrsi.components.tools import ModelAPI
+from openrsi.components.tools.capabilities import CapabilityRegistry
 from openrsi.core.decisions import Capability, ToolCall, ToolExecutionContext
+from openrsi.core.services import BaseAdapter
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Observation
-from openrsi.robot.action_chunks import native_chunk
-from openrsi.robot.candidates import CosmosCallConfig
+from openrsi.integrations.transport.policy import dispatch_for
 from openrsi.runtime.candidate_loop import ChunkResult, run_best_of_k_closed_loop
-from openrsi.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
-from openrsi.services.adapters import BaseAdapter
-from openrsi.services.policy import dispatch_for
-from openrsi.tools import ModelAPI
-from openrsi.tools.capabilities import CapabilityRegistry
+from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
 from openrsi.utils.io.json import atomic_write_json
 
 
 def test_icl_is_composed_by_runtime_and_not_loaded_as_a_native_model(monkeypatch):
-    from openrsi.robot.loading import load_model
+    from openrsi.integrations.models.loading import load_model
     from openrsi.runtime.icl import policy
     from openrsi.runtime.launch.policy import load_policy
 
@@ -321,8 +321,8 @@ def test_request_budget_reserves_and_settles_without_owning_transport(monkeypatc
 def test_uncertain_or_invalid_usage_preserves_reservation_and_blocks_next_call(
     monkeypatch, failure
 ):
+    from openrsi.integrations.providers.responses_http import RequestTransportError
     from openrsi.runtime.icl import requests
-    from openrsi.services.responses_http import RequestTransportError
 
     state = budget_fixture()
     transport = Mock(return_value={"usage": {"input_tokens": True, "output_tokens": 1}})
@@ -339,7 +339,7 @@ def test_uncertain_or_invalid_usage_preserves_reservation_and_blocks_next_call(
 
 @pytest.mark.parametrize("encoding", ["json", "sse", "http_error"])
 def test_responses_transport_is_stateless_and_preserves_protocol_errors(monkeypatch, encoding):
-    from openrsi.services import responses_http as transport
+    from openrsi.integrations.providers import responses_http as transport
 
     response = {
         "id": "response",
@@ -409,7 +409,7 @@ def test_vendor_server_start_failure_closes_owned_model(monkeypatch, name):
 
 @pytest.mark.parametrize("bad", [None, True, "0", np.array(0), [True] * 6])
 def test_native_action_validation_rejects_malformed_vectors(bad):
-    from openrsi.robot.actions import validate_actions
+    from openrsi.components.actions.conversion import validate_actions
 
     with pytest.raises(ValueError):
         validate_actions([{"mode": "joint", "left": bad, "left_gripper": 1}])

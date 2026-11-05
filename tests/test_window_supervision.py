@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from openrsi.components.intervention.window_review import validate_judgment
 from openrsi.core.types import Observation
-from openrsi.intervention.window_review import validate_judgment
 from openrsi.runtime.supervised_rollout import WindowSupervisor
 
 
@@ -110,7 +110,11 @@ def test_confirm_fresh_judge_repair_handback_verify(tmp_path, monkeypatch):
     assert policy.resets == 2
     assert report["interventions"] == 1
     assert [x.provenance for x in loop.memory.records()].count("repair") == 1
-    assert (tmp_path / "memory.json").is_file()
+    from openrsi.analysis.experiments import events
+
+    saved = events(tmp_path, category="runtime", resolve=True)
+    assert any(r["event"] == "memory.finalized" for r in saved)
+    assert not (tmp_path / "memory.json").exists()
 
 
 def test_review_error_stops_after_bounded_lookahead(tmp_path, monkeypatch):
@@ -171,3 +175,123 @@ def test_native_supervision_default_is_one_policy_chunk():
 
     parser = build_parser()
     assert parser.get_default("window_chunks") == 1
+
+
+def test_workflow_can_disable_supervision_without_changing_executor(tmp_path, monkeypatch):
+    from openrsi.methods.registry import builtin_methods
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
+    loop.workflow = builtin_methods().build(
+        {"name": "window_supervision", "settings": {"screening": False}},
+        context_kind="window_supervision",
+    )
+    report = loop.run()
+    assert report["steps"] == 14 and report["windows"] == 7
+    assert report["review_calls"] == report["interventions"] == 0
+    assert not judgments and not repaired and policy.resets == 1
+
+
+def test_no_screener_still_judges_every_window_and_verifies_repairs(tmp_path, monkeypatch):
+    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
+    loop.workflow = WindowSupervisionWorkflow(screening=False, judge_without_screen=True)
+    report = loop.run()
+    assert repaired == [2]
+    assert len(judgments) == report["windows"] == report["review_calls"]
+    assert "POST-REPAIR" in judgments[1][1]["prompt"]
+    assert report["interventions"] == 1 and policy.resets == 2
+    from openrsi.analysis.interaction_records import read_episode_events
+    from openrsi.core.recording_format import LAYOUT
+    assert not any(row["event"] == "screen" for row in read_episode_events(
+        tmp_path / "episodes/episode_000", category="runtime", storage=LAYOUT))
+
+
+def test_short_and_full_use_canonical_judge_history_and_keep_first_images(tmp_path, monkeypatch):
+    from openrsi.config.context import ReviewHistory
+    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
+    loop.workflow = WindowSupervisionWorkflow(screening=False, judge_without_screen=True)
+    loop.history_config = ReviewHistory(telemetry_chunks=3, keep_recent_turns=3)
+    loop.run()
+    from openrsi.components.memory.memory_out.reviews import review_history
+
+    records = loop.memory.records()
+    short_tel, short = review_history(records, telemetry_chunks=3, keep_recent_turns=3)
+    full_tel, full = review_history(records, telemetry_chunks=10, keep_recent_turns=20)
+    assert len(short_tel) == 3 and len(full_tel) > 3
+    assert len(short) == len(full) == len(judgments)
+    assert short[0]["images"] and all(turn["images"] for turn in short[-3:])
+    assert all(not turn["images"] and turn["abbreviated"] for turn in short[1:-3])
+    assert all(turn["images"] and not turn["abbreviated"] for turn in full)
+    assert len(judgments[0][1]["images"]) == 2
+    assert len(judgments[-1][1]["images"]) == 10  # first + last 3 + current
+    assert loop.memory.records() == records
+    assert all(i.receipt.executed == 0 for i in records if i.provenance == "judge")
+
+
+def test_one_shot_attaches_images_only_to_judge_and_records_identity(tmp_path, monkeypatch):
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch)
+    loop.examples = {
+        "prompt": "WORKED EXAMPLES (1). Example picture is attachment 1.",
+        "images": ["example.jpg"],
+        "example_ids": ["training/align_blocks/demo1"],
+        "examples": [{"id": "training/align_blocks/demo1", "family": "robodojo"}],
+    }
+    _, screen_payload, _ = loop.review("screen", {"metadata": {}, "images": ["live.jpg"]})
+    assert screen_payload["images"] == ["live.jpg"]
+    report = loop.run()
+    assert all(payload["images"][0] == "example.jpg" for _, payload in judgments)
+    assert all("WORKED EXAMPLES (1)" in payload["prompt"] for _, payload in judgments)
+    assert report["supervision"]["examples"] == loop.examples["examples"]
+
+
+def test_no_screener_mode_rejects_contradictory_switches():
+    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+
+    with pytest.raises(ValueError, match="requires screening=false"):
+        WindowSupervisionWorkflow(judge_without_screen=True)
+
+
+def test_workflow_screen_frequency_and_verification_are_independent(tmp_path, monkeypatch):
+    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch)
+    loop.workflow = WindowSupervisionWorkflow(screen_every=2, verify_repairs=False)
+    loop.run()
+    assert repaired == [10]  # screens at steps 4 and 8; fresh review at step 10
+    assert all("POST-REPAIR" not in payload["prompt"] for _, payload in judgments)
+    assert policy.resets == 2
+
+
+def test_custom_escalation_policy_reuses_supervision_runtime(tmp_path, monkeypatch):
+    from openrsi.methods.policies import ConsecutiveRisk
+    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+
+    class ImmediateReview(WindowSupervisionWorkflow):
+        def make_gate(self, context):
+            return ConsecutiveRisk(threshold=7, confirmations=1)
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch)
+    loop.workflow = ImmediateReview()
+    loop.run()
+    assert repaired == [4]  # one high-risk window + one bounded look-ahead
+    assert "POST-REPAIR" in judgments[1][1]["prompt"]
+
+
+def test_custom_workflow_cannot_queue_unbounded_screens(tmp_path, monkeypatch):
+    class InvalidFlow:
+        context_kind = "window_supervision"
+
+        def run(self, context):
+            snapshot = context.window()
+            context.start_screen(snapshot, asynchronous=True)
+            context.start_screen(snapshot, asynchronous=True)
+
+    loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch)
+    loop.workflow = InvalidFlow()
+    with pytest.raises(RuntimeError, match="one screen"):
+        loop.run()
+    assert env.step == 2 and not judgments and not repaired
+    assert env._policy_failure["official_score"] is None

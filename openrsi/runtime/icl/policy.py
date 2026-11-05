@@ -15,7 +15,21 @@ from dataclasses import asdict
 
 import numpy as np
 
-from openrsi.benchmark.observations.robodojo_schema import CAMERAS
+from openrsi.components.actions.conversion import convert_action_tensor, validate_actions
+from openrsi.components.context.cache import (
+    anchored_breakpoints,
+    history_breakpoints,
+    observation_end,
+)
+from openrsi.components.context.image_budget import assert_image_budget, reference_image_count
+from openrsi.components.context.observation_images import (
+    camera_input_parts,
+    image_layout_content,
+    validate_prompt_image,
+)
+from openrsi.components.context.reference_messages import tool_reference_messages
+from openrsi.components.memory.protocols.tool_calls import omitted_interval
+from openrsi.components.memory.trajectory import AnchoredTrajectoryMemory, TrajectoryMemory
 from openrsi.config.icl import (
     ARM_POSTURE_GUIDANCE,
     ARM_WORKSPACE_GUIDANCE,
@@ -23,27 +37,19 @@ from openrsi.config.icl import (
     load_config,
 )
 from openrsi.config.image_profiles import image_encoding
-from openrsi.context.cache import anchored_breakpoints, history_breakpoints, observation_end
-from openrsi.context.image_budget import assert_image_budget, reference_image_count
-from openrsi.context.observation_images import (
-    camera_input_parts,
-    image_layout_content,
-    validate_prompt_image,
+from openrsi.config.robots.robodojo_observation import CAMERAS
+from openrsi.integrations.benchmarks.references.robodojo.reference_prepare import (
+    prepare_tool_reference,
 )
-from openrsi.context.reference_messages import tool_reference_messages
-from openrsi.memory.protocols.robodojo.reference_prepare import prepare_tool_reference
-from openrsi.memory.protocols.tool_calls import omitted_interval
-from openrsi.memory.trajectory import AnchoredTrajectoryMemory, TrajectoryMemory
-from openrsi.robot.actions import convert_action_tensor, validate_actions
-from openrsi.runtime.icl.budget import InferenceBudget as BoundedModel
-from openrsi.runtime.icl.requests import BudgetExceeded
-from openrsi.services.responses_http import RequestTransportError
-from openrsi.services.responses_protocol import (
+from openrsi.integrations.providers.responses_http import RequestTransportError
+from openrsi.integrations.providers.responses_protocol import (
     canonical_tool_history,
     provider_cache_usage,
     to_wire_payload,
     without_reasoning_replay,
 )
+from openrsi.runtime.icl.budget import InferenceBudget as BoundedModel
+from openrsi.runtime.icl.requests import BudgetExceeded
 from openrsi.utils.image.processing import image_size, prompt_image
 
 # A single xhigh multimodal turn can legitimately take several minutes, but a
@@ -263,7 +269,7 @@ class ICLAgent(BoundedModel):
         return content
 
     def _initialize(self):
-        from openrsi.memory.protocols.robodojo.reference_bundle import (
+        from openrsi.integrations.benchmarks.references.robodojo.reference_bundle import (
             is_reference_bundle,
             validate_bundle,
         )
@@ -272,7 +278,7 @@ class ICLAgent(BoundedModel):
         if bundle:
             validate_bundle(self.demo)
             if not self.train_reference_checks:
-                from openrsi.memory.protocols.robodojo.reference_checks import (
+                from openrsi.integrations.benchmarks.references.robodojo.reference_checks import (
                     verify_training_manifest,
                 )
 
@@ -362,7 +368,7 @@ class ICLAgent(BoundedModel):
                     raise ValueError("TRAIN head calibration image differs from prompt head image")
         live_calibration = None
         if self.dialogue_config.include_head_calibration:
-            from openrsi.context.camera_prompt import (
+            from openrsi.components.context.camera_prompt import (
                 calibration_content,
                 calibration_conventions,
             )

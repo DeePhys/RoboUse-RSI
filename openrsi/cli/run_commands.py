@@ -5,9 +5,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
+from openrsi.config.benchmark_runtime import simulator_python, validate_runtime
 from openrsi.config.cli_defaults import command_default, engine_model
 
 
@@ -16,12 +18,42 @@ def agent(argv=None):
         description="Run a configured decision agent with bounded robot/tool capabilities."
     )
     parser.add_argument("--config", required=True, type=Path)
-    parser.add_argument("--output", type=Path, default=Path("runs/agent"))
+    parser.add_argument(
+        "--output", type=Path, help="Exact run directory; otherwise allocate a named run"
+    )
+    parser.add_argument("--results-root", type=Path)
+    parser.add_argument("--experiment-name")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     from openrsi.runtime.agent_run import run_from_options
 
     return run_from_options(args)
+
+
+def explore(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Run repeated attempts with experience distillation and publication."
+    )
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--results-root", type=Path)
+    parser.add_argument("--experiment-name")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    from openrsi.config.documents import load_mapping
+    from openrsi.config.exploration import validate_exploration
+    from openrsi.runtime.exploration import run_exploration
+    from openrsi.runtime.run_paths import configured_output
+    from openrsi.utils.serialization import plain
+
+    config = load_mapping(args.config)
+    validate_exploration(config)
+    output = configured_output(config, args)
+    if not args.dry_run:
+        print(f"Experiment output: {output}", file=sys.stderr, flush=True)
+    result = run_exploration(config, output, dry_run=args.dry_run)
+    print(json.dumps(plain(result), ensure_ascii=False, indent=2))
+    return 0
 
 
 def batch(argv=None):
@@ -77,7 +109,7 @@ def batch(argv=None):
 def benchmark(argv=None):
     import argparse
 
-    from openrsi.benchmark.loading import BENCHMARKS
+    from openrsi.integrations.benchmarks.loading import BENCHMARKS
     from openrsi.runtime.launch.benchmark import run_benchmark as run
 
     parser = argparse.ArgumentParser(
@@ -128,14 +160,13 @@ def build_icl_parser():
         help="Directory containing Assets/ and runtime-data/",
     )
     ap.add_argument("--results-root", default=str(get_results_root()))
+    ap.add_argument("--experiment-name")
     ap.add_argument(
         "--reference",
         type=Path,
         help="Explicit verified reference directory; required for tasks without a configured 1-shot bundle",
     )
-    ap.add_argument(
-        "--sim-python", default=os.environ.get("OPENRSI_SIM_PYTHON", str(CODE / ".venv/bin/python"))
-    )
+    ap.add_argument("--sim-python", default=simulator_python())
     ap.add_argument(
         "--policy-python",
         default=os.environ.get("OPENRSI_POLICY_PYTHON", str(CODE / ".venv/bin/python")),
@@ -187,15 +218,31 @@ def build_robodojo_parser() -> argparse.ArgumentParser:
     value.add_argument("--layout", required=True, type=int)
     value.add_argument("--data-root", required=True, type=Path)
     value.add_argument("--results-root", required=True, type=Path)
+    value.add_argument("--experiment-name")
     value.add_argument("--port", required=True, type=int)
     value.add_argument("--host", default=command_default("run.robodojo", "host"))
     value.add_argument("--policy-name", default=command_default("run.robodojo", "policy_name"))
     value.add_argument(
         "--rollout",
-        choices=("icl", "policy", "supervised"),
+        choices=(
+            "icl",
+            "policy",
+            "supervised",
+            "agent",
+            "motion_joint",
+            "motion_eef",
+            "hexashell",
+            "pyrualean",
+            "robot_cells",
+        ),
         default=command_default("run.robodojo", "rollout"),
     )
+    value.add_argument("--runtime-backend", choices=("eval", "steppable"), default="eval")
+    value.add_argument("--placement-settle-steps", type=int, default=20)
     value.add_argument("--capture-only", action="store_true")
+    value.add_argument(
+        "--agent-config", type=Path, help="Agent, HexaShell or PyRUA-Lean workflow configuration"
+    )
     value.add_argument(
         "--max-steps", type=int, help="Explicit test action budget, including repairs"
     )
@@ -219,6 +266,7 @@ def robodojo(argv=None):
         parser.parse_args(arguments)
     from openrsi.runtime.hosts.robodojo_imports import configure_imports
 
+    validate_runtime()
     configure_imports("sim")
     from isaaclab.app import AppLauncher
 
@@ -231,6 +279,7 @@ def robodojo(argv=None):
 
 def build_supervise_parser():
     from openrsi.config.runtime import SUPPORTED_FAMILIES
+    from openrsi.config.supervision import SPOTTER_PRESETS
 
     parser = argparse.ArgumentParser(
         description="Run a policy with screening, VLM-confirmed repairs and subsequent verification."
@@ -245,22 +294,23 @@ def build_supervise_parser():
     parser.add_argument("--engine", choices=("qwen", "api", "codex", "claude"), default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument(
+        "--preset",
+        choices=SPOTTER_PRESETS,
+        help="use an original Spotter condition; incompatible algorithm overrides are rejected",
+    )
+    parser.add_argument(
         "--execution",
         choices=("bounded", "sync"),
-        default=command_default("run.supervise", "execution"),
+        default=None,
     )
-    parser.add_argument(
-        "--max-ahead", type=int, default=command_default("run.supervise", "max_ahead")
-    )
+    parser.add_argument("--max-ahead", type=int, default=None)
     parser.add_argument("--window-chunks", type=int)
+    parser.add_argument("--confirm-windows", type=int, default=None)
     parser.add_argument(
-        "--confirm-windows", type=int, default=command_default("run.supervise", "confirm_windows")
+        "--no-screen", action="store_true", default=None, help="judge every eligible window"
     )
-    parser.add_argument("--no-screen", action="store_true", help="judge every eligible window")
     parser.add_argument("--max-interventions", type=int)
-    parser.add_argument(
-        "--action-budget", type=int, default=command_default("run.supervise", "action_budget")
-    )
+    parser.add_argument("--action-budget", type=int, default=None)
     parser.add_argument("--plan-rounds", type=int)
     parser.add_argument(
         "--arm", choices=("both", "treat", "ctrl"), default=command_default("run.supervise", "arm")
@@ -269,10 +319,13 @@ def build_supervise_parser():
     parser.add_argument(
         "--sim-gpus", type=int, default=command_default("run.supervise", "sim_gpus")
     )
-    parser.add_argument("--run", dest="run_name")
-    parser.add_argument("--one-shot", action="store_true")
+    parser.add_argument("--experiment-name")
+    parser.add_argument("--one-shot", action="store_true", default=None)
     parser.add_argument(
-        "--learn", action="store_true", help="save draft lessons; never overwrite the frozen bank"
+        "--learn",
+        action="store_true",
+        default=None,
+        help="save draft lessons; never overwrite the frozen bank",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -288,41 +341,73 @@ def build_supervise_parser():
 
 def supervise(argv=None):
     from openrsi.config.runtime import Settings
-    from openrsi.config.supervision import SupervisionConfig
+    from openrsi.config.supervision import SupervisionConfig, spotter_preset
     from openrsi.runtime.supervisor import SupervisorLoop
 
     parser = build_supervise_parser()
     args = parser.parse_args(argv)
     overrides = {
         key: getattr(args, key)
-        for key in ("family", "episodes", "arm", "lanes", "sim_gpus", "run_name", "one_shot")
+        for key in ("family", "episodes", "arm", "lanes", "sim_gpus", "experiment_name")
     }
-    if args.engine is not None:
-        overrides["engine"] = args.engine
-        overrides["model"] = args.model or engine_model(args.engine)
-    elif args.model is not None:
-        overrides["model"] = args.model
     try:
+        preset = spotter_preset(args.preset, args.family) if args.preset else None
+        values = {
+            key: getattr(args, key)
+            for key in (
+                "execution",
+                "max_ahead",
+                "window_chunks",
+                "confirm_windows",
+                "max_interventions",
+                "action_budget",
+                "plan_rounds",
+                "learn",
+            )
+            if getattr(args, key) is not None
+        }
+        if args.no_screen is not None:
+            values["screen"] = not args.no_screen
+        if preset:
+            for key, value in values.items():
+                if value != getattr(preset.supervision, key):
+                    option = "no-screen" if key == "screen" else key.replace("_", "-")
+                    parser.error(f"--{option} conflicts with --preset {args.preset}")
+            for key in ("engine", "model", "one_shot"):
+                value = getattr(args, key)
+                if value is not None and value != getattr(preset, key):
+                    parser.error(f"--{key.replace('_', '-')} conflicts with --preset {args.preset}")
+            preset.validate_environment(os.environ)
+            overrides.update(
+                engine=preset.engine,
+                model=preset.model,
+                one_shot=preset.one_shot,
+                environment={**os.environ, **preset.environment()},
+            )
+            if args.experiment_name is None:
+                # The old family/episode default would resume a different condition's run.
+                episode_name = re.sub(r"[^a-z0-9_-]", "_", Path(args.episodes).stem.lower())
+                overrides["experiment_name"] = f"{args.family}_{args.preset}_{episode_name}"
+            supervision = preset.supervision
+        else:
+            overrides["one_shot"] = bool(args.one_shot)
+            if args.engine is not None:
+                overrides["engine"] = args.engine
+                overrides["model"] = args.model or engine_model(args.engine)
+            elif args.model is not None:
+                overrides["model"] = args.model
+            defaults = {
+                key: command_default("run.supervise", key)
+                for key in ("execution", "max_ahead", "confirm_windows", "action_budget")
+            }
+            supervision = SupervisionConfig(**{**defaults, **values})
         settings = Settings.from_env(**overrides)
-        supervision = SupervisionConfig(
-            **{
-                key: getattr(args, key)
-                for key in (
-                    "execution",
-                    "max_ahead",
-                    "window_chunks",
-                    "confirm_windows",
-                    "max_interventions",
-                    "action_budget",
-                    "plan_rounds",
-                    "learn",
-                )
-            },
-            screen=not args.no_screen,
-        )
         loop = SupervisorLoop(settings, supervision=supervision)
         if args.preflight:
             report = loop.preflight()
+            if preset:
+                report["preset"] = preset.name
+                report["preset_environment"] = preset.environment()
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return 0 if report["ok"] else 2
         return loop.run(dry_run=args.dry_run).returncode
@@ -377,3 +462,48 @@ def launch(argv=None):
         emit(result)
         return 0
     return result
+
+
+def directory(argv=None):
+    """Shared path allocation for shell launchers; preview never creates files."""
+    parser = argparse.ArgumentParser(description="Allocate an experiment/run directory.")
+    parser.add_argument("--benchmark", required=True)
+    parser.add_argument("--task", required=True)
+    parser.add_argument("--method", required=True)
+    parser.add_argument("--seed", type=int)
+    parser.add_argument("--name")
+    parser.add_argument("--root", type=Path)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    from openrsi.config.experiment import experiment_identity
+    from openrsi.runtime.run_paths import run_directory
+
+    spec = {
+        k: getattr(args, k)
+        for k in ("benchmark", "task", "method", "seed", "name")
+        if getattr(args, k) is not None
+    }
+    print(run_directory(experiment_identity({"experiment": spec}), args.root, dry_run=args.dry_run))
+    return 0
+
+
+def campaign(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Run exploration, freeze knowledge and evaluate in new scenes."
+    )
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--results-root", type=Path)
+    parser.add_argument("--experiment-name")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    from openrsi.config.campaign import load_campaign
+    from openrsi.runtime.campaign import run_campaign
+    from openrsi.runtime.run_paths import configured_output
+
+    config = load_campaign(args.config)
+    output = configured_output(config, args)
+    print(
+        json.dumps(run_campaign(config, output, dry_run=args.dry_run), ensure_ascii=False, indent=2)
+    )
+    return 0

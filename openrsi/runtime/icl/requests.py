@@ -4,8 +4,8 @@
 import os
 import time
 
-from openrsi.services.responses_http import send_request
-from openrsi.services.responses_protocol import RESPONSES
+from openrsi.integrations.providers.responses_http import send_request
+from openrsi.integrations.providers.responses_protocol import RESPONSES
 
 
 class BudgetExceeded(RuntimeError):
@@ -54,8 +54,8 @@ def request(self, payload):
         filename = "requests.jsonl" if event == "request" else "http_transport.jsonl"
         self._log(filename, {"request": self.request_count, **fields})
 
-    try:
-        response = send_request(
+    def invoke():
+        return send_request(
             payload,
             endpoint=self.endpoint,
             api_key=self.api_key,
@@ -63,6 +63,21 @@ def request(self, payload):
             network_mode=os.environ.get("ASTRA_NETWORK_MODE", "system"),
             timeout_s=remaining,
             on_event=record,
+        )
+
+    try:
+        recorder = self._recording() if hasattr(self, "_recording") else None
+        response = (
+            recorder.call(
+                "llm",
+                "generate",
+                invoke,
+                payload,
+                role="planner",
+                metadata={"model": getattr(self, "model_name", None)},
+            )
+            if recorder is not None
+            else invoke()
         )
     except BaseException as error:
         self.budget_poisoned = True

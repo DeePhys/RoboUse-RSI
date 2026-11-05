@@ -6,7 +6,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from openrsi.benchmark.loading import BENCHMARKS
+from openrsi.config.benchmark_runtime import simulator_python
+from openrsi.integrations.benchmarks.loading import BENCHMARKS
 from openrsi.utils.paths import PROJECT_ROOT as ROOT
 
 
@@ -22,6 +23,12 @@ def run_benchmark(arguments):
         or os.environ.get("OPENRSI_PYTHON")
         or str(isolated if isolated.is_file() else ROOT / ".venv/bin/python")
     )
+    if name == "robodojo":
+        python = simulator_python(
+            explicit=os.environ.get("ROBODOJO_PYTHON")
+            or os.environ.get("OPENRSI_SIM_PYTHON")
+            or os.environ.get("OPENRSI_PYTHON")
+        )
     route = ["serve", "robodojo"] if name == "robodojo" else ["evaluate", "policy"]
     if "--smoke-test" in options:
         if name == "robodojo":

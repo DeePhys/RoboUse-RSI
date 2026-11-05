@@ -3,8 +3,8 @@
 import logging
 import time
 
-from openrsi.robot.loading import load_model
-from openrsi.services.servers import pi05, robotwin
+from openrsi.integrations.models.loading import load_model
+from openrsi.integrations.models.servers import pi05, robotwin
 
 log = logging.getLogger(__name__)
 

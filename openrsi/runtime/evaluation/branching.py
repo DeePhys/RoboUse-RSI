@@ -59,11 +59,8 @@ import hashlib
 import io
 import json
 import math
-import os
 import pickle
-import random
 import socket
-import sys
 import time
 import urllib.error
 import urllib.parse
@@ -76,11 +73,24 @@ from typing import Any, Callable, Mapping, Protocol, TextIO
 import numpy as np
 from PIL import Image
 
-from openrsi.services.inference.client import CosmosPolicyClient, RemoteInferenceError
-from openrsi.benchmark.observations.robocasa import prepare_observation
+from openrsi.integrations.benchmarks.observations.robocasa import prepare_observation
+from openrsi.integrations.benchmarks.robocasa_factory import training_layout_style_pairs
+from openrsi.integrations.benchmarks.state.robocasa import (
+    SimulatorSnapshot,
+)
+from openrsi.integrations.benchmarks.state.robocasa import (
+    capture_simulator_snapshot as _capture_simulator_snapshot,
+)
+from openrsi.integrations.benchmarks.state.robocasa import (
+    restore_simulator_snapshot as _restore_simulator_snapshot,
+)
+from openrsi.integrations.transport.inference.client import CosmosPolicyClient, RemoteInferenceError
+from openrsi.runtime.evaluation.oracle import (
+    evaluate_initial_failure,
+    evaluate_retry_recovery,
+)
 from openrsi.runtime.evaluation.robocasa import (
     CONTROLLER_CONFIGS_PATH,
-    FUTURE_IMAGE_KEYS,
     TASK_MAX_STEPS,
     _atomic_write_json,
     _copy_observation,
@@ -97,183 +107,13 @@ from openrsi.runtime.evaluation.robocasa_tracked import (
     _target_object_eef_distance,
     _task_state,
     _task_success,
-    training_layout_style_pairs,
 )
-from openrsi.runtime.evaluation.oracle import (
-    evaluate_initial_failure,
-    evaluate_retry_recovery,
-)
-from openrsi.benchmark.state.physics import (
-    SimulatorSnapshot as PhysicsSimulatorSnapshot,
-    _capture_simulator_snapshot as _capture_physics_snapshot,
-)
-
 
 VERDICTS = frozenset(("continue", "wait", "local_retry"))
 CAMERA_IMAGE_KEYS = ("primary_image", "secondary_image", "wrist_image")
 MAX_VERIFIER_RESPONSE_BYTES = 64 * 1024
 MAX_SEED = 2**63 - 1
 DEFAULT_TEST_LAYOUTS = "((1,1),(2,2),(4,4),(6,9),(7,10))"
-
-
-@dataclass(frozen=True)
-class ObjectStateSnapshot:
-    target: Any
-    values: Mapping[str, Any]
-
-
-@dataclass(frozen=True)
-class SimulatorSnapshot:
-    physics: PhysicsSimulatorSnapshot
-    physics_auxiliary: Mapping[str, np.ndarray]
-    environment_values: Mapping[str, Any]
-    controller_states: tuple[ObjectStateSnapshot, ...]
-
-    @property
-    def state_sha256(self) -> str:
-        return self.physics.state_sha256
-
-
-_UNSNAPSHOTTABLE = object()
-
-
-def _clone_state_value(value: Any) -> Any:
-    if value is None or isinstance(value, (bool, int, float, str)):
-        return value
-    if isinstance(value, np.generic):
-        return value.copy()
-    if isinstance(value, np.ndarray):
-        return value.copy()
-    if isinstance(value, tuple):
-        copied = tuple(_clone_state_value(item) for item in value)
-        return _UNSNAPSHOTTABLE if any(item is _UNSNAPSHOTTABLE for item in copied) else copied
-    if isinstance(value, list):
-        copied = [_clone_state_value(item) for item in value]
-        return _UNSNAPSHOTTABLE if any(item is _UNSNAPSHOTTABLE for item in copied) else copied
-    if isinstance(value, Mapping):
-        copied = {key: _clone_state_value(item) for key, item in value.items()}
-        return (
-            _UNSNAPSHOTTABLE
-            if any(item is _UNSNAPSHOTTABLE for item in copied.values())
-            else copied
-        )
-    return _UNSNAPSHOTTABLE
-
-
-def _snapshot_object(target: Any) -> ObjectStateSnapshot:
-    values: dict[str, Any] = {}
-    for name, value in vars(target).items():
-        copied = _clone_state_value(value)
-        if copied is not _UNSNAPSHOTTABLE:
-            values[name] = copied
-    return ObjectStateSnapshot(target=target, values=values)
-
-
-def _controller_objects(env: Any) -> tuple[Any, ...]:
-    objects: list[Any] = []
-    seen: set[int] = set()
-    for robot in getattr(env, "robots", ()):
-        candidates: list[Any] = []
-        composite_controller = getattr(robot, "composite_controller", None)
-        if composite_controller is not None:
-            candidates.append(composite_controller)
-        controller = getattr(robot, "controller", None)
-        if controller is not None:
-            candidates.append(controller)
-        part_controllers = getattr(robot, "part_controllers", None)
-        if isinstance(part_controllers, Mapping):
-            candidates.extend(part_controllers.values())
-        for candidate in candidates:
-            for target in (
-                candidate,
-                getattr(candidate, "interpolator_pos", None),
-                getattr(candidate, "interpolator_ori", None),
-            ):
-                if target is None or id(target) in seen:
-                    continue
-                seen.add(id(target))
-                objects.append(target)
-        grippers = getattr(robot, "gripper", None)
-        if isinstance(grippers, Mapping):
-            for gripper in grippers.values():
-                if gripper is not None and id(gripper) not in seen:
-                    seen.add(id(gripper))
-                    objects.append(gripper)
-    return tuple(objects)
-
-
-def _capture_simulator_snapshot(env: Any) -> SimulatorSnapshot:
-    sim_data = getattr(env.sim, "data", None)
-    environment_values = {
-        name: _clone_state_value(getattr(env, name))
-        for name in ("timestep", "cur_time", "done")
-        if hasattr(env, name)
-    }
-    return SimulatorSnapshot(
-        physics=_capture_physics_snapshot(env),
-        physics_auxiliary={
-            name: np.asarray(getattr(sim_data, name)).copy()
-            for name in (
-                "ctrl",
-                "qacc_warmstart",
-                "qfrc_applied",
-                "xfrc_applied",
-                "mocap_pos",
-                "mocap_quat",
-                "userdata",
-            )
-            if sim_data is not None and hasattr(sim_data, name)
-        },
-        environment_values=environment_values,
-        controller_states=tuple(_snapshot_object(target) for target in _controller_objects(env)),
-    )
-
-
-def _restore_simulator_snapshot(
-    env: Any,
-    snapshot: SimulatorSnapshot,
-    *,
-    expected_observation: Mapping[str, np.ndarray],
-    flip_images: bool,
-) -> tuple[Mapping[str, Any], dict[str, np.ndarray], dict[str, bool]]:
-    physics = snapshot.physics
-    env.sim.set_state_from_flattened(physics.flattened_state)
-    env.sim.forward()
-    for name, value in snapshot.physics_auxiliary.items():
-        destination = getattr(env.sim.data, name)
-        destination[...] = value
-    for name, value in snapshot.environment_values.items():
-        setattr(env, name, _clone_state_value(value))
-    for object_state in snapshot.controller_states:
-        for name, value in object_state.values.items():
-            setattr(object_state.target, name, _clone_state_value(value))
-    np.random.set_state(physics.numpy_random_state)
-    random.setstate(physics.python_random_state)
-
-    restored_state = np.asarray(env.sim.get_state().flatten(), dtype=np.float64)
-    state_hash_exact = _array_sha256(restored_state) == physics.state_sha256
-    if not state_hash_exact:
-        raise RuntimeError("restored flattened simulator state hash differs from anchor")
-    getter = getattr(env, "_get_observations", None)
-    if not callable(getter):
-        raise RuntimeError("RoboCasa environment lacks _get_observations")
-    try:
-        raw = getter(force_update=True)
-    except TypeError:
-        raw = getter()
-    resampled = prepare_observation(raw, flip_images)
-    policy_observation = _copy_observation(expected_observation)
-    checks: dict[str, bool] = {"simulator_state_hash": state_hash_exact}
-    for key, expected in expected_observation.items():
-        checks[f"policy_input_{key}"] = np.array_equal(
-            np.asarray(expected), np.asarray(policy_observation[key])
-        )
-        checks[f"resampled_sensor_{key}"] = bool(
-            key in resampled and np.array_equal(np.asarray(expected), np.asarray(resampled[key]))
-        )
-    if not all(value for key, value in checks.items() if key.startswith("policy_input_")):
-        raise RuntimeError("frozen branch policy observation differs from anchor")
-    return raw, policy_observation, checks
 
 
 class InferenceClient(Protocol):
@@ -455,7 +295,7 @@ def create_robocasa_env(
     """Create the environment with the exact official baseline arguments."""
     try:
         import robocasa  # noqa: F401 - importing registers RoboCasa environments
-        import robosuite
+        import robosuite  # noqa: F401 - validate the native runtime dependency
     except ImportError as exc:
         raise RuntimeError(
             "RoboCasa evaluation requires the pinned RoboCasa and robosuite packages"
@@ -470,7 +310,7 @@ def create_robocasa_env(
             f"cannot load official RoboCasa controller config: {cfg.controller_configs_path}"
         ) from exc
 
-    from openrsi.benchmark.loading import create_environment
+    from openrsi.integrations.benchmarks.loading import create_environment
 
     return create_environment(
         "robocasa",
@@ -1910,7 +1750,7 @@ def run_recovery_branches(
     This is the collector for T2; see the module docstring for what changed
     relative to the evaluation runner it was copied from.
     """
-    from openrsi.benchmark.state.robocasa import dump_snapshot
+    from openrsi.integrations.benchmarks.state.robocasa import dump_snapshot
 
     K = cfg.max_local_retry_queries
 
@@ -1920,9 +1760,6 @@ def run_recovery_branches(
     if obs is None:
         raise RuntimeError("RoboCasa stabilization produced no observation")
 
-    primary_images: list[np.ndarray] = []
-    secondary_images: list[np.ndarray] = []
-    wrist_images: list[np.ndarray] = []
     query_count = oracle_calls = eligible_failure_anchors = 0
     retry_queries = retry_triggers = 0
     action_plan_differences = action_plan_collisions = 0
@@ -2881,7 +2718,11 @@ def run_from_options(args):
     health = client.health()
     if health.get("status") != "ok":
         raise RuntimeError(f"remote Cosmos Policy server is unhealthy: {health!r}")
-    result = run_evaluation(cfg, client=client, anchor_kind=args.anchor_kind)
+    from openrsi.runtime.evaluation.recording import run_recorded_evaluation
+
+    result = run_recorded_evaluation(
+        run_evaluation, cfg, client=client, anchor_kind=args.anchor_kind
+    )
     print(f"Success rate: {result['success_rate']:.4f}")
     print(f"Total episodes: {result['total_episodes']}")
     print(f"Total successes: {result['total_successes']}")

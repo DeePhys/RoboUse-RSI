@@ -20,6 +20,13 @@
       "name": "curobo",
       "path": "third_party/RoboTwin/envs/curobo",
       "commit": "d64c4b005459db10c5dd867d8b30a87d5bda9bdb"
+    },
+    {
+      "name": "RoboDojo-runtime",
+      "url": "https://github.com/RLinf/RoboDojo",
+      "commit": "6d76a0c4a49a7a47bf5ee3924de2ccd7ecb8a8b7",
+      "path": "third_party/robodojo-runtime",
+      "usage": "Steppable benchmark bridge and vendored benchmark only"
     }
   ]
 }

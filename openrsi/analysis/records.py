@@ -32,11 +32,13 @@ def read_rows(path, *, live=False):
 
 def run_directories(batch):
     root = Path(batch).resolve()
-    if (root / "run.json").is_file():
+    if (root / "manifest.json").is_file() or (root / "run.json").is_file():
         return [root]
-    runs = sorted(p.parent for p in root.glob("*/run.json"))
+    runs = sorted(
+        {p.parent for pattern in ("*/manifest.json", "*/run.json") for p in root.glob(pattern)}
+    )
     if not runs:
-        raise ValueError(f"No run.json found in {root} or its immediate children")
+        raise ValueError(f"No manifest.json or run.json found in {root} or its immediate children")
     return runs
 
 

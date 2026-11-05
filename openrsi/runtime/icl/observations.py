@@ -13,9 +13,9 @@ import os
 from pathlib import Path
 from uuid import uuid4
 
-from openrsi.benchmark.observations.robodojo_schema import CAMERAS, STATE_KEYS
-from openrsi.detection.action_tracking import tracking_receipt
-from openrsi.services.responses_protocol import (
+from openrsi.components.detection.action_tracking import tracking_receipt
+from openrsi.config.robots.robodojo_observation import CAMERAS, STATE_KEYS
+from openrsi.integrations.providers.responses_protocol import (
     validate_api_mode,
     validate_endpoint,
 )
@@ -61,10 +61,49 @@ class ObservationState:
         self.episode_id = uuid4().hex
         self.episode_dir = self.log_root / self.episode_id
 
+    def _recording(self):
+        if getattr(self, "_experiment_recorder", None) is None:
+            from openrsi.runtime.recording import ExperimentRecorder
+
+            root = Path(os.environ.get("OPENRSI_RECORDING_ROOT", self.log_root))
+            saved_config = {k: v for k, v in self.cfg.items() if k != "planner"}
+            harness = os.environ.get("ASTRA_HARNESS_CONFIG")
+            if harness and Path(harness).is_file():
+                saved_config["harness"] = json.loads(Path(harness).read_text())
+            self._experiment_recorder = ExperimentRecorder(
+                root,
+                saved_config,
+                attach=(root / "manifest.json").exists(),
+                mode=os.environ.get("OPENRSI_RECORDING_MODE", "standard"),
+            )
+            self.recorder = self._experiment_recorder.episode(
+                os.environ.get("OPENRSI_EPISODE_ID", "episode_000")
+            )
+            import atexit
+
+            atexit.register(self._experiment_recorder.close)
+        return self.recorder
+
     def _log(self, name, value):
-        self.episode_dir.mkdir(parents=True, exist_ok=True)
-        with (self.episode_dir / name).open("a", encoding="utf-8") as stream:
-            stream.write(json.dumps(plain(value), ensure_ascii=False, allow_nan=False) + "\n")
+        recorder = self._recording()
+        if (
+            name in {"cache_breakpoints.jsonl", "http_transport.jsonl"}
+            and recorder.experiment.mode != "debug"
+        ):
+            return
+        if name == "observations.jsonl":
+            category, event = "benchmark", "observation.received"
+        elif name in {"requests.jsonl", "exchanges.jsonl", "codex_transport.jsonl", "cache.jsonl"}:
+            category, event = "llm", name.removesuffix(".jsonl")
+        else:
+            category, event = "runtime", name.removesuffix(".jsonl")
+        recorder.event(
+            category,
+            event,
+            role="planner" if category == "llm" else None,
+            operation_id=f"request_{getattr(self, 'request_count', 0):06d}",
+            data={"source": name, "record": value},
+        )
 
     def update_obs(self, obs):
         meta = obs.get("astra_meta", {})
@@ -82,7 +121,7 @@ class ObservationState:
             # not discard that checked report and attempt an unavailable
             # source re-read on the first live observation.
             if getattr(self, "demo", None) and self.train_reference_checks is None:
-                from openrsi.memory.protocols.robodojo.reference_checks import (
+                from openrsi.integrations.benchmarks.references.robodojo.reference_checks import (
                     verify_training_manifest,
                 )
 

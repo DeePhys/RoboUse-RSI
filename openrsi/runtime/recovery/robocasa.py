@@ -8,12 +8,7 @@ from typing import Any, Mapping
 
 import numpy as np
 
-from openrsi.benchmark.control.robocasa_service import RoboCasaMotionMixin
-from openrsi.benchmark.control.robocasa_support import (
-    AimStepCap,
-    _DirectEnvHandle,
-    _grip_empty_w_for,
-)
+from openrsi.components.intervention.robocasa_rules import RoboCasaPlanRules, _repair_gate_check
 from openrsi.config.control.robocasa import (
     _FAULT_STOPS,
     AIM_MAX_BOTTOM_M,
@@ -28,7 +23,12 @@ from openrsi.config.control.robocasa import (
     MAX_STEP_RAD,
     PIXEL_FRAME,
 )
-from openrsi.intervention.robocasa_rules import RoboCasaPlanRules, _repair_gate_check
+from openrsi.integrations.benchmarks.control.robocasa_service import RoboCasaMotionMixin
+from openrsi.integrations.benchmarks.control.robocasa_support import (
+    AimStepCap,
+    _DirectEnvHandle,
+    _grip_empty_w_for,
+)
 
 
 class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
@@ -78,7 +78,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
     def _capture_takeover_pose(self) -> dict[str, Any] | None:
         """Record the end-effector position, orientation and gripper aperture at takeover, for retreat."""
         try:
-            from openrsi.benchmark.observations.robocasa import _gripper_aperture
+            from openrsi.integrations.benchmarks.observations.robocasa import _gripper_aperture
 
             return {
                 "eef_pos": [float(v) for v in np.asarray(self._obs_value("robot0_eef_pos"))],
@@ -99,7 +99,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
         """
         self._require_env()
         try:
-            from openrsi.robot.perception import grasp as ga
+            from openrsi.components.perception import grasp as ga
         except ImportError:  # pragma: no cover
             import grasp_aim as ga  # type: ignore[no-redef]
         # in cabinets / microwaves the nearest blob is often a wall or shelf edge.
@@ -143,7 +143,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
             "yaw_deg": None,
             "target_xyz": None,
         }
-        from openrsi.benchmark.observations.robocasa import _gripper_aperture
+        from openrsi.integrations.benchmarks.observations.robocasa import _gripper_aperture
 
         def width():
             return float(_gripper_aperture(self._policy_obs))
@@ -370,7 +370,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
           * ``error``       -- invalid parameters or the primitive raised
         """
         # Lazy import, as in _proprio_state: this module pulls in robosuite, and a top-level import would slow startup.
-        from openrsi.benchmark.observations.robocasa import _gripper_aperture
+        from openrsi.integrations.benchmarks.observations.robocasa import _gripper_aperture
 
         self._require_env()
         if not isinstance(plan, (list, tuple)) or not plan:

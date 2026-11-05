@@ -45,18 +45,19 @@ environment to that moment any number of times so the explorer can retry the sam
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, replace
+import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
-
-import os
 
 import numpy as np
 
 CONTROLLER_CONFIGS_ABS = Path(
-    "/workspace/cosmos_policy/src/cosmos-policy/cosmos_policy/"
-    "experiments/robot/robocasa/robocasa_controller_configs.pkl"
-)
+    os.environ.get(
+        "COSMOS_POLICY_SRC",
+        str(Path(os.environ.get("COSMOS_POLICY_ROOT", "/workspace/cosmos_policy")) / "src/cosmos-policy"),
+    )
+) / "cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl"
 
 # Default layout/style. We generate failure states ourselves and do not need to match any
 # collected anchor, so any fixed valid combination will do (fixed for reproducibility).
@@ -70,7 +71,7 @@ DEFAULT_LAYOUT_STYLE = "TRAIN_NONTEST"
 class FailureState:
     """A failure state that can be reset to repeatedly."""
 
-    snapshot: Any  # openrsi.benchmark.state.robocasa.SimulatorSnapshot
+    snapshot: Any  # openrsi.integrations.benchmarks.state.robocasa.SimulatorSnapshot
     observation: Mapping[str, np.ndarray]
     task: str
     instruction: str
@@ -161,7 +162,7 @@ def stabilize(env: Any, cfg: Any, steps: int = 10) -> Mapping[str, np.ndarray]:
     Objects in a freshly built env are still falling/bouncing; grasping before they settle
     means grasping a moving target.
     """
-    from openrsi.benchmark.observations.robocasa import prepare_observation
+    from openrsi.integrations.benchmarks.observations.robocasa import prepare_observation
 
     obs = None
     for _ in range(steps):
@@ -182,8 +183,8 @@ def capture(
     detail: dict[str, Any],
 ) -> FailureState:
     """Snapshot the current moment. In-process only -- not written to disk, not cross-process."""
-    from openrsi.benchmark.state.robocasa import capture_simulator_snapshot
-    from openrsi.benchmark.observations.robocasa import prepare_observation
+    from openrsi.integrations.benchmarks.observations.robocasa import prepare_observation
+    from openrsi.integrations.benchmarks.state.robocasa import capture_simulator_snapshot
 
     raw = env._get_observations(force_update=True)
     observation = prepare_observation(raw, cfg.flip_images)
@@ -201,12 +202,12 @@ def capture(
 def restore(env: Any, cfg: Any, state: FailureState) -> Mapping[str, np.ndarray]:
     """Rewind the environment to the moment of failure.
 
-    Uses ``openrsi.benchmark.state.robocasa.restore_simulator_snapshot`` and passes in the observation
+    Uses ``openrsi.integrations.benchmarks.state.robocasa.restore_simulator_snapshot`` and passes in the observation
     recorded at capture time for verification. Same process, same env, same objects, so this
     check is **meaningful** (across processes it is skipped or trivially true; see the
     module docstring).
     """
-    from openrsi.benchmark.state.robocasa import restore_simulator_snapshot
+    from openrsi.integrations.benchmarks.state.robocasa import restore_simulator_snapshot
 
     _raw, policy_observation, checks = restore_simulator_snapshot(
         env,
@@ -356,7 +357,7 @@ def make_scripted_failure(
 
 
 def _grasped_names(env: Any) -> tuple[str, ...]:
-    from openrsi.benchmark.observations.robocasa import _grasped_object_names
+    from openrsi.integrations.benchmarks.observations.robocasa import _grasped_object_names
 
     try:
         return tuple(_grasped_object_names(env))

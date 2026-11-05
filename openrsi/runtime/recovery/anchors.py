@@ -1,6 +1,6 @@
 """Bridge between benchmark state and recovery snapshot IO.
 
-The restore contract in :mod:`openrsi.benchmark.state.robocasa`
+The restore contract in :mod:`openrsi.integrations.benchmarks.state.robocasa`
 is the load-bearing invariant of the
 whole line of work: ``restore_simulator_snapshot`` recomputes the sha256 of the
 restored flattened simulator state and raises when it differs from the anchor's
@@ -25,14 +25,17 @@ Imports are done lazily inside the functions so this module stays importable (an
 
 from __future__ import annotations
 
-from openrsi.benchmark.observations.targets import target_object_name, target_object_xyz
-
 import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator, Mapping
 
 import numpy as np
+
+from openrsi.integrations.benchmarks.observations.targets import (
+    target_object_name,
+    target_object_xyz,
+)
 
 
 @dataclass(frozen=True)
@@ -104,8 +107,8 @@ def build_env(anchor: Mapping[str, Any], *, run_id: str, output_dir: Path) -> tu
     """
     from dataclasses import replace
 
-    from openrsi.runtime.recovery.replay import build_env_and_cfg, check_layout_style_match
     from openrsi.runtime.evaluation.branching import create_robocasa_env
+    from openrsi.runtime.recovery.replay import build_env_and_cfg, check_layout_style_match
 
     env, cfg = build_env_and_cfg(anchor, run_id=run_id, output_dir=Path(output_dir))
     match = check_layout_style_match(anchor, cfg)
@@ -156,7 +159,7 @@ def restore(
 ) -> RestoredAnchor:
     """Restore ``anchor``'s failure snapshot onto ``env``, hash-verified.
 
-    Raises (via ``openrsi.benchmark.state.robocasa.restore_simulator_snapshot``) when the
+    Raises (via ``openrsi.integrations.benchmarks.state.robocasa.restore_simulator_snapshot``) when the
     restored flattened state's sha256 differs from the anchor's, and (via
     ``openrsi.runtime.recovery.replay.restore_anchor``) when any policy-input array
     differs. Both are the contract, not an inconvenience: do not soften them.
@@ -164,8 +167,8 @@ def restore(
     ``env`` may be restored repeatedly -- every rollout mutates it, so the caller
     re-restores before each paired attempt.
     """
+    from openrsi.integrations.benchmarks.state.robocasa import load_snapshot
     from openrsi.runtime.recovery.replay import restore_anchor
-    from openrsi.benchmark.state.robocasa import load_snapshot
 
     if frozen_observation is None:
         frozen_observation = load_frozen_observation(anchor)

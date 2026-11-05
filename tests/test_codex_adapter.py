@@ -1,12 +1,17 @@
 """Boundary tests for the experimental Codex transport."""
 
 import base64
-import importlib.util
-from pathlib import Path
+import json
+import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
-from openrsi.services import codex as adapter
+import pytest
+
+from openrsi.core.services import CallContext, ServiceSpec
+from openrsi.integrations.providers import codex as adapter
+from openrsi.integrations.providers import codex_structured
 
 
 class CodexAdapterTests(unittest.TestCase):
@@ -53,6 +58,85 @@ class CodexAdapterTests(unittest.TestCase):
                 {"input": [{"type": "input_image", "image_url": "https://example.com/image.png"}]},
                 Path(tmp),
             )
+
+
+DISCONNECTION = (
+    "stream disconnected before completion: websocket closed by server before response.completed"
+)
+RECONNECT = {"type": "error", "message": f"Reconnecting... 2/5 ({DISCONNECTION})"}
+FALLBACK = {
+    "type": "item.completed",
+    "item": {
+        "id": "notice",
+        "type": "error",
+        "message": "Falling back from WebSockets to HTTPS transport. " + DISCONNECTION,
+    },
+}
+COMPLETED = {"type": "turn.completed", "usage": {"input_tokens": 125, "output_tokens": 12}}
+
+
+def structured_call(monkeypatch, tmp_path, records):
+    monkeypatch.setattr(codex_structured.shutil, "which", lambda _: "/fake/codex")
+
+    def run(command, **kwargs):
+        directory = Path(command[command.index("-C") + 1])
+        (directory / "output.json").write_text('{"text":"RISK: 3\\nWHY: uncertain"}')
+        kwargs["stdout"].write("\n".join(json.dumps(record) for record in records) + "\n")
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(codex_structured.subprocess, "run", run)
+    client = codex_structured.CodexStructuredAdapter(
+        ServiceSpec("codex_structured", {"model": "gpt-6-astra"})
+    )
+    client.start()
+    return client.call(
+        "generate",
+        {
+            "prompt": "Screen the supplied evidence",
+            "images": [],
+            "schema": {
+                "type": "object",
+                "properties": {"text": {"type": "string"}},
+                "required": ["text"],
+                "additionalProperties": False,
+            },
+        },
+        {"directory": str(tmp_path / "call"), "effort": "medium"},
+        CallContext("screen", "session", "request"),
+    )
+
+
+def test_structured_transport_recovery_requires_real_completed_response(monkeypatch, tmp_path):
+    result = structured_call(monkeypatch, tmp_path, [RECONNECT, FALLBACK, COMPLETED])
+    assert result == {"text": "RISK: 3\nWHY: uncertain"}
+    call = json.loads((tmp_path / "call/call.json").read_text())
+    assert call["transport_notices"] == [RECONNECT, FALLBACK]
+    assert call["usage"] == COMPLETED["usage"]
+
+
+@pytest.mark.parametrize(
+    "records",
+    [
+        [RECONNECT, FALLBACK],
+        [RECONNECT, {"type": "turn.failed", "error": {"message": "failed"}}, COMPLETED],
+        [RECONNECT, COMPLETED, {"type": "turn.started"}],
+        [RECONNECT, COMPLETED, FALLBACK],
+        [{"type": "error", "message": "Authentication failed"}, COMPLETED],
+        [{"type": "error", "message": "Reconnecting... 2/5 (unrecognized failure)"}, COMPLETED],
+        [{"type": "error", "message": f"Reconnecting... 6/5 ({DISCONNECTION})"}, COMPLETED],
+        [
+            {"type": "item.completed", "item": {"type": "error", "message": "other error"}},
+            COMPLETED,
+        ],
+        [{"type": "item.completed", "item": {"type": "command_execution"}}, COMPLETED],
+    ],
+)
+def test_structured_recovery_never_accepts_failure_unknown_errors_or_tools(
+    monkeypatch, tmp_path, records
+):
+    with pytest.raises(RuntimeError):
+        structured_call(monkeypatch, tmp_path, records)
+    assert not (tmp_path / "call/call.json").exists()
 
 
 if __name__ == "__main__":

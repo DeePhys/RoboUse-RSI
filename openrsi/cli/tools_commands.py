@@ -12,8 +12,8 @@ from openrsi.config.cli_defaults import command_default
 
 def harness(argv=None) -> None:
     from openrsi.cli.output import emit
+    from openrsi.integrations.transport.json_rpc import DEFAULT_ENDPOINT, call
     from openrsi.runtime.evidence import save_advance, save_resume
-    from openrsi.services.json_rpc import DEFAULT_ENDPOINT, call
 
     ap = argparse.ArgumentParser(
         prog="harness",
@@ -328,11 +328,11 @@ def harness(argv=None) -> None:
 
 
 def _model_call(endpoint, method, timeout=1800.0, **kwargs):
-    from openrsi.services.json_rpc import JsonRpcError
-    from openrsi.tools.api import ModelAPI
+    from openrsi.integrations.transport.json_rpc import JsonRpcError
+    from openrsi.integrations.transport.tools import connect_tools
 
     try:
-        return ModelAPI(endpoint, timeout=timeout).invoke(method, **kwargs)
+        return connect_tools(endpoint, timeout=timeout).invoke(method, **kwargs)
     except (JsonRpcError, ValueError, TypeError) as exc:
         _model_die(str(exc))
 

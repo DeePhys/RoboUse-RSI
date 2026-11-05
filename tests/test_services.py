@@ -4,7 +4,10 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from openrsi.context.strategies import ICLContextStrategy
+from openrsi.components.context.strategies import ICLContextStrategy
+from openrsi.components.memory.episode import InteractionMemory
+from openrsi.config.services import parse_services
+from openrsi.core.services import BaseAdapter
 from openrsi.core.types import (
     Action,
     ActionChunk,
@@ -13,24 +16,19 @@ from openrsi.core.types import (
     MonitorResult,
     Observation,
 )
-from openrsi.memory.episode import InteractionMemory
+from openrsi.integrations.models.http import LocalPi05Adapter
+from openrsi.integrations.providers.judge_contracts import SessionInput
 from openrsi.runtime.episode import EpisodeRunner
-from openrsi.services import (
+from openrsi.runtime.services import (
     AdapterRegistry,
     RoleBinding,
     ServiceRuntime,
     ServiceSpec,
     builtin_registry,
 )
-from openrsi.services.adapters import (
-    BaseAdapter,
-    EnvironmentAdapter,
-    LocalPi05Adapter,
-    ObjectAdapter,
-)
-from openrsi.services.config import parse_services
-from openrsi.services.judge_contracts import SessionInput
-from openrsi.services.roles import ServiceMonitor
+from openrsi.runtime.services.assembly import build_services
+from openrsi.runtime.services.objects import EnvironmentAdapter, ObjectAdapter
+from openrsi.runtime.services.roles import ServiceMonitor
 
 
 class Recorder(BaseAdapter):
@@ -143,7 +141,7 @@ def test_judge_continuations_do_not_cross_roles_or_sessions(tmp_path):
         contexts.append(context)
         return {"session_id": f"id{len(contexts)}", "result": "ok"}
 
-    with patch("openrsi.services.llm_client.LLMClient.complete", complete):
+    with patch("openrsi.integrations.providers.llm_client.LLMClient.complete", complete):
         with ServiceRuntime(specs, bindings, builtin_registry()) as runtime:
             planner = runtime.role("planner")
             monitor = runtime.role("monitor")
@@ -203,7 +201,7 @@ def test_missing_key_fails_before_network(monkeypatch):
 
 
 def test_real_http_rpc_roundtrip_and_no_remote_shutdown():
-    from openrsi.services.http_rpc import HttpRpcServer
+    from openrsi.integrations.transport.http_rpc import HttpRpcServer
 
     received = []
 
@@ -271,7 +269,7 @@ def test_episode_runner_through_services_keeps_memory_and_monitor():
         def action_schema(self, env):
             return {"type": "delta"}
 
-    from openrsi.detection.pipeline import MonitorPipeline
+    from openrsi.components.detection.pipeline import MonitorPipeline
 
     env = Env()
     contexts = []
@@ -319,8 +317,8 @@ def test_episode_runner_through_services_keeps_memory_and_monitor():
 
 
 def test_vlm_uses_service_and_retains_json_retry():
-    from openrsi.context.diagnosis import VlmDiagnosisInput
-    from openrsi.detection.vlm import call_vlm
+    from openrsi.components.context.diagnosis import VlmDiagnosisInput
+    from openrsi.components.detection.vlm import call_vlm
 
     def response(text):
         return {"choices": [{"message": {"content": text}}]}
@@ -392,14 +390,14 @@ def test_config_load_build_and_unknown_adapter(tmp_path):
     path = tmp_path / "pipeline.json"
     path.write_text(json.dumps(data))
     config = PipelineConfig.load(path)
-    with config.build_services() as services:
+    with build_services(config) as services:
         assert services.describe()["planner"]["operations"] == ["generate"]
     with pytest.raises(ValueError, match="unknown service"):
         parse_services({}, data["bindings"])
     data["services"]["model"]["adapter"] = "imaginary"
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="unknown service adapter"):
-        PipelineConfig.load(path).build_services()
+        build_services(PipelineConfig.load(path))
 
 
 def test_mutable_profiles_are_isolated_from_adapter_changes():
@@ -431,7 +429,7 @@ def test_thread_bound_environment_rejects_worker_thread():
 
 
 def test_model_api_preserves_allowlist_when_using_services():
-    from openrsi.tools.api import ModelAPI
+    from openrsi.components.tools.api import ModelAPI
 
     role = Mock()
     api = ModelAPI(service=role)
