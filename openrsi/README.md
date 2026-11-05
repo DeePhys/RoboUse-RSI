@@ -2,11 +2,16 @@
 
 OpenRSI 将可复用算法、流程方法、运行机制和外部系统适配分开。新增记忆算法不需要修改仿真接口；改变监督流程不需要重新实现模型连接与执行记账。
 
+![OpenRSI 架构](../docs/figures/openrsi-architecture.svg)
+
+图中展示运行协作与数据流；Python 导入边界见下文。外层 Campaign / Exploration 按需启用，UI 只读取实验记录。[PDF](../docs/figures/openrsi-architecture.pdf) · [PNG](../docs/figures/openrsi-architecture.png)
+
 ```text
 openrsi/
 ├── components/     算法组件：agent、memory、context、detection、intervention、tools
 │   ├── actions/    动作转换、候选请求与选择
-│   └── perception/ 抓取感知
+│   ├── perception/ 抓取感知
+│   └── planning/   活动计划状态与分支
 ├── methods/        流程编排、升级规则、方法注册
 ├── integrations/   外部接入：benchmarks、models、providers、transport
 ├── runtime/        执行、预算、并发、服务生命周期、证据记录
