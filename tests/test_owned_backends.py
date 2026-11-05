@@ -1,0 +1,295 @@
+"""Behavioral checks for owned factories, lifecycle, batching and service cleanup."""
+
+import sys
+import threading
+from types import ModuleType, SimpleNamespace
+from unittest.mock import Mock, patch
+
+import numpy as np
+import pytest
+
+from openrsi.benchmark.loading import create_environment, load_benchmark
+from openrsi.core.types import Action, ActionChunk
+from openrsi.robot.loading import load_model
+from openrsi.robot.model import BasePolicy
+from openrsi.runtime.policy_rollout import eval_one_episode_batch
+from openrsi.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
+from openrsi.services.policy import HttpRpcServer, PolicyClient, dispatch_for
+
+
+def test_robocasa_factory_preserves_native_arguments(monkeypatch):
+    suite = ModuleType("robosuite")
+    suite.make = Mock(return_value=object())
+    monkeypatch.setitem(sys.modules, "robocasa", ModuleType("robocasa"))
+    monkeypatch.setitem(sys.modules, "robosuite", suite)
+    settings = {
+        "env_name": "PnPCounterToCab",
+        "robots": "PandaMobile",
+        "seed": 7,
+        "controller_configs": {"type": "OSC_POSE"},
+        "layout_and_style_ids": ((1, 2),),
+    }
+    assert create_environment("robocasa", settings=settings) is suite.make.return_value
+    suite.make.assert_called_once_with(**settings)
+
+
+@pytest.mark.parametrize("name", ["robodojo", "robotwin"])
+def test_native_benchmark_factory_calls_only_simulator(name):
+    native = SimpleNamespace(
+        create_eval_env=Mock(return_value=object()), task=Mock(return_value=object())
+    )
+    with (
+        patch("openrsi.benchmark.loading.configure_imports"),
+        patch("importlib.import_module", return_value=native),
+    ):
+        if name == "robodojo":
+            config, app = object(), object()
+            assert (
+                create_environment(name, config=config, app=app)
+                is native.create_eval_env.return_value
+            )
+            native.create_eval_env.assert_called_once_with(config=config, app=app)
+        else:
+            assert create_environment(name, task_name="task") is native.task.return_value
+            native.task.assert_called_once_with()
+
+
+def test_robocasa_session_terminal_chunk_and_thread_affinity():
+    class Env:
+        action_dim = 2
+        horizon = 4
+        steps = 0
+        closed = False
+
+        def reset(self):
+            self.steps = 0
+            return {"instruction": "move"}
+
+        def step(self, action):
+            self.steps += 1
+            return {"instruction": "move", "robot0_state": np.array(action)}, 0, False, {}
+
+        def _check_success(self):
+            return self.steps == 2
+
+        def close(self):
+            self.closed = True
+
+    env = Env()
+    with patch("openrsi.benchmark.loading.create_environment", return_value=env):
+        with load_benchmark("robocasa") as session:
+            assert session.reset().step == 0
+            receipt = session.execute(
+                ActionChunk(tuple(Action("robot", "control", {"value": [1, 2]}) for _ in range(4)))
+            )
+            assert receipt.requested == 4 and receipt.executed == 2
+            assert session.result().success and session.observe().step == 2
+            errors = []
+
+            def wrong_thread():
+                try:
+                    session.observe()
+                except RuntimeError as error:
+                    errors.append(str(error))
+
+            thread = threading.Thread(target=wrong_thread)
+            thread.start()
+            thread.join()
+            assert "creating thread" in errors[0]
+    assert env.closed
+
+
+def test_models_are_lazy_and_validate_benchmark_before_import():
+    with patch("openrsi.robot.loading.importlib.import_module") as importer:
+        with pytest.raises(ValueError, match="supports"):
+            load_model("pi05", {}, benchmark="robodojo")
+    importer.assert_not_called()
+
+
+def test_same_lifecycle_over_real_rpc_and_service_binding(monkeypatch):
+    class Model(BasePolicy):
+        def get_action(self):
+            if self._observation is None:
+                raise RuntimeError("missing observation")
+            return np.asarray(self._observation["state"])[None, :] * 2
+
+    model = Model()
+    model.reset()
+    server = HttpRpcServer(("127.0.0.1", 0), dispatch_for(model))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with ServiceRuntime(
+            {"p": ServiceSpec("policy_rpc", {"endpoint": url})},
+            {"vla": RoleBinding("p", ("predict_actions", "reset"))},
+            builtin_registry(),
+        ) as services:
+            client = services.role("vla")
+            client.call(operation="reset")
+            result = client.call({"state": np.array([1.0, 2.0])}, operation="predict_actions")
+            np.testing.assert_array_equal(result, [[2.0, 4.0]])
+            client.call(operation="reset")
+            with pytest.raises(RuntimeError):
+                PolicyClient(url).get_action()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+def test_batch_never_executes_a_finished_environment():
+    class Env:
+        steps = {3: 0, 9: 0}
+        limits = {3: 1, 9: 3}
+        trace = []
+
+        def get_running_env_idx_list(self):
+            return [idx for idx in self.steps if self.steps[idx] < self.limits[idx]]
+
+        def is_episode_end(self):
+            return not self.get_running_env_idx_list()
+
+        def get_obs_batch(self, ids):
+            return [{"env_idx": idx} for idx in ids]
+
+        def take_action_batch(self, actions, ids):
+            assert set(ids) <= set(self.get_running_env_idx_list())
+            self.trace.append(list(ids))
+            for idx in ids:
+                self.steps[idx] += 1
+
+    class Client:
+        def call(self, func_name, obs=None):
+            if func_name == "get_action_batch":
+                return [[{"value": idx}] * 3 for idx in obs]
+
+    env = Env()
+    eval_one_episode_batch(env, Client())
+    assert env.trace == [[3, 9], [9], [9]]
+
+
+def test_local_policy_failed_start_cleans_process_and_private_config(tmp_path):
+    from openrsi.services.model_adapter import LocalPolicyAdapter
+
+    adapter = LocalPolicyAdapter(
+        ServiceSpec(
+            "local_policy",
+            {
+                "model": "icl",
+                "port": 18700,
+                "python": sys.executable,
+                "log": str(tmp_path / "server.log"),
+            },
+        )
+    )
+    process = Mock()
+    process.poll.return_value = None
+    with (
+        patch("socket.socket"),
+        patch("subprocess.Popen", return_value=process),
+        patch.object(adapter, "ready", side_effect=ValueError("bad health")),
+    ):
+        with pytest.raises(ValueError):
+            adapter.start()
+    process.terminate.assert_called_once()
+    assert adapter.log.closed and not adapter._config_path.exists()
+
+
+def test_benchmark_launcher_finds_tools_from_selected_venv(monkeypatch, tmp_path):
+    from openrsi.cli.run_commands import benchmark as run
+
+    python = tmp_path / "venv/bin/python"
+    monkeypatch.setenv("ROBODOJO_PYTHON", str(python))
+    monkeypatch.setenv("PATH", "/usr/bin")
+    with patch("openrsi.runtime.launch.benchmark.subprocess.run") as launch:
+        launch.return_value.returncode = 7
+        assert run(["robodojo", "--task", "align_blocks"]) == 7
+    assert launch.call_args.kwargs["env"]["PATH"].split(":")[0] == str(python.parent)
+
+
+def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    app = Mock()
+    app.close.side_effect = lambda **kwargs: sys.exit(kwargs.get("exit_code", 0))
+    launcher = Mock(return_value=SimpleNamespace(app=app))
+    fake_app_module = ModuleType("isaaclab.app")
+    fake_app_module.AppLauncher = launcher
+    monkeypatch.setitem(sys.modules, "isaaclab.app", fake_app_module)
+    path = Path(__file__).parents[1] / "openrsi/runtime/hosts/robodojo.py"
+    spec = importlib.util.spec_from_file_location("benchmark_startup_test", path)
+    module = importlib.util.module_from_spec(spec)
+    with patch("openrsi.runtime.hosts.robodojo_imports.configure_imports"):
+        spec.loader.exec_module(module)
+
+    data = tmp_path / "data"
+    layout = data / "Assets/Eval_Layout/RoboDojo/arx_x5/0/align_blocks_0.json"
+    layout.parent.mkdir(parents=True)
+    layout.write_text("{}")
+    args = SimpleNamespace(
+        task="align_blocks", seed=0, layout=0, data_root=data, results_root=tmp_path / "results"
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("OPENRSI_DATA_ROOT", "")
+    monkeypatch.setenv("OPENRSI_RESULTS_ROOT", "")
+
+    def importing(name):
+        if name == "env.global_configs":
+            return SimpleNamespace()
+        raise RuntimeError("simulator import failed")
+
+    with patch.object(module.importlib, "import_module", side_effect=importing):
+        with pytest.raises(SystemExit) as stopped:
+            module.run_from_options(args)
+    assert stopped.value.code == 1
+    app.close.assert_called_once_with(exit_code=1)
+
+
+def test_benchmark_uses_installed_compatible_python_and_smoke_route(monkeypatch, tmp_path):
+    from openrsi.runtime.launch import benchmark as launcher
+
+    monkeypatch.setattr(launcher, "ROOT", tmp_path)
+    monkeypatch.delenv("ROBOTWIN_PYTHON", raising=False)
+    monkeypatch.delenv("OPENRSI_PYTHON", raising=False)
+    python = tmp_path / ".venvs/robotwin/bin/python"
+    python.parent.mkdir(parents=True)
+    python.touch()
+    with patch.object(launcher.subprocess, "run") as process:
+        process.return_value.returncode = 0
+        launcher.run_benchmark(["robotwin", "--smoke-test", "--output", "result"])
+    command = process.call_args.args[0]
+    assert command[:4] == [str(python), "-m", "openrsi.cli.main", "smoke"]
+    assert "--smoke-test" not in command
+    assert command[-2:] == ["--benchmark", "robotwin"]
+
+    monkeypatch.setenv("ROBOTWIN_PYTHON", "/explicit/python")
+    with patch.object(launcher.subprocess, "run") as process:
+        process.return_value.returncode = 0
+        launcher.run_benchmark(["robotwin", "--config", "episode.json"])
+    assert process.call_args.args[0][0] == "/explicit/python"
+
+
+def test_native_codecs_report_running_and_actual_action_count():
+    from openrsi.benchmark.codecs.robocasa import RoboCasaCodec
+    from openrsi.benchmark.codecs.robotwin import RoboTwinCodec
+
+    casa = RoboCasaCodec()
+    env = SimpleNamespace(_check_success=lambda: False, horizon=1000)
+    assert casa.result(env).status == "running"
+    casa.done = True
+    assert casa.result(env).status == "finished"
+
+    twin = RoboTwinCodec(action_type="qpos")
+    env = SimpleNamespace(check_success=lambda: False, take_action_cnt=0, step_lim=1000)
+
+    def take_action(payload, action_type):
+        env.take_action_cnt += 1
+
+    env.take_action = take_action
+    assert twin.result(env).status == "running"
+    twin.execute(env, ActionChunk((Action("robot", "control", {"value": [0] * 14}),)))
+    assert twin.observation({}).step == 1
+    env.take_action_cnt = 1000
+    assert twin.result(env).status == "step_limit"

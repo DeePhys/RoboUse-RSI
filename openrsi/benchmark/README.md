@@ -1,0 +1,56 @@
+# 原生 benchmark 适配
+
+本模块把 RoboCasa、RoboDojo、RoboTwin 的原生环境接入 OpenRSI，提供观测、物理控制和真实评测结果。模型调用、计划修正、干预预算与策略调度由上层组合。
+
+| 位置 | 职责 |
+| --- | --- |
+| `loading.py` | 创建原生环境，选择适配器；第三方依赖延迟加载 |
+| `protocol.py` | `BenchmarkSession` 实现 core 的环境协议，统一生命周期、线程约束与显式原生观测访问 |
+| `codecs/` | 适配各环境的 reset、observe、execute、终止条件和 result；输出共同 Observation/ExecutionReceipt/EpisodeResult |
+| `observations/` | 原生图像、状态、深度、像素反投影；特权物体信息供评测与记录使用 |
+| `control/` | 关节/末端动作转换、IK、伺服、夹爪与底盘控制；不拥有完整恢复计划和策略续跑 |
+| `state/` | 捕获与恢复物理状态及原生评测计数，避免恢复物理场景却保留未来评分 |
+| `rendering/`、`camera_*.py` | 渲染、标定、黑帧检查及渲染上下文修复 |
+| `dependencies.py`、`sim_imports/` | 原生依赖位置、完整性校验和第三方导入兼容 |
+
+## 生命周期
+
+```text
+Runtime / Services → BenchmarkSession → 对应 Codec → 原生仿真环境
+                       reset / observe / execute / is_done / result / close
+```
+
+Session 不根据环境名称分支。RoboTwin 的 `setup_demo`、RoboCasa 的观测缓存和 RoboDojo 的真实步数读取均在各自 Codec 内实现。新增适配器统一实现 `core.ports.EnvironmentCodec`，提供 reset、observe、execute、episode_done、result 和 action_schema。普通 episode 循环和服务适配同样通过此契约调用，不直接绕过 codec。
+
+仿真调用必须在创建 Session 的线程执行；关闭后禁止继续操作。原生评分与模型的成功判断分开。
+
+## 控制能力与方法策略
+
+```text
+Runtime 恢复执行组件
+  ├─ Intervention：计划检查、自动修正等既有方法规则
+  ├─ Benchmark Control：IK、伺服、夹爪等原生能力
+  ├─ Benchmark Observations：图像、状态、反投影
+  └─ Benchmark State：物理状态与原生评测状态
+```
+
+- `runtime/recovery/{robocasa,robodojo,robotwin}.py` 组合控制与方法规则，管理计划执行、预算、策略交回及回退。原生控制通过宿主提供的执行钩子计步、记录反馈，不自行决定实验预算。
+- `intervention/*_rules.py` 保留既有计划规则，如补充抬升、修正重复失败计划、限制策略交回。这些是恢复方法的行为，不是 benchmark 的固有规则；直接 `load_benchmark` 不加载它们。
+- `runtime/recovery/robodojo_supervision.py` 是单轨迹监督的执行桥接，修复动作使用真实环境步数和独立的修复上限。
+- `state/` 不调用模型或重置策略。Runtime 在恢复物理状态后恢复自身执行账本，并处理策略缓存。
+
+既有恢复流程的预算选项、计划修正规则和 RPC 操作名保持原语义。本次拆分没有统一不同历史实验的计步协议，也不意味着三种仿真器具备相同的控制能力。
+
+## 相邻功能归属
+
+| 功能 | 位置 |
+| --- | --- |
+| RoboTwin → Pi0.5 请求格式 | `robot/models/robotwin_observation.py` |
+| 图像数组布局转换 | `utils/image/arrays.py` |
+| WXYZ 四元数计算、控制异常 | `utils/geometry.py`、`core/errors.py` |
+| 控制与恢复参数 | `config/control/` |
+| 实验数据和结果路径 | `config/paths.py` |
+| RoboDojo 进程导入、Kit 参数隔离 | `runtime/hosts/robodojo_imports.py`、`runtime/hosts/kit_args.py` |
+| 相机诊断流程与产物 | `runtime/validation/camera.py` |
+
+回归测试使用可控的原生接口替身验证生命周期、预算、计划修正和状态恢复；真实 IK、物理快照及任务效果仍需仿真验证。
