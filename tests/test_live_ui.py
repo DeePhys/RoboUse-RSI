@@ -364,3 +364,36 @@ def test_icl_observations_use_recorded_step_not_unlabelled_rpc(recording):
     assert not presenter.describe(rpc)["observation"]
     view = presenter.describe(observation)
     assert view["observation"] and view["step"] == 10 and len(view["images"]) == 1
+
+
+def test_http_lists_shared_robot_videos_without_copying_them(server, recording, tmp_path):
+    source = tmp_path / "collection/sources/test-run"
+    segment = "robot/episode_000/segment_000"
+    relative = segment + "/videos/observation.images.overview/chunk-000/file-000.mp4"
+    video = source / relative
+    video.parent.mkdir(parents=True)
+    video.write_bytes(b"0123456789")
+    manifest_path = recording.root / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["dataset_store"] = {"root": str(tmp_path / "collection"), "source": "test-run"}
+    manifest["datasets"] = {"episode_000": {"robot": [{"path": segment}]}}
+    manifest_path.write_text(json.dumps(manifest))
+    files = json.loads(request(server, "/api/media?run=run")[2])["files"]
+    assert files == [{"path": "datasets/" + relative, "bytes": 10}]
+    url = "/api/file?" + urlencode({"run": "run", "path": files[0]["path"]})
+    status, headers, body = request(server, url, headers={"Range": "bytes=2-5"})
+    assert status == 206 and body == b"2345"
+    assert headers["Content-Range"] == "bytes 2-5/10"
+    for forbidden in [
+        "datasets/../source.json", "datasets/source.json",
+        "datasets/robot/episode_000/segment_001/videos/unlisted.mp4",
+    ]:
+        url = "/api/file?" + urlencode({"run": "run", "path": forbidden})
+        assert request(server, url)[0] == 400
+    assert not (recording.root / "media").exists()
+    # Even a declared video cannot escape its own videos directory through a link.
+    secret = tmp_path / "private.mp4"
+    secret.write_bytes(b"private")
+    video.unlink()
+    video.symlink_to(secret)
+    assert request(server, "/api/media?run=run")[0] == 400

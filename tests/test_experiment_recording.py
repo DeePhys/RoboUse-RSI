@@ -230,6 +230,11 @@ def test_canonical_video_preserves_sparse_steps_without_execution_trace(tmp_path
         episode.call("benchmark", "observe", lambda: observation, role="environment")
     services = SimpleNamespace(bindings={"environment": SimpleNamespace(operations=("observe",))})
     save_environment_artifacts(None, services, {}, episode)
+    # The shared recording finalizer owns media, regardless of method launcher.
+    assert not (recording.root / "media").exists()
+    episode.finish("completed")
+    recording.finish("completed")
+    recording.close()
     media = recording.root / "media" / episode.episode_id
     mapping = json.loads((media / "frames.json").read_text())
     assert [frame["control_step"] for frame in mapping["frames"]] == [0, 10, 25]
@@ -237,10 +242,9 @@ def test_canonical_video_preserves_sparse_steps_without_execution_trace(tmp_path
     reader = imageio_ffmpeg.read_frames(str(media / "trajectory.mp4"))
     assert next(reader)["size"] == (320, 256)
     assert len(list(reader)) == 3
-    rows = events(recording.root, category="runtime")
-    assert rows[-1]["event"] == "media.created"
-    assert rows[-1]["data"]["source"] == "recorded_observations"
-    recording.close()
+    manifest = json.loads((recording.root / "manifest.json").read_text())
+    assert manifest["media"][episode.episode_id]["source"] == "recorded_observations_not_wall_clock"
+    assert manifest["recording"]["media_export"]["status"] == "exported"
 
 
 def test_canonical_episode_score_is_exposed_without_overriding_explicit_score():

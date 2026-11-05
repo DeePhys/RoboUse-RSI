@@ -33,42 +33,65 @@ def write_episode_video(trajectory, destination, *, fps=20):
         writer.close()
 
 
-def write_recorded_video(root, episode_id, destination, *, fps=20):
-    """Render canonical observed frames, retaining exact source events and step gaps."""
-    from PIL import Image, ImageDraw
-
+def _observations(root, episode_id):
+    """Prefer benchmark control evidence over method-dependent observation calls."""
     from openrsi.analysis.experiments import events, resolve_artifact
+
+    rows = events(root, episode_id=episode_id, category="benchmark")
+    controls = [row for row in rows if row["event"] == "robot.transition"]
+    if controls:
+        for row in controls:
+            data = row["data"]
+            for field in ("observation", "next_observation"):
+                reference = data[field]
+                # Resolve only sensor data; actions/state need not be loaded for a preview.
+                observation = {
+                    "step": reference["step"],
+                    "images": resolve_artifact(root, reference.get("images", {})),
+                }
+                yield row, observation, data.get("fps"), "recorded_control_steps_not_wall_clock"
+        return
+    for row in rows:
+        data = row.get("data", {})
+        if row["event"] == "call.completed" and data.get("operation") == "observe":
+            reference = data.get("output_ref")
+            if reference is not None:
+                yield row, resolve_artifact(root, reference), None, "recorded_observations_not_wall_clock"
+
+
+def write_recorded_video(root, episode_id, destination, *, fps=20):
+    """One synchronized camera montage for every method using public robot records.
+
+    Includes the terminal observation. Frame/step mapping explicitly preserves gaps;
+    observation-only logs use the supplied preview FPS, never a claimed control FPS.
+    """
+    from PIL import Image, ImageDraw
 
     destination = Path(destination)
     temporary = destination.with_name(destination.stem + ".partial.mp4")
     writer = None
-    frames, seen_steps, seen_refs = [], set(), set()
-    cameras = None
+    frames, seen_steps = [], set()
+    cameras, timebase, actual_fps = None, None, None
     completed = False
     try:
-        for row in events(root, episode_id=episode_id, category="benchmark"):
-            data = row.get("data", {})
-            if row["event"] != "call.completed" or data.get("operation") != "observe":
-                continue
-            reference = data.get("output_ref")
-            if reference is None or (
-                isinstance(reference, dict) and reference.get("sha256") in seen_refs
-            ):
-                continue
-            if isinstance(reference, dict) and "sha256" in reference:
-                seen_refs.add(reference["sha256"])
-            observation = resolve_artifact(root, reference)
-            step = observation.get("step")
-            images = observation.get("images", {})
+        for row, observation, frequency, source in _observations(root, episode_id):
+            step, images = observation.get("step"), observation.get("images", {})
             if step in seen_steps or not images:
                 continue
+            if source == "recorded_control_steps_not_wall_clock":
+                if not isinstance(frequency, (int, float)) or not np.isfinite(frequency) or frequency <= 0:
+                    raise ValueError("Robot video requires a recorded control frequency")
+            else:
+                frequency = fps
             if cameras is None:
-                cameras = list(images)
+                order = {name: i for i, name in enumerate(("overview", "left_hand", "right_hand"))}
+                cameras = sorted(images, key=lambda name: (order.get(name, len(order)), name))
+                actual_fps, timebase = frequency, source
+            elif set(images) != set(cameras) or frequency != actual_fps:
+                raise ValueError("Robot camera set or control frequency changed within an episode")
             canvas = Image.new("RGB", (320 * len(cameras), 256), "#16202c")
             draw = ImageDraw.Draw(canvas)
             for index, camera in enumerate(cameras):
-                if camera not in images:
-                    continue
                 array = np.asarray(images[camera])
                 if array.dtype != np.uint8 or array.ndim != 3 or array.shape[-1] != 3:
                     raise ValueError("Video requires recorded uint8 RGB observations")
@@ -81,12 +104,8 @@ def write_recorded_video(root, episode_id, destination, *, fps=20):
 
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 writer = imageio_ffmpeg.write_frames(
-                    str(temporary),
-                    canvas.size,
-                    fps=fps,
-                    codec="libx264",
-                    pix_fmt_in="rgb24",
-                    output_params=["-crf", "20"],
+                    str(temporary), canvas.size, fps=actual_fps, codec="libx264",
+                    pix_fmt_in="rgb24", output_params=["-crf", "20"],
                 )
                 writer.send(None)
             writer.send(np.ascontiguousarray(canvas))
@@ -102,13 +121,9 @@ def write_recorded_video(root, episode_id, destination, *, fps=20):
             writer.close()
         if not completed:
             temporary.unlink(missing_ok=True)
-    return (
-        {
-            "fps": fps,
-            "timebase": "recorded_observations_not_wall_clock",
-            "cameras": cameras,
-            "frames": frames,
-        }
-        if frames
-        else None
-    )
+    return {
+        "fps": actual_fps, "timebase": timebase, "cameras": cameras, "frames": frames,
+        "layout": "horizontal", "includes_terminal_observation": bool(
+            frames and timebase == "recorded_control_steps_not_wall_clock"
+        ),
+    } if frames else None

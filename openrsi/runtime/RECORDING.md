@@ -147,7 +147,9 @@ request = next(row for row in rows if row["event"] == "call.started")
 original_input = resolve_artifact("runs/<run_id>", request["data"]["input_ref"])
 ```
 
-不提供 `execution_trace` 的通用 Agent 环境，会从已保存的规范观测生成多相机视频，并在 `media/<episode_id>/frames.json` 保留帧到控制步、来源事件的对应关系。观测缺步时保留实际步号，不插值补帧；播放帧率不是实验墙钟速度。视频编码依赖 `imageio-ffmpeg`，包含在 runtime 安装项中。
+`ExperimentRecorder.close()` 在提取训练数据前统一生成机器人侧多相机预览，与 ICL、末端规划或监督等方法无关。优先读取 benchmark 的 `robot.transition`，使用实际控制频率，将初始观测、每个控制后的观测及结束帧按控制步去重后拼接；只有缺少逐步记录时才退回稀疏 `observe` 记录。`media/<episode_id>/frames.json` 保存相机顺序、帧到控制步、来源事件和时间基准，manifest 的 `media` 声明展示入口。RoboDojo 固定按头部、左腕、右腕排列。相机配置或控制频率在轨迹中改变会明确报错，不静默拼接不一致数据。
+
+UI 默认播放同一轨迹的拼接预览；LeRobot v3 训练数据仍保存独立的原始相机流、机器人状态和实际动作。不同方法共用记录结构，但关节目标与末端目标等不同动作空间仍通过 `action_schema` 如实区分。观测缺步时保留实际步号，不插值补帧；视频不包含模型推理的墙钟等待时间。视频编码依赖 `imageio-ffmpeg`，包含在 runtime 安装项中。
 
 读取器检查附件路径和摘要。`events(..., resolve=True)` 可展开附件，但大图像/数组会占用内存；界面应按需加载。
 

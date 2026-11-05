@@ -378,6 +378,18 @@ class ExperimentRecorder:
             return  # A temporary caller-owned experiment may already be removed.
         manifest = json.loads((self.root / "manifest.json").read_text())
         result = json.loads((self.root / "result.json").read_text())
+        if self._owns_recording and result["execution"]["status"] not in {"running", "not_started"}:
+            try:
+                from openrsi.runtime.media import finalize_media
+
+                finalize_media(self.root)
+            except Exception as exc:
+                manifest = json.loads((self.root / "manifest.json").read_text())
+                manifest["recording"]["media_export"] = {"status": "error", "reason": redact(str(exc))}
+                atomic_json(self.root / "manifest.json", manifest)
+                warnings.warn(f"Robot preview unavailable: {redact(str(exc))}", RuntimeWarning, stacklevel=2)
+            manifest = json.loads((self.root / "manifest.json").read_text())
+            self.manifest = manifest
         if (
             self._owns_recording
             and self.mode != "debug"

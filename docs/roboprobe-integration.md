@@ -65,6 +65,8 @@ python -m openrsi analysis ui runs
 
 迁入分支提交：`78316fad5fc3c479a7c22d4b8823872838dfbc9d`。RoboProbe 来源修订：`3c0bc68383a75bf3fa2d7bfc5ab1d1241c7e171e`。Spotter 来源修订：`e90090cbbd625d27f140b771cf72dfe0110b4a9d`。许可证、来源范围和修改记录见 [RoboProbe NOTICE](../licenses/RoboProbe-NOTICE.txt)、[Spotter NOTICE](../licenses/Spotter-NOTICE.txt) 和 [来源清单](../licenses/integration-sources.json)。原项目的版权头保留。
 
-`config/references/roboprobe/` 是上游参考数据，不是本次运行成绩。本次验证覆盖离线算法与协议回归，以及真实 RoboDojo / Isaac Sim 5.1 的短控制链路和双格式数据导出。冒烟采用固定模型响应、仅执行两个控制步，不声称复现论文成功率或完成叠衣服任务。
+`config/references/roboprobe/` 是上游参考数据，不是本次运行成绩。验证包括离线算法与协议回归，以及真实 RoboDojo / Isaac Sim 5.1 的关节、末端两种短控制链路。最初的短冒烟采用固定模型响应，各执行两个控制步。
+
+2026-11-04 补充一条真实模型轨迹：`general_pickup`，seed 0 / layout 0，Codex `gpt-6-astra / xhigh`，末端规划、最近两轮图像。任务为将浅绿色剪刀抬高 10 cm，RoboDojo 判定成功，得分 1.0；16 次模型调用、86 个实际控制步、进程退出码 0。期间一次不可达目标返回模型修正，没有产生虚假的控制帧。16 条 ShareGPT 样本的答案与原始模型输出一致，LeRobot v3 的 86 行动作逐行对应执行记录，三路视频各 86 帧、25 FPS。UI 的共享数据集视频入口也已补齐。该轨迹验证末端规划闭环，不代表 Spotter 实机/仿真监督分支、所有模型接入或论文成功率已经完成实测。
 
 工具反馈后紧接新观测时，原始日志保留独立的 `tool` / `user` 消息。ShareGPT 导出把这两个连续输入合为一个输入回合，并用 `[user]` 标出边界，以符合 LLaMA-Factory 的输入/输出交替要求；不会虚构中间的 assistant 回复。

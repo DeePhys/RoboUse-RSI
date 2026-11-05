@@ -274,27 +274,7 @@ def execute_agent(config, services, output, *, workflow=None, reset=None):
 def save_environment_artifacts(environment, services, config, episode):
     env_role = config.get("environment_role", "environment")
     if "execution_trace" not in services.bindings[env_role].operations:
-        from openrsi.analysis.episode_video import write_recorded_video
-
-        media = episode.experiment.root / "media" / episode.episode_id
-        try:
-            mapping = write_recorded_video(
-                episode.experiment.root, episode.episode_id, media / "trajectory.mp4"
-            )
-        except ImportError as exc:
-            episode.event("runtime", "media.unavailable", data={"missing_dependency": exc.name})
-            return
-        if mapping is not None:
-            atomic_json(media / "frames.json", mapping)
-            episode.event(
-                "runtime",
-                "media.created",
-                data={
-                    "video": str((media / "trajectory.mp4").relative_to(episode.experiment.root)),
-                    "frames": str((media / "frames.json").relative_to(episode.experiment.root)),
-                    "source": "recorded_observations",
-                },
-            )
+        # Canonical benchmark previews are finalized by ExperimentRecorder for all methods.
         return
     trajectory = environment.client.call(operation="execution_trace")
     from openrsi.analysis.episode_video import write_episode_video

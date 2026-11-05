@@ -222,8 +222,28 @@ class LiveExperiments:
             "cursor": base64.urlsafe_b64encode(json.dumps(offsets).encode()).decode(),
         }
 
+    def _dataset_media(self, root, manifest):
+        """Expose only videos from declared robot segments in this run's dataset."""
+        from openrsi.analysis.dataset_paths import dataset_directory
+
+        dataset = dataset_directory(root)
+        for episode in manifest.get("datasets", {}).values():
+            for segment in episode.get("robot", []):
+                relative = Path(segment["path"]) / "videos"
+                directory = contained(dataset, relative)
+                if not directory.is_relative_to(dataset / "robot"):
+                    raise ValueError("Robot video leaves its dataset directory")
+                for path in sorted(directory.rglob("*")):
+                    if path.suffix.lower() not in {".mp4", ".webm"} or not path.is_file():
+                        continue
+                    resolved = contained(directory, path.relative_to(directory))
+                    yield {
+                        "path": "datasets/" + path.relative_to(dataset).as_posix(),
+                        "bytes": resolved.stat().st_size,
+                    }, resolved
+
     def media(self, key):
-        root, _ = self.run(key)
+        root, manifest = self.run(key)
         directory = contained(root, "media")
         files = []
         if directory.exists():
@@ -233,11 +253,37 @@ class LiveExperiments:
                     files.append(
                         {"path": path.relative_to(root).as_posix(), "bytes": path.stat().st_size}
                     )
-        return files
+        previews = {}
+        for episode in manifest.get("episodes", []):
+            relative = f"media/{episode}/trajectory.mp4"
+            if contained(root, relative).is_file():
+                previews[episode] = relative
+        selected = []
+        for item in files:
+            relative = Path(item["path"])
+            episode = relative.parts[1] if len(relative.parts) > 2 else None
+            if episode in previews and item["path"] != previews[episode]:
+                continue
+            details = manifest.get("media", {}).get(episode, {})
+            selected.append({**item, **({"episode": episode, "cameras": details["cameras"]}
+                                      if details.get("cameras") else {})})
+        for item, _ in self._dataset_media(root, manifest):
+            # Independent camera streams remain the training source. A shared
+            # benchmark preview is the default presentation for that episode.
+            parts = Path(item["path"]).parts
+            if len(parts) > 2 and parts[2] in previews:
+                continue
+            selected.append(item)
+        return selected
 
     def attachment(self, key, name):
-        root, _ = self.run(key)
+        root, manifest = self.run(key)
         relative = Path(name)
+        if relative.parts and relative.parts[0] == "datasets":
+            for item, path in self._dataset_media(root, manifest):
+                if name == item["path"]:
+                    return path
+            raise ValueError("Only declared robot videos are available from datasets")
         if not relative.parts or relative.parts[0] not in {"artifacts", "media"}:
             raise ValueError("Only experiment artifacts and media are available")
         path = contained(root, relative)

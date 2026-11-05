@@ -421,7 +421,7 @@ $('media-button').addEventListener('click', async () => {
   try {
     const data = await api('/api/media', {run}); $('media-body').replaceChildren();
     if (!data.files.length) $('media-body').append(node('p', 'muted', '暂时没有已保存的视频。实验录制结束后可重新打开此窗口。'));
-    for (const file of data.files) {const card = node('div', 'media-card'); const video = node('video'); video.controls = true; video.preload = 'metadata'; video.src = fileURL(run, file.path); card.append(node('p', '', file.path), video); $('media-body').append(card);}
+    for (const file of data.files) {const card = node('div', 'media-card'); const video = node('video'); video.controls = true; video.preload = 'metadata'; video.src = fileURL(run, file.path); card.append(node('p', '', file.cameras?.length ? `${file.episode} · ${file.cameras.map(camera => cameraNames[camera] || camera).join(' / ')} · 同步回放` : file.path), video); $('media-body').append(card);}
   } catch (error) { $('media-body').replaceChildren(node('p', 'muted', error.message)); }
 });
 drawPanels(); refreshRuns(); setInterval(refreshRuns, 5000);
