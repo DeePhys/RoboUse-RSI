@@ -13,7 +13,7 @@ license-files = ["licenses/*.txt", "licenses/*THIRD-PARTY.md", "licenses/integra
 openrsi = "openrsi.cli.main:main"
 
 [tool.setuptools.package-data]
-openrsi = ["ui/static/*.html", "ui/static/*.css", "ui/static/*.js", "**/*.sh", "config/prompts/*.md", "config/prompts/roboprobe/*.md", "config/references/roboprobe/*.json", "config/profiles/*.json", "config/*.json", "config/references/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "components/memory/banks/**/*.md", "config/prompts/python_cells/*.md"]
+openrsi = ["ui/static/*.html", "ui/static/*.css", "ui/static/*.js", "**/*.sh", "config/prompts/*.md", "config/prompts/roboprobe/*.md", "config/references/roboprobe/*.json", "config/profiles/*.json", "config/*.json", "config/references/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "config/prompts/python_cells/*.md"]
 
 [project.optional-dependencies]
 runtime = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "requests>=2.28", "PyYAML>=6", "jsonschema>=4", "imageio-ffmpeg>=0.4"]

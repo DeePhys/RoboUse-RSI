@@ -1,5 +1,7 @@
 # LIBERO-PRO：沙拉酱入篮
 
+本文记录当时显式使用参考经验的历史实验。当前默认配置从 `data/memory/libero-local` 空库开始，提示模板也已去除历史解法；若复做下述对照，需要明确将 `experience.root` 改为下载的参考库路径。旧结果不能归于当前无先验默认配置。
+
 OpenRSI 已完成一条真实成功轨迹：`libero_object_swap / task 2 / seed 0`，任务语言为 **Pick the salad dressing and place it in the basket**。仿真器在第 **316 个动作步**返回 `terminated=true`、`truncated=false`。只有一个 episode，没有重置或重新尝试。
 
 [视频：全局相机 + 腕部相机](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/trajectory.mp4) · [关键帧](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/keyframes.jpg) · [原生评分](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/benchmark-result.json)

@@ -123,8 +123,10 @@ def test_all_34_profiles_load_and_random_variants_use_identical_tools(hexa):
 
 
 def test_prompt_uses_native_instruction_and_released_text(hexa):
-    prompt = task_prompt(SOURCE, "fold_clothes_random", "Fold this clothing.")
-    assert prompt.startswith("Fold this clothing.\n\nTASK RECIPE:\n")
+    prompt = task_prompt(
+        SOURCE, "fold_clothes_random", "Fold this clothing.", use_reference_notes=True
+    )
+    assert prompt.startswith("Fold this clothing.\n\nEXTERNAL TASK RECIPE")
     assert (SOURCE / "tasks/fold_clothes/notes.md").read_text() in prompt
     # The pinned upstream has no swap_blocks notes; do not invent them.
     assert "TASK NOTES" not in task_prompt(SOURCE, "swap_blocks", "Swap blocks.")
@@ -144,7 +146,7 @@ def test_source_drift_is_rejected_before_import(hexa, monkeypatch):
 
 
 @pytest.fixture
-def env(hexa, monkeypatch):
+def env(monkeypatch):
     import numpy as np
 
     from openrsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
@@ -224,13 +226,16 @@ class ScriptedSession:
                 self.process.wait()
 
 
-def test_real_shell_client_reaches_workflow_scoring_and_records(env, tmp_path, monkeypatch):
+@pytest.mark.parametrize("source", [None, SOURCE])
+def test_real_shell_client_reaches_workflow_scoring_and_records(env, tmp_path, monkeypatch, source):
     import openrsi.runtime.hexashell as runtime
 
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
     monkeypatch.setattr(runtime, "check_installation", lambda config: "fixture")
     config = tmp_path / "config.json"
-    config.write_text(json.dumps({"source_root": str(SOURCE), "max_wall_seconds": 10}))
+    config.write_text(
+        json.dumps({"source_root": str(source) if source else None, "max_wall_seconds": 10})
+    )
     result = runtime.run(env, config, tmp_path / "run", task="fold_clothes")
     assert result["completed"] and result["scored"] and result["success"] is False
     assert result["benchmark"]["metrics"]["episode_score"] == 0.25
@@ -444,7 +449,8 @@ def test_cli_preview_and_check_do_not_start_external_processes(tmp_path, monkeyp
         == 0
     )
     checked = json.loads(capsys.readouterr().out)
-    assert checked["completed"] and not checked["scored"] and "grasp_at" in checked["commands"]
+    assert checked["completed"] and not checked["scored"] and "move" in checked["commands"]
+    assert "grasp_at" not in checked["commands"]
     assert not output.exists()
 
 

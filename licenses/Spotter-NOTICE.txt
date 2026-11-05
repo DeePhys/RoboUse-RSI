@@ -37,3 +37,8 @@ RoboDojo configurations are adaptations, not the original RoboCasa protocol.
 Strict demonstration preparation and structured Responses transport reuse the
 existing migrated selectors, renderers, and provider helpers. Official image
 demonstration banks are separate data downloads and are not bundled here.
+
+OpenRSI default-data revision: historical memory, evaluation records and
+empirical task advice are not bundled as default inputs. Interface templates
+were rewritten to describe current task/tool contracts. Optional reference
+resources require explicit selection; past results do not validate these defaults.

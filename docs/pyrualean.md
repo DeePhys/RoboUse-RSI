@@ -62,4 +62,4 @@ native_policy 流程 ↔ 策略子进程 ↔ code_dialogue 多轮对话
 python -m pytest tests/test_pyrualean.py -q
 ```
 
-测试覆盖真实迁入的 cells、IK、跨进程通信和 HTTP 消息循环，模型、SAM3 与物理环境采用明确替身，不等于真实模型/物理成功率验证。[原分支验证记录](pyrualean-validation-20261104.json) 仅作历史来源，不能转记为当前迁入版本的成绩。
+测试覆盖真实迁入的 cells、IK、跨进程通信和 HTTP 消息循环，模型、SAM3 与物理环境采用明确替身，不等于真实模型/物理成功率验证。原分支验证记录留在 Git 历史。当前 Prompt 已精简为接口和任务协议，不再包含经验策略；旧结果不能转记为当前默认配置的成绩。

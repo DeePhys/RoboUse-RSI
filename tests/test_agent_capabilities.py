@@ -361,7 +361,8 @@ def test_runner_requires_owner_thread():
     assert errors == ["AgentRunner requires its idle owning thread"]
 
 
-def test_configured_services_execute_vla_and_keep_instruction_local(tmp_path):
+@pytest.mark.parametrize("empty_experience", [False, True])
+def test_configured_services_execute_vla_and_keep_instruction_local(tmp_path, empty_experience):
     from openrsi.config.agent import validate_config
     from openrsi.runtime.agent_run import assemble
 
@@ -436,9 +437,19 @@ def test_configured_services_execute_vla_and_keep_instruction_local(tmp_path):
         },
         "policies": {"pi05": {"role": "vla", "observation_format": "robodojo"}},
     }
+    if empty_experience:
+        config["experience"] = {
+            "root": str(tmp_path / "new-corpus"),
+            "initialize_empty": True,
+            "mode": "evaluate",
+        }
+        assert not (tmp_path / "new-corpus").exists()
     definitions, bindings = validate_config(config)
     with ServiceRuntime(definitions, bindings, registry) as services:
-        environment, runner = assemble(config, services, tmp_path)
+        environment, runner = assemble(config, services, tmp_path / "run")
+        if empty_experience:
+            assert runner.experience_snapshot["files"] == {}
+            assert runner.experience.corpus.entries() == ()
         environment.reset()
         result = runner.run()
     assert result.status == "finish" and world.step == 3

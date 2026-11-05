@@ -8,10 +8,8 @@ much care a task wants. The paper's sixth group, DLC, is an auxiliary
 domain-randomized training-data directory rather than an evaluation task, so no
 recipe carries it.
 
-A few tasks add a trailing ``## Notes`` section that is not from the wiki: the
-sequence a scripted opponent forces, or a scene fact the Description leaves
-out. Advice that holds whatever the task is belongs in the embodiment notes
-instead, which ride every prompt; a recipe is for what only its own task needs.
+Task descriptions contain public benchmark rules only; historical strategies
+and empirical task notes are not bundled.
 """
 
 from __future__ import annotations

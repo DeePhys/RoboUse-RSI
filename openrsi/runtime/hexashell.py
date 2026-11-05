@@ -65,7 +65,12 @@ class HexaShellContext:
         self.publish()
         self.api.save_observation(self.output / "observations/000_initial")
         raw = self.environment.get_obs()
-        self.prompt = task_prompt(self.config.source_root, self.task, raw.get("instruction", ""))
+        self.prompt = task_prompt(
+            self.config.source_root,
+            self.task,
+            raw.get("instruction", ""),
+            use_reference_notes=self.config.use_reference_notes,
+        )
         (self.output / "prompt.txt").write_text(self.prompt)
         ArtifactStore(self.output).write(
             "method.json",

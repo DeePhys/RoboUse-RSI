@@ -43,7 +43,7 @@ with (root/".robo.lock").open("w") as lock:
 
 
 def prepare_workspace(workspace, hexa):
-    workspace, hexa = Path(workspace), Path(hexa)
+    workspace = Path(workspace)
     for directory in ("bin", "obs", "inbox", "outbox"):
         (workspace / directory).mkdir(parents=True, exist_ok=True)
     client = workspace / "bin/robo"
@@ -52,7 +52,8 @@ def prepare_workspace(workspace, hexa):
     python = workspace / "bin/python"
     if not python.exists():
         python.symlink_to("/usr/bin/python3")
-    (workspace / "frame.png").write_bytes((hexa / "interface/frame.png").read_bytes())
+    if hexa is not None and (Path(hexa) / "interface/frame.png").is_file():
+        (workspace / "frame.png").write_bytes((Path(hexa) / "interface/frame.png").read_bytes())
 
 
 def native_command(

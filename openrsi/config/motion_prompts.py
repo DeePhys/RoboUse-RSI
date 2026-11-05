@@ -178,8 +178,7 @@ def _system_prompt(embodiment_docs: str | None = None) -> str:
         "tool call per turn. The environment has its own step limit, reported "
         "with each observation as the env steps remaining, and an accepted "
         "motion reports how many env steps it spent. Steps are spent by "
-        "distance travelled, not by turns taken, so a small correction is "
-        "nearly free and there is no reason to cover extra ground in one turn."
+        "executed control steps; check the remaining budget after each call."
     )
     if embodiment_docs and embodiment_docs.strip():
         prompt += "\n\nEmbodiment notes:\n" + embodiment_docs.strip()

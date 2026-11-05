@@ -33,10 +33,11 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
     checks = [{"path": str(root / p), "ok": (root / p).is_file()} for p in required]
     if environment.get("SCREEN", "1") == "1":
         screener = (
-            Path(environment.get("SCREENER_DIR") or root / "openrsi/components/detection") / "screener.py"
+            Path(environment.get("SCREENER_DIR") or root / "openrsi/components/detection")
+            / "screener.py"
         )
         checks.append({"path": str(screener), "ok": screener.is_file()})
-    bank = root / "openrsi/components/memory/banks/robocasa"
+    bank = root / "data/memory/robocasa"
     if settings.family == "robotwin":
         label = environment.get("RT_MEMORY_BANK", "robotwin_noreset")
         if label in (
@@ -45,15 +46,32 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
             "memory_bank_robotwin",
             "memory_bank_robotwin_noreset",
         ):
-            bank = root / "openrsi/components/memory/banks/robotwin_noreset"
+            bank = root / "data/memory/robotwin_noreset"
         elif "/" in label:
             bank = root / label
         else:
-            bank = root / "openrsi/components/memory/banks" / label
+            bank = root / "data/memory" / label
     else:
         bank = root / environment.get("MEMORY_BANK", str(bank))
     lessons = list((bank / "global").glob("*.md"))
-    checks.append({"path": str(bank / "global"), "ok": bool(lessons), "lessons": len(lessons)})
+    explicit = bool(environment.get("MEMORY_BANK")) or (
+        settings.family == "robotwin"
+        and environment.get("RT_MEMORY_BANK", "robotwin_noreset")
+        not in (
+            "robotwin",
+            "robotwin_noreset",
+            "memory_bank_robotwin",
+            "memory_bank_robotwin_noreset",
+        )
+    )
+    checks.append(
+        {
+            "path": str(bank),
+            "ok": bank.is_dir() if explicit else not bank.exists() or bank.is_dir(),
+            "lessons": len(lessons),
+            "initially_empty_allowed": True,
+        }
+    )
     if settings.one_shot or int(environment.get("FEWSHOT", "0")) > 0:
         examples = root / environment.get("FEWSHOT_BANK", "data/fewshot_bank")
         families = ("robotwin",) if settings.family == "robotwin" else ("pi05", "cosmos")

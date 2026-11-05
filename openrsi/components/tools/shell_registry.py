@@ -20,11 +20,15 @@ from openrsi.utils.serialization import plain
 
 class Registry:
     def __init__(self, root, task="fold_clothes"):
-        self.root = Path(root)
+        self.root = Path(root) if root is not None else None
         self.source = verify_source(self.root)
         self.commands = {}
         self.descriptors = base_commands()
-        manuals = [(self.root / "interface/INTERFACE.md").read_text()]
+        manuals = [
+            (self.root / "interface/INTERFACE.md").read_text()
+            if self.root is not None
+            else (Path(__file__).parents[2] / "config/prompts/shell_interface.md").read_text()
+        ]
         for resources in profile(root, task):
             directory = resources
             module_name = f"_openrsi_hexa_{base_task(task)}_{directory.name}"

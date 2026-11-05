@@ -11,3 +11,8 @@ Subsequent OpenRSI packaging change: task-specific algorithms, profiles, recipes
 and manuals are prepared as an optional, pinned OpenRSI task pack outside the
 core package. Shared motion helpers remain in the core. Original attribution
 and license are included with the optional pack.
+
+OpenRSI default-data revision: historical memory, evaluation records and
+empirical task advice are not bundled as default inputs. Interface templates
+were rewritten to describe current task/tool contracts. Optional reference
+resources require explicit selection; past results do not validate these defaults.

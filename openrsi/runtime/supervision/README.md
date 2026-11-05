@@ -50,7 +50,7 @@ export QWEN_PORTS=8301
 | 风险评分、遥测规则与模型异常处理 | `components/detection/screener.py`；`runtime/screening.py` 负责文件 I/O 和 GPU lease |
 | VLM 判定、计划与上下文续接 | `integrations/providers/`、`config/prompts/`，由 driver 编排 |
 | 动作能力与参数验证 | `components.tools.ModelAPI`；原生执行在 `integrations/benchmarks/control/` |
-| 经验检索、示范、修复记录 | `components/memory/memory_out/`、`components/memory/banks/` |
+| 经验检索、示范、修复记录 | `components/memory/memory_out/`；用户数据在 `data/memory/` |
 | 示例构建、待审经验草稿 | `components/memory/memory_in/`、`components/memory/management/` |
 
 模型只拿相机图像、关节/末端/夹爪状态、已执行动作与反馈。任务成功信号和物体真值由 harness 用于结束回合与统计，不注入模型提示。
@@ -75,7 +75,7 @@ export QWEN_PORTS=8301
 
 ## 记忆与产物
 
-冻结经验库在 `openrsi/components/memory/banks/{robocasa,robotwin_noreset}/`。默认 `--learn` 关闭；打开后只写入 `inbox` 草稿，已有经验不会自动改写。图像示范统一存放 `data/fewshot_bank/<family>/<task>/<example>/`，可通过 `FEWSHOT_BANK` 指定外部位置；`--one-shot` 需要已有且有效的示范。本机已下载官方 Spotter v1.0 的 RoboCasa 示例，`data/fewshot_bank/SOURCE.json` 和 `validation.json` 保存来源及校验记录；图像属于本机数据资源，未随 Git 仓库分发，其他机器仍需单独准备。
+默认经验库在 `data/memory/{robocasa,robotwin_noreset}/`，初始为空，不随源码发布历史条目。默认 `--learn` 关闭；打开后只写入 `inbox` 草稿，已有经验不会自动改写。图像示范统一存放 `data/fewshot_bank/<family>/<task>/<example>/`，可通过 `FEWSHOT_BANK` 指定外部位置；`--one-shot` 需要已有且有效的示范。外部图像示范需要自行准备，不随源码分发。
 
 `runs/<experiment-name>/<时间-seed>/` 保存 results.jsonl、逐窗口帧和遥测、筛查结果、判定输入与输出、动作计划及执行日志；`_truth/` 单独保存评估真值。异步运行额外保存窗口推进、等待与接管时序。
 

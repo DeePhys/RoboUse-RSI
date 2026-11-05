@@ -14,7 +14,7 @@
 
 """Memory definition, ingestion, management and context output.
 
-Experience data remains under banks/; implementations live in the four layer packages.
+Experience data lives outside the package; new banks start empty.
 """
 
 from openrsi.components.memory.definition.schema import SchemaError

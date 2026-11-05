@@ -17,6 +17,9 @@ def base_task(task):
 
 
 def profile(root, task):
+    base_task(task)
+    if root is None:
+        return []
     root = Path(root).resolve()
     task = base_task(task)
     directory = root / "tasks" / task
@@ -39,31 +42,28 @@ def profile(root, task):
             if not (tool / filename).is_file():
                 raise FileNotFoundError(tool / filename)
         tools.append(tool)
-    for path in (root / "recipes" / f"{task}.md",):
-        if not path.is_file():
-            raise FileNotFoundError(path)
     return tools
 
 
-def task_prompt(root, task, instruction):
-    root, task = Path(root), base_task(task)
+def task_prompt(root, task, instruction, *, use_reference_notes=False):
+    task = base_task(task)
     if not isinstance(instruction, str) or not instruction.strip():
         raise ValueError("The benchmark must supply a nonempty task instruction")
-    notes = root / "tasks" / task / "notes.md"
-    return (
-        instruction
-        + "\n\nTASK RECIPE:\n"
-        + (root / "recipes" / f"{task}.md").read_text()
-        + (
-            "\n\nTASK NOTES (from earlier runs of the same tools in other scenes):\n"
-            + notes.read_text()
-            if notes.is_file()
-            else ""
-        )
-        + "\n\nRead INTERFACE.md for the robot manual and extra tools. "
+    prompt = instruction
+    if use_reference_notes:
+        if root is None:
+            raise ValueError("Reference notes require an explicit source_root")
+        root = Path(root)
+        recipe = root / "recipes" / f"{task}.md"
+        prompt += "\n\nEXTERNAL TASK RECIPE (user-selected prior):\n" + recipe.read_text()
+        notes = root / "tasks" / task / "notes.md"
+        if notes.is_file():
+            prompt += "\n\nEXTERNAL TASK NOTES (earlier runs):\n" + notes.read_text()
+    return prompt + (
+        "\n\nRead INTERFACE.md for the robot command contract. "
         "Use robo commands in the shell and view obs/*.png with your image tool. "
-        "Use only the supplied interface and observations. Keep operating until "
-        "the episode is over, following the manual's stopping rules."
+        "Use only the supplied interface and observations. "
+        "End with robo done when finished; obey the episode and command budgets."
     )
 
 
@@ -72,6 +72,8 @@ def digest(text):
 
 
 def verify_source(root):
+    if root is None:
+        return {"implementation": "openrsi", "profile": "generic", "external_prior": False}
     root = Path(root).resolve()
     if not (root / "interface/INTERFACE.md").is_file():
         raise FileNotFoundError(
@@ -85,12 +87,14 @@ def verify_source(root):
             "implementation": "openrsi",
             "profiles": str(root),
             "task_pack": pack,
+            "external_prior": True,
         }
     # Explicit local extensions are allowed; they are not claimed to be a pinned reference.
     return {
         "implementation": "openrsi",
         "profiles": str(root),
         "custom": True,
+        "external_prior": True,
         "url": None,
         "commit": None,
     }

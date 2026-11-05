@@ -134,11 +134,14 @@ def build(client, planner, env=None):
 def test_reference_eef_budget_allows_170_calls_before_adapter_stops():
     from openrsi.runtime.motion_planning.host import apply_reference_defaults
 
-    client = RecordingClient([
-        response("move_eef", {"targets": {"right_gripper": 0.5}}) for _ in range(170)
-    ])
-    policy = build(client, lambda **kw: pytest.fail("gripper-only action planned an arm"),
-                   env=apply_reference_defaults({}))
+    client = RecordingClient(
+        [response("move_eef", {"targets": {"right_gripper": 0.5}}) for _ in range(170)]
+    )
+    policy = build(
+        client,
+        lambda **kw: pytest.fail("gripper-only action planned an arm"),
+        env=apply_reference_defaults({}),
+    )
     obs = observation()
     for index in range(170):
         chunk = policy.act(replace(obs, step=index))
@@ -467,12 +470,12 @@ def test_both_arms_move_simultaneously_along_time_aligned_paths():
     assert chunk.actions[0].parameters["right_arm_joint_state"].tolist() == pytest.approx(
         [0.2 + 0.4 / arm_steps] * 6
     )
-    assert chunk.actions[arm_steps - 1].parameters["left_arm_joint_state"].tolist() == pytest.approx(
-        [0.3] * 6
-    )
-    assert chunk.actions[arm_steps - 1].parameters["right_arm_joint_state"].tolist() == pytest.approx(
-        [0.6] * 6
-    )
+    assert chunk.actions[arm_steps - 1].parameters[
+        "left_arm_joint_state"
+    ].tolist() == pytest.approx([0.3] * 6)
+    assert chunk.actions[arm_steps - 1].parameters[
+        "right_arm_joint_state"
+    ].tolist() == pytest.approx([0.6] * 6)
     assert chunk.actions[-1].parameters["left_ee_joint_state"].tolist() == [0.0]
     assert chunk.actions[-1].parameters["right_ee_joint_state"].tolist() == [1.0]
     assert chunk.meta["trace"]["mode"] == "bimanual"
@@ -533,7 +536,9 @@ def test_two_parallel_calls_merge_into_one_bimanual_move():
     assert chunk.meta["trace"]["mode"] == "bimanual"
     assert chunk.meta["trace"]["normalized_from_parallel_calls"] is True
     assert chunk.actions[-1].parameters["left_arm_joint_state"].tolist() == pytest.approx([0.2] * 6)
-    assert chunk.actions[-1].parameters["right_arm_joint_state"].tolist() == pytest.approx([0.4] * 6)
+    assert chunk.actions[-1].parameters["right_arm_joint_state"].tolist() == pytest.approx(
+        [0.4] * 6
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -859,7 +864,6 @@ def test_the_notes_quote_the_pose_constants_instead_of_their_own_numbers():
     assert f"reaches about {pose.GRASP_REACH_M:.2f} m from its own base" in docs
     assert f"jaws are {pose.JAW_DEPTH_M * 1000:.0f} mm deep" in docs
     assert f"no lower than z = {floor:.4f}" in docs
-    assert f"a z above {pose.TABLE_SURFACE_Z + pose.JAW_DEPTH_M:.2f}" in docs
 
 
 def test_the_notes_leave_the_per_axis_box_to_the_tool_description():
@@ -889,88 +893,21 @@ def test_the_notes_do_not_restate_what_another_layer_of_the_prompt_owns():
     assert "proprioception only" not in docs
 
 
-def test_embodiment_docs_give_the_tabletop_floor_for_flat_objects():
-    """A flat object is grasped at the floor, not at an estimated centre height.
-
-    The jaws are 15 mm deep and the commanded point is their centre, so a
-    grasp-point z estimated from the object's own thickness closes them above
-    anything thin. The floor is a number the model can name directly; the
-    offset it is derived from stays out of the docs, because every position on
-    this surface is the grasp point and no tool offset is the model's to apply.
-    """
+def test_embodiment_docs_describe_geometry_and_command_contract():
     docs = _docs_text()
     assert "table surface is at z = 0.765" in docs
     assert "jaws are 15 mm deep along the tool axis" in docs
     assert "reaches no lower than z = 0.7725" in docs
-    assert "grasp-point z of about 0.7725" in docs
-    assert "naming a lower z is safe" in docs
-
-
-def test_embodiment_docs_scale_the_motion_to_how_near_contact_it_is():
-    """Free-space travel and the last centimetre need different step sizes.
-
-    Placing is a contact too, and its contact point is not the jaws: half the
-    recorded failures happen while setting a held object down on another one,
-    where the jaws are still centimetres clear and the carried object is
-    already touching.
-    """
-    docs = _docs_text()
-    assert "Scale every motion to how close it is to touching something" in docs
-    assert "Full-size moves belong in free space" in docs
-    assert "within about a centimetre" in docs
-    assert "wherever a held object is going down" in docs
-    assert "a few millimetres per call" in docs
-    assert "A carried object extends the hand" in docs
-    assert "measure that centimetre from the edges of whatever is held" in docs
-
-
-def test_embodiment_docs_name_the_return_to_origin_the_score_requires():
-    """45 of RoboDojo's 54 tasks score nothing until both arms are home again.
-
-    The per-task recipe mentions it once, at the end of the top scoring row,
-    and the runs show the cost of missing it: 80% of successful episodes ended
-    within 0.15 m of where they started, against 16% of those that ran out of
-    env steps still out in the workspace.
-    """
-    docs = _docs_text()
-    assert "does not score until both arms are back" in docs
-    assert "0.15 m" in docs
-    assert "keep enough env steps in hand" in docs
-
-
-def test_embodiment_docs_ask_for_one_change_and_one_arm_per_call():
-    """Refusals cost a whole turn, and they track how much a call asks for.
-
-    Refused calls named a median of three dimensions and carried a rotation
-    39% of the time, against two and 24% for accepted ones; both arms are
-    planned as a unit, so one impossible target strands the other arm too.
-    """
-    docs = _docs_text()
-    assert "travel to the new position first" in docs
+    assert "not a recommended grasp target" in docs
     assert "planned as a unit and refused as one" in docs
 
 
-def test_the_notes_advise_only_where_the_advice_holds_for_every_task():
-    """These notes ride every prompt, so what is in them has to fit every task.
-
-    Each principle below is true whatever the scene turns out to be. What only
-    one task needs -- which tile, which basket, when a scripted opponent moves
-    -- belongs to that task's recipe, which the Goal turn carries.
-    """
+def test_embodiment_docs_do_not_include_empirical_repair_strategies():
     docs = _docs_text()
-
-    assert "move the idle arm until its wrist looks at the work" in docs
-    assert "where you take hold of it decides how hard the rest" in docs
-    assert "Scale every motion to how close it is to touching something" in docs
-    assert "the order they are done in is part of the task" in docs
-    assert "does not score until both arms are back" in docs
-
-    lowered = docs.lower()
-    assert not [
-        token
-        for token in ("conveyor", "kong", "mahjong", "basket", "tic-tac-toe", "screw")
-        if token in lowered
-    ]
+    assert "a few millimetres per call" not in docs
+    assert "travel to the new position first" not in docs
+    assert "move the idle arm until" not in docs
+    assert "No successful trajectory" in docs
 
 
 def test_the_state_leads_with_the_14_cartesian_dims_in_action_order():

@@ -44,8 +44,9 @@ from typing import Any
 
 from openrsi.components.memory.definition import schema
 from openrsi.components.memory.definition.schema import SchemaError
+from openrsi.config.memory import bank_root
 
-BANK_ROOT = Path(__file__).resolve().parents[1] / "banks" / "robocasa"
+BANK_ROOT = bank_root({})
 
 #: Cell tags shaped `<task>_s<seed>`; the task prefix drives the "distinct
 #: tasks" half of the confidence ladder (upstream convention, kept).

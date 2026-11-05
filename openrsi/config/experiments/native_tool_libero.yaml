@@ -445,7 +445,8 @@ service_tools:
 memory:
   strategy: full
 experience:
-  root: data/memory/libero-reference-astra
+  root: data/memory/libero-local
+  initialize_empty: true
   mode: evaluate
 max_policy_steps: 10000
 max_decisions: 150

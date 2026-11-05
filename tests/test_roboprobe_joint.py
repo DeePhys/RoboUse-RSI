@@ -352,22 +352,14 @@ def test_the_default_tools_are_move_joints_and_give_up():
 
 
 def test_the_system_prompt_does_not_advertise_the_llm_call_budget():
-    """Naming a call budget prices every turn and buys back the price in reach.
-
-    The budget still ends the episode, it is just not disclosed. Telling the
-    model how few turns it has rewards covering more ground per turn, which is
-    the opposite of the millimetre-scale corrections contact work needs, and
-    measurably won: only 12% of grips closed after an approach of 10 mm or
-    less. The env step limit stays, because it is spent by distance travelled
-    rather than by turns taken, so reporting it does not price a turn.
-    """
+    """Control-step accounting is public; no fixed LLM-call quota is invented."""
     seen = []
     policy = _policy([_move()], seen=seen)
     policy.act(_observation())
     system = seen[0]["messages"][0]["content"]
     assert "LLM call" not in system
     assert "100" not in system
-    assert "budget" not in system
+    assert "remaining budget" in system
 
 
 def test_successful_move_joints_appends_matching_tool_result_before_next_turn():
@@ -388,6 +380,7 @@ def test_keep_all_images_is_the_default_and_does_not_rewrite_history():
     policy.act(_observation(1))
 
     from openrsi.components.memory.memory_out.recent_images import recent_image_messages
+
     original = list(policy._messages)
     observation_messages = [
         message
@@ -411,6 +404,7 @@ def test_image_horizon_stubs_older_camera_images_when_keep_all_images_is_off():
     policy.act(_observation(1))
 
     from openrsi.components.memory.memory_out.recent_images import recent_image_messages
+
     original = list(policy._messages)
     observation_messages = [
         message
@@ -624,47 +618,15 @@ def test_task_recipe_loads_wiki_description_and_scoring():
     assert "red, green, and blue" in text
 
 
-def test_the_scripted_opponent_tasks_say_when_to_hold_still():
-    """These four are lost by moving at the wrong moment, not by bad reaching.
-
-    Three score zero outright for moving while the opposite arm is still
-    placing, and the fourth chases a target the belt keeps moving. Waiting is
-    not free here: the only tools are a motion and a give-up, so a turn spent
-    holding still has to be spent as a zero-distance move, and that is worth
-    spelling out where it applies.
-    """
-    from openrsi.config.prompts.roboprobe import task_recipe
-
-    for task in ("make_kong", "imitate_sorting_sequence", "play_tic_tac_toe"):
-        loaded = task_recipe(task)
-        assert loaded is not None
-        _, text = loaded
-        assert "## Notes" in text
-        flowed = " ".join(text.split())
-        assert "name a dimension at the value it already holds" in flowed
-
-    sorting = task_recipe("imitate_sorting_sequence")
-    assert sorting is not None
-    flowed = " ".join(sorting[1].split())
-    assert "Never give_up on this task" in flowed
-    assert "twenty-four seconds" in flowed
-
-    loaded = task_recipe("match_and_pick_from_conveyor")
-    assert loaded is not None
-    _, text = loaded
-    assert "## Notes" in text
-    assert "aim at where it will be when the" in " ".join(text.split())
-
-
-def test_a_recipe_with_notes_says_they_are_not_the_wiki():
-    """Provenance is the reader's, not the author's, problem to notice."""
+def test_task_descriptions_do_not_bundle_empirical_strategies():
     from openrsi.config.prompts.roboprobe import RECIPE_DIR
 
     for path in sorted(RECIPE_DIR.glob("*.md")):
-        text = path.read_text(encoding="utf-8")
-        if "## Notes" not in text:
-            continue
-        assert "not from the wiki" in text, path.name
+        text = path.read_text()
+        assert "## Description" in text
+        assert "## Scoring" in text
+        assert "## Notes" not in text
+        assert "Never give_up" not in text
 
 
 def test_task_recipe_random_variant_uses_the_base_task():
@@ -941,37 +903,14 @@ def test_press_by_number_recipe_does_not_say_first_blue_press_ends_task():
     assert "z=0.795" not in recipe
 
 
-def test_press_by_number_recipe_overrides_the_small_correction_advice():
+def test_button_task_descriptions_preserve_rules_without_repair_advice():
     from openrsi.config.prompts.roboprobe import task_recipe
 
-    loaded = task_recipe("press_by_number")
-
-    assert loaded is not None
-    _, recipe = loaded
-    # The system prompt sells small corrections. On this task that turns one
-    # press into a millimetre hunt; the notes override it and ask for a
-    # slightly deeper press without a long plunge under the cap.
-    assert "ignore the general advice about small corrections" in recipe
-    assert "a little deeper than first contact" in recipe
-    assert "Do not hunt in millimetre steps" in recipe
-    assert "Touching the button is not enough." not in recipe
-    assert "until the cap stops moving" not in recipe
-    assert "stroke" not in recipe.lower()
-    assert "centimetres below" not in recipe
-
-
-def test_swap_blocks_recipe_uses_the_same_button_press_advice():
-    from openrsi.config.prompts.roboprobe import task_recipe
-
-    loaded = task_recipe("swap_blocks")
-
-    assert loaded is not None
-    _, recipe = loaded
-    flowed = " ".join(recipe.split())
-    assert "ignore the general advice about small corrections" in flowed
-    assert "a little deeper than first contact" in flowed
-    assert "Do not hunt in millimetre steps" in flowed
-    assert "do not press extra times to be sure" in flowed
+    for task in ("press_by_number", "swap_blocks"):
+        _, text = task_recipe(task)
+        assert "## Scoring" in text
+        assert "a little deeper than first contact" not in text
+        assert "ignore the general advice" not in text
 
 
 def test_use_recipe_off_omits_the_task_recipe():

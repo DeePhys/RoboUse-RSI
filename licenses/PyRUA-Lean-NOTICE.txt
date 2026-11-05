@@ -37,3 +37,8 @@ use canonical evidence; native controls use the common benchmark codec. No MCP
 server, alternate benchmark host, private transcript or training loop is imported.
 No RoboColiseum/GenieSim/MPL asset is included by this integration. Existing RPent
 attribution above remains applicable to derived primitive schemas and knowledge.
+
+OpenRSI default-data revision: historical memory, evaluation records and
+empirical task advice are not bundled as default inputs. Interface templates
+were rewritten to describe current task/tool contracts. Optional reference
+resources require explicit selection; past results do not validate these defaults.

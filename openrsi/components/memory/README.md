@@ -1,5 +1,7 @@
 # Memory
 
+模块提供记忆算法，不预置历史经验。默认检索空库返回空结果；已有经验须由实验生成或显式导入。
+
 Memory 保存观测、动作请求和实际反馈，并选择下一轮提供给模型的历史。内部使用统一的 `MemoryUnit`；输入/输出协议处理格式转换，`components/context` 组装模型输入，由 Runtime 绑定的外部服务发送请求。
 
 ```text
@@ -204,7 +206,7 @@ Codex provider 将结构化请求转换为提示文本和图片附件，模型�
 
 运行时使用进程内记忆，不会每轮读取之前的请求文件或 `run.json`。`reset()` 清空当前 episode，进程重启后的自动恢复尚未实现。
 
-跨任务经验可从 `global/`、`tasks/<task-key>/`、`task_classes/<class-key>/` 显式导入和检索；任务/任务类文档需声明 `scope` 与 `scope_key`。当前是词项匹配，不是向量检索；跨任务经验自动提炼与跨层晋升尚未完成。经验库已有显式发布、冲突归档和证据置信度累积规则，见 [RoboCasa 经验库](banks/robocasa/README.md)。经验和示范需由调用方交给 context，不自动加入所有 Agent。
+跨任务经验可从 `global/`、`tasks/<task-key>/`、`task_classes/<class-key>/` 显式导入和检索；任务/任务类文档需声明 `scope` 与 `scope_key`。当前是词项匹配，不是向量检索；跨任务经验自动提炼与跨层晋升尚未完成。经验库已有显式发布、冲突归档和证据置信度累积规则，默认存储在源码外的 `data/memory/`，新库为空，见[经验与提示边界](../../../docs/experience-boundary.md)。经验和示范需由调用方交给 context，不自动加入所有 Agent。
 
 ## 模块分工
 

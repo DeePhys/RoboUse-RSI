@@ -36,3 +36,8 @@ not included. Original third-party benchmark sources are not patched.
 
 Published reference JSON values are upstream data, not OpenRSI validation scores.
 External dependencies and model weights retain their own licenses.
+
+OpenRSI default-data revision: historical memory, evaluation records and
+empirical task advice are not bundled as default inputs. Interface templates
+were rewritten to describe current task/tool contracts. Optional reference
+resources require explicit selection; past results do not validate these defaults.

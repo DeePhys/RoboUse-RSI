@@ -57,7 +57,7 @@ run:
     role: operator
     policy:
       instructions: 'You operate a dual-arm ARX-X5 robot through tools. Start by reading
-        memory/MEMORY.md and view_env_state; consult relevant experience on demand.
+        view_env_state and listing memory/; read relevant available experience on demand. An empty corpus is valid.
         Follow the exact task instruction. Use pi0_pick with a precise sub-instruction
         for grasping; it monitors both arms and stops on a provisional lift/grip heuristic,
         NOT official success. Check camera images after grasping, then use scripted

@@ -129,7 +129,8 @@ def test_missing_pack_is_actionable_and_never_downloaded(tmp_path, monkeypatch):
     from openrsi.config.shell_profiles import verify_source
 
     monkeypatch.setenv("OPENRSI_TASK_PACK_ROOT", str(tmp_path / "empty"))
-    root = HexaShellConfig().source_root
+    assert HexaShellConfig().source_root is None
+    root = config.pack_root()
     with pytest.raises(FileNotFoundError, match="assets task-pack robodojo-shell"):
         verify_source(root)
     assert not root.exists()

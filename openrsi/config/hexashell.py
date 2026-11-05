@@ -6,13 +6,13 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from openrsi.config.documents import load_mapping
-from openrsi.config.task_packs import pack_root
 
 
 @dataclass(frozen=True)
 class HexaShellConfig:
     method: dict = field(default_factory=lambda: {"name": "shell_commands"})
-    source_root: Path = field(default_factory=pack_root)
+    source_root: Path | None = None
+    use_reference_notes: bool = False
     model: str = "gpt-6-astra"
     reasoning_effort: str = "xhigh"
     max_wall_seconds: float = 7200
@@ -20,6 +20,10 @@ class HexaShellConfig:
     agent_python_packages: Path | None = None
 
     def __post_init__(self):
+        if type(self.use_reference_notes) is not bool:
+            raise ValueError("use_reference_notes must be boolean")
+        if self.use_reference_notes and self.source_root is None:
+            raise ValueError("Reference notes require an explicitly selected source_root")
         if not isinstance(self.model, str) or not self.model.strip():
             raise ValueError("model must be nonempty")
         if self.reasoning_effort not in (
@@ -47,7 +51,7 @@ class HexaShellConfig:
         if unknown:
             raise ValueError(f"Unknown HexaShell settings: {sorted(unknown)}")
         for name in ("source_root", "codex_bin", "agent_python_packages"):
-            if name not in data or (name != "source_root" and data[name] is None):
+            if name not in data or data[name] is None:
                 continue
             if not isinstance(data[name], str) or not data[name].strip():
                 raise ValueError(f"{name} must be a nonempty path")

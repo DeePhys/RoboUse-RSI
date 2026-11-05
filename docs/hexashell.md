@@ -8,11 +8,10 @@
 
 先按 [环境指南](../environment/README.md) 准备 RoboDojo 与任务资产。工具在仿真进程执行，控制端和仿真解释器均需安装 `.[runtime,hexashell]`。叠衣服使用兼容的 Isaac Sim 5.1 环境；通过 OpenRSI 环境适配处理版本问题，不修改 benchmark 源码。
 
-模型侧需要 Linux、bubblewrap、Codex CLI 和本机有效登录。模型工具只能访问隔离工作目录和公开观测。配置见 [hexashell.example.json](../openrsi/config/hexashell.example.json)；默认读取已准备的任务扩展包；`source_root` 可指定自定义工具目录，路径相对配置文件解析。
+模型侧需要 Linux、bubblewrap、Codex CLI 和本机有效登录。模型工具只能访问隔离工作目录和公开观测。配置见 [hexashell.example.json](../openrsi/config/hexashell.example.json)；默认只加载九个通用命令，`source_root` 为空；外部任务工具需显式配置，路径相对配置文件解析。
 
 ```bash
 python -m pip install -e '.[runtime,hexashell]'
-python -m openrsi assets task-pack robodojo-shell
 .venvs/robodojo-cloth/bin/python -m pip install -e '.[runtime,hexashell]'
 
 # 不启动仿真；检查配置与本地工具加载
@@ -30,9 +29,11 @@ python -m openrsi hexashell --task fold_clothes --seed 0 --layout 0 \
 python -m openrsi launch --config openrsi/config/launch/hexashell.yaml --dry-run
 ```
 
-默认采用统一实验命名；`--output` 可指定一个尚不存在的目录。`--variant random` 复用基础任务的工具。公开的 34 个非 Open 任务 profile 可加载；八个 Open 任务依赖额外接口，目前明确拒绝，不能视为支持。
+默认采用统一实验命名；`--output` 可指定一个尚不存在的目录。`--variant random` 复用基础任务的工具。通用命令不使用任务专用 profile；这只说明接口可用，不代表所有任务已完成验收。外部参考包提供 34 个非 Open 任务 profile，其八个 Open 任务扩展仍不支持。
 
-## 任务扩展包
+## 可选的含先验参考包
+
+默认不需要下载。若明确要运行带任务解法的对照方案，可先执行 `python -m openrsi assets task-pack robodojo-shell`，再将输出目录填入配置的 `source_root`。需要其 recipe 和旧运行笔记时，还须设置 `use_reference_notes: true`；默认值为 false。运行记录保留选择和实际模型输入，见[经验边界](experience-boundary.md)。
 
 `assets task-pack` 只在显式执行时准备资源，运行实验不会自动下载。版本和内容哈希固定在 `config/assets/task-packs.json`；下载后校验，缺失或被修改时拒绝加载。约 5.3 MB、551 个文件包含 34 个任务的工具与文档以及许可证，不含模型或仿真资产。
 
@@ -74,4 +75,4 @@ Codex shell 仅暴露公开 SDK 事件，不提供每次内部请求的完整输
 python -m pytest tests/test_hexashell_adapter.py tests/test_hexashell_workflow.py -q
 ```
 
-接口测试使用替身环境；34 个 profile 加载通过不代表 34 个任务物理成功。迁入分支附带的 [旧验证记录](hexashell-validation-20261103.json) 属于原适配版本，不作为当前实现的运行成绩。
+接口测试使用替身环境；34 个 profile 加载通过不代表 34 个任务物理成功。旧验证记录可从 Git 历史查阅，不随源码预置；旧结果不作为当前默认无任务先验配置的运行成绩。

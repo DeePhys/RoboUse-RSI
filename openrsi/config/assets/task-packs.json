@@ -10,6 +10,7 @@
       "openrsi/config/shell_profiles": ".",
       "licenses/HexaShell-Apache-2.0.txt": "licenses/HexaShell-Apache-2.0.txt",
       "licenses/HexaShell-NOTICE.txt": "licenses/HexaShell-NOTICE.txt"
-    }
+    },
+    "contains_task_priors": true
   }
 }

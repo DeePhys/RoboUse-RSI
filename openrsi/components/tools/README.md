@@ -36,4 +36,4 @@ api = connect_tools("http://127.0.0.1:8420")
 
 两种代码控制参考预设见 [Shell 工具流程](../../../docs/hexashell.md) 和 [Python cells 流程](../../../docs/pyrualean.md)。流程算法放在 `methods`，进程/超时与记录放在 `runtime`，模型和 benchmark 连接放在 `integrations`。
 
-任务专用工具通过 `python -m openrsi assets task-pack robodojo-shell` 按需准备，保存在核心包之外。工具仍接收 OpenRSI 的 EpisodeAPI，由同一运行流程调度。
+默认 Shell 只加载通用命令。含先验的任务专用工具通过 `python -m openrsi assets task-pack robodojo-shell` 按需准备，保存在核心包之外。下载后还需显式配置 `source_root` 才会加载。工具仍接收 OpenRSI 的 EpisodeAPI，由同一运行流程调度。

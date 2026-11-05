@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from memory_fixtures import sample_memory
+
 from openrsi.components.memory.definition import schema
 from openrsi.components.memory.definition.interaction import Interaction
 from openrsi.components.memory.management.store import BANK_ROOT, MemoryBank
@@ -31,24 +33,35 @@ class MemoryArchitectureTests(unittest.TestCase):
     def test_memory_and_runtime_share_interaction_type(self):
         self.assertIs(Interaction, RuntimeInteraction)
 
-    def test_moved_tools_keep_original_data_roots(self):
-        self.assertEqual(BANK_ROOT, ROOT / "openrsi/components/memory/banks/robocasa")
-        self.assertTrue((BANK_ROOT / "global").is_dir())
+    def test_memory_defaults_to_user_data_not_packaged_priors(self):
+        self.assertEqual(BANK_ROOT, ROOT / "data/memory/robocasa")
         from openrsi.config.memory import bank_root, fewshot_root
 
         self.assertEqual(bank_root({}), BANK_ROOT)
         self.assertEqual(fewshot_root({}), ROOT / "data/fewshot_bank")
 
     def test_selection_cli_reads_configured_bank(self):
-        args = ["--kind", "pnp", "--instruction", "pick up a mug", "--limit", "3"]
-        env = dict(os.environ, MEMORY_BANK=str(BANK_ROOT))
-        expected = self.run_cli("-m", "openrsi.cli.main", "memory", "select", *args, env=env)
-        self.assertIn("mug", expected.lower())
+        args = [
+            "--kind",
+            "pnp",
+            "--instruction",
+            "pick up a mug",
+            "--limit",
+            "3",
+            "--task-slots",
+            "1",
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory) / "global"
+            folder.mkdir()
+            meta, body = sample_memory()
+            (folder / (meta["id"] + ".md")).write_text(schema.render(meta, body))
+            env = dict(os.environ, MEMORY_BANK=directory)
+            expected = self.run_cli("-m", "openrsi.cli.main", "memory", "select", *args, env=env)
+            self.assertIn("Synthetic mug sample", expected)
 
     def test_publication_corroboration_and_conflict_preserve_bank(self):
-        metadata, body = schema.split_frontmatter(
-            BANK_ROOT / "global/closed-gripper-is-not-a-grasp.md"
-        )
+        metadata, body = sample_memory()
         memory_id = metadata["id"]
         metadata["related"] = []
         with tempfile.TemporaryDirectory() as directory:

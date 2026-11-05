@@ -1,7 +1,7 @@
 # Press By Number
 
 Official RoboDojo wiki capability dimension, Description, and process-score
-ladder, followed by notes on how a press looks that are not from the wiki.
+ladder.
 The live Goal instruction is still authoritative for instance-specific slots.
 RoboDojo's reward judges the episode; these rows are the environment's
 partial-credit scores, not a substitute for official success.
@@ -26,10 +26,3 @@ red buttons are counted separately.
 | --- | --- |
 | 0 | The required press counts or confirm sequence is not completed exactly. |
 | 100 | Button `0` is pressed exactly the number shown by `num0`, the blue confirm button is pressed, button `1` is pressed exactly the number shown by `num1`, the blue confirm button is pressed again, and the robot returns to origin. |
-
-## Notes
-
-For pressing, ignore the general advice about small corrections. Each press
-is one firm down onto the cap, a little deeper than first contact, then one
-lift clear of it. Do not hunt in millimetre steps, and do not press extra
-times to be sure.

@@ -177,11 +177,12 @@ def test_scopes_do_not_leak_between_tasks_or_episodes():
 
 
 def test_scoped_experience_documents_validate_location(tmp_path):
+    from memory_fixtures import sample_memory
+
     from openrsi.components.memory.definition import schema
-    from openrsi.components.memory.management.store import BANK_ROOT
     from openrsi.components.memory.memory_in.experience import load_experiences
 
-    meta, body = schema.split_frontmatter(BANK_ROOT / "global/closed-gripper-is-not-a-grasp.md")
+    meta, body = sample_memory()
     meta.update(scope="task", scope_key="pick", related=[])
     folder = tmp_path / "tasks/pick"
     folder.mkdir(parents=True)
@@ -292,7 +293,13 @@ def test_memory_core_layers_do_not_own_workflows_or_provider_messages():
             ), path
             if "protocols" not in path.parts:
                 assert not any(
-                    name.startswith(("openrsi.integrations.benchmarks", "openrsi.components.actions", "openrsi.components.detection"))
+                    name.startswith(
+                        (
+                            "openrsi.integrations.benchmarks",
+                            "openrsi.components.actions",
+                            "openrsi.components.detection",
+                        )
+                    )
                     for name in names
                 ), path
             if (

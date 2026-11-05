@@ -6,6 +6,8 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 
 目前支持 LLM 直接生成动作或调用原语、LLM 委托 VLA/WAM，以及按需加入独立监督的执行方式。已接入“执行—评测—经验提炼—发布—再尝试”的可配置外循环；跨任务迁移、Skill 的真实复用效果与自动对照评测仍需完善，具体实现与验证范围见下方功能表。
 
+默认从空 Memory 和空 Skill 库开始。框架提供记忆与技能的生成、管理、调用能力；历史经验、任务解法和实验记录不作为运行先验随核心包发布。外部参考方案须显式选择，见[经验与提示边界](docs/experience-boundary.md)。
+
 ## 文档导航
 
 | 想了解什么 | 文档 |
@@ -152,7 +154,7 @@ RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / grip
 | **VLM / LeRobot 训练数据保存** | ✅ | 日志按运行保留在 `runs/`，LLaMA-Factory 多模态样本与 LeRobot 视频/动作数据统一保存到独立训练集合，支持跨实验索引；逐控制步对齐状态/动作/图像，LeRobot 官方读回校验，缺失上下文或控制字段时明确标注/保留原记录。见[训练数据](openrsi/runtime/DATASETS.md) |
 | **YAML/JSON 配置 + CLI 启动** | ✅ | 配置任务、模型、预算和记忆策略，支持命令预览 |
 | **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration`、`shell_commands` 与 `native_policy` 工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
-| **Shell 工具控制（HexaShell 参考）** | 🟡 | 通用命令流程已迁入；任务工具和 recipe 通过可选扩展包准备，34 个 profile 可加载，真实 RoboDojo 初始观测已验证；完整模型任务与 Open 任务接口待验收 |
+| **Shell 工具控制（HexaShell 参考）** | 🟡 | 默认通用原语流程；含先验的任务工具和 recipe 可显式加载外部扩展包，34 个 profile 可加载，真实 RoboDojo 初始观测已验证；完整模型任务与 Open 任务接口待验收 |
 | **持久 Python cells（PyRUA-Lean 参考）** | 🟡 | 跨轮变量、RGB/SAM3 感知、IK 原语和工具反馈已迁入；真实 RoboDojo 初始观测与替身闭环通过，真实模型/SAM3 完整任务待验收 |
 | **可配置检测时机** | ✅ | episode 执行前/后检测可选；窗口监督支持筛查开关、频率和修复后验证 |
 | **经验驱动的探索外循环** | 🟡 | `exploration` 已连接尝试、真实评分、经验提炼与发布；跨任务批次和迁移效果评测待完善 |

@@ -132,7 +132,7 @@ def assemble(config, services, directory, *, workflow=None, session=None):
     if "experience" in config:
         settings = config["experience"]
         corpus = ExperienceCorpus(settings["root"])
-        if settings.get("mode", "evaluate") == "explore":
+        if settings.get("mode", "evaluate") == "explore" or settings.get("initialize_empty", False):
             corpus.root.mkdir(parents=True, exist_ok=True)
         snapshot = corpus.snapshot()
         if settings.get("snapshot") is not None:

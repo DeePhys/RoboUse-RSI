@@ -56,10 +56,10 @@ cp data/checkpoints/pi05_robodojo_59999_jax/assets/arx_x5_sim/norm_stats.json \
 [探索配置](../openrsi/config/experiments/native_exploration_robodojo.yaml) 增加独立提炼角色、经验发布和最多两次尝试，成功即停。两个配置中的解释器、权重和记忆目录均可替换。模型名称和推理强度在 `services.model.settings` 中设置。
 
 ```bash
-mkdir -p data/memory/reference-robodojo
+mkdir -p data/memory/robodojo-local
 # 仅在首次创建空库时初始化索引，保留已有经验。
-test -f data/memory/reference-robodojo/MEMORY.md || \
-  printf '# Memory\n\nNo published experience yet.\n' > data/memory/reference-robodojo/MEMORY.md
+test -f data/memory/robodojo-local/MEMORY.md || \
+  printf '# Memory\n\nNo published experience yet.\n' > data/memory/robodojo-local/MEMORY.md
 # 使用已接受许可并设置好 EULA 环境变量的终端。
 PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m openrsi serve robodojo \
   --task general_pickup --layout 0 --seed 0 --data-root data/robodojo \
