@@ -153,4 +153,8 @@ UI 默认播放同一轨迹的拼接预览；LeRobot v3 训练数据仍保存独
 
 读取器检查附件路径和摘要。`events(..., resolve=True)` 可展开附件，但大图像/数组会占用内存；界面应按需加载。
 
-事件与文件契约在 `core/recording.py` 和 `core/recording_format.py`；写入在 `runtime/recording.py` / `recording_interactions.py`；统一读取在 `analysis/interaction_records.py`，离线分析与实时界面均复用它。历史附件整理在 `runtime/recording_migration.py`。接入层用 `core.recording.record_evidence()` 报告公开请求和响应，不直接创建实验目录。新增算法继续通过运行层记录，不需要各自再设计日志格式。
+事件与文件契约在 `core/recording.py` 和 `core/recording_format.py`；写入在 `runtime/recording/__init__.py` / `runtime/recording/interactions.py`；统一读取在 `analysis/interaction_records.py`，离线分析与实时界面均复用它。历史附件整理在 `runtime/recording_migration.py`。接入层用 `core.recording.record_evidence()` 报告公开请求和响应，不直接创建实验目录。新增算法继续通过运行层记录，不需要各自再设计日志格式。
+
+日志写入与后处理已拆分：`runtime/recording/__init__.py` 管写入生命周期，`artifacts.py` 管附件，`interactions.py` 管单轮交互，`finalize.py` 在结束后协调媒体与训练导出。纯原子 JSON 写入和敏感字段脱敏位于 `utils/io/json.py`、`utils/redaction.py`，媒体与数据集模块无需反向依赖记录器。
+
+正常导出只接受当前训练格式，不再自动升级已经导出的旧格式。格式不受支持时保留原始日志和数据并报告错误；当前格式重复终结仍为幂等操作。

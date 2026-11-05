@@ -9,25 +9,27 @@ from dataclasses import asdict
 from pathlib import Path
 
 from openrsi.components.actions.chunks import native_chunk
-from openrsi.components.memory.embodied_evo import EvoKnowledge
+from openrsi.components.memory.workspace import WorkspaceKnowledge
 from openrsi.core.decisions import Capability, ToolOutcome
 from openrsi.runtime.cell_kernel.host import Kernel, Stop
-from openrsi.runtime.recording import atomic_json
+from openrsi.utils.io.json import atomic_json
 from openrsi.utils.serialization import plain
 
 
-class EvoSession:
+class PersistentCodeSession:
     def __init__(
         self,
         robot,
         directory,
         *,
-        phase,
+        knowledge_access,
+        allow_reset=False,
         knowledge_root,
         frozen_root,
         timeout=10,
         max_executions=10,
         max_steps=20,
+        publication="agent",
     ):
         if (
             type(timeout) not in (int, float)
@@ -38,10 +40,17 @@ class EvoSession:
         if any(type(v) is not int or v < 1 for v in (max_executions, max_steps)):
             raise ValueError("execution and step budgets must be positive")
         self.robot, self.directory = robot, Path(directory)
-        self.phase, self.timeout = phase, timeout
+        if publication not in ("agent", "external"):
+            raise ValueError("Invalid publication owner")
+        self.publication = publication
+        if type(allow_reset) is not bool:
+            raise ValueError("allow_reset must be boolean")
+        self.allow_reset, self.timeout = allow_reset, timeout
         self.maximum, self.max_steps = max_executions, max_steps
         self.count = self.steps = 0
-        self.knowledge = EvoKnowledge(knowledge_root, phase=phase, frozen_root=frozen_root)
+        self.knowledge = WorkspaceKnowledge(
+            knowledge_root, access=knowledge_access, frozen_root=frozen_root
+        )
         workspace = self.directory / "workspace"
         for root in (self.knowledge.root, self.knowledge.frozen_root):
             if root.resolve().is_relative_to(
@@ -72,18 +81,24 @@ class EvoSession:
         if operation == "get_observation":
             return asdict(self.robot.observe())
         if operation == "reset":
-            if self.phase == "test":
-                raise PermissionError("reset forbidden in Test")
+            if not self.allow_reset:
+                raise PermissionError("reset forbidden in this session")
             raise NotImplementedError("Same-scene reset not configured")
         if operation != "step":
             raise ValueError("Unknown primitive")
-        if len(args) != 1 or self.steps >= self.max_steps:
+        if len(args) != 1:
+            raise ValueError("step expects one action")
+        if self.robot.done():
+            raise Stop("environment_terminal")
+        if self.steps >= self.max_steps:
             raise ValueError("step expects one action within control budget")
         before = self.robot.observe().step
         try:
-            outcome = self.robot._execute(native_chunk([args[0]], "embodied_evo"), context)
+            outcome = self.robot._execute(native_chunk([args[0]], "python_cell"), context)
         finally:
             self.steps += self.robot.observe().step - before
+        if outcome.status in ("completed", "interrupted") and self.robot.done():
+            raise Stop("environment_terminal")
         if outcome.status != "completed":
             raise RuntimeError(f"Native step {outcome.status}")
         return asdict(self.robot.observe())
@@ -106,12 +121,21 @@ class EvoSession:
         bindings = "get_instruction = robot.get_instruction; get_observation = robot.get_observation; step = robot.step; reset = robot.reset\n"
         try:
             result = self.kernel.run(bindings + code, cancelled=context.cancelled)
+            terminal = (
+                result.stopped
+                and not result.restarted
+                and result.error in (None, "EpisodeOver: environment_terminal")
+                and any(call.get("stop") == "environment_terminal" for call in result.calls)
+                and self.robot.done()
+            )
             data = {
-                "ok": result.error is None,
+                "ok": terminal or result.error is None,
                 "stdout": result.output,
-                "stderr": result.error or "",
+                "stderr": "" if terminal else result.error or "",
                 "calls": result.calls,
             }
+            if terminal:
+                data["reason"] = "environment_terminal"
             if (
                 result.stopped
                 or result.restarted
@@ -129,7 +153,10 @@ class EvoSession:
         after = self.robot.observe()
         data["observation"] = {"step": after.step, "robot_state": after.robot_state}
         atomic_json(stem.with_suffix(".json"), plain(data))
-        return ToolOutcome("completed" if data["ok"] else "error", after.step - before.step, data)
+        status = "completed" if data["ok"] else "error"
+        if data.get("reason") == "environment_terminal":
+            status = "interrupted"
+        return ToolOutcome(status, after.step - before.step, data)
 
     def register(self, tools):
         def schema(properties, required):
@@ -150,10 +177,10 @@ class EvoSession:
             self.execute,
         )
         tools.register(
-            Capability("knowledge.read", "Read frozen Skills and Lessons.", schema({}, [])),
+            Capability("knowledge.read", "Read the current Skills and Lessons.", schema({}, [])),
             lambda a, c: ToolOutcome("completed", data={"files": self.knowledge.files()}),
         )
-        if self.phase == "playground":
+        if self.knowledge.access == "write":
             tools.register(
                 Capability(
                     "knowledge.write",
@@ -165,9 +192,12 @@ class EvoSession:
                 ),
                 lambda a, c: self._write(a),
             )
+        if self.knowledge.access == "write" and self.publication == "agent":
             tools.register(
                 Capability(
-                    "knowledge.freeze", "Freeze only Skills/Lessons before Test.", schema({}, [])
+                    "knowledge.freeze",
+                    "Publish an immutable Skills/Lessons snapshot.",
+                    schema({}, []),
                 ),
                 lambda a, c: ToolOutcome("completed", data=self.knowledge.freeze()),
             )
@@ -181,7 +211,7 @@ class EvoSession:
         self.kernel.close()
 
 
-class EvoAgent:
+class SessionAgent:
     """Close owned code resources on every AgentRunner exit, including failures."""
 
     def __init__(self, agent, session):

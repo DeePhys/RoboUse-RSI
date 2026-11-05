@@ -86,9 +86,9 @@ Python 导入路径已迁移，不保留旧包的转发入口：
 
 Python 原语调用使用 `ModelAPI(service=...)`；直接连接远程原语服务使用 `integrations.transport.tools.connect_tools(endpoint)`。`PipelineConfig.build_services()` 改为 `runtime.services.assembly.build_services(config)`。
 
-当前提供 `agent`、`episode`、`window_supervision`、`exploration` 四种可替换工作流，分别处理工具决策、动作策略检查、窗口监督和多次尝试的经验更新。RoboDojo ICL 的专用观测/动作协议、调用预算与证据归档仍由 `runtime/icl/` 组装；成对监督实验仍由 `runtime/supervision/driver.sh` 执行。它们继续复用通用记忆、上下文、检测与接口，没有独立论文方法包。不能只换 benchmark 名称就假设所有协议互通。
+当前提供 `agent`、`episode`、`window_supervision`、`exploration`、`campaign` 等可替换工作流，处理工具决策、动作策略检查、窗口监督、经验更新及跨场景知识迁移。RoboDojo ICL 的专用观测/动作协议、调用预算与证据归档仍由 `runtime/icl/` 组装；成对监督实验仍由 `runtime/supervision/driver.sh` 执行。它们继续复用通用记忆、上下文、检测与接口，没有独立论文方法包。不能只换 benchmark 名称就假设所有协议互通。
 
-`exploration` 已实现“尝试—真实评分—经验提炼—发布—再尝试”，相对 Skill 配方生成与重放也已有实现和 RoboDojo 流程验证。跨任务队列、迁移效果和自动对照评测仍待完善。当前没有独立的 experiments 或 skills 顶层模块：实验启动归 Runtime，方案归 config，结果归 runs，流程策略归 methods。
+`exploration` 已实现“尝试—真实评分—经验提炼—发布—再尝试”，相对 Skill 配方生成与重放也已有实现和 RoboDojo 流程验证。`campaign` 已提供配置驱动的跨场景队列、知识冻结与独立测试；自适应场景选择、迁移效果和自动对照评测仍待验证或实现。当前没有独立的 experiments 或 skills 顶层模块：实验启动归 Runtime，方案归 config，结果归 runs，流程策略归 methods。
 
 运动规划能力按现有分层接入：`methods/workflows/motion_planning.py` 决定观察、规划、执行的循环；`components/agent/motion_planning` 编译关节目标或末端路径；`integrations` 提供模型通信和原生规划器；`runtime/motion_planning` 使用公共动作类型、RoboDojo codec 和统一实验记录器。启动使用 `evaluate motion`，参数与来源见 [运动规划接入](../docs/roboprobe-integration.md)。
 
@@ -112,3 +112,5 @@ Python 原语调用使用 `ModelAPI(service=...)`；直接连接远程原语服�
 | YAML 启动方案 | [配置与启动](config/launch/README.md) |
 
 实时界面通过 `analysis` 读取 Runtime 写入的实验记录，既不反向依赖执行层，也不启动模型或仿真。`cli` 启动本地 HTTP 服务；关闭 UI 不影响正在运行的实验。
+
+外层与内层的连接、持久计划及想象服务接口见[研究流程](../docs/research-workflows.md)。Campaign 是外层方法及 Runtime 上下文，继续复用现有层次，不新增 experiments 顶层包。

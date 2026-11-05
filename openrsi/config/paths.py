@@ -30,3 +30,20 @@ def datasets_root(value=None):
         .expanduser()
         .resolve()
     )
+
+
+def benchmark_root(name):
+    defaults = {
+        "robocasa": "RoboCasa",
+        "robodojo": "RoboDojo",
+        "robotwin": "RoboTwin",
+        "libero_pro": "liberopro-reference",
+        "libero": "libero-reference",
+    }
+    if name not in defaults:
+        raise ValueError(f"Unknown benchmark: {name}; available: {', '.join(defaults)}")
+    return (
+        Path(os.environ.get(f"{name.upper()}_ROOT", CODE / "third_party" / defaults[name]))
+        .expanduser()
+        .resolve()
+    )

@@ -9,12 +9,9 @@
 
 """Model-facing prompt built from the live library.
 
-The API reference is generated from :class:`pyrualean.libero.LiberoRobot`'s
-signatures and docstrings (``inspect``), so the model always sees exactly the
-functions the host will inject.  The operating knowledge is a hand-written
-markdown file that carries the same manipulation lessons RPent gives its
-tool-calling agent, rewritten for someone who writes a program instead of
-issuing one call per turn.
+The API reference is generated from the selected robot class's signatures and
+docstrings, so it describes the functions injected into the code session.
+The selected operating guide supplies robot conventions and primitive usage.
 """
 
 from __future__ import annotations

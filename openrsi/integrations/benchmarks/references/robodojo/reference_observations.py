@@ -12,7 +12,7 @@ import h5py
 import numpy as np
 
 from openrsi.config.image_profiles import image_encoding
-from openrsi.integrations.benchmarks.observations.robodojo_schema import CAMERAS
+from openrsi.config.robots.robodojo_observation import CAMERAS
 from openrsi.integrations.benchmarks.references.robodojo.reference_checks import (
     file_hash,
     source_path,

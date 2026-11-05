@@ -13,21 +13,23 @@ from openrsi.components.memory.tool_memory import ToolMemory
 from openrsi.components.tools import ModelAPI
 from openrsi.components.tools.capabilities import CapabilityRegistry
 from openrsi.components.tools.experience import register_experience_tools
-from openrsi.config.agent import decision_policy, validate_config
+from openrsi.config.agent import validate_config
 from openrsi.config.documents import load_mapping
 from openrsi.core.decisions import Capability, ToolOutcome
 from openrsi.integrations.models.observation import policy_observation
 from openrsi.methods.registry import builtin_methods
 from openrsi.runtime.agent_loop import AgentRunner
+from openrsi.runtime.assembly.agent import decision_policy
 from openrsi.runtime.capability_execution import (
     PolicyBinding,
     RobotCapabilities,
     register_primitive,
 )
 from openrsi.runtime.policy_skill import register_policy_skill
-from openrsi.runtime.recording import ExperimentRecorder, atomic_json
+from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.runtime.services import ServiceRuntime, builtin_registry
 from openrsi.runtime.services.roles import ServiceEnvironment, ServiceEnvironmentCodec
+from openrsi.utils.io.json import atomic_json
 
 
 def assemble(config, services, directory, *, workflow=None, session=None):
@@ -169,29 +171,41 @@ def assemble(config, services, directory, *, workflow=None, session=None):
 
         validate_plan(config["replay"]["plan"], tools.specifications())
         agent = GroundedPlanAgent(**config["replay"])
-    if "emerge" in config:
-        from openrsi.components.agent.emerge import EmergeAgent
+    verification_key = "emerge" if "emerge" in config else "verification"
+    if verification_key in config:
+        from openrsi.components.detection.subgoal import SubgoalVerifier
         from openrsi.components.memory.memory_in.skill_documents import SkillsLoader
-        from openrsi.config.native_methods import EMERGE_PROMPTS
+        from openrsi.config.execution_features import EMERGE_PROMPTS
 
-        settings = dict(config["emerge"])
-        verifier = services.role(settings.pop("verifier_role"))
-        workspace = settings.pop("workspace", None)
-        loader = SkillsLoader(Path(workspace) if workspace else None, EMERGE_PROMPTS)
-        skills = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
-        agent = EmergeAgent(
-            services.role(config["agent"]["role"]),
-            verifier,
+        if not callable(getattr(workflow, "configure_verification", None)):
+            raise ValueError(
+                "Workflow must implement configure_verification for verification settings"
+            )
+        settings = dict(config[verification_key])
+        verifier = SubgoalVerifier(
+            services.role(settings.pop("verifier_role")),
             decision_policy(config["agent"]["policy"]),
-            skills=skills,
-            **settings,
         )
-    if "embodied_evo" in config:
-        from openrsi.runtime.embodied_evo import EvoAgent, EvoSession
+        workspace = settings.pop("workspace", None)
+        loader = SkillsLoader(
+            Path(workspace) if workspace else None,
+            EMERGE_PROMPTS if verification_key == "emerge" else None,
+        )
+        skills = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
+        workflow.configure_verification(verifier, skills=skills, **settings)
+    if "code_session" in config:
+        from openrsi.runtime.assembly.code_session import code_session_options
+        from openrsi.runtime.code_session import PersistentCodeSession, SessionAgent
 
-        code_session = EvoSession(robot, Path(directory) / "programs", **config["embodied_evo"])
+        code_session = PersistentCodeSession(
+            robot, Path(directory) / "programs", **code_session_options(config["code_session"])
+        )
         code_session.register(tools)
-        agent = EvoAgent(agent, code_session)
+        agent = SessionAgent(agent, code_session)
+    if "planning" in config:
+        from openrsi.runtime.planning import attach_planning
+
+        agent = attach_planning(agent, tools, config["planning"], services, directory)
     runner = AgentRunner(
         workflow=workflow,
         recorder=getattr(services, "recorder", None),
@@ -237,7 +251,7 @@ def run_from_options(args):
     return 0
 
 
-def execute_agent(config, services, output, *, workflow=None, reset=None):
+def execute_agent(config, services, output, *, workflow=None, reset=None, cancel=None):
     """Shared entry for standalone and simulator-hosted agent runs."""
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -249,6 +263,8 @@ def execute_agent(config, services, output, *, workflow=None, reset=None):
     reason, verdict, result, runner = "error", None, None, None
     try:
         environment, runner = assemble(config, services, episode.directory, workflow=workflow)
+        if cancel is not None:
+            runner.cancel = cancel
         environment.reset(**(reset or {}))
         result = runner.run(
             trigger={

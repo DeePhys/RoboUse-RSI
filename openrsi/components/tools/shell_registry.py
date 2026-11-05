@@ -8,8 +8,6 @@ import numpy as np
 
 from openrsi.components.actions.shell_motion import geometry, motion
 from openrsi.components.actions.shell_motion.core import (
-    SETTLE_MAX_STEPS,
-    SETTLE_TOL_RAD,
     BadRequest,
     tool_rotation,
 )
@@ -31,7 +29,7 @@ class Registry:
         ]
         for resources in profile(root, task):
             directory = resources
-            module_name = f"_openrsi_hexa_{base_task(task)}_{directory.name}"
+            module_name = f"_openrsi_tool_{base_task(task)}_{directory.name}"
             spec = importlib.util.spec_from_file_location(module_name, directory / "tool.py")
             module = importlib.util.module_from_spec(spec)
             sys.modules[module_name] = module
@@ -40,7 +38,7 @@ class Registry:
             for command in module.TOOL["commands"]:
                 name = command["name"]
                 if name in self.descriptors:
-                    raise ValueError(f"Duplicate HexaShell command: {name}")
+                    raise ValueError(f"Duplicate shell command: {name}")
                 self.descriptors[name] = command
                 self.commands[name] = (module, command)
         self.manual = manuals[0] + "\n\n# Extra tools for this task\n\n" + "\n\n".join(manuals[1:])
@@ -95,17 +93,18 @@ class Registry:
                 tags = ["left", "right"] if args["arm"] == "both" else [args["arm"]]
                 seqs = {
                     tag: motion.time_path(
-                        np.stack([api.arm(tag).joints(), api.arm(tag).home_joints])
+                        np.stack([api.arm(tag).joints(), api.arm(tag).home_joints]),
+                        settings=api.motion_settings,
                     )
                     for tag in tags
                     if np.max(np.abs(api.arm(tag).joints() - api.arm(tag).home_joints))
-                    > SETTLE_TOL_RAD
+                    > api.motion_settings.settle_tolerance
                 }
                 alive = api.run(seqs)
-                for _ in range(SETTLE_MAX_STEPS):
+                for _ in range(api.motion_settings.settle_max_steps):
                     if not alive or all(
                         np.max(np.abs(api.arm(tag).joints() - api.arm(tag).home_joints))
-                        <= SETTLE_TOL_RAD
+                        <= api.motion_settings.settle_tolerance
                         for tag in tags
                     ):
                         break

@@ -18,15 +18,15 @@ from openrsi.components.memory.memory_in.motion_demonstrations import (
     _icl_text_message,
 )
 from openrsi.config.motion_planning import _optional_bool, _optional_float
+from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import (
-    JOINT_CHANNELS,
     Action,
     ActionSpace,
+    ActionSpec,
     InfrastructureFailure,
     MotionOutcome,
     MotionPlan,
     Observation,
-    RoboDojoActionSpec,
 )
 from openrsi.utils.source_revision import source_revision
 
@@ -256,7 +256,7 @@ class EefAgentPolicy(JointAgentPolicy):
     # Tool surface
     # ------------------------------------------------------------------ #
 
-    def _build_tools(self, action_spec: RoboDojoActionSpec) -> list[dict[str, Any]]:
+    def _build_tools(self, action_spec: ActionSpec) -> list[dict[str, Any]]:
         terminal_tools = super()._build_tools(action_spec)[1:]
         move = _function(
             "move_eef",
@@ -431,7 +431,9 @@ class EefAgentPolicy(JointAgentPolicy):
 
     @staticmethod
     def _measured_pose(observation: Observation, arm: str) -> np.ndarray | None:
-        raw = np.asarray(observation.robot_state.get(f"{arm}_ee_pose", []), dtype=np.float64).reshape(-1)
+        raw = np.asarray(
+            observation.robot_state.get(f"{arm}_ee_pose", []), dtype=np.float64
+        ).reshape(-1)
         if raw.size < 7 or not np.isfinite(raw[:7]).all():
             return None
         if float(np.linalg.norm(raw[3:7])) <= 1e-8:
@@ -562,7 +564,10 @@ class EefAgentPolicy(JointAgentPolicy):
                 if arm in grippers and index >= arm_steps:
                     data[f"{arm}_ee_joint_state"][:] = grippers[arm][1]
             actions.append(
-                Action(actuator="robot", command="joint", parameters=data,
+                Action(
+                    actuator="robot",
+                    command="joint",
+                    parameters=data,
                     metadata={"chunk_final": True} if index == steps - 1 else {},
                 )
             )

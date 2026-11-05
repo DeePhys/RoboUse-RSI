@@ -51,6 +51,16 @@ from typing import Any
 import numpy as np
 
 import openrsi.components.actions.x5_kinematics as kin
+from openrsi.components.perception.robot_state import gripper_opening
+from openrsi.config.robots.robodojo_x5 import (
+    FINGER_CLOSED_M,
+    FINGER_FROM_M,
+    FINGER_RADIUS_M,
+    FINGER_TRAVEL_M,
+    RAIL_AT_M,
+    RAIL_HALF_M,
+    RAIL_RADIUS_M,
+)
 
 #: RoboDojo's cameras (``env_cfg/camera``; read off the simulator, which reports them when
 #: asked): 640 x 480 pinhole images, looking down their own -z with +y up.  The head camera
@@ -295,8 +305,6 @@ def robot_pixels(
     gripper is over, not the gripper.
     """
 
-    import openrsi.components.tools.python_cells.primitives as tools
-
     rows, cols = np.mgrid[0 : view.shape[0], 0 : view.shape[1]]
     hit = np.zeros(view.shape, dtype=bool)
 
@@ -323,7 +331,7 @@ def robot_pixels(
             continue
         if len(q) != 6:
             continue
-        opening = min(max(tools._opening(state, arm), 0.0), 1.0)
+        opening = min(max(gripper_opening(state, arm), 0.0), 1.0)
         if arm == own:
             pose = state.get(f"{arm}_ee_pose")
             if pose is None:
@@ -347,7 +355,7 @@ def robot_pixels(
         origin, forward, side = fr[-1][:3, 3], fr[-1][:3, 0], fr[-1][:3, 1]
         chain = [f[:3, 3] for f in fr]
         # the last stretch runs between the fingers: to their tips, or only as far as the rail
-        chain.append(origin + forward * (kin.TIP_OFFSET if between else tools.RAIL_AT_M))
+        chain.append(origin + forward * (kin.TIP_OFFSET if between else RAIL_AT_M))
         for a, b in zip(chain, chain[1:], strict=False):
             capsule(a, b, 0.045 * scale)
         up = fr[-1][:3, 2]
@@ -356,18 +364,18 @@ def robot_pixels(
             origin + forward * BODY_X_M[1] + up * BODY_Z_M,
             BODY_RADIUS_M * scale,
         )
-        rail = origin + forward * tools.RAIL_AT_M
+        rail = origin + forward * RAIL_AT_M
         capsule(
-            rail - side * tools.RAIL_HALF_M,
-            rail + side * tools.RAIL_HALF_M,
-            tools.RAIL_RADIUS_M * scale,
+            rail - side * RAIL_HALF_M,
+            rail + side * RAIL_HALF_M,
+            RAIL_RADIUS_M * scale,
         )
         for sign in (1.0, -1.0):
-            off = side * sign * (tools.FINGER_CLOSED_M + tools.FINGER_TRAVEL_M * opening)
+            off = side * sign * (FINGER_CLOSED_M + FINGER_TRAVEL_M * opening)
             capsule(
-                origin + forward * tools.FINGER_FROM_M + off,
+                origin + forward * FINGER_FROM_M + off,
                 origin + forward * kin.TIP_OFFSET + off,
-                tools.FINGER_RADIUS_M * scale,
+                FINGER_RADIUS_M * scale,
             )
     return hit
 

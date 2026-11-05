@@ -100,6 +100,9 @@ class LocalPolicyAdapter(PolicyAdapter):
         )
         if not python.is_file():
             raise FileNotFoundError(python)
+        from openrsi.integrations.models.preflight import preflight_model
+
+        preflight_model(self.launch["model"], self.launch.get("model_settings", {}))
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", self.launch["port"]))
         log_path = (

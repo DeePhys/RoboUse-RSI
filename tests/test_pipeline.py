@@ -17,6 +17,7 @@ from openrsi.core.types import (
     Observation,
 )
 from openrsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
+from openrsi.runtime.assembly.pipeline import build_context, build_memory
 from openrsi.runtime.episode import EpisodeRunner
 
 
@@ -160,8 +161,8 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(config.environment()["MODEL"], "gpt-6-astra")
         self.assertEqual(config.command_arguments()[:2], ["icl", "deposit_coin:0:0"])
         self.assertEqual(config.environment()["OPENRSI_BENCHMARK"], "robodojo")
-        self.assertEqual(config.build_context().name, "icl")
-        self.assertIsNone(config.build_memory().capacity)
+        self.assertEqual(build_context(config).name, "icl")
+        self.assertIsNone(build_memory(config).capacity)
 
     def test_config_rejects_intervention_without_monitor(self):
         source = Path(tempfile.mkdtemp()) / "invalid.json"

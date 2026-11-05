@@ -20,12 +20,39 @@ class DecisionPolicy:
     )
 
     def __post_init__(self):
-        import jsonschema
+        validate_decision_policy(
+            {
+                "instructions": self.instructions,
+                "allowed_tools": self.allowed_tools,
+                "max_calls": self.max_calls,
+                "allow_finish": self.allow_finish,
+                "result_schema": self.result_schema,
+            }
+        )
 
-        if type(self.max_calls) is not int or self.max_calls < 1:
-            raise ValueError("max_calls must be positive")
-        if len(set(self.allowed_tools)) != len(self.allowed_tools):
-            raise ValueError("allowed_tools must be unique")
-        jsonschema.Draft202012Validator.check_schema(self.result_schema)
-        if self.result_schema.get("type") != "object":
+
+def validate_decision_policy(settings):
+    """Validate a mapping without constructing a running component."""
+    import jsonschema
+
+    if set(settings) - {
+        "instructions",
+        "allowed_tools",
+        "max_calls",
+        "allow_finish",
+        "result_schema",
+    }:
+        raise ValueError("Unknown decision policy settings")
+    if "instructions" not in settings:
+        raise ValueError("instructions are required")
+    max_calls = settings.get("max_calls", 1)
+    allowed = settings.get("allowed_tools", ())
+    if type(max_calls) is not int or max_calls < 1:
+        raise ValueError("max_calls must be positive")
+    if len(set(allowed)) != len(allowed):
+        raise ValueError("allowed_tools must be unique")
+    if "result_schema" in settings:
+        schema = settings["result_schema"]
+        jsonschema.Draft202012Validator.check_schema(schema)
+        if schema.get("type") != "object":
             raise ValueError("result_schema must describe an object")

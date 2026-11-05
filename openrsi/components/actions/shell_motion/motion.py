@@ -12,11 +12,10 @@ Timing uses only the limits of the official robot: the joint velocity limit of t
 (cspace.max_acceleration = 10 rad/s^2). There is no Cartesian speed cap of our own.
 """
 
-import os
-
 import numpy as np
 
 from openrsi.components.actions.shell_motion import geometry as geo
+from openrsi.config.joint_motion import JointMotionSettings
 
 CONTROL_HZ = 25.0
 WAYPOINT_SPACING_M = 0.02
@@ -24,19 +23,8 @@ WAYPOINT_SPACING_DEG = 10.0
 MAX_JOINT_JUMP = (
     1.5  # rad between neighbouring waypoints: beyond this the arm changed its configuration
 )
-MAX_JOINT_SPEED = float(
-    os.environ.get("HEXASHELL_JOINT_SPEED", 5.0)
-)  # rad/s, official: x5 actuator velocity_limit_sim
-MAX_JOINT_ACCEL = float(
-    os.environ.get("HEXASHELL_JOINT_ACCEL", 10.0)
-)  # rad/s^2, official: cuRobo cspace max_acceleration
 MIN_STEPS = 1
 IK_ATTEMPTS = 4
-
-# Kept for task tools written before 2026-10-02 that read these names. They no longer limit anything the server does:
-# a tool that paces its own joint sequences with them keeps the pace it was tuned with.
-MAX_LINEAR_SPEED = 0.20  # m/s (historical)
-MAX_ANGULAR_SPEED = 90.0  # deg/s (historical)
 
 
 class PlanFailure(Exception):
@@ -46,12 +34,13 @@ class PlanFailure(Exception):
         self.detail = detail
 
 
-def time_path(waypoints):
+def time_path(waypoints, *, settings=None):
     """Sample a joint path (rows = waypoints, the first one is the current state) at the control rate.
 
-    The path is traversed with a trapezoidal speed profile: the fastest joint accelerates at MAX_JOINT_ACCEL, cruises at
-    MAX_JOINT_SPEED and decelerates to rest at the last waypoint. Returns [steps, dof] targets, without the start row.
+    The path is traversed with a trapezoidal speed profile: the fastest joint accelerates at the configured joint acceleration, cruises at
+    the configured joint speed and decelerates to rest at the last waypoint. Returns [steps, dof] targets, without the start row.
     """
+    settings = settings if settings is not None else JointMotionSettings()
     waypoints = np.asarray(waypoints, dtype=float)
     length = np.concatenate(
         [[0.0], np.cumsum(np.abs(np.diff(waypoints, axis=0)).max(axis=1))]
@@ -59,7 +48,7 @@ def time_path(waypoints):
     total = float(length[-1])
     if total < 1e-6:
         return waypoints[-1:].copy()
-    speed, accel = MAX_JOINT_SPEED, MAX_JOINT_ACCEL
+    speed, accel = settings.joint_speed, settings.joint_acceleration
     if (
         total < speed * speed / accel
     ):  # too short to reach the speed limit: accelerate, then decelerate
@@ -89,16 +78,11 @@ def time_path(waypoints):
     return out
 
 
-def _smooth(fractions):
-    """Historical ease-in/ease-out curve, kept for task tools that build their own sequences."""
-    fractions = np.asarray(fractions, dtype=float)
-    return 3 * fractions**2 - 2 * fractions**3
-
-
-def retime(sequence, start_joints):
-    """Historical name: re-sample a joint sequence so it respects the joint speed and acceleration limits."""
+def retime(sequence, start_joints, *, settings=None):
+    """Re-sample a joint sequence so it respects the joint speed and acceleration limits."""
     return time_path(
-        np.vstack([np.asarray(start_joints, dtype=float)[None], np.asarray(sequence, dtype=float)])
+        np.vstack([np.asarray(start_joints, dtype=float)[None], np.asarray(sequence, dtype=float)]),
+        settings=settings,
     )
 
 
@@ -136,7 +120,7 @@ def check_limits(joints, limits):
         raise PlanFailure("ik_unreachable")
 
 
-def plan_line(planner, robot, start_joints, start_ee, target_ee, limits=None):
+def plan_line(planner, robot, start_joints, start_ee, target_ee, limits=None, *, settings=None):
     """Return an array [steps, dof] of joint targets from start to target (end link poses as 4x4)."""
     distance = float(np.linalg.norm(target_ee[:3, 3] - start_ee[:3, 3]))
     angle = geo.angle_between_deg(start_ee[:3, :3], target_ee[:3, :3])
@@ -165,14 +149,16 @@ def plan_line(planner, robot, start_joints, start_ee, target_ee, limits=None):
             )
         waypoints.append(joints)
 
-    return time_path(np.stack(waypoints))
+    return time_path(np.stack(waypoints), settings=settings)
 
 
-def plan(planner, robot, start_joints, start_ee, target_ee, sim_dt, limits=None):
+def plan(planner, robot, start_joints, start_ee, target_ee, sim_dt, limits=None, *, settings=None):
     """Returns (joint sequence, method). Only the straight line with cuRobo inverse kinematics is used,
     the same solver the official ee action channel uses; the cuRobo motion planner is not."""
     try:
-        return plan_line(planner, robot, start_joints, start_ee, target_ee, limits), "line"
+        return plan_line(
+            planner, robot, start_joints, start_ee, target_ee, limits, settings=settings
+        ), "line"
     except PlanFailure as failure:
         if failure.reason == "ik_jump":
             raise PlanFailure("ik_unreachable", failure.detail)

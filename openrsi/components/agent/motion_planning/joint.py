@@ -47,12 +47,12 @@ from openrsi.config.motion_prompts import (
 )
 from openrsi.core.motion import (
     Action,
+    ActionSpec,
     CapabilityFailure,
     InfrastructureFailure,
     MotionOutcome,
     MotionPlan,
     Observation,
-    RoboDojoActionSpec,
 )
 from openrsi.utils.source_revision import source_revision
 
@@ -80,7 +80,7 @@ class JointAgentPolicy:
     def __init__(
         self,
         *,
-        action_spec: RoboDojoActionSpec,
+        action_spec: ActionSpec,
         env: Mapping[str, str],
         client: Any,
     ) -> None:
@@ -134,7 +134,7 @@ class JointAgentPolicy:
         self._client = client
         self.reset()
 
-    def _build_tools(self, action_spec: RoboDojoActionSpec) -> list[dict[str, Any]]:
+    def _build_tools(self, action_spec: ActionSpec) -> list[dict[str, Any]]:
         return _tool_schemas(action_spec, env=self._env)
 
     def _system_message(self) -> str:
@@ -150,12 +150,14 @@ class JointAgentPolicy:
         reset_session = getattr(self._client, "reset_session", None)
         if callable(reset_session):
             reset_session(self._session_id)
-        self._messages = ConversationMemory([
-            {
-                "role": "system",
-                "content": self._system_message(),
-            }
-        ])
+        self._messages = ConversationMemory(
+            [
+                {
+                    "role": "system",
+                    "content": self._system_message(),
+                }
+            ]
+        )
         self._goal_sent = False
         self._goal_text: str | None = None
         self._calls = 0
@@ -343,7 +345,10 @@ class JointAgentPolicy:
             )
         hold = _state_dict_from_vector(_vector_from_state(observation.robot_state))
         return MotionPlan(
-            actions=[Action(actuator="robot", command="joint", parameters=hold) for _ in range(chunk_steps)],
+            actions=[
+                Action(actuator="robot", command="joint", parameters=hold)
+                for _ in range(chunk_steps)
+            ],
             control_hz=self.action_spec.control_hz,
             meta={
                 "trace": {
@@ -624,7 +629,10 @@ class JointAgentPolicy:
         hold = _state_dict_from_vector(_vector_from_state(observation.robot_state))
         return MotionPlan(
             actions=[
-                Action(actuator="robot", command="joint", parameters=hold,
+                Action(
+                    actuator="robot",
+                    command="joint",
+                    parameters=hold,
                     metadata={
                         "request_stop": True,
                         "stop_reason": "give_up",

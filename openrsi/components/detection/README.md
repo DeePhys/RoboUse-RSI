@@ -4,6 +4,7 @@
 
 | 文件 | 职责 |
 | --- | --- |
+| `subgoal.py` | `SubgoalVerifier` 根据 `DecisionInput` 中的观测和工具反馈返回 `passed/failed/unknown` 与证据；不计恢复次数、不决定停止。 |
 | `types.py` | `DetectionInput → DetectionOutput`；结论、风险、置信度与调用状态分开表达。 |
 | `pipeline.py` | `DetectorMonitor` 把检测器接入 `MonitorPipeline`，生成供 runtime 调度的建议；支持 off/passive/active。 |
 | `screener.py` | 遥测规则与注入模型的风险筛查。 |

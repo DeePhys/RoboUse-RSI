@@ -96,6 +96,7 @@ with build_services(config) as services:
 from openrsi.config.services import parse_services
 from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from openrsi.methods.registry import builtin_methods
+from openrsi.runtime.assembly.pipeline import build_context, build_memory
 from openrsi.runtime.episode import EpisodeRunner
 from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 from openrsi.runtime.services.objects import EnvironmentAdapter
@@ -114,8 +115,8 @@ with ServiceRuntime(definitions, bindings, registry) as services:
     runner = EpisodeRunner.from_services(
         services=services,
         policy_role="planner",
-        context=config.build_context(),
-        memory=config.build_memory(),
+        context=build_context(config),
+        memory=build_memory(config),
         workflow=workflow,
         encode=encode_plan,
         decode=decode_action,
@@ -146,3 +147,9 @@ ICL 与监督的实际启动方式见 [配置与启动](../../config/launch/READ
 ## 调用记录
 
 `ServiceRuntime(..., recorder=episode_recorder)` 记录角色、服务、会话、请求参数和输入输出附件。嵌套操作通过上下文关联到决策与工具调用；记录器支持后台筛查线程。凭据字段不会进入配置和事件，原生 SDK 内部不可见的上下文不声称已捕获。详见 [实验记录格式](../RECORDING.md)。
+
+### 关闭与取消
+
+`ServiceRuntime.close(timeout=30)` 限制等待在途调用的时间，关闭期间拒绝新调用。超时会设置 `CallContext.cancel` 并抛出 `TimeoutError`；调用停止后应再次 `close()`，资源仍归当前 Runtime 持有。适配器在原调用线程执行 `close`，保留仿真器的线程要求。第三方适配器须为自己的网络请求与资源释放设置超时；此接口不会强杀任意 Python 线程。
+
+`local_policy` 在创建日志、临时配置或子进程前检查所选模型的本地权重与 tokenizer 文件。检查实现位于 `integrations/models/preflight.py`；文件存在不等于 GPU、模型依赖及权重内容已经通过加载验证。

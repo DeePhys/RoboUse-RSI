@@ -8,7 +8,7 @@ from typing import Any
 
 from openrsi.config.motion_planning import _optional_bool
 from openrsi.config.prompts.roboprobe import task_recipe
-from openrsi.core.motion import RoboDojoActionSpec
+from openrsi.core.motion import ActionSpec
 
 
 def _format_bound(value: float) -> str:
@@ -17,7 +17,7 @@ def _format_bound(value: float) -> str:
 
 
 def _tool_schemas(
-    action_spec: RoboDojoActionSpec,
+    action_spec: ActionSpec,
     *,
     env: Mapping[str, str] | None = None,
 ) -> list[dict[str, Any]]:

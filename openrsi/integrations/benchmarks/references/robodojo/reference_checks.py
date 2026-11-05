@@ -11,7 +11,7 @@ import h5py
 import numpy as np
 
 from openrsi.config.paths import data_root
-from openrsi.integrations.benchmarks.observations.robodojo_schema import CAMERAS
+from openrsi.config.robots.robodojo_observation import CAMERAS
 from openrsi.utils.image.calibration import camera_arrays
 
 ARMS = ("left", "right")

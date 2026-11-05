@@ -14,6 +14,20 @@ from openrsi.components.tools import ModelAPI
 PACKAGE = Path(__file__).resolve().parents[1] / "openrsi"
 
 
+def resolved_imports(node, relative):
+    if isinstance(node, ast.ImportFrom):
+        package = ".".join(("openrsi", *relative.parent.parts))
+        name = (
+            importlib.util.resolve_name("." * node.level + (node.module or ""), package)
+            if node.level
+            else (node.module or "")
+        )
+        return [name, *(name + "." + a.name for a in node.names if a.name != "*")]
+    if isinstance(node, ast.Import):
+        return [alias.name for alias in node.names]
+    return []
+
+
 def test_dependency_direction_and_cli_ownership():
     forbidden = {
         "analysis": {"components", "methods", "runtime", "integrations", "cli"},
@@ -38,11 +52,7 @@ def test_dependency_direction_and_cli_ownership():
         layer = relative.parts[0]
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
-            imports = []
-            if isinstance(node, ast.ImportFrom):
-                imports = [node.module or ""]
-            elif isinstance(node, ast.Import):
-                imports = [alias.name for alias in node.names]
+            imports = resolved_imports(node, relative)
             for name in imports:
                 if name.startswith("openrsi.") and name.split(".")[1] in forbidden.get(
                     layer, set()

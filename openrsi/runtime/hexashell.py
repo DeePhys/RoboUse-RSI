@@ -8,6 +8,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from openrsi.config.hexashell import HexaShellConfig
+from openrsi.config.joint_motion import JointMotionSettings
 from openrsi.config.shell_profiles import (
     activate,
     digest,
@@ -33,7 +34,9 @@ class HexaShellContext:
         self.environment, self.config = environment, config
         self.output, self.workspace = Path(output), Path(workspace)
         self.tools = Registry(config.source_root, task)
-        self.api = EpisodeAPI(environment, output)
+        self.api = EpisodeAPI(
+            environment, output, motion_settings=JointMotionSettings(**config.motion)
+        )
         self.codec = RoboDojoCodec()
         self.session = (session_factory or CodexShellSession)(config, workspace, output)
         self.processed = set()

@@ -151,7 +151,7 @@ class FakeEnv:
 def test_observation_excludes_depth_calibration_truth_and_extra_metadata(upstream):
     obs = public_observation(FakeEnv().get_obs(), {"step": 0})
     assert set(obs) == {"instruction", "state", "vision", "additional_info"}
-    assert obs["additional_info"] == {"pyrualean": {"step": 0}}
+    assert obs["additional_info"] == {"execution": {"step": 0}}
     for camera in obs["vision"].values():
         assert set(camera) == {"color"}
     assert set(obs["state"]) == set(ACTION) | {"left_ee_pose", "right_ee_pose"}

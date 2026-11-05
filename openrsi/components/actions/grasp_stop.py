@@ -16,14 +16,18 @@ class LiftGraspStop:
     """
 
     def __init__(self, arms, *, descent=0.06, lift=0.04, closed=0.55, opened=None):
-        if not arms or any(v <= 0 or not math.isfinite(v) for v in (descent, lift, closed)):
-            raise ValueError("Grasp stop needs arms and finite positive thresholds")
-        if opened is not None and (not math.isfinite(opened) or opened >= closed):
-            raise ValueError("Invalid lower gripper threshold")
+        self.validate_settings(arms, descent=descent, lift=lift, closed=closed, opened=opened)
         self.arms = dict(arms)
         self.descent, self.lift, self.closed, self.opened = descent, lift, closed, opened
         self.track = {}
         self.matched_arm = None
+
+    @staticmethod
+    def validate_settings(arms, *, descent=0.06, lift=0.04, closed=0.55, opened=None):
+        if not arms or any(v <= 0 or not math.isfinite(v) for v in (descent, lift, closed)):
+            raise ValueError("Grasp stop needs arms and finite positive thresholds")
+        if opened is not None and (not math.isfinite(opened) or opened >= closed):
+            raise ValueError("Invalid lower gripper threshold")
 
     def update(self, observation):
         state = observation.robot_state

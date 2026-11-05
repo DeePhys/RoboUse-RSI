@@ -9,23 +9,25 @@ normal trajectory. Branch search is collection provenance, never deployment.
 
 from __future__ import annotations
 
-import ast
 import hashlib
 import json
 import os
-import pickle
 import random
 import re
 from collections import deque
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Mapping, Protocol, Sequence, TextIO
+from typing import Any, Callable, Mapping, Protocol, TextIO
 
 import numpy as np
 
+from openrsi.integrations.benchmarks.observations.robocasa import _grasped_object_names
 from openrsi.integrations.benchmarks.observations.robocasa import (
     prepare_arm_observation as prepare_observation,
+)
+from openrsi.integrations.benchmarks.robocasa_factory import (
+    create_robocasa_env,
 )
 from openrsi.integrations.benchmarks.state.physics import (
     SimulatorSnapshot,
@@ -33,6 +35,9 @@ from openrsi.integrations.benchmarks.state.physics import (
     _capture_simulator_snapshot,
 )
 from openrsi.integrations.transport.inference.client import CosmosPolicyClient
+from openrsi.integrations.transport.inference.validation import (
+    validate_single_response as _validate_single_response,
+)
 from openrsi.utils.arrays import copy_arrays as _copy_observation
 from openrsi.utils.io.json import atomic_write_json as _atomic_write_json
 from openrsi.utils.random import seed_everywhere as _set_seed_everywhere
@@ -162,20 +167,6 @@ class PendingQuery:
 TEST_LAYOUT_STYLE_PAIRS = {(1, 1), (2, 2), (4, 4), (6, 9), (7, 10)}
 
 
-def training_layout_style_pairs(
-    excluded_layouts: Sequence[int] = (),
-) -> tuple[tuple[int, int], ...]:
-    """Return every RoboCasa scene except the five official test scenes."""
-    excluded = {int(layout) for layout in excluded_layouts}
-    return tuple(
-        (layout, style)
-        for layout in range(10)
-        for style in range(12)
-        if layout not in excluded
-        if (layout, style) not in TEST_LAYOUT_STYLE_PAIRS
-    )
-
-
 def validate_config(cfg: RemoteEvalConfig) -> None:
     if cfg.task_name not in TASK_MAX_STEPS:
         raise ValueError(f"unsupported official RoboCasa task: {cfg.task_name!r}")
@@ -207,90 +198,6 @@ def validate_config(cfg: RemoteEvalConfig) -> None:
         raise ValueError("failed-grasp aperture threshold must be non-negative")
     if not cfg.request_future_images:
         raise ValueError("targeted recovery collection requires future images")
-
-
-def create_robocasa_env(
-    cfg: RemoteEvalConfig,
-    *,
-    seed: int | None,
-    episode_idx: int,
-) -> Any:
-    """Create an environment with the exact official RoboCasa arguments."""
-    try:
-        import robocasa  # noqa: F401 - importing registers RoboCasa environments
-        import robosuite  # noqa: F401 - validate the native runtime dependency
-    except ImportError as exc:
-        raise RuntimeError(
-            "RoboCasa evaluation requires the pinned RoboCasa and robosuite packages"
-        ) from exc
-
-    if cfg.layout_and_style_ids == "TRAIN_NONTEST":
-        from robosuite.environments.base import REGISTERED_ENVS
-
-        env_class = REGISTERED_ENVS[cfg.task_name]
-        all_layout_style_ids = training_layout_style_pairs(
-            getattr(env_class, "EXCLUDE_LAYOUTS", ())
-        )
-    else:
-        all_layout_style_ids = (
-            ast.literal_eval(cfg.layout_and_style_ids) if cfg.layout_and_style_ids else None
-        )
-    if all_layout_style_ids:
-        scene_index = (cfg.seed + episode_idx) % len(all_layout_style_ids)
-        layout_and_style_ids = (all_layout_style_ids[scene_index],)
-    else:
-        layout_and_style_ids = None
-
-    try:
-        with cfg.controller_configs_path.open("rb") as stream:
-            controller_configs = pickle.load(stream)
-    except OSError as exc:
-        raise RuntimeError(
-            f"cannot load official RoboCasa controller config: {cfg.controller_configs_path}"
-        ) from exc
-
-    from openrsi.integrations.benchmarks.loading import create_environment
-
-    return create_environment(
-        "robocasa",
-        env_name=cfg.task_name,
-        robots=cfg.robots,
-        controller_configs=controller_configs,
-        camera_names=["robot0_agentview_left", "robot0_agentview_right", "robot0_eye_in_hand"],
-        camera_widths=cfg.env_img_res,
-        camera_heights=cfg.env_img_res,
-        has_renderer=False,
-        has_offscreen_renderer=True,
-        ignore_done=True,
-        use_object_obs=True,
-        use_camera_obs=True,
-        camera_depths=False,
-        seed=seed,
-        obj_instance_split=cfg.obj_instance_split,
-        generative_textures=None,
-        randomize_cameras=cfg.randomize_cameras,
-        layout_and_style_ids=layout_and_style_ids,
-        translucent_robot=False,
-    )
-
-
-def _grasped_object_names(env: Any) -> list[str]:
-    """Return privileged labels for storage only; these never enter inference."""
-    objects = getattr(env, "objects", {})
-    robots = getattr(env, "robots", ())
-    if not isinstance(objects, Mapping) or not robots:
-        return []
-    gripper = getattr(robots[0], "gripper", None)
-    if gripper is None:
-        return []
-    grasped = []
-    for name, model in objects.items():
-        try:
-            if env._check_grasp(gripper, model):
-                grasped.append(str(name))
-        except (AttributeError, KeyError, TypeError, ValueError):
-            continue
-    return sorted(grasped)
 
 
 def _target_object_eef_distance(env: Any, observation: Mapping[str, np.ndarray]) -> float:
@@ -425,63 +332,6 @@ def _to_environment_action(action: np.ndarray, env_action_dim: int) -> np.ndarra
         mobile = np.asarray([0.0, 0.0, 0.0, 0.0, -1.0], dtype=action.dtype)
         return np.concatenate((action, mobile))
     raise RuntimeError(f"unsupported RoboCasa environment action dimension: {env_action_dim}")
-
-
-def _validate_single_response(
-    response: Any,
-    *,
-    request_id: str,
-    base_seed: int,
-    num_queries: int,
-    chunk_size: int,
-    require_future_images: bool,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, int, dict[str, np.ndarray]]:
-    if num_queries != 1:
-        raise RuntimeError("sequential Rethink accepts exactly one policy sample per query")
-    if getattr(response, "request_id", None) != request_id:
-        raise RuntimeError("RPC response request_id does not match the auditable request ID")
-
-    seeds = np.asarray(getattr(response, "seeds", None))
-    actions = np.asarray(getattr(response, "actions", None))
-    values = np.asarray(getattr(response, "values", None))
-    expected_seeds = np.arange(base_seed, base_seed + num_queries, dtype=np.int64)
-    if seeds.shape != (num_queries,) or seeds.dtype != np.int64:
-        raise RuntimeError(
-            f"RPC returned invalid single-query seed shape/type: {seeds.shape}, {seeds.dtype}"
-        )
-    if not np.array_equal(seeds, expected_seeds):
-        raise RuntimeError(f"RPC seed {seeds.tolist()} != expected {expected_seeds.tolist()}")
-    if actions.shape != (num_queries, chunk_size, 7) or actions.dtype != np.float64:
-        raise RuntimeError(
-            "RPC must return one full-precision float64 action chunk with shape "
-            f"({num_queries}, {chunk_size}, 7); got {actions.shape} {actions.dtype}"
-        )
-    if values.shape != (num_queries,) or values.dtype != np.float64:
-        raise RuntimeError(
-            f"RPC must return one float64 value for the single query; got {values.shape} {values.dtype}"
-        )
-    if not np.isfinite(actions).all() or not np.isfinite(values).all():
-        raise RuntimeError("RPC returned non-finite actions or values")
-
-    # There is no candidate ranking here. The leading dimension is the RPC
-    # batch dimension and is required to contain exactly one policy sample.
-    selected_index = 0
-    selected_future: dict[str, np.ndarray] = {}
-    future_images = getattr(response, "future_images", None)
-    if not isinstance(future_images, Mapping):
-        raise RuntimeError("RPC response has no future_images mapping")
-    if require_future_images:
-        missing = [key for key in FUTURE_IMAGE_KEYS if key not in future_images]
-        if missing:
-            raise RuntimeError(f"RPC lacks requested future image outputs: {missing}")
-        for key in FUTURE_IMAGE_KEYS:
-            batch = np.asarray(future_images[key])
-            if batch.ndim != 4 or batch.shape[0] != num_queries or batch.shape[-1] != 3:
-                raise RuntimeError(f"RPC future image {key!r} has invalid shape {batch.shape}")
-            if batch.dtype != np.uint8:
-                raise RuntimeError(f"RPC future image {key!r} must be uint8, got {batch.dtype}")
-            selected_future[key] = batch[selected_index]
-    return seeds, actions, values, selected_index, selected_future
 
 
 def _write_query_record(stream: TextIO, record: Mapping[str, Any]) -> None:

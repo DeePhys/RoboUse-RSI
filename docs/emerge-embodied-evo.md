@@ -6,8 +6,8 @@
 
 | 预设 | 当前流程 | 未实现 |
 | --- | --- | --- |
-| `emerge` | 加载通用操作说明及显式指定的 workspace skill → 规划器调用原语或策略 → 独立 verifier 检查最新观测与执行反馈 → 将 passed / failed / unknown 交给规划器继续或恢复 | 持久 PLAN.md 分支栈、并发专家、物体定位专家、Cosmos 想象与搜索 |
-| `embodied_evo` | 同一任务中持续编写和执行 Python → 保存新 Skills/Lessons → 显式冻结 → 新 Test 进程只读加载快照 | Playground 同场景 reset、自动跨场景 campaign、原项目 Docker 编排 |
+| `emerge` | 加载通用操作说明及显式指定的 workspace skill → 规划器调用原语或策略 → 独立 verifier 检查最新观测与执行反馈 → 将 passed / failed / unknown 交给规划器继续或恢复 | 官方 PLAN.md 协议、并发专家、物体定位专家、Cosmos/Robometer 适配与完整搜索；通用持久计划栈已可启用 |
+| `embodied_evo` | 同一任务中持续编写和执行 Python → 保存新 Skills/Lessons → 显式冻结 → 新 Test 进程只读加载快照 | Playground 同场景 reset、冻结后 Test 场景采样与封存、原项目 Docker 编排；配置驱动的 Campaign 已接入 |
 
 EMERGE 的 `max_recoveries` 限制连续未通过验证后的恢复机会；`unknown` 不算成功。verifier 不控制机器人。验证结果只是模型判断，任务是否成功仍由 benchmark 原生评分决定。
 
@@ -36,14 +36,14 @@ python -m openrsi ui runs
 
 ## Playground 与 Test
 
-运行前将 `embodied_evo.knowledge_root` 和 `frozen_root` 改为本轮实验的明确路径；相对路径基于启动目录。默认不加载历史知识，也不随包提供学习好的 skill。
+运行前将 `code_session.knowledge_root` 和 `frozen_root` 改为本轮实验的明确路径；相对路径基于启动目录。默认不加载历史知识，也不随包提供学习好的 skill。
 
 1. Playground 使用 `knowledge.write` 写入 `skills/` 或 `lessons/`。
 2. `knowledge.freeze` 将这两类文本保存为带内容哈希的 `knowledge.json`；其他工作文件不转移，已有快照不能覆盖。
 3. 修改 `embodied_evo.test.example.json` 的 `frozen_root` 指向该快照，选择新的 `knowledge_root`，另起一次 `openrsi agent`。
 4. Test 从新机器人环境和新 Python namespace 开始。`knowledge.read` 返回已核验快照；不注册 write/freeze 工具。读取 Python helper 后，模型可以把代码交给下一次 `python.execute` 使用。
 
-这个过程目前由显式运行配置连接；没有自动选择测试场景或自动进行下一轮实验。快照只冻结可转移知识，不包含模型上下文、Python 内存或仿真状态。
+单次 agent 命令仍按上述配置连接；也可用 `openrsi campaign` 自动执行声明的多场景探索、冻结与 Test，见[研究流程](research-workflows.md)。原版使用固定 Playground，并在知识冻结后才采样 Test 场景；当前按配置跨场景运行的 Campaign 是通用扩展，尚未覆盖该完整协议。快照只冻结可转移知识，不包含模型上下文、Python 内存或仿真状态。
 
 代码执行复用现有 `runtime/cell_kernel`，支持 NumPy、math 和既有允许模块。它不复制 EmbodiedEvo 原来的 NumPy facade/AST 检查器，因此不声称执行语法、内建函数或隔离方式与原项目完全一致。超时、取消或 worker 丢失会关闭该会话，不能默默丢弃状态后继续。
 
@@ -88,19 +88,42 @@ python -m openrsi serve file-relay --config openrsi/config/file_relay.example.js
 
 首次真实运行发现 NumPy 状态无法写入代码反馈 JSON，已复用统一序列化工具修复，并加入带数组观测的端到端测试。全量回归：1098 passed、6 subtests passed。原始验证记录保存在本机 `runs/native-methods-integration-20261105/`，不加入源码或默认经验库。
 
+## 任务轨迹验收（2026-11-05）
+
+进一步使用同一 LIBERO spatial task 0、真实 `gpt-6-astra / xhigh`，以空任务记忆各执行一条轨迹：
+
+| 方法 | 原生评分 | 控制步 | 模型调用 | 实际观察 |
+| --- | --- | ---: | ---: | --- |
+| EMERGE | 成功 | 134 | 18 次规划 + 17 次验证 | 抬升后一次 unknown，追加抬升/保持验证，再继续搬运 |
+| EmbodiedEvo | 成功 | 182 | 18 次 | 多轮 Python 执行；前两次未确认抓稳，降低位置重抓后搬运 |
+
+两条都在闭爪下放时触发原生成功并停止，没有追加松爪撤离验证。本次没有调用 VLA，EmbodiedEvo 没有生成或冻结知识，故只验证当前任务执行，不覆盖跨任务迁移效果。配置使用相同 seed，但未锁定官方缓存初始状态；单条轨迹不构成成功率评测。
+
+测试补齐了 LIBERO 原生命令的公开 schema/示例，模型可直接从 `action_contract.native_command_schema` 获知 `{"value": [...]}` 格式；同时修复了 EmbodiedEvo 将环境终止误报为代码错误的问题。修复回归 34 项通过，另完成真实仿真单步终止检查。原始失败记录保留，没有覆盖为修复后的结果。
+
+UI、ShareGPT 和 LeRobot v3 数据均完成核对。EMERGE 启动会话在评分和导出完成后返回 143，信号来源尚未确定；EmbodiedEvo 与独立终止检查正常退出。详细配置、视频和验收报告保存在本机 `runs/native-methods-task-evaluation-20261105-130703/report.md`，不随源码分发。
+
 ## 架构与许可
 
 | 职责 | 位置 |
 | --- | --- |
-| EMERGE 决策组合 | `components/agent/emerge.py` |
+| 动作后验证与恢复流程 | `methods/workflows/verified_agent.py`；判断组件为 `components/detection/subgoal.py` |
 | Skill 文档读取、需求过滤与 workspace 覆盖 | `components/memory/memory_in/skill_documents.py` |
 | 通用操作说明 | `config/prompts/emerge/`，不包含任务轨迹或学习好的操作代码 |
-| Skills/Lessons 冻结与校验 | `components/memory/embodied_evo.py` |
+| Skills/Lessons 冻结与校验 | `components/memory/workspace.py` |
 | 方法预设注册 | `methods/workflows/{emerge,embodied_evo}.py`，复用 AgentWorkflow |
-| 代码会话与生命周期 | `runtime/embodied_evo.py`，复用 `runtime/cell_kernel` |
+| 代码会话与生命周期 | `runtime/code_session.py`，复用 `runtime/cell_kernel` |
 | 模型文件接口与 worker | `integrations/providers/file_relay.py`、`runtime/file_relay.py` |
 | 标准 LIBERO | `integrations/benchmarks/libero_standard.py`，复用 benchmark codec 记录机制 |
 
 EMERGE 移植部分保留上游 `docs/LICENSE` 的 Apache-2.0 文本及来源记录；其包元数据同时写 MIT，冲突明确记入 NOTICE。EmbodiedEvo 目前声明尚未选定项目许可证，因此**没有迁入源分支复制的 `embodied_evo_snippets.py` 与 `embodied_evo_worker.py`**，也没有复制它的提示、任务经验或知识库。迁入的是源分支自行编写的知识接口与 OpenRSI 装配，再复用本项目已有执行器。
 
 详见 [来源与范围](../licenses/native-methods-integration.json)、[EMERGE NOTICE](../licenses/EMERGE-Policy-NOTICE.txt)。
+
+## 通用架构补充
+
+EMERGE 示例已增加 `planning`：模型可显式维护任务/恢复分支，每轮输入携带当前计划，状态保存到 episode 的 `method-state/plan.json`。可绑定预测与评分服务的 `plan.imagine` 是通用接口，未声称已接入官方 Cosmos/Robometer。EmbodiedEvo 的多场景流程示例为 `openrsi/config/embodied_evo.campaign.yaml`。本次新增验证是确定性架构集成测试，不替代上文真实任务轨迹，也不构成完整论文复现。
+
+逐项功能、原版协议差异、公开源码依据与最小验证设计见[八方案功能验收矩阵](rsi-feature-validation-matrix.md)。
+
+组件已按能力拆分：`SubgoalVerifier` 负责判断，`VerifiedAgentWorkflow` 负责验证时机与恢复规则，`WorkspaceKnowledge` 负责知识快照，`PersistentCodeSession` 负责代码执行；Playground/Test 权限配置位于通用 `code_session` 区块，装配映射位于 `runtime/assembly/code_session.py`。配置中的参考方案名保留，旧Python入口不再提供。

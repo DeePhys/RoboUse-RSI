@@ -95,7 +95,7 @@ def test_native_terminal_stops_chunk_and_is_only_success_source():
 
 
 def test_prompt_file_preserves_policy_text_and_rejects_ambiguity(tmp_path):
-    from openrsi.config.agent import decision_policy
+    from openrsi.runtime.assembly.agent import decision_policy
 
     path = tmp_path / "prompt.md"
     path.write_text("Read memory, inspect images, act.")
@@ -138,3 +138,30 @@ def test_contact_skill_stops_on_native_success_and_reports_it():
     assert env.steps == result.executed_steps == 3
     assert result.data["task_success"] and result.data["success"]
     assert not result.data["grasp_detected"] and len(reset) == 2
+
+
+def test_published_native_command_contract_executes_without_guessing():
+    import jsonschema
+
+    from openrsi.components.actions.chunks import native_chunk
+    from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+
+    for codec in (LiberoCodec(), StandardLiberoCodec()):
+        env = environment()
+        executed = []
+
+        def step(action):
+            executed.append(action)
+            env.steps += 1
+
+        env.step = step
+        contract = codec.action_schema(env)
+        command = contract["native_command_example"]
+        jsonschema.validate(command, contract["native_command_schema"])
+        receipt = codec.execute(env, native_chunk([command]))
+        assert receipt.executed == 1 and executed == [command["value"]]
+        with pytest.raises(jsonschema.ValidationError):
+            jsonschema.validate({"action": command["value"]}, contract["native_command_schema"])
+        with pytest.raises(ValueError, match='"value"'):
+            codec.execute(env, native_chunk([{"action": command["value"]}]))
+        assert env.steps == 1

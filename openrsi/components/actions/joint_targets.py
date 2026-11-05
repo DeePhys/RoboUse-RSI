@@ -8,7 +8,8 @@ from typing import Any
 
 import numpy as np
 
-from openrsi.core.motion import JOINT_CHANNELS, Action, ActionSpace, MotionPlan
+from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from openrsi.core.motion import Action, ActionSpace, MotionPlan
 
 
 def _label_index(labels: Sequence[str]) -> dict[str, int]:
@@ -63,7 +64,9 @@ def _interpolate_chunk(
         meta: dict[str, Any] = {}
         if index == len(waypoints) - 1:
             meta["chunk_final"] = True
-        actions.append(Action(actuator="robot", command="joint", parameters=decoded.parameters, metadata=meta))
+        actions.append(
+            Action(actuator="robot", command="joint", parameters=decoded.parameters, metadata=meta)
+        )
     return MotionPlan(actions=actions, control_hz=control_hz)
 
 

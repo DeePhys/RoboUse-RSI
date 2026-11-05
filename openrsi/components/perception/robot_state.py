@@ -12,12 +12,11 @@ import numpy as np
 
 from openrsi.components.actions.geometry3d import pose_from_xyzwxyz
 from openrsi.config.robots.robodojo_x5 import ARMS
+from openrsi.core.execution import EXECUTION_STATUS_KEY
 
 #: RoboDojo camera keys -> the names the agent uses.
 CAMERA_KEYS = {"cam_head": "head", "cam_left_wrist": "left_wrist", "cam_right_wrist": "right_wrist"}
 CAMERAS = tuple(CAMERA_KEYS.values())
-#: Key under obs["additional_info"] where our client-side loop puts the episode status.
-STATUS_KEY = "hexashell"
 
 
 @dataclass
@@ -75,7 +74,7 @@ def parse_obs(obs: dict[str, Any], seq: int, previous: Snapshot | None = None) -
         arr = np.asarray(color)
         if arr.ndim == 3 and arr.shape[2] >= 3:
             images[name] = np.ascontiguousarray(arr[:, :, :3]).astype(np.uint8, copy=False)
-    info = dict(((obs.get("additional_info") or {}).get(STATUS_KEY)) or {})
+    info = dict(((obs.get("additional_info") or {}).get(EXECUTION_STATUS_KEY)) or {})
     instruction = obs.get("instruction") or ""
     if isinstance(instruction, (list, tuple)):
         instruction = instruction[0] if instruction else ""
@@ -100,3 +99,19 @@ def _int_or_none(v) -> int | None:
         return int(v)
     except (TypeError, ValueError):
         return None
+
+
+# Adapted from PyRUA-Lean; see licenses/PyRUA-Lean-Apache-2.0.txt.
+def gripper_opening(state: dict[str, Any], arm: str) -> float:
+    value = state.get(f"{arm}_ee_joint_state")
+    for _ in range(4):
+        if value is None or isinstance(value, (int, float)):
+            break
+        try:
+            value = next(iter(value))
+        except (TypeError, StopIteration):
+            break
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0

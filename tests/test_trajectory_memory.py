@@ -11,6 +11,7 @@ from openrsi.components.memory.episode import AnchoredInteractionMemory
 from openrsi.components.memory.trajectory import AnchoredTrajectoryMemory
 from openrsi.config.pipeline import PipelineConfig
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
+from openrsi.runtime.assembly.pipeline import build_memory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -97,7 +98,7 @@ def interaction(start, end):
 
 def test_pipeline_context_partial_execution_and_rejection_tail():
     config = PipelineConfig.load(ROOT / "openrsi/config/profiles/icl_zero_shot.json")
-    memory = config.build_memory(maximum=200)
+    memory = build_memory(config, maximum=200)
     assert isinstance(memory, AnchoredInteractionMemory)
     memory.append(interaction(0, 5))
     memory.append(interaction(5, 5))

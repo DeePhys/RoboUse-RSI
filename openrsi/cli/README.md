@@ -75,6 +75,8 @@ bash openrsi/cli/scripts/launch.sh openrsi/config/launch/icl_anchored.yaml --dry
 
 Agent、探索和 policy 评测未指定 `--output` 时，自动创建实验名 / 时间与种子目录；ICL 和 RoboDojo 使用 `--results-root` 作为父目录。可用 `--experiment-name` 指定实验组，详见[实验命名](../runtime/NAMING.md)。
 
-已结束实验的顺序命名整理：`python -m openrsi organize-records <run>`，实现位于 `runtime/recording_names_migration.py`，同步更新日志、附件及训练引用。
+已结束实验的顺序命名整理：`python -m openrsi organize-records <run>`，实现位于 `runtime/recording/names_migration.py`，同步更新日志、附件及训练引用。
 
 训练数据提取：`python -m openrsi datasets finalize runs/<experiment>/<run>`。默认汇入 `data/datasets/default/`；首次导出可用 `--output <collection>` 指定其他集合。运行结束时自动执行同样的提取，日志保留在 `runs/`。见 [训练数据](../runtime/DATASETS.md)。
+
+`openrsi campaign --config <yaml> [--dry-run]` 启动跨场景探索、知识冻结与独立测试；CLI 只解析参数，流程在 methods，执行在 runtime。见[配置示例](../config/embodied_evo.campaign.yaml)和[研究流程](../../docs/research-workflows.md)。

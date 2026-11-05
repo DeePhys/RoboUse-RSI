@@ -44,12 +44,19 @@ class MethodRegistry:
 
 
 def builtin_methods():
+    from openrsi.methods.workflows.campaign import CampaignWorkflow
+    from openrsi.methods.workflows.code_dialogue import CodeDialogueWorkflow
     from openrsi.methods.workflows.embodied_evo import EmbodiedEvoWorkflow
     from openrsi.methods.workflows.emerge import EmergeWorkflow
     from openrsi.methods.workflows.motion_planning import MotionPlanningWorkflow
 
     registry = MethodRegistry()
+    registry.register("code_dialogue", CodeDialogueWorkflow)
+    registry.register("campaign", CampaignWorkflow)
     registry.register("motion_planning", MotionPlanningWorkflow)
+    from openrsi.methods.workflows.verified_agent import VerifiedAgentWorkflow
+
+    registry.register("verified_agent", VerifiedAgentWorkflow)
     registry.register("emerge", EmergeWorkflow)
     registry.register("embodied_evo", EmbodiedEvoWorkflow)
     registry.register("agent", AgentWorkflow)

@@ -1,5 +1,6 @@
 # Adapted from RoboProbe (Apache-2.0); see licenses/RoboProbe-Apache-2.0.txt.
 """Translate RoboDojo public sensors and live embodiment limits for RoboProbe."""
+
 from __future__ import annotations
 
 import os
@@ -15,12 +16,14 @@ from openrsi.components.agent.motion_planning.embodiment_docs import (
     build_arx_x5_docs,
 )
 from openrsi.components.agent.motion_planning.trace import env_step
-from openrsi.core.motion import InfrastructureFailure, Observation, RoboDojoActionSpec
+from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from openrsi.core.motion import ActionSpec, InfrastructureFailure, Observation
 from openrsi.utils.image.dataset import decode_image_bit
 
 _GRIPPER_EPS_PATTERN = "gripper_eps="
 _TRACKED_ARM_STEP_RAD = 0.05
 _TRACKED_GRIPPER_STEP = 0.25
+
 
 def _robodojo_root() -> Path:
     raw = os.environ.get("ROBODOJO_ROOT")
@@ -154,7 +157,7 @@ def _remaining_env_steps(task_env: Any) -> int | None:
         return None
 
 
-def _action_spec(task_env: Any) -> RoboDojoActionSpec:
+def _action_spec(task_env: Any) -> ActionSpec:
     """Read bounds and control rate from the live RoboDojo embodiment."""
     action_type = os.environ.get("L3_INSPECT_ACTION_TYPE", "joint")
     if action_type != "joint":
@@ -218,7 +221,8 @@ def _action_spec(task_env: Any) -> RoboDojoActionSpec:
         high.append(1.0)
         max_step.append(gripper_step)
 
-    spec = RoboDojoActionSpec(
+    spec = ActionSpec(
+        channels=JOINT_CHANNELS,
         labels=tuple(labels),
         low=np.asarray(low, dtype=np.float64),
         high=np.asarray(high, dtype=np.float64),
@@ -235,7 +239,7 @@ def _action_spec(task_env: Any) -> RoboDojoActionSpec:
     return spec
 
 
-def _debug_action_spec() -> RoboDojoActionSpec:
+def _debug_action_spec() -> ActionSpec:
     root_value = os.environ.get("ROBODOJO_ROOT")
     if not root_value:
         raise InfrastructureFailure(
@@ -252,21 +256,13 @@ def _debug_action_spec() -> RoboDojoActionSpec:
         limit = joint.find("limit")
         if limit is None:
             raise RuntimeError(f"URDF joint {name} has no limit")
-        arm_joints.append(
-            (name, float(limit.get("lower", "")), float(limit.get("upper", "")))
-        )
+        arm_joints.append((name, float(limit.get("lower", "")), float(limit.get("upper", ""))))
     arm_joints.sort(key=lambda item: int(item[0].removeprefix("joint")))
     if len(arm_joints) != 6:
         raise RuntimeError(f"expected six X5 arm joints in URDF, got {arm_joints}")
-    env_config = yaml.safe_load(
-        (root / "env_cfg/arx_x5.yml").read_text(encoding="utf-8")
-    )
-    sim_config = yaml.safe_load(
-        (root / "env_cfg/sim/sim_config.yml").read_text(encoding="utf-8")
-    )
-    control_hz = _positive_rate(
-        "collect_freq", float(env_config["observation"]["collect_freq"])
-    )
+    env_config = yaml.safe_load((root / "env_cfg/arx_x5.yml").read_text(encoding="utf-8"))
+    sim_config = yaml.safe_load((root / "env_cfg/sim/sim_config.yml").read_text(encoding="utf-8"))
+    control_hz = _positive_rate("collect_freq", float(env_config["observation"]["collect_freq"]))
     collect_interval = _positive_rate(
         "collect_interval", 1.0 / (float(sim_config["dt"]) * control_hz)
     )
@@ -286,7 +282,8 @@ def _debug_action_spec() -> RoboDojoActionSpec:
         low.append(0.0)
         high.append(1.0)
         max_step.append(gripper_step)
-    return RoboDojoActionSpec(
+    return ActionSpec(
+        channels=JOINT_CHANNELS,
         labels=tuple(labels),
         low=np.asarray(low, dtype=np.float64),
         high=np.asarray(high, dtype=np.float64),

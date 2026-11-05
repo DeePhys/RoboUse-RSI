@@ -1,10 +1,10 @@
 """Validate role and capability configuration before starting any services."""
 
-from openrsi.components.agent.policies import DecisionPolicy
+from openrsi.components.agent.policies import validate_decision_policy
 from openrsi.config.services import parse_services
 
 
-def decision_policy(settings):
+def policy_values(settings):
     """Load an optional UTF-8 prompt file without executing configuration text."""
     from pathlib import Path
 
@@ -13,7 +13,7 @@ def decision_policy(settings):
         if "instructions" in values:
             raise ValueError("Choose instructions or instructions_file")
         values["instructions"] = Path(values.pop("instructions_file")).read_text(encoding="utf-8")
-    return DecisionPolicy(**values)
+    return values
 
 
 def validate_config(config):
@@ -37,8 +37,10 @@ def validate_config(config):
         "service_tools",
         "replay",
         "perception",
+        "planning",
         "emerge",
-        "embodied_evo",
+        "verification",
+        "code_session",
     }
     if set(config) - allowed:
         raise ValueError(f"Unknown agent configuration fields: {sorted(set(config) - allowed)}")
@@ -56,16 +58,19 @@ def validate_config(config):
         settings = config["replay"]
         if set(settings) != {"plan", "task"} or not isinstance(settings["plan"], dict):
             raise ValueError("Replay requires an inline plan and task identity")
-        from openrsi.components.agent.grounded_plan import GroundedPlanAgent
-
-        GroundedPlanAgent(**settings)
+        if settings["plan"].get("task") != settings["task"]:
+            raise ValueError("Plan task identity mismatch")
         if config.get("experience", {}).get("mode") == "explore":
             raise ValueError("Frozen-plan replay is evaluation-only")
-    from openrsi.config.native_methods import validate_native_methods
+    from openrsi.config.execution_features import validate_execution_features
 
-    validate_native_methods(config)
+    validate_execution_features(config)
     definitions, bindings = parse_services(config["services"], config["bindings"])
-    decision_policy(config["agent"]["policy"])
+    if "planning" in config:
+        from openrsi.config.planning import validate_planning
+
+        validate_planning(config["planning"], bindings)
+    validate_decision_policy(policy_values(config["agent"]["policy"]))
     agent_kind = config["agent"].get("kind", "structured")
     if agent_kind not in ("structured", "native_tools"):
         raise ValueError("Agent kind must be structured or native_tools")
@@ -74,8 +79,9 @@ def validate_config(config):
             "Native sessions own context; configure provider compaction instead of memory sampling"
         )
     required = {config["agent"]["role"], config.get("environment_role", "environment")}
-    if "emerge" in config:
-        required.add(config["emerge"]["verifier_role"])
+    for key in ("emerge", "verification"):
+        if key in config:
+            required.add(config[key]["verifier_role"])
     required.update(p["role"] for p in config.get("policies", {}).values())
     required.update(p["role"] for p in config.get("primitives", []))
     required.update(p["role"] for p in config.get("service_tools", []))
@@ -102,12 +108,18 @@ def validate_config(config):
     if mode == "recent":
         from openrsi.components.memory.memory_out.recent import RecentInteractionView
 
-        RecentInteractionView(config["memory"].get("count", 20))
+        RecentInteractionView.validate_count(config["memory"].get("count", 20))
     known = {"memory.inspect"}
-    if "embodied_evo" in config:
+    if "planning" in config:
+        known.update(("plan.read", "plan.push", "plan.resolve"))
+        if "imagination" in config["planning"]:
+            known.add("plan.imagine")
+    if "code_session" in config:
         known.update(("python.execute", "knowledge.read"))
-        if config["embodied_evo"]["phase"] == "playground":
-            known.update(("knowledge.write", "knowledge.freeze"))
+        if config["code_session"]["phase"] == "playground":
+            known.add("knowledge.write")
+            if config["code_session"].get("publication", "agent") == "agent":
+                known.add("knowledge.freeze")
     if "perception" in config:
         known.add("segment")
     if "actions" in config:
@@ -145,8 +157,9 @@ def validate_config(config):
             {"reset", "observe", "execute", "episode_done", "action_schema"},
         ),
     ]
-    if "emerge" in config:
-        required_ops.append((config["emerge"]["verifier_role"], {"generate"}))
+    for key in ("emerge", "verification"):
+        if key in config:
+            required_ops.append((config[key]["verifier_role"], {"generate"}))
     required_ops.extend(
         (p["role"], {"reset", "predict_actions"}) for p in config.get("policies", {}).values()
     )
@@ -181,7 +194,6 @@ def validate_config(config):
         from openrsi.components.memory.memory_out.trajectory import AnchoredTrajectoryView
 
         settings = config["memory"]
-        AnchoredTrajectoryView(settings.get("count", 25), retain_latest=True).configure(
-            settings.get("maximum")
-        )
+        AnchoredTrajectoryView.validate_options(settings.get("count", 25), retain_latest=True)
+        AnchoredTrajectoryView.validate_maximum(settings.get("maximum"))
     return definitions, bindings

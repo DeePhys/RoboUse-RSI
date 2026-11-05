@@ -44,7 +44,9 @@ native_policy 流程 ↔ 策略子进程 ↔ code_dialogue 多轮对话
 
 | 职责 | 位置 |
 | --- | --- |
-| 进程协调流程、模型对话循环 | `methods/workflows/native_policy.py`、`code_dialogue.py` |
+| 进程协调流程、代码对话顺序 | `methods/workflows/native_policy.py`、`code_dialogue.py` |
+| 代码执行、deadline、模型重试与反馈 | `runtime/code_execution/` |
+| 模型工具与图片 wire 编码 | `integrations/providers/code_protocol.py` |
 | 生命周期、超时、主线程仿真调度 | `runtime/pyrualean.py`、`runtime/native_policy/` |
 | cells 状态与原语 | `components/tools/python_cells/` |
 | 运动学、RGB 几何、提示拼装 | `components/actions/x5_kinematics.py`、`components/perception/rgb_geometry.py`、`components/context/code_prompt.py` |

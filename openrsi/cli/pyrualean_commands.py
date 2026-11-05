@@ -50,7 +50,7 @@ def worker(argv=None):
     args = parser.parse_args(argv)
     if args.check:
         from openrsi.config.pyrualean import PyRUALeanConfig
-        from openrsi.config.python_cells_source import check_dependencies
+        from openrsi.runtime.validation.code_policy import check_dependencies
 
         PyRUALeanConfig.load(args.config)
         print(json.dumps(check_dependencies()))

@@ -91,10 +91,6 @@ class ExecutorContractTests(unittest.TestCase):
         from unittest.mock import patch
 
         from openrsi.components.actions.shell_motion import motion
-        from openrsi.integrations.benchmarks.control.shell_episode import (
-            GRIPPER_STEPS,
-            SETTLE_MAX_STEPS,
-        )
 
         arm = self.api.arm("left")
         with patch.object(self.api, "_plan", return_value=np.zeros((3, 6))):
@@ -102,8 +98,10 @@ class ExecutorContractTests(unittest.TestCase):
                 arm, [("approach", np.eye(4)), ("lift", np.eye(4))]
             )
         self.assertTrue(result["estimate_ok"])
-        self.assertEqual(result["motion_action_steps"], 2 * (3 + SETTLE_MAX_STEPS))
-        self.assertEqual(result["gripper_action_steps"], 2 * GRIPPER_STEPS)
+        self.assertEqual(
+            result["motion_action_steps"], 2 * (3 + self.api.motion_settings.settle_max_steps)
+        )
+        self.assertEqual(result["gripper_action_steps"], 2 * self.api.motion_settings.gripper_steps)
         self.assertEqual(
             result["total_action_steps"],
             result["transfer_action_steps"] + result["home_action_steps"],

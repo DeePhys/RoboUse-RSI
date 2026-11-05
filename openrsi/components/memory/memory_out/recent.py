@@ -7,9 +7,13 @@ class RecentInteractionView:
     """An interaction window; deliberately not a provider-message/token compactor."""
 
     def __init__(self, count=20):
+        self.validate_count(count)
+        self.count = count
+
+    @staticmethod
+    def validate_count(count):
         if type(count) is not int or count < 1:
             raise ValueError("Recent history count must be positive")
-        self.count = count
 
     def configure(self, maximum=None):
         pass

@@ -53,6 +53,14 @@ class AnchoredTrajectoryView:
     """Fixed-anchor output policy with optional latest chunk and explicit GAPs."""
 
     def __init__(self, count=5, fallback_interval=210, retain_latest=False):
+        self.validate_options(count, fallback_interval, retain_latest)
+        self.count = count
+        self.fallback_interval = fallback_interval
+        self.retain_latest = retain_latest
+        self._anchors = self.schedule()
+
+    @staticmethod
+    def validate_options(count, fallback_interval=210, retain_latest=False):
         if type(count) is not int or count < 1:
             raise ValueError("anchor count must be a positive integer")
         if type(fallback_interval) is not int or fallback_interval < 1:
@@ -61,14 +69,14 @@ class AnchoredTrajectoryView:
             raise ValueError("retain_latest must be a boolean")
         if retain_latest and count < 2:
             raise ValueError("retain_latest requires at least two retained chunks")
-        self.count = count
-        self.fallback_interval = fallback_interval
-        self.retain_latest = retain_latest
-        self._anchors = self.schedule()
 
-    def schedule(self, maximum=None):
+    @staticmethod
+    def validate_maximum(maximum):
         if maximum is not None and (type(maximum) is not int or maximum < 1):
             raise ValueError("maximum must be a positive integer or None")
+
+    def schedule(self, maximum=None):
+        self.validate_maximum(maximum)
         return tuple(
             sorted(
                 set(
@@ -227,8 +235,7 @@ class FullTrajectoryView:
     anchors = ()
 
     def schedule(self, maximum=None):
-        if maximum is not None and (type(maximum) is not int or maximum < 1):
-            raise ValueError("maximum must be a positive integer or None")
+        AnchoredTrajectoryView.validate_maximum(maximum)
         return ()
 
     def configure(self, maximum=None):

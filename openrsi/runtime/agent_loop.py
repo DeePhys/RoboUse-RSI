@@ -90,7 +90,7 @@ class AgentRunner:
                 self._pending = None
                 self._running = False
 
-    def decide(self):
+    def decide(self, *, prepare=None):
         self._check_active()
         if self._pending is not None:
             raise RuntimeError("Execute the pending decision before requesting another")
@@ -108,10 +108,30 @@ class AgentRunner:
             self._feedback,
             deepcopy(self._trigger),
         )
+        enrich = getattr(self.agent, "prepare_request", None)
+        if enrich is not None:
+            request = enrich(request)
+            if not isinstance(request, DecisionInput):
+                raise TypeError("Agent preparation must return DecisionInput")
         self._turn += 1
         self._decision_id = f"decision_{self._turn:06d}"
+        options = dict(self.call_options(self._turn))
+
+        def decide():
+            prepared = prepare(request, dict(options)) if prepare is not None else request
+            # Verification may wait on a service; cancellation must prevent another call.
+            if self.cancel.is_set() or self.episode_done():
+                return Decision(
+                    "finish", result={"message": "Execution stopped during preparation"}
+                )
+            if isinstance(prepared, Decision):
+                return prepared
+            if not isinstance(prepared, DecisionInput):
+                raise TypeError("Decision preparation must return DecisionInput or Decision")
+            return self.agent.decide(prepared, **options)
+
         if self.recorder is None:
-            decision = self.agent.decide(request, **self.call_options(self._turn))
+            decision = decide()
         else:
             self.recorder.event(
                 "runtime",
@@ -122,13 +142,15 @@ class AgentRunner:
             decision = self.recorder.call(
                 "runtime",
                 "agent.decide",
-                lambda: self.agent.decide(request, **self.call_options(self._turn)),
+                decide,
                 request,
                 operation_id=self._decision_id,
                 role="planner",
             )
         if self.cancel.is_set():
             return self.finish("cancelled")
+        if self.episode_done():
+            return self.finish("environment_terminal")
         if not isinstance(decision, Decision):
             raise TypeError("Agent must return Decision")
         self._pending = decision

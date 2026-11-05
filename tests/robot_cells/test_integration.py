@@ -10,8 +10,9 @@ import pytest
 
 from openrsi.components.memory.image_window import Conversation
 from openrsi.config.robot_cells import RobotCellsConfig
+from openrsi.core.execution import POLICY_WAIT
 from openrsi.integrations.models.sam3_multi import candidates
-from openrsi.runtime.native_policy.bridge import WAIT, Bridge
+from openrsi.runtime.native_policy.bridge import Bridge
 from openrsi.runtime.robot_cells.episode import play
 
 from .fakes import FakeTable
@@ -139,7 +140,6 @@ def test_cells_bind_perception_preserve_state_and_feed_back_tool_results(tmp_pat
 
     def observation():
         obs = table.obs()
-        obs["additional_info"]["pyrualean"] = obs["additional_info"].pop("hexashell")
         return obs
 
     bridge.update_obs(observation())
@@ -164,7 +164,7 @@ def test_cells_bind_perception_preserve_state_and_feed_back_tool_results(tmp_pat
     try:
         while thread.is_alive() and time.monotonic() < deadline:
             actions = bridge.get_action()
-            if actions == WAIT:
+            if actions == POLICY_WAIT:
                 continue
             if not actions:
                 bridge.episode_end(table.verdict())

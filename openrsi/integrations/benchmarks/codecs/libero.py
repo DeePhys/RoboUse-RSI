@@ -38,7 +38,7 @@ class LiberoCodec:
                 or action.command != "native"
                 or set(action.parameters) != {"value"}
             ):
-                raise ValueError("LIBERO expects a native OSC vector")
+                raise ValueError('LIBERO expects {"value": [dx, dy, dz, rx, ry, rz, gripper]}')
             from openrsi.integrations.benchmarks.recording import capture, record_transition
 
             captured = capture(self, env)
@@ -71,4 +71,18 @@ class LiberoCodec:
             "translation_scale": 0.05,
             "rotation_scale": 0.5,
             "gripper": "-1 opens, +1 closes",
+            "native_command_schema": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "value": {
+                        "type": "array",
+                        "minItems": 7,
+                        "maxItems": 7,
+                        "items": {"type": "number", "minimum": -1, "maximum": 1},
+                    }
+                },
+                "required": ["value"],
+            },
+            "native_command_example": {"value": [0, 0, 0, 0, 0, 0, -1]},
         }

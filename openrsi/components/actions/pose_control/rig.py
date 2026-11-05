@@ -5,7 +5,7 @@
 stand, the gripper's readings, the table, the length of a step.
 
 :data:`ROBODOJO` is RoboDojo's scene (the constants of :mod:`openrsi.config.robots.robodojo_x5`).  A benchmark with the
-same kind of arms on another table makes its own rig (RoboTwin: :mod:`hexashell.benches.robotwin.rig`);
+same kind of arms on another table supplies its own rig;
 a rig whose table height is measured at the start of an episode is made per episode with
 :meth:`Rig.on_table`.
 """

@@ -28,13 +28,14 @@
 
 | 文件 | 职责 | Runtime 提供的主要操作 |
 | --- | --- | --- |
+| [workflows/campaign.py](workflows/campaign.py) | 跨场景尝试、知识冻结、独立测试 | `trial / freeze / finish` |
 | [workflows/agent.py](workflows/agent.py) | 决策与工具执行交替进行 | `decide / execute / finish` |
 | [workflows/episode.py](workflows/episode.py) | 动作提议、执行前后检测与干预 | `propose / check / intervene / execute / record` |
 | [workflows/window_supervision.py](workflows/window_supervision.py) | 按窗口筛查、升级、修复与验证 | `window / start_screen / await_screen / expert` |
 | [workflows/exploration.py](workflows/exploration.py) | 多次尝试、真实评分、经验提炼与发布 | `attempt / reflect / publish / finish` |
 | [workflows/shell_commands.py](workflows/shell_commands.py) | 持续 shell 会话取命令、执行与结束 | `start / next_command / execute / finish` |
 | [workflows/native_policy.py](workflows/native_policy.py) | 独立策略进程与主线程仿真交替运行 | `start / next_action / execute / finish` |
-| [workflows/code_dialogue.py](workflows/code_dialogue.py) | Python cells 的多轮模型调用、工具反馈和重试规则 | 注入模型 transport、工具集与终止回调 |
+| [workflows/code_dialogue.py](workflows/code_dialogue.py) | 代码对话的询问、反馈、提醒与终止顺序 | `ask / remember / execute / nudge`，以及预算与终止状态 |
 | [policies.py](policies.py) | 局部流程规则，目前为连续风险确认 | `ConsecutiveRisk.update(verdict)` |
 | [registry.py](registry.py) | 内置方法注册、扩展包加载、上下文匹配检查 | `register / build` |
 
@@ -101,7 +102,7 @@ attempt：运行一次任务并取得真实评分
 
 参数为 `attempts / stop_on_success / reflect / publish`。成功尝试也先经过启用的提炼、发布步骤，再退出循环；循环在尝试前后检查取消。调用 `publish` 不代表所有草稿都能发布，产物验证与发布条件由 Runtime 和记忆组件执行。
 
-`ExplorationRunner.attempt()` 装配内部 Agent 流程。外层决定何时再次尝试，内层决定该次任务中如何交替决策与执行。当前没有通用的跨任务队列或自动迁移效果评测。
+`ExplorationRunner.attempt()` 装配内部 Agent 流程。外层决定何时再次尝试，内层决定该次任务中如何交替决策与执行。跨任务队列由新增 Campaign 上下文提供；迁移效果的自动对照评测仍未实现。
 
 ## 用配置选择方法
 
@@ -184,4 +185,16 @@ Shell 工具预设见 [HexaShell](../../docs/hexashell.md)，Python cells 预设
 
 ## EMERGE / EmbodiedEvo 预设
 
-`emerge`、`embodied_evo` 复用 AgentWorkflow 的决策—执行契约。Runtime 根据配置装配独立 verifier 或持久代码/知识工具；两个名字表示参考方法预设，不另起服务或日志框架。当前迁入的是源分支的部分实现，尚无自动跨场景外循环。具体流程与未实现部分见 [接入说明](../../docs/emerge-embodied-evo.md)。
+`emerge`、`embodied_evo` 复用 AgentContext 的决策—执行契约。Runtime 根据配置装配独立 verifier 或持久代码/知识工具；两个名字表示参考方法预设，不另起服务或日志框架。当前迁入的是源分支的部分实现，可由通用 Campaign 自动串联配置的跨场景探索、冻结与独立测试；尚未接齐 EMERGE 的原版计划更新/中断语义，以及 EmbodiedEvo 的同场景 reset、冻结后 Test 采样与恢复协议。具体流程与未实现部分见 [接入说明](../../docs/emerge-embodied-evo.md)。
+
+外层 Campaign 的配置、内外层方法独立选择和 Trial 执行器扩展见[研究流程](../../docs/research-workflows.md)。它不假定所有内层方法拥有相同运行上下文；内置适配 Agent 与 Exploration，其他宿主通过显式执行器接入。
+
+## 验证与阶段规则
+
+`verified_agent` 对应 `VerifiedAgentWorkflow`：动作/策略反馈后调用注入的验证器，记录连续失败/未知次数；通过验证清零，超过恢复预算停止。每次运行重置该工作流的计数。`emerge` 是带参考提示的预设，复用这段流程。
+
+工作流通过 `context.decide(prepare=callback)` 取得当前观测、已选历史、反馈和本轮服务选项。回调返回新的 `DecisionInput` 继续规划，或返回 `Decision` 提前停止；runtime仍负责取消、预算、执行身份和日志。此操作为同步准备阶段，不提供后台监督。
+
+`workflows/embodied_evo.py::code_session_options()` 把 Playground/Test 转换为 `knowledge_access` 和 `allow_reset`；存储与代码会话不再读取阶段名称。允许reset不表示后端已实现同场景reset，目前该能力仍明确报未配置。
+
+`code_dialogue` 与模型 transport 解耦：更换流程时实现相同 context，重用 Runtime 的请求重试、图片处理、代码执行和记录。`verification` 能力通过 `configure_verification` 接口装配，不要求用户工作流继承某个参考方法类。

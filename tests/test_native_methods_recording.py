@@ -58,8 +58,18 @@ def call(name, arguments):
 
 
 @pytest.mark.parametrize("method", ["emerge", "embodied_evo"])
-def test_full_recording_and_live_view(method, tmp_path, monkeypatch):
+@pytest.mark.parametrize("terminal", [None, "success", "time_limit"])
+def test_full_recording_and_live_view(method, terminal, tmp_path, monkeypatch):
     scene = Scene()
+    if terminal:
+        step = scene.step
+
+        def terminal_step(action):
+            step(action)
+            scene.terminated = terminal == "success"
+            scene.truncated = terminal == "time_limit"
+
+        scene.step = terminal_step
     monkeypatch.setattr(
         "openrsi.integrations.benchmarks.loading.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
@@ -68,7 +78,7 @@ def test_full_recording_and_live_view(method, tmp_path, monkeypatch):
     cfg["recording"] = {"dataset_root": str(tmp_path / "datasets")}
     cfg["services"]["model"] = {"adapter": "test_model"}
     if method == "embodied_evo":
-        cfg["embodied_evo"].update(
+        cfg["code_session"].update(
             knowledge_root=str(tmp_path / "knowledge"), frozen_root=str(tmp_path / "frozen")
         )
     responses = [
@@ -108,7 +118,17 @@ def test_full_recording_and_live_view(method, tmp_path, monkeypatch):
     with ServiceRuntime(definitions, bindings, registry) as services:
         report = execute_agent(cfg, services, output)
     assert report["benchmark"]["steps"] == 1
-    assert not report["benchmark"]["success"]
+    assert report["benchmark"]["success"] is (terminal == "success")
+    if terminal:
+        assert report["agent"]["status"] == "environment_terminal"
+        if method == "embodied_evo":
+            code_record = next(
+                (output / "episodes/episode_000/runtime").glob("*python_execute.json")
+            )
+            outcome = json.loads(code_record.read_text())["output"]
+            assert outcome["status"] == "interrupted" and outcome["data"]["ok"]
+            assert outcome["data"]["reason"] == "environment_terminal"
+            assert not outcome["data"]["stderr"]
     result = json.loads((output / "episodes/episode_000/result.json").read_text())
     assert result["metrics"]["runtime_failed_calls"] == 0
     store = LiveExperiments(tmp_path)
@@ -118,9 +138,10 @@ def test_full_recording_and_live_view(method, tmp_path, monkeypatch):
 
     items = conversations(view["events"], EventPresentation(output), view["execution"])["items"]
     roles = [item["role"] for item in items]
-    assert roles == (
+    expected_roles = (
         ["operator", "verifier", "operator"] if method == "emerge" else ["operator"] * 4
     )
+    assert roles == (["operator"] if terminal else expected_roles)
     samples_path = next((tmp_path / "datasets").rglob("samples.json"))
     samples = json.loads(samples_path.read_text())
     assert len(samples) == len(roles)

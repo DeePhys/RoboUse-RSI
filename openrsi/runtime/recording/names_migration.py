@@ -11,9 +11,9 @@ from collections import defaultdict
 from pathlib import Path
 
 from openrsi.core.recording_format import LAYOUT
-from openrsi.runtime.recording_artifacts import artifact_index
+from openrsi.runtime.recording.artifacts import artifact_index
+from openrsi.runtime.recording.names import artifact_name, interaction_index, interaction_name
 from openrsi.runtime.recording_migration import _fingerprint, _write
-from openrsi.runtime.recording_names import artifact_name, interaction_index, interaction_name
 from openrsi.utils.artifact_files import pretty_json
 
 _OPAQUE = {

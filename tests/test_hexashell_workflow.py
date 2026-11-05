@@ -487,7 +487,7 @@ def test_planner_uses_framework_live_articulation_limits(env, tmp_path, monkeypa
     manager.ik_solver = {r.tag: object() for r in manager.robot_list}
     captured = []
     monkeypatch.setattr(
-        motion, "plan_line", lambda *args: captured.append(args) or np.zeros((1, 6))
+        motion, "plan_line", lambda *args, **kwargs: captured.append(args) or np.zeros((1, 6))
     )
     api = EpisodeAPI(env, tmp_path)
     try:

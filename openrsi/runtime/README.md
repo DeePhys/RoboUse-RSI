@@ -4,9 +4,13 @@ Runtime 把方法、组件和外部接口装配为可运行任务，负责执行
 
 | 代码组 | 职责 |
 | --- | --- |
+| `campaign.py`、`campaign_knowledge.py`、`knowledge.py`、`planning.py` | 独立 Trial 生命周期、知识协议绑定/冻结校验、计划状态保存及想象服务路由 |
 | `agent_loop.py`、`capability_execution.py` | 决策/工具执行上下文，调用去重、预算、取消、真实控制步与回执校验 |
 | [supervised_rollout.py](supervised_rollout.py) | 窗口执行上下文，单个在途筛查、主线程修复、执行记忆、结果保存 |
 | `exploration.py`、`policy_skill.py`、`memory_corpus.py` | 外层尝试/提炼/发布、VLA skill 执行、经验快照与相对计划产物 |
+| `assembly/` | 将配置构建为 context、memory、monitor、intervention 和 Agent policy；配置层只加载与校验 |
+| `code_execution/` | Python 工具执行、程序与 cell 防护、模型重试、deadline 与工具反馈 |
+| `recording/` | 交互和附件写入、顺序命名；finalize 协调媒体与训练数据产出 |
 | `services/` | 服务生命周期、角色路由、会话独占、本地对象绑定；具体连接在 integrations |
 | `native_policy/controller.py`、`robot_cells/`、`cell_kernel/` | 共享仿真/策略进程生命周期、通用机器人工具装配、隔离 Python cells；流程由 `methods/workflows/robot_cells.py` 决定 |
 | `hosts/` | 将 benchmark、原语、模型与预算装配成可运行服务 |
@@ -41,7 +45,7 @@ Runner 调用 `workflow.run(self)`，自身实现方法所需的上下文协议�
 
 如果所需操作还不存在，应先扩展协议与对应 Runtime。例如 Agent 的 `execute()` 把工具执行和记忆写入封装在一起，当前也没有后台监督操作；方法不能通过重新排列已有调用凭空获得这些能力。
 
-现有 RoboDojo ICL 和成对监督驱动保留其输入输出与评测语义；它们还不是任意 benchmark 通用的流程上下文。`exploration` 已提供多次尝试、经验提炼和发布上下文；多任务迁移和自动效果评测尚未完成。
+现有 RoboDojo ICL 和成对监督驱动保留其输入输出与评测语义；它们还不是任意 benchmark 通用的流程上下文。`exploration` 已提供多次尝试、经验提炼和发布上下文；`campaign.py` 已能跨配置场景运行、冻结知识并汇总独立测试结果；方法专用的场景协议与迁移效果对照仍未完成，例如 EmbodiedEvo 的同场景 reset、冻结后 Test 采样和恢复。
 
 CLI 的 `agent`、`icl`、`serve`、`supervise` 等命令继续可用。共享模型服务可以绑定多个功能角色。仿真只在拥有它的线程上执行，后台审查只接收已构造的观测证据；工具执行写入真实步数，不把请求步数当成已执行步数。
 
@@ -55,4 +59,14 @@ CLI 的 `agent`、`icl`、`serve`、`supervise` 等命令继续可用。共享�
 
 实验分组、运行目录和命名覆盖方式见[实验命名](NAMING.md)。
 
-EMERGE / EmbodiedEvo 使用既有 `agent_run` 装配与记录；`embodied_evo.py` 将代码原语交回拥有仿真的线程，并复用 `cell_kernel` 的持久进程。`file_relay.py` 负责共享目录的模型 worker 调度，模型协议仍由 integrations 提供。见 [接入说明](../../docs/emerge-embodied-evo.md)。
+EMERGE / EmbodiedEvo 使用既有 `agent_run` 装配与记录；`code_session.py` 将代码原语交回拥有仿真的线程，并复用 `cell_kernel` 的持久进程。`file_relay.py` 负责共享目录的模型 worker 调度，模型协议仍由 integrations 提供。见 [接入说明](../../docs/emerge-embodied-evo.md)。
+
+跨场景运行与输出约定见[研究流程](../../docs/research-workflows.md)。执行器扩展契约位于 `core/campaign.py`，新流程不应直接调用第三方方法宿主。
+
+通用 `PersistentCodeSession` 执行持久代码，`SessionAgent` 保证退出时关闭资源。阶段规则由方法层转换为明确权限；运行器仅负责执行约束。`AgentRunner.decide(prepare=...)` 在当前计划/观测装配后执行方法准备逻辑，准备期间取消或环境结束后不会继续调用规划模型。
+
+原生代码策略共享 `core/execution.py` 的 `additional_info.execution` 状态与等待协议；两种代码执行器直接消费同一观测，不再互换方法专属字段。
+
+代码对话的调用顺序由 `CodeDialogueWorkflow` 决定，依赖 `core.workflows.CodeDialogueContext`。`runtime/code_execution/dialogue.py` 提供其执行接口，`integrations/providers/code_protocol.py` 编码模型请求。工具契约留在 `components/tools/python_cells/cells.py`。
+
+`CampaignRunner` 为实际启动的每次 trial 写入 `trial-result.json`，异常时记录 `status`、异常类型与原因，`success: null` 表示未取得可靠评分。父 `campaign.json` 保留相同结果；汇总分别统计 `scored` 与 `unscored`。

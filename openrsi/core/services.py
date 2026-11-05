@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from threading import Event
 from typing import Any, Protocol
 
 
@@ -25,6 +26,7 @@ class CallContext:
     role: str
     session: str
     request_id: str
+    cancel: Event | None = field(default=None, repr=False, compare=False)
 
 
 class ServiceAdapter(Protocol):

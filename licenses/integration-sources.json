@@ -25,7 +25,8 @@
         "openrsi/config/motion_prompts.py",
         "openrsi/config/motion_batch.py",
         "openrsi/runtime/motion_planning",
-        "openrsi/analysis/dimension_scores.py"
+        "openrsi/analysis/dimension_scores.py",
+        "openrsi/config/robots/robodojo_x5.py"
       ],
       "notice": "RoboProbe-NOTICE.txt"
     },
@@ -81,7 +82,11 @@
         "openrsi/runtime/native_policy",
         "openrsi/integrations/models/sam3_local.py",
         "openrsi/config/prompts/python_cells",
-        "openrsi/integrations/providers/code_chat.py"
+        "openrsi/integrations/providers/code_chat.py",
+        "openrsi/runtime/code_execution",
+        "openrsi/integrations/providers/code_protocol.py",
+        "openrsi/config/robots/robodojo_x5.py",
+        "openrsi/components/perception/robot_state.py"
       ]
     },
     {
@@ -145,9 +150,10 @@
       "notice": "EMERGE-Policy-NOTICE.txt",
       "license_note": "Pinned docs/LICENSE is Apache-2.0; pyproject.toml says MIT. Both statements are recorded; no replacement license is assigned.",
       "locations": [
-        "openrsi/components/agent/emerge.py",
         "openrsi/components/memory/memory_in/skill_documents.py",
-        "openrsi/config/prompts/emerge"
+        "openrsi/config/prompts/emerge",
+        "openrsi/components/detection/subgoal.py",
+        "openrsi/methods/workflows/verified_agent.py"
       ]
     }
   ]

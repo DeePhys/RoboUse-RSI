@@ -1128,11 +1128,8 @@ class RobodojoRobot(RobotBase):
 ADAPTER = RobotAdapter(
     name="robodojo",
     robot_cls=RobodojoRobot,
-    host="pyrualean.hosts.rpent_robodojo",
     knowledge="robodojo",
     blurb="a dual-arm ARX-X5 robot in the RoboDojo benchmark",
-    guides_subdir="",
-    guide_names=(),
     show_examples=(
         "`robo.show('cam_head')`, `robo.show('cam_left_wrist')` or `robo.show('cam_right_wrist')`"
     ),

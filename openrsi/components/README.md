@@ -9,6 +9,7 @@
 | [memory](memory/README.md) | 统一记忆单元、输入转换、存储管理和检索输出 |
 | [detection](detection/README.md) | 判断当前状态、动作跟踪和检测结果 |
 | [intervention](intervention/README.md) | 根据检测与上下文生成干预决定/计划 |
+| `planning/` | 当前任务及恢复分支的活动计划状态；与历史交互记忆分开 |
 | [tools](tools/README.md) | 能力注册、参数校验；处理函数由 Runtime 注入 |
 | [actions](actions/README.md) | 动作表示转换、候选请求和结果校验 |
 | [perception](perception/grasp.py) | 抓取等感知算法 |
@@ -30,3 +31,16 @@ Runtime 装配组件，并通过 `core` 接口向方法提供操作。新增单�
 组件不得导入 `runtime`、`integrations` 或 `methods`。模型/benchmark 的格式转换由接入层负责，共同类型放在 `core`。
 
 共享类型见 [Core](../core/README.md)，运行装配见 [Runtime](../runtime/README.md)，外部连接见 [Integrations](../integrations/README.md)。
+
+## 按能力命名与组合
+
+参考方法名保留在方法预设、配置和来源说明中；复用组件使用能力名称，不为每个方案复制一套实现。
+
+| 能力 | 实现 | 由谁决定调用时机 |
+| --- | --- | --- |
+| 子目标验证 | `detection/subgoal.py::SubgoalVerifier` | `methods/workflows/verified_agent.py` 决定动作后验证、连续失败计数及停止 |
+| 工作知识与不可变快照 | `memory/workspace.py::WorkspaceKnowledge` | 方法选择读写权限与发布时机，组件执行路径、内容和哈希校验 |
+| 当前计划注入 | `agent/planning.py::PlanningAgent` | 工作流验证与规划共享当前计划；组件不控制恢复循环 |
+| 持久代码执行 | `runtime/code_session.py::PersistentCodeSession` | 方法选择知识权限/reset权限；runtime执行预算、取消和资源清理 |
+
+旧的 `EmergeAgent`、`EvoKnowledge`、`EvoSession` 入口已删除，不提供旧模块重导出。相关来源、版权与许可证声明仍保留；方法名出现在来源注释中不表示运行时依赖该项目。

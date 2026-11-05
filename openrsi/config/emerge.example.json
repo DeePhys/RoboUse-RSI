@@ -55,10 +55,13 @@
   "agent": {
     "role": "operator",
     "policy": {
-      "instructions": "Decide small robot control actions using the task, current images, feedback and the action_contract supplied by runtime. Action vectors must match action_dim. Submit at most one control step per call.",
+      "instructions": "Decide small robot control actions using the task, current images, feedback and the action_contract supplied by runtime. Action vectors must match action_dim. Submit at most one control step per call. Maintain explicit task/recovery branches with plan.push and plan.resolve; resolve only with observed evidence. Return from recovery to the parent goal.",
       "allowed_tools": [
         "robot.execute_chunk",
-        "memory.inspect"
+        "memory.inspect",
+        "plan.read",
+        "plan.push",
+        "plan.resolve"
       ],
       "max_calls": 1
     }
@@ -112,5 +115,8 @@
     "task": "spatial-0",
     "method": "emerge",
     "seed": 0
+  },
+  "planning": {
+    "max_depth": 16
   }
 }

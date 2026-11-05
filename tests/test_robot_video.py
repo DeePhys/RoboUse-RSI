@@ -1,4 +1,4 @@
-"""Official v3 video storage, episode offsets and embedded-image upgrades."""
+"""Official v3 video storage and episode offsets."""
 
 import io
 import json
@@ -8,8 +8,7 @@ import pytest
 from PIL import Image
 
 from openrsi.analysis.training_records import dataset_cell
-from openrsi.runtime.datasets.robot import ROBOT_FORMAT, video_encoder
-from openrsi.runtime.datasets.robot_migration import upgrade_robot
+from openrsi.runtime.datasets.robot import video_encoder
 
 
 def make_dataset(directory, *, videos, episodes=1):
@@ -68,30 +67,3 @@ def test_video_reader_uses_episode_offset_and_keeps_camera_alignment(tmp_path):
     path.write_text(json.dumps(info))
     with pytest.raises(ValueError, match="leaves"):
         dataset_cell(tmp_path, ref)
-
-
-def test_image_upgrade_preserves_all_numeric_rows_without_raw_interactions(tmp_path):
-    import pyarrow.parquet as pq
-
-    directory = tmp_path / "robot/segment_000"
-    make_dataset(directory, videos=False)
-    old = pq.read_table(directory / "data/chunk-000/file-000.parquet")
-    numeric = [key for key in old.column_names if key != "observation.images.front"]
-    record = {"path": "robot/segment_000", "frames": 3, "source_event_sequences": [10, 20, 30]}
-    updated = upgrade_robot(tmp_path, record)
-    assert updated["format"] == ROBOT_FORMAT and updated["image_storage"] == "mp4_h264"
-    assert updated["source_event_sequences"] == [10, 20, 30]
-    assert old.select(numeric).equals(pq.read_table(directory / "data/chunk-000/file-000.parquet"))
-    assert not (directory / "images").exists()
-    assert len(list((directory / "videos").rglob("*.mp4"))) == 1
-    for i in range(3):
-        value = dataset_cell(
-            tmp_path,
-            {"robot_ref": updated["path"], "frame": i, "feature": "observation.images.front"},
-        )
-        np.testing.assert_allclose(
-            np.asarray(Image.open(io.BytesIO(value["bytes"]))), 20 + 30 * i, atol=2
-        )
-    before = {p: p.read_bytes() for p in directory.rglob("*") if p.is_file()}
-    assert upgrade_robot(tmp_path, updated) == updated
-    assert before == {p: p.read_bytes() for p in before}

@@ -17,7 +17,8 @@ from openrsi.components.agent.motion_planning.eef_docs import ARX_X5_EEF_DOCS
 from openrsi.components.agent.motion_planning.trace import (
     measured_flange_poses,
 )
-from openrsi.core.motion import Observation, RoboDojoActionSpec
+from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from openrsi.core.motion import ActionSpec, Observation
 from openrsi.utils.source_revision import source_revision
 
 TOP_DOWN = list(pose.TOP_DOWN_QUAT_WXYZ)
@@ -78,14 +79,15 @@ def parallel_response(*calls: tuple[str, dict, str]) -> dict:
     }
 
 
-def spec() -> RoboDojoActionSpec:
+def spec() -> ActionSpec:
     labels = tuple(
         [f"left_joint{i}" for i in range(1, 7)]
         + ["left_gripper"]
         + [f"right_joint{i}" for i in range(1, 7)]
         + ["right_gripper"]
     )
-    return RoboDojoActionSpec(
+    return ActionSpec(
+        channels=JOINT_CHANNELS,
         labels=labels,
         low=np.asarray([-3.14] * 6 + [0.0] + [-3.14] * 6 + [0.0]),
         high=np.asarray([3.14] * 6 + [1.0] + [3.14] * 6 + [1.0]),

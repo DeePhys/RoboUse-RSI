@@ -37,7 +37,17 @@ import numpy as np
 
 import openrsi.components.actions.x5_kinematics as kin
 import openrsi.components.perception.rgb_geometry as sight
+from openrsi.components.perception.robot_state import gripper_opening
 from openrsi.components.tools.python_cells.robodojo import HOME_MAX_ACTIONS, HOME_TOL_RAD
+from openrsi.config.robots.robodojo_x5 import (
+    FINGER_CLOSED_M,
+    FINGER_FROM_M,
+    FINGER_RADIUS_M,
+    FINGER_TRAVEL_M,
+    RAIL_AT_M,
+    RAIL_HALF_M,
+    RAIL_RADIUS_M,
+)
 
 ARMS = kin.ARMS
 #: Extra native actions at the end of a motion while the joints settle on the target.
@@ -91,13 +101,6 @@ ROUND_AXIS_M = 0.006
 #: direction, y the closing axis; metres), as the head camera saw it at five openings: the rail
 #: the fingers run on, 9 cm to either side at 7.5 cm out, and the two fingers from 9 cm out to
 #: the tips, 1.3 cm off the axis closed and 5.8 cm open.  ``locate`` drops mask pixels on them.
-RAIL_AT_M = 0.075
-RAIL_HALF_M = 0.09
-RAIL_RADIUS_M = 0.04
-FINGER_FROM_M = 0.09
-FINGER_CLOSED_M = 0.013
-FINGER_TRAVEL_M = 0.045
-FINGER_RADIUS_M = 0.035
 #: Without a depth image an object is looked for in the other cameras at pixels at least this
 #: far apart (pixels), and a pixel asked about lies on a measured object when one of that
 #: object's measured pixels is this near.  A mask over more than PROBE_TABLE_SHARE of the image
@@ -149,21 +152,6 @@ def _obs(primitives: Any) -> dict[str, Any]:
 
 def _joints(state: dict[str, Any], arm: str) -> list[float]:
     return [float(v) for v in state[f"{arm}_arm_joint_state"]]
-
-
-def _opening(state: dict[str, Any], arm: str) -> float:
-    value = state.get(f"{arm}_ee_joint_state")
-    for _ in range(4):
-        if value is None or isinstance(value, (int, float)):
-            break
-        try:
-            value = next(iter(value))
-        except (TypeError, StopIteration):
-            break
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return 0.0
 
 
 def _command(gripper: Any) -> float | None:
@@ -224,7 +212,7 @@ def _keep(primitives: Any, state: dict[str, Any], arm: str) -> float:
     further -> follow it.
     """
 
-    measured = _opening(state, arm)
+    measured = gripper_opening(state, arm)
     last = (getattr(primitives, "_grip_commands", None) or {}).get(arm)
     if last is None:
         return measured
@@ -417,7 +405,7 @@ def move_pose(
     # The fingers are interchangeable only while they hold nothing: with an object in the hand
     # the half-turned pose turns the object (172 of 3373 moves made holding something arrived
     # turned 180 degrees: pours tipped the wrong way, a laptop stood up upside down).
-    empty = _opening(state, arm) >= OPEN_FOR_HALF_TURN and grip != 0.0
+    empty = gripper_opening(state, arm) >= OPEN_FOR_HALF_TURN and grip != 0.0
     options = []
     first_why: str | None = None
     for t in (target, flipped) if empty else (target,):
@@ -534,7 +522,7 @@ def grip(
         command = opening
     state = _obs(primitives)["state"]
     hold = {a: _joints(state, a) for a in ARMS}  # both arms keep the joints they had
-    before = _opening(state, arm)
+    before = gripper_opening(state, arm)
     steps = 0
     status: dict[str, Any] = {}
     last = before
@@ -542,13 +530,13 @@ def grip(
         primitives._check_cancelled()
         state, status = _act(primitives, state, hold, {arm: command})
         steps += 1
-        now = _opening(state, arm)
+        now = gripper_opening(state, arm)
         if steps >= 2 and abs(now - last) < GRIP_STILL:
             break
         last = now
         if _spent(status):
             break
-    measured = _opening(state, arm)
+    measured = gripper_opening(state, arm)
     closing = command == 0.0
     holding = bool(closing and measured > HOLD_MIN_OPENING)
     width = GRIP_ZERO_M + GRIP_SPAN_M * measured if holding else 0.0
@@ -673,7 +661,7 @@ def _on_robot(state: dict[str, Any], points: np.ndarray, radius: float = 0.045) 
         origin, forward, side = fr[-1][:3, 3], fr[-1][:3, 0], fr[-1][:3, 1]
         rail = origin + forward * RAIL_AT_M
         hit |= near(rail - side * RAIL_HALF_M, rail + side * RAIL_HALF_M, RAIL_RADIUS_M)
-        opening = min(max(_opening(state, arm), 0.0), 1.0)
+        opening = min(max(gripper_opening(state, arm), 0.0), 1.0)
         for sign in (1.0, -1.0):
             off = side * sign * (FINGER_CLOSED_M + FINGER_TRAVEL_M * opening)
             hit |= near(

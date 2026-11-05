@@ -24,12 +24,21 @@ class LiberoEnvironment:
         task=2,
         seed=0,
         max_steps=10000,
+        control_freq=20,
         config_root="data/libero-config",
     ):
         if not isinstance(task, int) or task < 0 or not isinstance(seed, int) or seed < 0:
             raise ValueError("Task and seed must be nonnegative integers")
         if max_steps < 1:
             raise ValueError("max_steps must be positive")
+        if (
+            type(control_freq) not in (int, float)
+            or not np.isfinite(control_freq)
+            or control_freq <= 0
+        ):
+            raise ValueError("control_freq must be finite and positive")
+        # Explicit native constructor input, also used for control-step timestamps.
+        self.control_freq = float(control_freq)
         os.environ["LIBERO_TYPE"] = "pro"
         os.environ.setdefault("MUJOCO_GL", "egl")
         os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
@@ -85,6 +94,7 @@ class LiberoEnvironment:
                     "camera_widths": 256,
                     "camera_depths": True,
                     "horizon": max_steps,
+                    "control_freq": self.control_freq,
                 },
             )
         )

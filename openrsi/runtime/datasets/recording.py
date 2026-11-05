@@ -32,7 +32,7 @@ from openrsi.runtime.datasets.robot import (
 
 
 def _json(path, value):
-    from openrsi.runtime.recording import atomic_json
+    from openrsi.utils.io.json import atomic_json
 
     atomic_json(path, value)
 
@@ -252,11 +252,15 @@ def _finalize_local(root):
         return {}
     manifest = json.loads((root / "manifest.json").read_text())
     already_finalized = manifest.get("recording", {}).get("primary") in {"training-v1", "dual-v1"}
-    if already_finalized and all(
-        data.get("llm_format") == FORMAT
-        and all(robot.get("format") == ROBOT_FORMAT for robot in data["robot"])
-        for data in manifest["datasets"].values()
-    ):
+    if already_finalized:
+        if not all(
+            data.get("llm_format") == FORMAT
+            and all(robot.get("format") == ROBOT_FORMAT for robot in data["robot"])
+            for data in manifest["datasets"].values()
+        ):
+            raise ValueError(
+                "Previously finalized data uses an unsupported training format; source files were not changed"
+            )
         return manifest["datasets"]
     result = json.loads((root / "result.json").read_text())
     if result["execution"]["status"] in {"running", "not_started"}:
@@ -277,56 +281,32 @@ def _finalize_local(root):
             snapshot_result = (root / "result.json").read_bytes()
             shutil.copytree(root, stage, copy_function=os.link)
         keep_interactions = manifest["recording"].get("target", "both") != "training"
-        if already_finalized:
-            datasets = manifest["datasets"]
-            for name in datasets:
-                directory = stage / "episodes" / name
-                if datasets[name].get("llm_format") != FORMAT:
-                    samples = []
-                    for path in interaction_paths(directory, "llm"):
-                        document = json.loads(path.read_text())
-                        sample = (
-                            document
-                            if document.get("format") == "vlm-dialogue-v1"
-                            else dialogue(
-                                read_interaction(path),
-                                json.loads((directory / "result.json").read_text()),
-                            )
-                        )
-                        if sample is not None:
-                            samples.append((path, sample))
-                    datasets[name].update(export_episode(stage, name, samples))
-                from openrsi.runtime.datasets.robot_migration import upgrade_robot
-
-                datasets[name]["robot"] = [
-                    upgrade_robot(stage, robot) for robot in datasets[name]["robot"]
-                ]
-        else:
-            datasets = {}
-            skipped_episodes = {}
-            for name in manifest["episodes"]:
-                directory = stage / "episodes" / name
-                episode_result = json.loads((directory / "result.json").read_text())
-                reason = execution_skip_reason(episode_result)
-                if reason:
-                    skipped_episodes[name] = reason
-                    continue
-                data = _compact_episode(stage, name, keep_interactions=keep_interactions)
-                if has_samples(data):
-                    datasets[name] = data
-                else:
-                    skipped_episodes[name] = "no_training_samples"
-                    # Empty conversion must not replace raw diagnostics, even in
-                    # training-only mode or a run with other eligible episodes.
-                    shutil.rmtree(directory)
-                    shutil.copytree(root / "episodes" / name, directory, copy_function=os.link)
-                    for kind in ("training", "robot"):
-                        path = stage / kind / name
-                        if path.exists():
-                            shutil.rmtree(path)
-            manifest["recording"]["training_export"] = {
-                "status": "exported", "skipped_episodes": skipped_episodes
-            }
+        datasets = {}
+        skipped_episodes = {}
+        for name in manifest["episodes"]:
+            directory = stage / "episodes" / name
+            episode_result = json.loads((directory / "result.json").read_text())
+            reason = execution_skip_reason(episode_result)
+            if reason:
+                skipped_episodes[name] = reason
+                continue
+            data = _compact_episode(stage, name, keep_interactions=keep_interactions)
+            if has_samples(data):
+                datasets[name] = data
+            else:
+                skipped_episodes[name] = "no_training_samples"
+                # Empty conversion must not replace raw diagnostics, even in
+                # training-only mode or a run with other eligible episodes.
+                shutil.rmtree(directory)
+                shutil.copytree(root / "episodes" / name, directory, copy_function=os.link)
+                for kind in ("training", "robot"):
+                    path = stage / kind / name
+                    if path.exists():
+                        shutil.rmtree(path)
+        manifest["recording"]["training_export"] = {
+            "status": "exported",
+            "skipped_episodes": skipped_episodes,
+        }
         if not any(has_samples(data) for data in datasets.values()):
             skip_export(root, "no_training_samples")
             return {}

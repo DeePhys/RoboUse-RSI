@@ -1,4 +1,4 @@
-"""Pure validation of method-specific settings; never starts services."""
+"""Pure validation of optional verification and code-session capabilities."""
 
 import math
 from pathlib import Path
@@ -6,26 +6,31 @@ from pathlib import Path
 EMERGE_PROMPTS = Path(__file__).parent / "prompts" / "emerge"
 
 
-def validate_native_methods(config):
+def validate_execution_features(config):
     method = config.get("method", {}).get("name", "agent")
-    for name in ("emerge", "embodied_evo"):
-        if (name in config) != (method == name):
-            raise ValueError(f"{name} method and settings must be selected together")
+    if "emerge" in config and "verification" in config:
+        raise ValueError("Choose one verification configuration")
+    if method in {"emerge", "verified_agent"} and not ({"emerge", "verification"} & config.keys()):
+        raise ValueError("Selected verification preset requires verification settings")
+    for name in ("emerge", "verification"):
         if name in config and not isinstance(config[name], dict):
             raise ValueError(f"{name} settings must be a mapping")
-    if "emerge" in config:
-        s = config["emerge"]
+    verification = "emerge" if "emerge" in config else "verification"
+    if verification in config:
+        s = config[verification]
         if set(s) - {"verifier_role", "workspace", "max_recoveries"} or not s.get("verifier_role"):
-            raise ValueError("EMERGE requires verifier_role")
+            raise ValueError("Verification requires verifier_role")
         v = s.get("max_recoveries", 2)
         if type(v) is not int or v < 0:
             raise ValueError("max_recoveries must be nonnegative")
         if config["agent"].get("kind", "structured") != "structured" or "replay" in config:
-            raise ValueError("EMERGE requires structured planning without replay")
+            raise ValueError("Verification requires structured planning without replay")
         if "workspace" in s and (not isinstance(s["workspace"], str) or not s["workspace"]):
-            raise ValueError("EMERGE workspace must be an explicit path")
-    if "embodied_evo" in config:
-        s = config["embodied_evo"]
+            raise ValueError("Verification workspace must be an explicit path")
+    if "code_session" in config:
+        s = config["code_session"]
+        if not isinstance(s, dict):
+            raise ValueError("code_session settings must be a mapping")
         if set(s) - {
             "phase",
             "knowledge_root",
@@ -33,12 +38,15 @@ def validate_native_methods(config):
             "timeout",
             "max_executions",
             "max_steps",
+            "publication",
         }:
-            raise ValueError("Unknown EmbodiedEvo settings")
+            raise ValueError("Unknown code_session settings")
+        if s.get("publication", "agent") not in ("agent", "external"):
+            raise ValueError("publication must be agent or external")
         if s.get("phase") not in ("playground", "test") or not all(
             isinstance(s.get(k), str) and s[k] for k in ("knowledge_root", "frozen_root")
         ):
-            raise ValueError("EmbodiedEvo requires phase and knowledge/frozen paths")
+            raise ValueError("code_session requires phase and knowledge/frozen paths")
         if Path(s["knowledge_root"]).resolve() == Path(s["frozen_root"]).resolve():
             raise ValueError("Working and frozen knowledge must be separate")
         timeout = s.get("timeout", 10)
@@ -52,4 +60,4 @@ def validate_native_methods(config):
             if type(s.get(k, 10)) is not int or s.get(k, 10) < 1:
                 raise ValueError(f"{k} must be positive")
         if "replay" in config:
-            raise ValueError("EmbodiedEvo code sessions cannot use plan replay")
+            raise ValueError("Persistent code sessions cannot use plan replay")

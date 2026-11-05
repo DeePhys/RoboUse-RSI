@@ -2,7 +2,7 @@
 
 from openrsi.analysis.interaction_records import read_interaction
 from openrsi.core.recording_format import pack_interaction
-from openrsi.runtime.recording_names import interaction_index, interaction_name
+from openrsi.runtime.recording.names import interaction_index, interaction_name
 
 
 def write_interaction(directory, row, write_json):

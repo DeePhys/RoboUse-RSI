@@ -17,14 +17,12 @@ from PIL import Image
 
 from openrsi.components.actions.shell_motion import geometry, motion
 from openrsi.components.actions.shell_motion.core import (
-    GRIPPER_STEPS,
-    SETTLE_MAX_STEPS,
-    SETTLE_TOL_RAD,
     TCP_OFFSET_M,
     WORKSPACE,
     BadRequest,
     NoDepth,
 )
+from openrsi.config.joint_motion import JointMotionSettings
 
 CAMERAS = {"cam_head": "head", "cam_left_wrist": "wrist_l", "cam_right_wrist": "wrist_r"}
 
@@ -91,7 +89,10 @@ class EpisodeAPI:
     geometry = geometry
     motion = motion
 
-    def __init__(self, env, output):
+    def __init__(self, env, output, *, motion_settings=None):
+        self.motion_settings = (
+            motion_settings if motion_settings is not None else JointMotionSettings()
+        )
         self._env = env
         self._output = Path(output)
         robots = [
@@ -270,7 +271,7 @@ class EpisodeAPI:
         if not np.isfinite(value) or not 0 <= value <= 1:
             raise BadRequest("Gripper opening must be in [0,1]")
         arm.gripper_target = float(value)
-        return self.hold(GRIPPER_STEPS)
+        return self.hold(self.motion_settings.gripper_steps)
 
     def _plan(self, arm, target, joints=None, start_ee=None):
         from openrsi.integrations.benchmarks.control.robodojo import read_joint_limits
@@ -283,6 +284,7 @@ class EpisodeAPI:
             arm.ee() if start_ee is None else start_ee,
             target @ arm.tcp_to_ee,
             limits,
+            settings=self.motion_settings,
         )
 
     def move_tcp(self, arm, target, feedback):
@@ -307,8 +309,9 @@ class EpisodeAPI:
         settle = 0
         while (
             alive
-            and settle < SETTLE_MAX_STEPS
-            and np.max(np.abs(arm.joints() - arm.joint_target)) > SETTLE_TOL_RAD
+            and settle < self.motion_settings.settle_max_steps
+            and np.max(np.abs(arm.joints() - arm.joint_target))
+            > self.motion_settings.settle_tolerance
         ):
             alive = self.hold(1)
             settle += 1
@@ -316,7 +319,10 @@ class EpisodeAPI:
         feedback.update(
             plan_ok=True,
             plan_fail_reason=None,
-            settled=bool(np.max(np.abs(arm.joints() - arm.joint_target)) <= SETTLE_TOL_RAD),
+            settled=bool(
+                np.max(np.abs(arm.joints() - arm.joint_target))
+                <= self.motion_settings.settle_tolerance
+            ),
             settle_steps=settle,
             error_m=float(np.linalg.norm(reached[:3, 3] - target[:3, 3])),
             error_deg=geometry.angle_between_deg(reached[:3, :3], target[:3, :3]),
@@ -337,21 +343,26 @@ class EpisodeAPI:
                 costs.append(
                     dict(
                         stage=label,
-                        action_steps=len(seq) + SETTLE_MAX_STEPS,
+                        action_steps=len(seq) + self.motion_settings.settle_max_steps,
                         motion_steps=len(seq),
-                        settle_allowance=SETTLE_MAX_STEPS,
+                        settle_allowance=self.motion_settings.settle_max_steps,
                     )
                 )
                 joints, ee = seq[-1], target @ arm.tcp_to_ee
             motion_steps = sum(row["action_steps"] for row in costs)
             home_steps = (
-                len(motion.time_path(np.stack([joints, arm.home_joints]))) + SETTLE_MAX_STEPS
+                len(
+                    motion.time_path(
+                        np.stack([joints, arm.home_joints]), settings=self.motion_settings
+                    )
+                )
+                + self.motion_settings.settle_max_steps
             )
-            transfer_steps = motion_steps + 2 * GRIPPER_STEPS
+            transfer_steps = motion_steps + 2 * self.motion_settings.gripper_steps
             return dict(
                 estimate_ok=True,
                 motion_action_steps=motion_steps,
-                gripper_action_steps=2 * GRIPPER_STEPS,
+                gripper_action_steps=2 * self.motion_settings.gripper_steps,
                 transfer_action_steps=transfer_steps,
                 home_action_steps=home_steps,
                 total_action_steps=transfer_steps + home_steps,

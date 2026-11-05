@@ -66,3 +66,9 @@ ActionPolicy.predict_actions(context) → ActionChunk → ExecutionReceipt
 ## 实验事件契约
 
 `recording.py` 定义四类交互共享的 `ExperimentEvent` 与上下文证据接口；只使用标准库，不负责文件保存。存储由 Runtime 实现，见 [实验记录格式](../runtime/RECORDING.md)。
+
+`campaign.py` 定义外层 `CampaignContext`、内层 `TrialExecutor` 和 `TrialResult`：流程决定运行哪个场景，执行器负责资源和原生评分。它不包含模型、仿真或持久化实现。
+
+`execution.py` 定义原生代码策略共享的执行状态键和等待消息；`workflows.DecisionPreparation` 定义同步决策准备回调。两者不包含方法专属的验证、学习或恢复规则。
+
+`ActionSpec` 显式接收机器人通道，不再内置 RoboDojo 的 14 维布局。`KnowledgeProvider` 定义跨任务知识的绑定、冻结和验证接口；`CodeDialogueContext` 定义代码对话流程所需操作。

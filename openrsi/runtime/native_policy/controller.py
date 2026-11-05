@@ -9,6 +9,7 @@ from contextlib import ExitStack
 from dataclasses import asdict
 from pathlib import Path
 
+from openrsi.core.execution import POLICY_WAIT
 from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from openrsi.integrations.benchmarks.observations.python_cells import (
     joint_action,
@@ -174,7 +175,7 @@ class NativeCodeContext:
             raise RuntimeError("Previous action has not been executed")
         while not self.ended():
             actions = self.call("action")
-            if actions == [{"pyrualean": "wait"}]:
+            if actions == POLICY_WAIT:
                 continue
             if actions == []:
                 self.policy_finished = True

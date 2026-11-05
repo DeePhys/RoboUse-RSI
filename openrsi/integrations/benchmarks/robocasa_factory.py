@@ -1,0 +1,88 @@
+"""Native RoboCasa creation and official training/test scene selection."""
+
+from __future__ import annotations
+
+import ast
+import pickle
+from typing import Any, Sequence
+
+TEST_LAYOUT_STYLE_PAIRS = {(1, 1), (2, 2), (4, 4), (6, 9), (7, 10)}
+
+
+def training_layout_style_pairs(
+    excluded_layouts: Sequence[int] = (),
+) -> tuple[tuple[int, int], ...]:
+    """Return every RoboCasa scene except the five official test scenes."""
+    excluded = {int(layout) for layout in excluded_layouts}
+    return tuple(
+        (layout, style)
+        for layout in range(10)
+        for style in range(12)
+        if layout not in excluded
+        if (layout, style) not in TEST_LAYOUT_STYLE_PAIRS
+    )
+
+
+def create_robocasa_env(
+    cfg: Any,
+    *,
+    seed: int | None,
+    episode_idx: int,
+) -> Any:
+    """Create an environment with the exact official RoboCasa arguments."""
+    try:
+        import robocasa  # noqa: F401 - importing registers RoboCasa environments
+        import robosuite  # noqa: F401 - validate the native runtime dependency
+    except ImportError as exc:
+        raise RuntimeError(
+            "RoboCasa evaluation requires the pinned RoboCasa and robosuite packages"
+        ) from exc
+
+    if cfg.layout_and_style_ids == "TRAIN_NONTEST":
+        from robosuite.environments.base import REGISTERED_ENVS
+
+        env_class = REGISTERED_ENVS[cfg.task_name]
+        all_layout_style_ids = training_layout_style_pairs(
+            getattr(env_class, "EXCLUDE_LAYOUTS", ())
+        )
+    else:
+        all_layout_style_ids = (
+            ast.literal_eval(cfg.layout_and_style_ids) if cfg.layout_and_style_ids else None
+        )
+    if all_layout_style_ids:
+        scene_index = (cfg.seed + episode_idx) % len(all_layout_style_ids)
+        layout_and_style_ids = (all_layout_style_ids[scene_index],)
+    else:
+        layout_and_style_ids = None
+
+    try:
+        with cfg.controller_configs_path.open("rb") as stream:
+            controller_configs = pickle.load(stream)
+    except OSError as exc:
+        raise RuntimeError(
+            f"cannot load official RoboCasa controller config: {cfg.controller_configs_path}"
+        ) from exc
+
+    from openrsi.integrations.benchmarks.loading import create_environment
+
+    return create_environment(
+        "robocasa",
+        env_name=cfg.task_name,
+        robots=cfg.robots,
+        controller_configs=controller_configs,
+        camera_names=["robot0_agentview_left", "robot0_agentview_right", "robot0_eye_in_hand"],
+        camera_widths=cfg.env_img_res,
+        camera_heights=cfg.env_img_res,
+        has_renderer=False,
+        has_offscreen_renderer=True,
+        ignore_done=True,
+        use_object_obs=True,
+        use_camera_obs=True,
+        camera_depths=False,
+        seed=seed,
+        obj_instance_split=cfg.obj_instance_split,
+        generative_textures=None,
+        randomize_cameras=cfg.randomize_cameras,
+        layout_and_style_ids=layout_and_style_ids,
+        translucent_robot=False,
+    )

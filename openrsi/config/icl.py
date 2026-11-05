@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from openrsi.config.image_profiles import image_encoding
-from openrsi.integrations.benchmarks.observations.robodojo_schema import CAMERAS
+from openrsi.config.robots.robodojo_observation import CAMERAS
 
 DEFAULT_REQUEST_TIMEOUT_S = 600
 

@@ -485,3 +485,25 @@ def directory(argv=None):
     }
     print(run_directory(experiment_identity({"experiment": spec}), args.root, dry_run=args.dry_run))
     return 0
+
+
+def campaign(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Run exploration, freeze knowledge and evaluate in new scenes."
+    )
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--results-root", type=Path)
+    parser.add_argument("--experiment-name")
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    from openrsi.config.campaign import load_campaign
+    from openrsi.runtime.campaign import run_campaign
+    from openrsi.runtime.run_paths import configured_output
+
+    config = load_campaign(args.config)
+    output = configured_output(config, args)
+    print(
+        json.dumps(run_campaign(config, output, dry_run=args.dry_run), ensure_ascii=False, indent=2)
+    )
+    return 0

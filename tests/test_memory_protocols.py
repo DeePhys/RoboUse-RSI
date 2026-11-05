@@ -16,6 +16,7 @@ from openrsi.components.memory.protocols.tool_calls import ToolCallProtocol
 from openrsi.components.memory.trajectory import AnchoredTrajectoryMemory
 from openrsi.config.pipeline import PipelineConfig
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
+from openrsi.runtime.assembly.pipeline import build_memory
 
 
 def interaction(start, end, *, before=None, after=None):
@@ -99,7 +100,8 @@ def test_same_archive_supports_two_output_protocols_without_reselection():
 
 def test_configuration_injects_conversion_protocols():
     config = PipelineConfig.load("openrsi/config/profiles/icl_zero_shot.json")
-    memory = config.build_memory(
+    memory = build_memory(
+        config,
         maximum=200,
         benchmark_protocol=DictionaryBenchmarkProtocol(),
         context_protocol=TextContextProtocol(),

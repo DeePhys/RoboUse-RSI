@@ -3,31 +3,13 @@
 from __future__ import annotations
 
 import importlib
-import os
 import sys
-from pathlib import Path
 
+from openrsi.config.paths import benchmark_root
 from openrsi.utils.paths import PROJECT_ROOT
 
 ROOT = PROJECT_ROOT
 BENCHMARKS = ("robocasa", "robodojo", "robotwin", "libero_pro", "libero")
-
-
-def benchmark_root(name):
-    defaults = {
-        "robocasa": "RoboCasa",
-        "robodojo": "RoboDojo",
-        "robotwin": "RoboTwin",
-        "libero_pro": "liberopro-reference",
-        "libero": "libero-reference",
-    }
-    if name not in defaults:
-        raise ValueError(f"Unknown benchmark: {name}; available: {', '.join(BENCHMARKS)}")
-    return (
-        Path(os.environ.get(f"{name.upper()}_ROOT", ROOT / "third_party" / defaults[name]))
-        .expanduser()
-        .resolve()
-    )
 
 
 def configure_imports(name):

@@ -43,7 +43,9 @@ def report(argv=None):
 
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments and arguments[0] == "supervision-compare":
-        parser = argparse.ArgumentParser(description="Render saved Spotter experiment trajectories.")
+        parser = argparse.ArgumentParser(
+            description="Render saved Spotter experiment trajectories."
+        )
         parser.add_argument("--manifest", type=Path, required=True)
         parser.add_argument("--output", type=Path)
         options = parser.parse_args(arguments[1:])
@@ -58,7 +60,15 @@ def report(argv=None):
         description="Inspect saved results without simulator startup; --audit explicitly requests a model review."
     )
     parser.add_argument(
-        "operation", choices=("status", "summarize", "visualize", "supervision", "paired", "supervision-compare")
+        "operation",
+        choices=(
+            "status",
+            "summarize",
+            "visualize",
+            "supervision",
+            "paired",
+            "supervision-compare",
+        ),
     )
     parser.add_argument("batch", type=Path, nargs="?")
     parser.add_argument(
@@ -135,7 +145,7 @@ def organize_records(argv=None):
     from pathlib import Path
 
     from openrsi.cli.output import emit
-    from openrsi.runtime.recording_names_migration import organize_record_names
+    from openrsi.runtime.recording.names_migration import organize_record_names
 
     parser = argparse.ArgumentParser(description="按顺序重命名已结束实验的日志和附件，并更新引用。")
     parser.add_argument("run", type=Path)

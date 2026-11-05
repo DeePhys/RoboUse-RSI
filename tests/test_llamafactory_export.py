@@ -1,4 +1,4 @@
-"""LLaMA-Factory schema, loss target, and source-preserving export upgrades."""
+"""LLaMA-Factory schema, loss target, and source-preserving export."""
 
 import json
 
@@ -69,7 +69,7 @@ def test_rejects_placeholder_mismatch_or_unrepresentable_roles(tmp_path):
         )
 
 
-def test_upgrade_keeps_raw_bytes_and_removes_only_empty_robot_folders(tmp_path):
+def test_current_export_is_idempotent_and_preserves_raw_interactions(tmp_path):
     from openrsi.analysis.dataset_paths import collection_directory, dataset_directory
     from openrsi.core.recording import record_evidence
 
@@ -94,36 +94,10 @@ def test_upgrade_keeps_raw_bytes_and_removes_only_empty_robot_folders(tmp_path):
     run.finish("completed")
     run.close()
     raw = {p: p.read_bytes() for p in ep.directory.rglob("*.json")}
-    manifest = json.loads((run.root / "manifest.json").read_text())
-    manifest["recording"].update(primary="dual-v1", target="both")
-    robot = run.root / "robot/episode_000/segment_000"
-    (robot / "images/empty_camera").mkdir(parents=True)
-    (robot / "data").mkdir()
-    (robot / "data/evidence.parquet").write_bytes(b"unchanged")
-    manifest["datasets"] = {
-        "episode_000": {
-            "llm_samples": 1,
-            "robot": [
-                {
-                    "path": str(robot.relative_to(run.root)),
-                    "format": "lerobot-v3-video-v1",
-                    "frames": 0,
-                }
-            ],
-        }
-    }
-    (run.root / "manifest.json").write_text(json.dumps(manifest))
-    legacy = run.root / "training/episode_000/llm/round-0001.json"
-    legacy.parent.mkdir(parents=True)
-    legacy.write_text("{}")
     result = finalize_with_runtime(run.root)["episode_000"]
     assert result["llm_samples"] == 1 and result["excluded_llm_samples"] == 0
+    assert result["robot"] == []
     assert {p: p.read_bytes() for p in raw} == raw
-    assert not legacy.exists() and not (robot / "images").exists()
-    assert not robot.exists()
-    assert (
-        dataset_directory(run.root) / "robot/episode_000/segment_000/data/evidence.parquet"
-    ).read_bytes() == b"unchanged"
     exported = json.loads((dataset_directory(run.root) / result["llm_file"]).read_text())[0]
     assert exported["conversations"][-1]["value"] == '{"a":1}\n'
     assert exported["conversations"][0]["value"] == "look\n<image>"

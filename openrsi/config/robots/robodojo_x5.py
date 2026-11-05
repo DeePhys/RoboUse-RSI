@@ -75,3 +75,24 @@ DEG = math.pi / 180.0
 ROBOT_MODEL_ROOT = Path(
     os.environ.get("OPENRSI_ROBOT_MODEL_ROOT", str(PROJECT_ROOT / "data/robot_models/robodojo-x5"))
 ).expanduser()
+
+
+# Gripper envelope in the end-effector frame, metres.
+# Adapted from PyRUA-Lean (Apache-2.0); see licenses/PyRUA-Lean-NOTICE.txt.
+RAIL_AT_M = 0.075
+RAIL_HALF_M = 0.09
+RAIL_RADIUS_M = 0.04
+FINGER_FROM_M = 0.09
+FINGER_CLOSED_M = 0.013
+FINGER_TRAVEL_M = 0.045
+FINGER_RADIUS_M = 0.035
+
+
+# The arx_x5 websocket action dict, in channel order.
+# Adapted from RoboProbe (Apache-2.0); see licenses/RoboProbe-NOTICE.txt.
+JOINT_CHANNELS: tuple[tuple[str, int], ...] = (
+    ("left_arm_joint_state", 6),
+    ("left_ee_joint_state", 1),
+    ("right_arm_joint_state", 6),
+    ("right_ee_joint_state", 1),
+)

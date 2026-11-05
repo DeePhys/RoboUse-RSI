@@ -30,7 +30,7 @@ def validate_skill(definition, policies):
     ):
         raise ValueError("default_chunks must fit within max_chunks")
     if definition.get("stop") is not None:
-        LiftGraspStop(**definition["stop"])
+        LiftGraspStop.validate_settings(**definition["stop"])
     overrides = definition.get("stop_parameters", {})
     if not isinstance(overrides, dict) or set(overrides.values()) - {
         "descent",

@@ -8,18 +8,18 @@ import json
 from pathlib import Path
 
 
-class EvoKnowledge:
-    def __init__(self, root, *, phase, frozen_root):
-        if phase not in ("playground", "test"):
-            raise ValueError("phase must be playground or test")
-        self.phase = phase
+class WorkspaceKnowledge:
+    def __init__(self, root, *, access, frozen_root):
+        if access not in ("write", "read"):
+            raise ValueError("access must be write or read")
+        self.access = access
         self.root, self.frozen_root = Path(root), Path(frozen_root)
         if self.root.resolve().is_relative_to(
             self.frozen_root.resolve()
         ) or self.frozen_root.resolve().is_relative_to(self.root.resolve()):
             raise ValueError("Working and frozen knowledge must be separate")
         self.frozen = None
-        if phase == "test":
+        if access == "read":
             bundle = json.loads((self.frozen_root / "knowledge.json").read_text())
             if bundle.get("protocol") != "workspace-session-v1" or not isinstance(
                 bundle.get("files"), dict
@@ -72,8 +72,8 @@ class EvoKnowledge:
         return result
 
     def write(self, name, content):
-        if self.phase != "playground":
-            raise PermissionError("Test knowledge is read-only")
+        if self.access != "write":
+            raise PermissionError("Knowledge is read-only")
         self.validate_name(name)
         if not isinstance(content, str):
             raise ValueError("Knowledge must be text")
@@ -86,8 +86,8 @@ class EvoKnowledge:
         target.write_text(content)
 
     def freeze(self):
-        if self.phase != "playground":
-            raise PermissionError("Test cannot publish knowledge")
+        if self.access != "write":
+            raise PermissionError("Read-only knowledge cannot be published")
         files = self.files()
         bundle = {"files": files, "sha256": self.digest(files), "protocol": "workspace-session-v1"}
         self.frozen_root.mkdir(parents=True, exist_ok=False)

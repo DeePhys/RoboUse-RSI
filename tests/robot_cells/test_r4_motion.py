@@ -19,8 +19,8 @@ import numpy as np
 
 from openrsi.components.actions.geometry3d import angle_between
 from openrsi.components.actions.pose_control.driver import Solid, held_way
-from openrsi.components.perception.robot_state import STATUS_KEY
 from openrsi.config.robots.robodojo_x5 import TABLE_Z
+from openrsi.core.execution import EXECUTION_STATUS_KEY
 from openrsi.runtime.cell_kernel.host import CallFailed
 from openrsi.runtime.robot_cells.host import RobotHost
 
@@ -87,7 +87,7 @@ class _Counted(_Floor):
 
     def obs(self):
         obs = super().obs()
-        obs["additional_info"] = {STATUS_KEY: {"step": self.seq, "step_limit": 1000}}
+        obs["additional_info"] = {EXECUTION_STATUS_KEY: {"step": self.seq, "step_limit": 1000}}
         return obs
 
 

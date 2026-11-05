@@ -13,7 +13,7 @@ from copy import deepcopy
 from pathlib import Path
 
 from openrsi.runtime.datasets.eligibility import execution_skip_reason, has_samples, mark_skipped
-from openrsi.runtime.recording_names import label
+from openrsi.runtime.recording.names import label
 
 FORMAT = "openrsi-dataset-collection-v1"
 
@@ -50,7 +50,7 @@ def _verify(directory, document):
 
 
 def _catalog(root):
-    from openrsi.runtime.recording import atomic_json
+    from openrsi.utils.io.json import atomic_json
 
     sources, registry, robot = [], {}, []
     for path in sorted((root / "sources").glob("*/source.json")):
@@ -127,7 +127,7 @@ def _catalog(root):
 
 
 def _export(run, stage, source_name, manifest):
-    from openrsi.runtime.recording import atomic_json
+    from openrsi.utils.io.json import atomic_json
 
     datasets = deepcopy(manifest["datasets"])
     copied = {}
@@ -177,7 +177,7 @@ def _export(run, stage, source_name, manifest):
 
 def publish_collection(run, destination=None):
     from openrsi.config.paths import datasets_root
-    from openrsi.runtime.recording import atomic_json
+    from openrsi.utils.io.json import atomic_json
 
     run = Path(run).resolve()
     with (run / ".recording.lock").open("a+") as run_lock:

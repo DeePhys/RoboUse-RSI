@@ -22,7 +22,7 @@ def has_samples(data):
 
 def mark_skipped(root, manifest, reason):
     """Caller holds the run lock; preserve all source interactions and attachments."""
-    from openrsi.runtime.recording import atomic_json
+    from openrsi.utils.io.json import atomic_json
 
     if manifest.get("dataset_store"):
         raise ValueError("Ineligible dataset already published; remove its contribution first")

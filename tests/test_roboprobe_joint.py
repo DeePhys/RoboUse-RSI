@@ -16,15 +16,15 @@ from PIL import Image
 from openrsi.components.agent.motion_planning.images import encode_jpeg_data_uri
 from openrsi.components.agent.motion_planning.joint import JointAgentPolicy
 from openrsi.config.motion_planning import client_config_from_env
+from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import (
-    JOINT_CHANNELS,
     ActionSpace,
+    ActionSpec,
     CapabilityFailure,
     InfrastructureFailure,
     MotionPlan,
     Observation,
     Policy,
-    RoboDojoActionSpec,
 )
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1"
@@ -84,14 +84,15 @@ def _observation(
     )
 
 
-def _spec(control_hz: float = 25.0) -> RoboDojoActionSpec:
+def _spec(control_hz: float = 25.0) -> ActionSpec:
     labels = tuple(
         [f"left_joint{i}" for i in range(1, 7)]
         + ["left_gripper"]
         + [f"right_joint{i}" for i in range(1, 7)]
         + ["right_gripper"]
     )
-    return RoboDojoActionSpec(
+    return ActionSpec(
+        channels=JOINT_CHANNELS,
         labels=labels,
         low=np.array([-10.0] * 6 + [0.0] + [-10.0] * 6 + [0.0]),
         high=np.array([10.0] * 5 + [3.14, 1.0] + [10.0] * 5 + [3.14, 1.0]),
@@ -486,7 +487,7 @@ def test_named_targets_use_local_speed_limited_interpolation():
     assert policy.calls == 1
 
 
-def _reordered_label_spec() -> RoboDojoActionSpec:
+def _reordered_label_spec() -> ActionSpec:
     """A spec whose label numbering deliberately disagrees with channel order."""
     return replace(
         _spec(),
@@ -581,7 +582,8 @@ def test_a_stop_chunk_holds_the_observed_channels_under_reordered_labels():
 
 def test_an_action_spec_must_carry_one_label_per_joint_channel():
     with pytest.raises(ValueError, match="channel"):
-        RoboDojoActionSpec(
+        ActionSpec(
+            channels=JOINT_CHANNELS,
             labels=("left_joint1",),
             low=np.zeros(1),
             high=np.ones(1),

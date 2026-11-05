@@ -37,7 +37,7 @@ from openrsi.config.icl import (
     load_config,
 )
 from openrsi.config.image_profiles import image_encoding
-from openrsi.integrations.benchmarks.observations.robodojo_schema import CAMERAS
+from openrsi.config.robots.robodojo_observation import CAMERAS
 from openrsi.integrations.benchmarks.references.robodojo.reference_prepare import (
     prepare_tool_reference,
 )

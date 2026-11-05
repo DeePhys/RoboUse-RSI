@@ -26,8 +26,8 @@ from openrsi.components.perception.multiview.cameras import (
     Camera,
     wrist_pose,
 )
-from openrsi.components.perception.robot_state import STATUS_KEY
 from openrsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
+from openrsi.core.execution import EXECUTION_STATUS_KEY
 from openrsi.integrations.providers.cell_gateway import Reply
 
 
@@ -176,7 +176,7 @@ class FakeTable:
             "state": state,
             "vision": vision,
             "instruction": self.instruction,
-            "additional_info": {STATUS_KEY: status},
+            "additional_info": {EXECUTION_STATUS_KEY: status},
         }
 
     def verdict(self) -> dict:
@@ -199,7 +199,11 @@ def drive(table: FakeTable, host, timeout_s: float = 600.0) -> dict:
     while not table.over() and time.monotonic() < end:
         host.update_obs(table.obs())
         answer = host.get_action()
-        while isinstance(answer, list) and len(answer) == 1 and answer[0].get(STATUS_KEY) == "wait":
+        while (
+            isinstance(answer, list)
+            and len(answer) == 1
+            and answer[0].get(EXECUTION_STATUS_KEY) == "wait"
+        ):
             answer = host.get_action()
         if not answer:
             break

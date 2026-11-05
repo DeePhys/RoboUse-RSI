@@ -14,7 +14,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from openrsi.components.detection.action_tracking import tracking_receipt
-from openrsi.integrations.benchmarks.observations.robodojo_schema import CAMERAS, STATE_KEYS
+from openrsi.config.robots.robodojo_observation import CAMERAS, STATE_KEYS
 from openrsi.integrations.providers.responses_protocol import (
     validate_api_mode,
     validate_endpoint,

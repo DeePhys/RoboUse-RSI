@@ -149,7 +149,7 @@ class _Migration:
         return path, path.read_bytes()
 
     def save(self, data, suffix, group=None):
-        from openrsi.runtime.recording_artifacts import write_artifact
+        from openrsi.runtime.recording.artifacts import write_artifact
 
         return write_artifact(
             self.stage,

@@ -12,9 +12,8 @@ import subprocess
 import tempfile
 import threading
 import time
-import warnings
 from contextlib import contextmanager
-from dataclasses import asdict, fields, is_dataclass
+from dataclasses import asdict, is_dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -31,51 +30,16 @@ from openrsi.core.recording import (
     recording_scope,
 )
 from openrsi.core.recording_format import LAYOUT, is_interaction_layout
-from openrsi.runtime.recording_interactions import write_interaction
+from openrsi.runtime.recording.interactions import write_interaction
 from openrsi.utils.artifact_files import (
     decode_base64_image,
 )
-
-_SECRET = re.compile(
-    r"^(authorization|proxy.authorization|api.key|access.token|refresh.token|password|secret|token)$",
-    re.I,
-)
-_TOKEN = re.compile(r"(?:sk-(?:proj-)?[A-Za-z0-9_-]{32,}|gh[pousr]_[A-Za-z0-9]{30,}|Bearer\s+\S+)")
+from openrsi.utils.io.json import atomic_json
+from openrsi.utils.redaction import redact
 
 
 def now():
     return datetime.now(timezone.utc).isoformat()
-
-
-def redact(value):
-    if is_dataclass(value) and not isinstance(value, type):
-        value = {f.name: getattr(value, f.name) for f in fields(value)}
-    if isinstance(value, dict):
-        return {
-            str(k): "[REDACTED]" if _SECRET.match(str(k)) else redact(v) for k, v in value.items()
-        }
-    if isinstance(value, (tuple, list)):
-        return [redact(v) for v in value]
-    if isinstance(value, str):
-        return _TOKEN.sub("[REDACTED]", value)
-    if isinstance(value, Path):
-        return str(value)
-    if isinstance(value, np.generic):
-        return value.item()
-    return value
-
-
-def atomic_json(path, value):
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + f".{uuid4().hex}.tmp")
-    try:
-        temporary.write_text(
-            json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
-        )
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
 
 
 def execution_status(reason):
@@ -166,7 +130,9 @@ class ExperimentRecorder:
                 },
             }
             try:
-                project = Path(__file__).resolve().parents[2]
+                from openrsi.utils.paths import PROJECT_ROOT
+
+                project = PROJECT_ROOT
                 commit = (
                     subprocess.check_output(
                         ["git", "rev-parse", "HEAD"], cwd=project, stderr=subprocess.DEVNULL
@@ -235,7 +201,7 @@ class ExperimentRecorder:
             yield
 
     def bytes(self, value, suffix, *, group=None):
-        from openrsi.runtime.recording_artifacts import write_artifact
+        from openrsi.runtime.recording.artifacts import write_artifact
 
         return write_artifact(self.root, value, suffix, atomic_json, group=group)
 
@@ -374,45 +340,11 @@ class ExperimentRecorder:
             self._preserve_diagnostic_logs(Path(self._temporary.name))
             self._temporary.cleanup()
             self._temporary = None
-        if not (self.root / "manifest.json").is_file():
-            return  # A temporary caller-owned experiment may already be removed.
-        manifest = json.loads((self.root / "manifest.json").read_text())
-        result = json.loads((self.root / "result.json").read_text())
-        if self._owns_recording and result["execution"]["status"] not in {"running", "not_started"}:
-            try:
-                from openrsi.runtime.media import finalize_media
+        from openrsi.runtime.recording.finalize import finalize_run
 
-                finalize_media(self.root)
-            except Exception as exc:
-                manifest = json.loads((self.root / "manifest.json").read_text())
-                manifest["recording"]["media_export"] = {"status": "error", "reason": redact(str(exc))}
-                atomic_json(self.root / "manifest.json", manifest)
-                warnings.warn(f"Robot preview unavailable: {redact(str(exc))}", RuntimeWarning, stacklevel=2)
-            manifest = json.loads((self.root / "manifest.json").read_text())
-            self.manifest = manifest
-        if (
-            self._owns_recording
-            and self.mode != "debug"
-            and manifest["recording"].get("target") in {"training", "both"}
-            and manifest["recording"].get("primary") not in {"training-v1", "dual-v1"}
-            and result["execution"]["status"] not in {"running", "not_started"}
-        ):
-            try:
-                from openrsi.runtime.datasets.recording import finalize_with_runtime
-
-                finalize_with_runtime(self.root)
-                self.manifest = json.loads((self.root / "manifest.json").read_text())
-            except Exception as exc:
-                # Preserve the durable journal when a dependency or schema is
-                # unsupported. Never mislabel it as a finalized training dataset.
-                manifest = json.loads((self.root / "manifest.json").read_text())
-                manifest["recording"]["finalization_error"] = redact(str(exc))
-                atomic_json(self.root / "manifest.json", manifest)
-                warnings.warn(
-                    f"Training data not finalized; journal retained: {redact(str(exc)).strip().splitlines()[-1]}",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
+        finalize_run(self.root, owned=self._owns_recording, mode=self.mode)
+        if (self.root / "manifest.json").is_file():
+            self.manifest = json.loads((self.root / "manifest.json").read_text())
 
     def _preserve_diagnostic_logs(self, workspace):
         """Keep process diagnostics for unfinished/failed runs, not inference caches."""

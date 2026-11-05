@@ -63,7 +63,7 @@
   "max_policy_steps": 30,
   "max_decisions": 12,
   "max_tool_calls": 12,
-  "embodied_evo": {
+  "code_session": {
     "phase": "playground",
     "knowledge_root": "data/knowledge/embodied-evo/playground",
     "frozen_root": "data/knowledge/embodied-evo/frozen",

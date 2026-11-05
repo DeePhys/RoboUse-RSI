@@ -1,7 +1,7 @@
-"""EmbodiedEvo's inner code/feedback loop reuses AgentContext."""
+"""EmbodiedEvo phase policy and the inner code/feedback loop."""
 
 from openrsi.methods.workflows.agent import AgentWorkflow
 
 
 class EmbodiedEvoWorkflow(AgentWorkflow):
-    """Persistent execution and knowledge permissions are runtime-owned."""
+    """Agent workflow preset; runtime configures the persistent code session."""

@@ -14,6 +14,7 @@ COMMANDS = {
     "robot-cells-worker": "robot_cells_commands:worker",
     "pyrualean-worker": "pyrualean_commands:worker",
     "explore": "run_commands:explore",
+    "campaign": "run_commands:campaign",
     "health": "serve_commands:health",
     "icl-batch": "run_commands:batch",
     "supervise": "run_commands:supervise",

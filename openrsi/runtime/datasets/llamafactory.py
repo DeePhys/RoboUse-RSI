@@ -119,7 +119,7 @@ def sharegpt(sample, root):
 
 def export_episode(root, episode_id, samples):
     """Write a standard JSON array plus a separate provenance/exclusion index."""
-    from openrsi.runtime.recording import atomic_json
+    from openrsi.utils.io.json import atomic_json
 
     root = Path(root)
     directory = root / "training" / episode_id / "llm"
@@ -167,7 +167,7 @@ def export_episode(root, episode_id, samples):
 
 
 def write_catalog(root, datasets):
-    from openrsi.runtime.recording import atomic_json
+    from openrsi.utils.io.json import atomic_json
 
     root = Path(root)
     directory = root / "training"

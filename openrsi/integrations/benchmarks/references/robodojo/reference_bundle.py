@@ -60,7 +60,7 @@ def _sha256(value):
 def validate_bundle(demo):
     """Reject ambiguous episode boundaries, stale flattened views, or bad labels."""
     from openrsi.config.image_profiles import image_encoding
-    from openrsi.integrations.benchmarks.observations.robodojo_schema import CAMERAS
+    from openrsi.config.robots.robodojo_observation import CAMERAS
 
     if not is_reference_bundle(demo):
         raise ValueError("Expected train_reference_bundle_v2")

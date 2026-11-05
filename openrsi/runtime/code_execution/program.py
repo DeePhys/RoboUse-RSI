@@ -54,7 +54,7 @@ def load_policy(
 ) -> Callable[..., Any]:
     """Import ``path`` as a fresh module and return its ``entrypoint`` callable.
 
-    ``builtins`` (see :func:`openrsi.components.tools.python_cells.sandbox.make_builtins`) becomes the
+    ``builtins`` (see :func:`openrsi.runtime.code_execution.sandbox.make_builtins`) becomes the
     module's ``__builtins__``, so the program's imports and ``open`` calls
     go through the sandbox guards.
     """
@@ -62,7 +62,7 @@ def load_policy(
     location = Path(path).expanduser().resolve()
     if not location.is_file() or location.suffix != ".py":
         raise PolicyLoadError(f"policy must be an existing .py file: {location}")
-    module_name = f"pyrualean_policy_{location.stem}_{uuid.uuid4().hex}"
+    module_name = f"openrsi_policy_{location.stem}_{uuid.uuid4().hex}"
     spec = importlib.util.spec_from_file_location(module_name, location)
     if spec is None or spec.loader is None:
         raise PolicyLoadError(f"cannot create an import spec for {location}")

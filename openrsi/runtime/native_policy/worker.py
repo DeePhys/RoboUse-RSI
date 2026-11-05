@@ -9,6 +9,7 @@ from pathlib import Path
 
 from openrsi.config.pyrualean import PyRUALeanConfig
 from openrsi.config.python_cells_source import ROBOT
+from openrsi.core.execution import EXECUTION_STATUS_KEY
 from openrsi.integrations.models.segmentation_provenance import dependency_record
 from openrsi.integrations.transport.native_policy import receive, send
 
@@ -29,7 +30,7 @@ def serve(
         if request.get("operation") != "start":
             raise ValueError("First policy request must be start")
         observation = request["observation"]
-        info = observation["additional_info"]["pyrualean"]
+        info = observation["additional_info"][EXECUTION_STATUS_KEY]
         if episode_runner is None:
             from openrsi.components.context.code_prompt import build_prompt
             from openrsi.components.tools.python_cells.adapters import get_adapter

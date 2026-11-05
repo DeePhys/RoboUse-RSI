@@ -12,8 +12,8 @@ from pathlib import Path
 from openrsi.components.context.code_prompt import build_prompt
 from openrsi.components.tools.python_cells.adapters import get_adapter
 from openrsi.components.tools.python_cells.backend import Ledger
-from openrsi.components.tools.python_cells.cells import ArmToolkit
-from openrsi.methods.workflows.code_dialogue import run_openai_agent
+from openrsi.runtime.code_execution.dialogue import run_openai_agent
+from openrsi.runtime.code_execution.toolkit import ArmToolkit
 from openrsi.runtime.native_policy import host
 from openrsi.runtime.native_policy.model import recorded_transport
 

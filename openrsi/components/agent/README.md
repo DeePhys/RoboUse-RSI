@@ -14,6 +14,8 @@ Agent 是可替换的决策组件：读取任务、观测和历史，返回工�
 | `core/decisions.py` | `DecisionInput`、`Decision`、`ToolCall`、`ToolOutcome`、`ToolResult` 等无厂商依赖的数据类型 |
 | `components/context/decision.py` | 构造模型输入、图像附件、输出 schema；只消费公共 Observation；原始环境字典留在 benchmark 适配器 |
 | `components/tools/capabilities.py` | 能力名称、参数 schema、执行效果与处理函数的注册及校验 |
+| `components/detection/subgoal.py` | 独立的 `SubgoalVerifier.verify()`；只返回验证结果与证据 |
+| `methods/workflows/verified_agent.py` | 何时验证、连续恢复次数、继续规划或停止；不放进Agent组件 |
 | `methods/workflows/agent.py` | 决策与工具调用的流程顺序，可独立替换 |
 | `runtime/agent_loop.py` | 决策/执行上下文、调用去重、执行边界、取消和预算 |
 | `runtime/capability_execution.py` | 动作执行、原语适配和有步数上限的策略委托 |
@@ -246,3 +248,11 @@ judge  → codex_structured → GPT
 文件经验、抓取技能、探索与冻结相对计划的组合配置见 [记忆驱动的规划与探索](../../../docs/memory-guided-exploration.md)。
 
 `native_tools.py` 将持久 provider 工具会话接到相同的 Decision 接口。它每次只返回一个已注册工具调用，由 runtime 执行后传回真实反馈；任务终止时也会交付最后一次回执。`agent.kind: native_tools` 采用 provider 自身的会话上下文，不能再叠加 `anchored/recent` 采样。安装和完整示例见 [原生会话指南](../../../docs/native-tool-setup.md)。
+
+可选 `planning` 在每次决策中注入显式计划栈，并开放 `plan.read / plan.push / plan.resolve`；配置预测与评分服务后可开放 `plan.imagine`。计划状态不随历史采样丢失，预测结果不计作机器人执行。配置与限制见[研究流程](../../../docs/research-workflows.md)。
+
+## 启用通用动作后验证
+
+在已有Agent配置上选择 `method.name: verified_agent`，添加 `verification: {verifier_role: verifier, max_recoveries: 2}`，并在 `bindings` 中绑定 `verifier` 的 `generate` 操作。完整示例见 [verified_agent.example.json](../../config/verified_agent.example.json)。可选 `workspace` 显式提供技能文档；默认不附加参考方法的提示。
+
+`emerge` 仍是参考预设，选择同一验证工作流并注入其通用提示。验证器可以独立调用或被另一工作流使用；仅此同步闭环不表示已覆盖论文全部能力。

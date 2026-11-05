@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
-from threading import Condition, RLock, local
+from threading import Condition, Event, RLock, local
 from typing import Any
 from uuid import uuid4
 
@@ -28,7 +28,20 @@ class ServiceRuntime:
         registry: AdapterRegistry,
         *,
         recorder=None,
+        close_timeout=30.0,
     ):
+        import math
+
+        if (
+            not isinstance(close_timeout, (int, float))
+            or not math.isfinite(close_timeout)
+            or close_timeout <= 0
+        ):
+            raise ValueError("close_timeout must be finite and positive")
+        self.close_timeout = float(close_timeout)
+        self.cancel_event = Event()
+        self._cleanup_errors = []
+        self._cleanup_running = False
         self.recorder = recorder
         self.definitions = deepcopy(dict(services))
         self.bindings = deepcopy(dict(bindings))
@@ -143,6 +156,8 @@ class ServiceRuntime:
         try:
             name = binding.service
             with self._service_locks[name]:
+                if self.cancel_event.is_set():
+                    raise RuntimeError("Service invocation cancelled")
                 adapter = self._adapters[name]
                 writes = adapter.exclusive and operation not in adapter.read_operations
                 if writes:
@@ -174,7 +189,7 @@ class ServiceRuntime:
                     operation,
                     payload,
                     parameters,
-                    CallContext(role, session, request_id or uuid4().hex),
+                    CallContext(role, session, request_id or uuid4().hex, self.cancel_event),
                 )
         finally:
             self._calling.depth -= 1
@@ -182,34 +197,55 @@ class ServiceRuntime:
                 self._active -= 1
                 self._condition.notify_all()
 
-    def close(self) -> None:
+    def cancel(self) -> None:
+        """Signal cooperative cancellation; no adapter is closed under an active call."""
+        self.cancel_event.set()
+
+    def close(self, *, timeout=None) -> None:
+        """Bound the wait for active calls, preserving adapter thread affinity.
+
+        After a timeout, new calls remain disabled and cancellation is signalled.
+        Call close again after active work stops to release owned resources.
+        Adapter.close must itself implement bounded transport/process cleanup.
+        """
+        import math
+
         if getattr(self._calling, "depth", 0):
             raise RuntimeError("Cannot close service runtime from inside its own invocation")
+        limit = self.close_timeout if timeout is None else timeout
+        if type(limit) not in (int, float) or not math.isfinite(limit) or limit <= 0:
+            raise ValueError("close timeout must be finite and positive")
         with self._condition:
-            if self._closing:
-                self._condition.wait_for(lambda: self._closed)
-                return
             if self._closed:
                 return
             self._closing = True
             self._condition.notify_all()
-            self._condition.wait_for(lambda: self._active == 0)
+            if not self._condition.wait_for(
+                lambda: self._closed or (self._active == 0 and not self._cleanup_running),
+                timeout=limit,
+            ):
+                self.cancel()
+                raise TimeoutError(
+                    "Service shutdown timed out; cancellation signalled; retry close after active calls stop"
+                )
+            if self._closed:
+                return
+            self._cleanup_running = True
             started = list(reversed(self._started))
-        errors = []
         try:
             for name in started:
                 try:
                     self._adapters[name].close()
                 except Exception as error:
-                    errors.append(error)
+                    self._cleanup_errors.append(error)
         finally:
             with self._condition:
                 self._started.clear()
                 self._owners.clear()
                 self._closed = True
                 self._condition.notify_all()
-        if errors:
-            raise RuntimeError("service cleanup failed") from errors[0]
+        if self._cleanup_errors:
+            raise RuntimeError("service cleanup failed") from self._cleanup_errors[0]
 
     def __enter__(self) -> ServiceRuntime:
         return self

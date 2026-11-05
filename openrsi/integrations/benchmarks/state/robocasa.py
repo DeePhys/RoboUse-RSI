@@ -1,25 +1,7 @@
-"""Cross-process serialization for recovery snapshots.
+"""Capture, restore and serialize RoboCasa physics, controllers and RNG state.
 
-The in-memory
-``SimulatorSnapshot`` used by ``rpc.run_remote_robocasa_oracle_branch3`` and
-``rpc.run_remote_robocasa_postfailure_gated_branch3`` cannot be pickled as-is:
-each ``ObjectStateSnapshot.target`` is a live reference into the RoboCasa
-controller tree, not data. This module factors the pure-data capture/restore
-logic out of those two runners (byte-identical in both) and adds a disk format:
-
-- ``.meta.json``    -- shapes/dtypes manifest + state_sha256 + controller
-                        target type names (order-sensitive identity check)
-- ``.physics.npz``  -- flattened_state, numpy/python RNG state arrays
-- ``.aux.npz``      -- physics_auxiliary + environment_values ndarrays
-- ``.controllers.pkl`` -- controller_states values (plain dict/scalar/ndarray
-                        trees only -- never a live object), pickled because
-                        RNG state and nested dict shapes are awkward as npz
-
-``dump_snapshot`` and ``load_snapshot`` are the public entry points. Both
-``rpc/run_remote_robocasa_oracle_branch3.py`` and
-``intervention/recovery/branching.py`` (T2) should import
-``capture_simulator_snapshot`` / ``restore_simulator_snapshot`` from here
-instead of keeping their own copies, once T1's smoke passes.
+In-process branches and disk replay share the same snapshot implementation.
+Serialized controller state contains data only; restoration resolves live targets.
 """
 
 from __future__ import annotations
@@ -139,7 +121,7 @@ def _controller_objects(env: Any) -> tuple[Any, ...]:
 
 
 def capture_simulator_snapshot(env: Any) -> SimulatorSnapshot:
-    """Identical in behavior to the private copies in the two branch3 runners."""
+    """Capture all state needed to reproduce sibling branches."""
     sim_data = getattr(env.sim, "data", None)
     environment_values = {
         name: _clone_state_value(getattr(env, name))
@@ -184,7 +166,7 @@ def restore_simulator_snapshot(
     expected_observation: Mapping[str, np.ndarray],
     flip_images: bool,
 ) -> tuple[Mapping[str, Any], dict[str, np.ndarray], dict[str, bool]]:
-    """Identical in behavior to the private copies in the two branch3 runners."""
+    """Restore an anchor and verify the frozen policy inputs."""
     physics = snapshot.physics
     env.sim.set_state_from_flattened(physics.flattened_state)
     env.sim.forward()

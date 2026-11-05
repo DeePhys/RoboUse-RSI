@@ -7,21 +7,16 @@
 #
 #     https://www.apache.org/licenses/LICENSE-2.0
 
-"""Registry of the robots PyRUA-Lean can drive.
+"""Lazy metadata for the implemented robot-facing Python APIs.
 
-Each robot module (``pyrualean.libero``, ``pyrualean.robocasa``,
-``pyrualean.robotwin``, ``openrsi.components.tools.python_cells.robodojo``) defines a module-level
-``ADAPTER`` describing the robot class, the host module that boots RPent's
-stack for it, the knowledge file and the words the contract uses for it.
-``get_adapter(name)`` imports the module lazily so a robot whose dependencies
-are missing does not break the others.
+These descriptors describe capabilities and prompt text. Runtime resource startup
+belongs to integrations and runtime, not to a component-selected host module.
 """
 
 from __future__ import annotations
 
 import importlib
 from dataclasses import dataclass
-from typing import Any
 
 ROBOTS: tuple[str, ...] = ("robodojo_xpl_rgb",)
 
@@ -30,20 +25,14 @@ ROBOTS: tuple[str, ...] = ("robodojo_xpl_rgb",)
 class RobotAdapter:
     """What the host and the prompt need to know about one robot."""
 
-    #: RPent robot name and the stem of ``knowledge/<name>.md``.
+    #: Robot identifier and the stem of its operating guide.
     name: str
     #: The policy-facing robot class (a :class:`openrsi.components.tools.python_cells.robot.RobotBase`).
     robot_cls: type
-    #: Module exposing ``Cell``, ``add_cell_args``, ``cell_from_args``,
-    #: ``boot_options``, ``boot`` and ``dump_card`` (see ``hosts/rpent_libero``).
-    host: str
     #: Knowledge file stem (``knowledge/<knowledge>.md``).
     knowledge: str
     #: How the contract names the robot: "a simulated Franka arm in the LIBERO benchmark".
     blurb: str
-    #: RPent's operating guides for this robot, relative to the RPent checkout.
-    guides_subdir: str = ""
-    guide_names: tuple[str, ...] = ()
     #: Example ``robo.show(...)`` calls quoted by the on-demand image note.
     show_examples: str = "`robo.show(<camera>)`"
     #: Services the robot object is bound to besides the simulator, as a
@@ -62,14 +51,11 @@ class RobotAdapter:
         """Whether the benchmark reports task success while the episode runs.
 
         True when the robot class has ``done`` (and ``terminated`` flags on its
-        results).  False for a robot whose success RPent reads only after its
+        results).  False for a robot whose success the runtime reads only after its
         planner has finished (RoboDojo declares ``done`` absent): the contract
         then says that the final scene is judged and nothing reports success.
         """
         return "done" not in getattr(self.robot_cls, "ABSENT_MEMBERS", ())
-
-    def host_module(self) -> Any:
-        return importlib.import_module(self.host)
 
 
 def get_adapter(name: str) -> RobotAdapter:
@@ -80,7 +66,7 @@ def get_adapter(name: str) -> RobotAdapter:
     module = importlib.import_module("openrsi.components.tools.python_cells.robodojo_rgb")
     adapter = getattr(module, "ADAPTER", None)
     if not isinstance(adapter, RobotAdapter):
-        raise ImportError(f"pyrualean.{name} defines no ADAPTER")
+        raise ImportError(f"Robot API {name} defines no ADAPTER")
     return adapter
 
 

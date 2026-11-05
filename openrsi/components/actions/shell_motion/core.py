@@ -2,24 +2,16 @@
 # Adapted for OpenRSI: package imports and shared execution/recording boundaries.
 """Constants, exceptions and one helper that tools import from `openrsi.components.actions.shell_motion.core`. Values are the harness defaults."""
 
-import os
-
 import numpy as np
 
 from openrsi.components.actions.shell_motion import geometry as geo
+from openrsi.config.joint_motion import JointMotionSettings
 
-SETTLE_STEPS = int(
-    os.environ.get("HEXASHELL_SETTLE_STEPS", 0)
-)  # extra fixed hold steps after a motion (none by default)
-SETTLE_TOL_RAD = float(
-    os.environ.get("HEXASHELL_SETTLE_TOL", 0.01)
-)  # joint tolerance for "settled"
-SETTLE_MAX_STEPS = int(
-    os.environ.get("HEXASHELL_SETTLE_MAX", 10)
-)  # longest settle wait, in action steps
-GRIPPER_STEPS = int(
-    os.environ.get("HEXASHELL_GRIPPER_STEPS", 8)
-)  # action steps charged by one gripper open/close
+# Public default costs used by explicitly loaded tool packs. Instance execution
+# settings live on EpisodeAPI.motion_settings, never in process environment variables.
+GRIPPER_STEPS = JointMotionSettings().gripper_steps
+SETTLE_MAX_STEPS = JointMotionSettings().settle_max_steps
+
 WORKSPACE = {
     "x": (-0.75, 0.75),
     "y": (-0.75, 0.60),

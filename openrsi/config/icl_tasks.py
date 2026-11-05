@@ -7,8 +7,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from openrsi.config.paths import CONFIG
-from openrsi.integrations.benchmarks.dependencies import ROBODOJO
+from openrsi.config.paths import CONFIG, benchmark_root
+
+ROBODOJO = benchmark_root("robodojo")
 
 
 def read_json(path: Path | str) -> dict:

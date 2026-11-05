@@ -1,5 +1,5 @@
 # Adapted from RoboProbe (Apache-2.0); see licenses/RoboProbe-Apache-2.0.txt.
-"""RoboDojo L3 inspect-inspired adapter types."""
+"""Motion plans and explicit action layouts shared by robot adapters."""
 
 from __future__ import annotations
 
@@ -10,14 +10,6 @@ from typing import Any, Protocol, runtime_checkable
 import numpy as np
 
 from openrsi.core.types import Action, Observation
-
-# The arx_x5 websocket action dict, in channel order.
-JOINT_CHANNELS: tuple[tuple[str, int], ...] = (
-    ("left_arm_joint_state", 6),
-    ("left_ee_joint_state", 1),
-    ("right_arm_joint_state", 6),
-    ("right_ee_joint_state", 1),
-)
 
 
 @dataclass(frozen=True)
@@ -55,8 +47,17 @@ class Policy(Protocol):
 class ActionSpace:
     """Joint channel layout used to encode/decode websocket action dicts."""
 
-    def __init__(self, channels: Sequence[tuple[str, int]] = JOINT_CHANNELS) -> None:
+    def __init__(self, channels: Sequence[tuple[str, int]]) -> None:
         self.channels = tuple(channels)
+        if (
+            not self.channels
+            or any(
+                not isinstance(name, str) or not name or type(size) is not int or size < 1
+                for name, size in self.channels
+            )
+            or len({name for name, _ in self.channels}) != len(self.channels)
+        ):
+            raise ValueError("Action channels require unique names and positive widths")
 
     @property
     def width(self) -> int:
@@ -149,9 +150,10 @@ class InfrastructureFailure(Exception):
 
 
 @dataclass(frozen=True)
-class RoboDojoActionSpec:
-    """The semantics RoboDojo exposes to the joint agent policy."""
+class ActionSpec:
+    """Named action bounds and control timing for an explicit channel layout."""
 
+    channels: tuple[tuple[str, int], ...]
     labels: tuple[str, ...]
     low: np.ndarray
     high: np.ndarray
@@ -161,7 +163,7 @@ class RoboDojoActionSpec:
 
     def __post_init__(self) -> None:
         width = len(self.labels)
-        channel_width = ActionSpace(JOINT_CHANNELS).width
+        channel_width = ActionSpace(self.channels).width
         if width != channel_width:
             raise ValueError(
                 f"action spec has {width} labels but the joint channels carry "

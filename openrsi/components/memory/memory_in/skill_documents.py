@@ -180,13 +180,20 @@ class SkillsLoader:
                 return content[match.end() :].strip()
         return content
 
-    def _parse_emerge_metadata(self, raw: str) -> dict:
-        """Parse skill metadata JSON from frontmatter (supports Emerge and openclaw keys)."""
+    def _parse_skill_metadata(self, raw: str) -> dict:
+        """Parse canonical OpenRSI skill metadata from frontmatter."""
+        if not raw:
+            return {}
         try:
             data = json.loads(raw)
-            return data.get("Emerge", data.get("openclaw", {})) if isinstance(data, dict) else {}
-        except (json.JSONDecodeError, TypeError):
-            return {}
+        except (json.JSONDecodeError, TypeError) as exc:
+            raise ValueError("Skill metadata must be JSON with an openrsi object") from exc
+        if not isinstance(data, dict) or set(data) - {"openrsi"}:
+            raise ValueError("Skill metadata requires the openrsi namespace")
+        metadata = data.get("openrsi", {})
+        if not isinstance(metadata, dict):
+            raise ValueError("Skill metadata openrsi must be an object")
+        return metadata
 
     def _check_requirements(self, skill_meta: dict) -> bool:
         """Check if skill requirements are met (bins, env vars)."""
@@ -200,16 +207,16 @@ class SkillsLoader:
         return True
 
     def _get_skill_meta(self, name: str) -> dict:
-        """Get Emerge metadata for a skill (cached in frontmatter)."""
+        """Get OpenRSI metadata for a skill (cached in frontmatter)."""
         meta = self.get_skill_metadata(name) or {}
-        return self._parse_emerge_metadata(meta.get("metadata", ""))
+        return self._parse_skill_metadata(meta.get("metadata", ""))
 
     def get_always_skills(self) -> list[str]:
         """Get skills marked as always=true that meet requirements."""
         result = []
         for s in self.list_skills(filter_unavailable=True):
             meta = self.get_skill_metadata(s["name"]) or {}
-            skill_meta = self._parse_emerge_metadata(meta.get("metadata", ""))
+            skill_meta = self._parse_skill_metadata(meta.get("metadata", ""))
             if skill_meta.get("always") is True or str(meta.get("always", "")).lower() == "true":
                 result.append(s["name"])
         return result

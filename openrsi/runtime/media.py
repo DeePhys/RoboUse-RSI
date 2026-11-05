@@ -6,7 +6,7 @@ from pathlib import Path
 
 def finalize_media(root):
     from openrsi.analysis.episode_video import write_recorded_video
-    from openrsi.runtime.recording import atomic_json
+    from openrsi.utils.io.json import atomic_json
 
     root = Path(root).resolve()
     manifest = json.loads((root / "manifest.json").read_text())
@@ -22,8 +22,10 @@ def finalize_media(root):
         exported[episode] = {
             "video": (directory / "trajectory.mp4").relative_to(root).as_posix(),
             "frames": (directory / "frames.json").relative_to(root).as_posix(),
-            "cameras": mapping["cameras"], "fps": mapping["fps"],
-            "layout": mapping["layout"], "source": mapping["timebase"],
+            "cameras": mapping["cameras"],
+            "fps": mapping["fps"],
+            "layout": mapping["layout"],
+            "source": mapping["timebase"],
         }
     manifest["media"] = exported
     manifest["recording"]["media_export"] = {"status": "exported" if exported else "no_frames"}

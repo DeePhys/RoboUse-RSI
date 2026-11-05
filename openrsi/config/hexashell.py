@@ -6,11 +6,13 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from openrsi.config.documents import load_mapping
+from openrsi.config.joint_motion import JointMotionSettings
 
 
 @dataclass(frozen=True)
 class HexaShellConfig:
     method: dict = field(default_factory=lambda: {"name": "shell_commands"})
+    motion: dict = field(default_factory=dict)
     source_root: Path | None = None
     use_reference_notes: bool = False
     model: str = "gpt-6-astra"
@@ -20,6 +22,11 @@ class HexaShellConfig:
     agent_python_packages: Path | None = None
 
     def __post_init__(self):
+        if not isinstance(self.motion, dict):
+            raise ValueError("motion must be a mapping")
+        motion = JointMotionSettings(**self.motion)
+        if self.source_root is not None and motion != JointMotionSettings():
+            raise ValueError("External tool packs require their fixed default motion settings")
         if type(self.use_reference_notes) is not bool:
             raise ValueError("use_reference_notes must be boolean")
         if self.use_reference_notes and self.source_root is None:

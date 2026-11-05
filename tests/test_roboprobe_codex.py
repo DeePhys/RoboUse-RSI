@@ -11,7 +11,8 @@ import pytest
 from openrsi.components.agent.motion_planning.eef import EefAgentPolicy
 from openrsi.components.agent.motion_planning.joint import JointAgentPolicy
 from openrsi.config.motion_planning import client_config_from_env
-from openrsi.core.motion import InfrastructureFailure, RoboDojoActionSpec
+from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from openrsi.core.motion import ActionSpec, InfrastructureFailure
 from openrsi.integrations.providers import codex_structured
 from openrsi.integrations.providers.tool_codex import (
     CodexAgentClient,
@@ -178,7 +179,8 @@ def test_codex_requires_measured_usage(invocation):
 def test_real_roboprobe_tools_round_trip_open_target_maps(invocation, mode):
     client = CodexAgentClient.from_env(invocation["env"])
     labels = tuple(f"{arm}_joint{i}" for arm in ("left", "right") for i in range(7))
-    spec = RoboDojoActionSpec(
+    spec = ActionSpec(
+        channels=JOINT_CHANNELS,
         labels=labels,
         low=np.full(14, -3.14),
         high=np.full(14, 3.14),

@@ -5,7 +5,7 @@
 | 文件 | 职责 |
 | --- | --- |
 | `shell_registry.py`、`shell_protocol.py` | Shell 命令契约、参数解析和可选任务工具加载；接收注入的 EpisodeAPI，不启动仿真 |
-| `python_cells/` | 持久 Python cell 状态、机器人原语和代码执行规则；通过注入 backend 执行动作 |
+| `python_cells/` | Python 工具契约、机器人原语和 backend 接口；cell/program 执行器位于 `runtime/code_execution` |
 | `capabilities.py` | 通用 Capability 注册与 JSON Schema 校验，保存注入的处理函数 |
 | `registry.py` | 现有环境 RPC 的公开操作白名单与名称映射 |
 | `api.py` | ModelAPI：校验参数后调用注入服务 |

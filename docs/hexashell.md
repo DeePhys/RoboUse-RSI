@@ -121,3 +121,7 @@ python -m pytest tests/robot_cells tests/test_pyrualean.py \
 测试覆盖动作拒绝、受阻/掉落、几何测量、对象抓持跟踪、沙箱、流式协议和图像历史。没有下载几何资产时，相关几何测试会显式跳过。替身测试验证接口和算法约束，不能替代真实物理任务成绩。
 
 Apache-2.0 原文、上游 NOTICE、修改范围和文件映射保存在 [licenses](../licenses/HexaShell-NOTICE.txt)。外置机器人几何来自 RoboDojo，遵守 [MIT 许可证](../licenses/RoboDojo-MIT.txt)。本次未复制任务解法、历史 skill、评分表、模型或 benchmark 资产。
+
+## 动作参数
+
+Shell预设的内置工具从配置 `motion` 读取 `joint_speed`、`joint_acceleration`、`settle_tolerance`、`settle_max_steps` 和 `gripper_steps`；默认分别为5、10、0.01、10和8。配置按实例注入，不再读取 `HEXASHELL_*` 环境变量。显式外置工具包包含固定步数/时序假设，使用它们时只允许默认motion设置，避免自定义参数与工具预算不一致。该配置不改变Python cells预设的运动接口。

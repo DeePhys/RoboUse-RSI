@@ -19,8 +19,8 @@ from its masks in the cameras that see it (:mod:`openrsi.components.perception.r
 ``back_project`` answers for the object under a pixel, ``camera_meta`` is worked out from the
 robot's state.  Motion and the gripper are unchanged.
 
-The host is :mod:`pyrualean.hosts.xpolicylab_robodojo_rgb`.  There is no VLA in that host:
-run the robot with ``--primitives no-vla``.
+This RGB robot API exposes no VLA. Select the ``no-vla`` primitive set;
+the OpenRSI runtime owns the host and service startup.
 """
 
 from __future__ import annotations
@@ -305,11 +305,8 @@ class RobodojoOfficialColourRobot(RobodojoRobot):
 ADAPTER = RobotAdapter(
     name="robodojo_xpl_rgb",
     robot_cls=RobodojoOfficialColourRobot,
-    host="openrsi.runtime.native_policy.host",
     knowledge="robodojo_xpl_rgb",
     blurb="a dual-arm ARX-X5 robot in the RoboDojo benchmark",
-    guides_subdir="",
-    guide_names=(),
     show_examples=(
         "`robo.show('cam_head')`, `robo.show('cam_left_wrist')` or `robo.show('cam_right_wrist')`"
     ),

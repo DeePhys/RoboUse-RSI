@@ -5,7 +5,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from openrsi.integrations.benchmarks.observations.robodojo_schema import STATE_KEYS
+from openrsi.config.robots.robodojo_observation import STATE_KEYS
 from openrsi.utils.image.calibration import array, camera_arrays
 from openrsi.utils.serialization import plain
 

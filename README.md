@@ -28,8 +28,14 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 | 用 Python cells、感知和运动工具控制机器人 | [HexaShell 安装、运行与复现范围](docs/hexashell.md) |
 | 独立验证与恢复、代码会话、Skills/Lessons 冻结与 Test | [EMERGE / EmbodiedEvo 接入与边界](docs/emerge-embodied-evo.md) |
 | 用持久 Python cells、RGB 感知原语执行 RoboDojo | [PyRUA-Lean 安装、运行与复现范围](docs/pyrualean.md) |
+| 多场景探索、知识冻结、独立测试与持久计划 | [研究流程与扩展](docs/research-workflows.md) |
+| 从八篇论文确定功能范围、最小case与通过条件 | [论文功能验收基线](docs/rsi-paper-acceptance.md) |
+| 选一个RSI方案后，如何运行、看懂流程并验收效果 | [按用户工作流验收](docs/rsi-workflow-acceptance.md) |
+| 八个参考方案的独立功能、实现缺口、架构归属与最小验收 | [功能验收矩阵](docs/rsi-feature-validation-matrix.md) · [可筛选 CSV](docs/rsi-feature-validation-matrix.csv) |
+| C01–C30 共用能力的逐项实测结果与缺陷 | [验收报告](docs/common-capabilities-validation-20261105.md) · [结果表](docs/common-capabilities-validation-20261105.csv) |
 | 如何新增模型或 benchmark 接口 | [接入层指南](openrsi/integrations/README.md) |
 | 各目录负责什么、模块之间如何调用 | [代码架构](openrsi/README.md) |
+| 最近的架构调整、接口迁移与剩余工作 | [架构调整记录](docs/architecture-adjustment-20261105.md) |
 | LLM 关节目标 / 末端路径规划、近期图像记忆与来源说明 | [运动规划接入](docs/roboprobe-integration.md) |
 | 直控与监督案例的过程、LLM 输入输出和视频 | [案例与演示](docs/scissors-supervision-and-icl.md) |
 | 2026-10-31 直控与监督的真实轨迹验证 | [验证报告](docs/refactor-validation-2026-10-31.md) |
@@ -156,13 +162,13 @@ RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / grip
 | --- | :---: | --- |
 | **VLM / LeRobot 训练数据保存** | ✅ | 日志按运行保留在 `runs/`，LLaMA-Factory 多模态样本与 LeRobot 视频/动作数据统一保存到独立训练集合，支持跨实验索引；逐控制步对齐状态/动作/图像，LeRobot 官方读回校验，缺失上下文或控制字段时明确标注/保留原记录。见[训练数据](openrsi/runtime/DATASETS.md) |
 | **YAML/JSON 配置 + CLI 启动** | ✅ | 配置任务、模型、预算和记忆策略，支持命令预览 |
-| **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration`、`shell_commands` 与 `native_policy` 工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
-| **独立验证与恢复（EMERGE 参考）** | 🟡 | 规划/验证分角色调用、通用操作说明和显式 workspace skill、连续恢复预算；未迁入并发专家、持久计划栈和想象搜索 |
-| **代码经验冻结（EmbodiedEvo 参考）** | 🟡 | 持久 Python、真实动作反馈、Skills/Lessons 写入与哈希冻结、新 Test 只读；无同场景 reset 或自动 campaign，不包含许可不明的原执行器源码 |
+| **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration`、`campaign`、`shell_commands` 与 `native_policy` 工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
+| **独立验证与恢复（EMERGE 参考）** | 🟡 | 规划/验证分角色调用、通用操作说明和显式 workspace skill、连续恢复预算；可用通用持久计划栈及候选预测/评分接口；原版计划更新语义、并发专家及 Cosmos/Robometer 候选择优链仍待完善 |
+| **代码经验冻结（EmbodiedEvo 参考）** | 🟡 | 持久 Python、真实动作反馈、Skills/Lessons 写入与哈希冻结、新 Test 只读；支持配置驱动的跨场景 Campaign；尚无原版同场景 reset 与冻结后 Test 场景采样，不包含许可不明的原执行器源码 |
 | **机器人代码控制（HexaShell 参考）** | 🟡 | 持续 Python cells、14 个机器人接口、多视角测量、动作预检查与受阻/掉落反馈、图像窗口记忆；接入统一日志/UI；当前适配 RoboDojo，其他 benchmark 的此方法适配待完成 |
 | **持久 Python cells（PyRUA-Lean 参考）** | 🟡 | 跨轮变量、RGB/SAM3 感知、IK 原语和工具反馈已迁入；真实 RoboDojo 初始观测与替身闭环通过，真实模型/SAM3 完整任务待验收 |
 | **可配置检测时机** | ✅ | episode 执行前/后检测可选；窗口监督支持筛查开关、频率和修复后验证 |
-| **经验驱动的探索外循环** | 🟡 | `exploration` 已连接尝试、真实评分、经验提炼与发布；跨任务批次和迁移效果评测待完善 |
+| **经验驱动的探索外循环** | 🟡 | `exploration` 已连接尝试、真实评分、经验提炼与发布；Campaign 已连接配置驱动的跨场景尝试、两种知识协议冻结和新会话测试；方法专用场景协议与迁移效果对照待完善 |
 | **相对 Skill 配方生成与重放** | 🟡 | 由分割、深度和工具轨迹生成相对计划；SAM3 + Pi0.5 冻结抓取计划重放已成功，更多运动/恢复分支待实测 |
 | **模型连接与功能角色解耦** | ✅ | 本地模型、HTTP API、RPC 分别适配；规划、检测和干预可绑定或共享模型服务 |
 | **统一服务配置覆盖所有执行模式** | 🟡 | 通用 Agent 已接入；ICL 与既有监督入口尚不能接收任意 services/bindings 组合 |

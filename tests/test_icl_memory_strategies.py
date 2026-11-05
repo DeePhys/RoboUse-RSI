@@ -14,6 +14,7 @@ from openrsi.components.memory.episode import AnchoredInteractionMemory, Interac
 from openrsi.components.memory.trajectory import TrajectoryMemory
 from openrsi.config.pipeline import PipelineConfig
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
+from openrsi.runtime.assembly.pipeline import build_memory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -88,7 +89,7 @@ def test_defaults_and_invalid_sampling_options(tmp_path):
     config = PipelineConfig.load(path)
     assert config.context["strategy"] == "icl"
     assert config.memory == {"strategy": "full"}
-    assert type(config.build_memory()) is InteractionMemory
+    assert type(build_memory(config)) is InteractionMemory
     data["memory"] = {"strategy": "full", "capacity": 25}
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="omit memory.capacity"):

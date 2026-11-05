@@ -10,7 +10,7 @@
 """Between XPolicyLab's two calls and an environment a program steps.
 
 XPolicyLab's evaluation client owns the simulator and asks a policy for actions: it sends an
-observation (``update_obs``) and asks what to do (``get_action``).  A PyRUA-Lean episode is the
+observation (``update_obs``) and asks what to do (``get_action``).  A code-policy episode is the
 other way round: a program calls a tool, the tool steps the environment and reads what came
 of it.  :class:`Bridge` turns one into the other.  The policy server answers ``get_action``
 with the next native action a tool has asked for; the tool's ``step`` returns when the client
@@ -18,9 +18,9 @@ has taken it and sent the observation that followed.
 
 A model thinks for minutes between two actions, far longer than the client waits for one
 answer, so ``get_action`` never holds the client longer than ``poll_s``: when no tool has
-stepped by then it answers :data:`WAIT`, and the adapter's ``deploy.py`` asks again.  An empty
+stepped by then it answers :data:`POLICY_WAIT`, and the adapter's ``deploy.py`` asks again.  An empty
 answer means the program has finished.  ``deploy.py`` adds the episode's step count and limit
-to each observation (``additional_info["pyrualean"]``) and reports the benchmark's verdict
+to each observation (``additional_info["execution"]``) and reports the benchmark's verdict
 when the episode is over (the protocol's ``trial_end``, which the server hands to
 ``on_trial_end``).
 
@@ -40,10 +40,7 @@ import threading
 import time
 from typing import Any
 
-#: ``get_action``'s answer while the program is still thinking.
-WAIT = [{"pyrualean": "wait"}]
-#: The key ``deploy.py`` puts the episode's status under, in an observation's additional_info.
-STATUS_KEY = "pyrualean"
+from openrsi.core.execution import EXECUTION_STATUS_KEY, POLICY_WAIT
 
 
 class EpisodeOver(RuntimeError):
@@ -74,7 +71,7 @@ class Bridge:
 
     def update_obs(self, obs: dict[str, Any]) -> None:
         with self._cv:
-            info = (obs.get("additional_info") or {}).get(STATUS_KEY)
+            info = (obs.get("additional_info") or {}).get(EXECUTION_STATUS_KEY)
             if isinstance(info, dict):
                 self._status = dict(info)
             # An older RoboDojo client hands out the frame rendered before the current
@@ -113,7 +110,7 @@ class Bridge:
                 action, self._action = self._action, None
                 self._cv.notify_all()
                 return [action]
-            return [] if self._finished else WAIT
+            return [] if self._finished else POLICY_WAIT
 
     def episode_end(self, info: dict[str, Any] | None) -> None:
         with self._cv:

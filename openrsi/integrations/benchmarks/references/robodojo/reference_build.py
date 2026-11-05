@@ -13,7 +13,7 @@ import numpy as np
 from openrsi.components.actions.conversion import validate_actions
 from openrsi.config.icl_tasks import load_task
 from openrsi.config.image_profiles import image_encoding
-from openrsi.integrations.benchmarks.observations.robodojo_schema import CAMERAS
+from openrsi.config.robots.robodojo_observation import CAMERAS
 from openrsi.integrations.benchmarks.references.robodojo.reference_bundle import (
     BUNDLE_VARIANT,
     CHILD_VARIANT,

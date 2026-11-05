@@ -6,9 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.components.agent.emerge import EmergeAgent
+from openrsi.components.agent.model_agent import ModelAgent
 from openrsi.components.agent.policies import DecisionPolicy
-from openrsi.components.memory.embodied_evo import EvoKnowledge
+from openrsi.components.detection.subgoal import SubgoalVerifier
+from openrsi.components.memory.workspace import WorkspaceKnowledge
 from openrsi.config.agent import validate_config
 from openrsi.core.decisions import (
     Capability,
@@ -20,7 +21,8 @@ from openrsi.core.decisions import (
 )
 from openrsi.core.types import Observation
 from openrsi.methods.registry import builtin_methods
-from openrsi.runtime.embodied_evo import EvoSession
+from openrsi.methods.workflows.verified_agent import VerifiedAgentWorkflow
+from openrsi.runtime.code_session import PersistentCodeSession
 
 
 class Service:
@@ -39,6 +41,9 @@ class Robot:
     def observe(self):
         return Observation("smoke", self.step, robot_state={"x": self.step})
 
+    def done(self):
+        return False
+
     def _execute(self, chunk, context):
         self.step += len(chunk.actions)
         return ToolOutcome("completed", len(chunk.actions))
@@ -49,10 +54,11 @@ def context(robot):
 
 
 def session(tmp_path, **settings):
-    return EvoSession(
+    return PersistentCodeSession(
         Robot(),
         tmp_path / "programs",
-        phase="playground",
+        knowledge_access="write",
+        allow_reset=True,
         knowledge_root=str(tmp_path / "knowledge"),
         frozen_root=str(tmp_path / "frozen"),
         **settings,
@@ -62,9 +68,10 @@ def session(tmp_path, **settings):
 def test_emerge_verification_and_recovery():
     planner = Service({"kind": "finish", "calls": [], "result": {"message": "done"}, "note": ""})
     verifier = Service({"verdict": "failed", "reason": "still displaced"})
-    agent = EmergeAgent(
-        planner, verifier, DecisionPolicy("coordinate", ("move",)), max_recoveries=1
-    )
+    policy = DecisionPolicy("coordinate", ("move",))
+    agent = ModelAgent(planner, policy)
+    workflow = VerifiedAgentWorkflow()
+    workflow.configure_verification(SubgoalVerifier(verifier, policy), max_recoveries=1)
     before, after = Observation("move", 0), Observation("move", 1)
     receipt = ToolResult(ToolCall("x", "move", {}), ToolOutcome("completed", 1), before, after)
     request = DecisionInput(
@@ -72,18 +79,22 @@ def test_emerge_verification_and_recovery():
         capabilities=(Capability("move", "", {"type": "object"}, "motion"),),
         feedback=(receipt,),
     )
-    agent.decide(request)
+    agent.decide(workflow.prepare_decision(request, {}))
     assert "still displaced" in planner.requests[0]["prompt"]
     assert len(verifier.requests) == 1
-    assert "budget exhausted" in agent.decide(request).result["message"]
+    assert "budget exhausted" in workflow.prepare_decision(request, {}).result["message"]
     assert len(planner.requests) == 1
 
 
 def test_no_verification_for_read():
     planner = Service({"kind": "finish", "calls": [], "result": {"message": "done"}, "note": ""})
     verifier = Service(None)
-    agent = EmergeAgent(planner, verifier, DecisionPolicy("coordinate"))
-    agent.decide(DecisionInput(Observation("smoke", 0)))
+    policy = DecisionPolicy("coordinate")
+    workflow = VerifiedAgentWorkflow()
+    workflow.configure_verification(SubgoalVerifier(verifier, policy))
+    ModelAgent(planner, policy).decide(
+        workflow.prepare_decision(DecisionInput(Observation("smoke", 0)), {})
+    )
     assert not verifier.requests
 
 
@@ -123,10 +134,10 @@ def test_freeze_only_knowledge_fresh_test_and_reset_denied(tmp_path):
     (tmp_path / "knowledge" / "private.txt").write_text("never transfer")
     snapshot = s.knowledge.freeze()
     assert snapshot["files"] == ["lessons/grasp.md", "skills/controller.py"]
-    test = EvoSession(
+    test = PersistentCodeSession(
         Robot(),
         tmp_path / "test",
-        phase="test",
+        knowledge_access="read",
         knowledge_root=str(tmp_path / "fresh"),
         frozen_root=str(tmp_path / "frozen"),
     )
@@ -143,7 +154,7 @@ def test_freeze_only_knowledge_fresh_test_and_reset_denied(tmp_path):
     bundle = tmp_path / "frozen" / "knowledge.json"
     bundle.write_text(bundle.read_text().replace("verify contact", "tampered"))
     with pytest.raises(ValueError, match="hash"):
-        EvoKnowledge(tmp_path / "fresh", phase="test", frozen_root=tmp_path / "frozen")
+        WorkspaceKnowledge(tmp_path / "fresh", access="read", frozen_root=tmp_path / "frozen")
 
 
 @pytest.mark.parametrize("name", ["emerge", "embodied_evo"])
@@ -184,7 +195,7 @@ def test_step_budget_and_primitive_signature(tmp_path):
 def test_agent_failure_closes_persistent_worker(tmp_path):
     from openrsi.components.tools.capabilities import CapabilityRegistry
     from openrsi.runtime.agent_loop import AgentRunner
-    from openrsi.runtime.embodied_evo import EvoAgent
+    from openrsi.runtime.code_session import SessionAgent
 
     s = session(tmp_path)
     s.execute({"code": "value=1"}, context(s.robot))
@@ -194,7 +205,7 @@ def test_agent_failure_closes_persistent_worker(tmp_path):
             raise RuntimeError("model unavailable")
 
     runner = AgentRunner(
-        agent=EvoAgent(FailedAgent(), s), tools=CapabilityRegistry(), observe=s.robot.observe
+        agent=SessionAgent(FailedAgent(), s), tools=CapabilityRegistry(), observe=s.robot.observe
     )
     with pytest.raises(RuntimeError, match="model unavailable"):
         runner.run()
@@ -211,14 +222,16 @@ def test_cancellation_closes_worker(tmp_path):
 
 @pytest.mark.parametrize("name", ["../escape.py", "submission/code.py", "/tmp/skills/a.py"])
 def test_knowledge_rejects_nontransferable_paths(name, tmp_path):
-    store = EvoKnowledge(tmp_path / "working", phase="playground", frozen_root=tmp_path / "frozen")
+    store = WorkspaceKnowledge(
+        tmp_path / "working", access="write", frozen_root=tmp_path / "frozen"
+    )
     with pytest.raises(ValueError):
         store.write(name, "x=1")
 
 
 def test_emerge_builtin_skills_are_loaded():
     from openrsi.components.memory.memory_in.skill_documents import SkillsLoader
-    from openrsi.config.native_methods import EMERGE_PROMPTS
+    from openrsi.config.execution_features import EMERGE_PROMPTS
 
     loader = SkillsLoader(None, EMERGE_PROMPTS)
     text = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
@@ -246,7 +259,7 @@ def test_native_numerical_snippets_and_import_boundary(tmp_path):
 
 def test_skill_overrides_are_explicit_and_requirements_filter(tmp_path):
     from openrsi.components.memory.memory_in.skill_documents import SkillsLoader
-    from openrsi.config.native_methods import EMERGE_PROMPTS
+    from openrsi.config.execution_features import EMERGE_PROMPTS
 
     path = tmp_path / "skills/planning/SKILL.md"
     path.parent.mkdir(parents=True)
@@ -259,7 +272,7 @@ def test_skill_overrides_are_explicit_and_requirements_filter(tmp_path):
     missing = tmp_path / "skills/missing/SKILL.md"
     missing.parent.mkdir()
     missing.write_text(
-        '---\nmetadata: {"Emerge":{"requires":{"bins":["openrsi-does-not-exist"]}}}\n---\nnot loaded'
+        '---\nmetadata: {"openrsi":{"requires":{"bins":["openrsi-does-not-exist"]}}}\n---\nnot loaded'
     )
     assert "missing" not in [s["name"] for s in loader.list_skills()]
     with pytest.raises(ValueError):
@@ -267,19 +280,21 @@ def test_skill_overrides_are_explicit_and_requirements_filter(tmp_path):
 
 
 def test_freeze_cannot_overwrite_or_alias_source(tmp_path):
-    store = EvoKnowledge(tmp_path / "working", phase="playground", frozen_root=tmp_path / "frozen")
+    store = WorkspaceKnowledge(
+        tmp_path / "working", access="write", frozen_root=tmp_path / "frozen"
+    )
     store.write("skills/a.py", "value=7")
     store.freeze()
     store.write("skills/a.py", "value=9")
     with pytest.raises(FileExistsError):
         store.freeze()
-    test = EvoKnowledge(tmp_path / "new", phase="test", frozen_root=tmp_path / "frozen")
+    test = WorkspaceKnowledge(tmp_path / "new", access="read", frozen_root=tmp_path / "frozen")
     files = test.files()
     files["skills/a.py"] = "changed"
     assert test.files()["skills/a.py"] == "value=7"
     with pytest.raises(ValueError, match="separate"):
-        EvoKnowledge(
-            tmp_path / "working", phase="playground", frozen_root=tmp_path / "working/skills/frozen"
+        WorkspaceKnowledge(
+            tmp_path / "working", access="write", frozen_root=tmp_path / "working/skills/frozen"
         )
 
 
@@ -292,3 +307,33 @@ def test_method_rejects_missing_verifier_and_test_write(tmp_path):
     config["agent"]["policy"]["allowed_tools"].append("knowledge.write")
     with pytest.raises(ValueError, match="not configured"):
         validate_config(config)
+
+
+@pytest.mark.parametrize("initial_terminal", [False, True])
+def test_code_stops_normally_at_environment_terminal(tmp_path, initial_terminal):
+    s = session(tmp_path, max_steps=1)
+    s.robot.done = lambda: initial_terminal or s.robot.step >= 1
+    try:
+        result = s.execute(
+            {"code": "for _ in range(10):\n    step({'value':[0]})\nprint('unreachable')"},
+            context(s.robot),
+        )
+        assert result.status == "interrupted" and result.data["ok"]
+        assert result.data["reason"] == "environment_terminal"
+        assert not result.data["stderr"] and "unreachable" not in result.data["stdout"]
+        assert result.executed_steps == s.robot.step == (0 if initial_terminal else 1)
+        assert s.closed and s.kernel.proc is None
+    finally:
+        s.close()
+
+
+def test_controller_interruption_is_not_mistaken_for_terminal(tmp_path):
+    s = session(tmp_path)
+    s.robot._execute = lambda chunk, context: ToolOutcome("interrupted", 0)
+    try:
+        result = s.execute({"code": "step({'value':[0]})"}, context(s.robot))
+        assert result.status == "error" and result.executed_steps == 0
+        assert "Native step interrupted" in result.data["stderr"]
+        assert "reason" not in result.data
+    finally:
+        s.close()

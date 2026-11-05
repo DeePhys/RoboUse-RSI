@@ -9,7 +9,7 @@ import pytest
 
 from openrsi.analysis.experiments import events, resolve_artifact
 from openrsi.runtime.recording import ExperimentRecorder
-from openrsi.runtime.recording_names_migration import organize_record_names
+from openrsi.runtime.recording.names_migration import organize_record_names
 
 
 def _worker(root, index):

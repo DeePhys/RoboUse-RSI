@@ -227,4 +227,12 @@ Codex provider 将结构化请求转换为提示文本和图片附件，模型�
 
 ## 可转移代码与经验
 
-`memory_in/skill_documents.py` 读取显式 workspace 的 SKILL.md，支持需求过滤和覆盖通用提示；`embodied_evo.py` 只冻结新产生的 `skills/`、`lessons/` 文本，带内容哈希供新 Test 会话只读加载。它们不替换逐步交互记忆，也不随包提供学习好的知识。见 [EMERGE / EmbodiedEvo](../../../docs/emerge-embodied-evo.md)。
+`memory_in/skill_documents.py` 读取显式 workspace 的 SKILL.md，支持需求过滤和覆盖通用提示；`workspace.py` 只冻结新产生的 `skills/`、`lessons/` 文本，带内容哈希供新 Test 会话只读加载。它们不替换逐步交互记忆，也不随包提供学习好的知识。见 [EMERGE / EmbodiedEvo](../../../docs/emerge-embodied-evo.md)。
+
+当前任务的显式计划状态由 `components/planning/state.py` 管理，与跨任务知识分开。多场景知识支持 `experience_corpus` 和 `skills_lessons` 两种内容协议，共享生产、冻结、只读测试的生命周期；使用见[研究流程](../../../docs/research-workflows.md)。
+
+## 工作知识与冻结快照
+
+[WorkspaceKnowledge](workspace.py) 管理 `skills/` 与 `lessons/` 文本，使用 `access="write"` 或 `access="read"`。写模式可修订工作文件并发布新快照；读模式加载并验证冻结内容，拒绝修改与发布。它不识别 Playground/Test 阶段；阶段到权限的映射属于方法层。快照继续使用 `workspace-session-v1` 协议。
+
+技能文档的frontmatter元数据使用 `metadata: {"openrsi": {"requires": {"bins": ["python"]}}}`；旧项目名称的元数据键不再作为运行协议；遇到非规范元数据会明确报错，避免悄悄丢弃依赖检查。

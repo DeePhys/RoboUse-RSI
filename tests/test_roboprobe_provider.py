@@ -15,18 +15,19 @@ from PIL import Image
 from openrsi.components.agent.motion_planning.images import encode_jpeg_data_uri
 from openrsi.components.agent.motion_planning.joint import JointAgentPolicy
 from openrsi.config.motion_planning import client_config_from_env
+from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import (
+    ActionSpec,
     CapabilityFailure,
     InfrastructureFailure,
     Observation,
-    RoboDojoActionSpec,
 )
 from openrsi.integrations.providers.tool_client import (
     AzureAgentClient,
     _retry_delay_seconds,
     classify_openai_error,
 )
-from openrsi.runtime.recording import redact
+from openrsi.utils.redaction import redact
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1"
 
@@ -85,14 +86,15 @@ def _observation(
     )
 
 
-def _spec(control_hz: float = 25.0) -> RoboDojoActionSpec:
+def _spec(control_hz: float = 25.0) -> ActionSpec:
     labels = tuple(
         [f"left_joint{i}" for i in range(1, 7)]
         + ["left_gripper"]
         + [f"right_joint{i}" for i in range(1, 7)]
         + ["right_gripper"]
     )
-    return RoboDojoActionSpec(
+    return ActionSpec(
+        channels=JOINT_CHANNELS,
         labels=labels,
         low=np.array([-10.0] * 6 + [0.0] + [-10.0] * 6 + [0.0]),
         high=np.array([10.0] * 5 + [3.14, 1.0] + [10.0] * 5 + [3.14, 1.0]),
@@ -838,7 +840,14 @@ def _fake_responses_that_records_create(monkeypatch, captured: list[dict]):
         def create(**kwargs):
             captured.append(kwargs)
             return SimpleNamespace(
-                model_dump_json=lambda: json.dumps({"id": "resp_1", "status": "completed", "output": [], "usage": {"input_tokens": 10, "output_tokens": 2}}),
+                model_dump_json=lambda: json.dumps(
+                    {
+                        "id": "resp_1",
+                        "status": "completed",
+                        "output": [],
+                        "usage": {"input_tokens": 10, "output_tokens": 2},
+                    }
+                ),
                 id="resp_1",
                 status="completed",
                 output=[

@@ -6,7 +6,7 @@ import json
 import re
 from uuid import uuid4
 
-from openrsi.runtime.recording_names import artifact_name
+from openrsi.runtime.recording.names import artifact_name
 from openrsi.utils.artifact_files import artifact_file
 
 

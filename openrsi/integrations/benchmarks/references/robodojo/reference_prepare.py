@@ -8,7 +8,7 @@ from copy import deepcopy
 
 from openrsi.components.detection.action_tracking import tracking_receipt
 from openrsi.components.memory.protocols.tool_calls import omitted_interval
-from openrsi.integrations.benchmarks.observations.robodojo_schema import STATE_KEYS
+from openrsi.config.robots.robodojo_observation import STATE_KEYS
 from openrsi.integrations.benchmarks.references.robodojo.reference_checks import (
     verify_training_manifest,
 )

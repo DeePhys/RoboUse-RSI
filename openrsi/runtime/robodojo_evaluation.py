@@ -4,7 +4,7 @@ from pathlib import Path
 from types import MethodType
 
 from openrsi.runtime.policy_failure import finalize_policy_failure, preserve_failure
-from openrsi.runtime.recording import atomic_json
+from openrsi.utils.io.json import atomic_json
 
 
 def bind_evaluation(environment, rollout, batch_rollout=None):

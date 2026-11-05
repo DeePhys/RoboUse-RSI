@@ -42,16 +42,6 @@ def check_dependencies():
     }
 
 
-def adapted_observation(obs):
-    return {
-        **obs,
-        "additional_info": {
-            **obs.get("additional_info", {}),
-            "hexashell": obs.get("additional_info", {}).get("pyrualean", {}),
-        },
-    }
-
-
 class RobotBridge:
     def __init__(self, bridge):
         self.bridge, self.seq = bridge, 0
@@ -73,7 +63,7 @@ class RobotBridge:
         except BridgeOver:
             raise EpisodeOver(self.bridge.over) from None
         self.seq += 1
-        return self.seq, adapted_observation(obs)
+        return self.seq, obs
 
 
 def task_prompt(host, config):
@@ -111,7 +101,7 @@ class CellContext:
 
         self.host = RobotHost(
             RobotBridge(bridge),
-            parse_obs(adapted_observation(bridge.get_obs()), 0),
+            parse_obs(bridge.get_obs(), 0),
             log=self.log,
             attach=self.attach,
             speed=SPEEDS[config.motion],
