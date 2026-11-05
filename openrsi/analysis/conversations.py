@@ -26,6 +26,8 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
             "request.submitted",
             "response.received",
             "usage.reported",
+            "shell.session.started",
+            "shell.session.completed",
         }:
             continue
         if d.get("operation") in {"finish", "reset", "health"}:
@@ -50,7 +52,21 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
             },
         )
         group["rows"].append(row)
-        if row["event"] == "call.started":
+        if row["event"] == "shell.session.started":
+            group["started"] = row
+            group["input"] = {"prompt": read(d.get("prompt"))}
+            group["model"] = d.get("model")
+            group["session"] = d.get("session_id")
+            group["native"] = True
+        elif row["event"] == "shell.session.completed":
+            group["ended"] = row
+            group["output"] = read(
+                {"public_events": d.get("events", []), "returncode": d.get("returncode")}
+            )
+            group["session"] = d.get("session_id")
+            group["native"] = True
+            group["usage"] = _usage(d.get("accounting", {}).get("reported_usage"))
+        elif row["event"] == "call.started":
             group["started"] = row
             group["input"] = read(d.get("input_ref"))
             group["adapter_input"] = group["input"]
@@ -72,6 +88,19 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
             sessions.setdefault(key, {"groups": [], "usage": None, "status": None, "events": []})[
                 "groups"
             ].append(group)
+
+    for group in groups.values():
+        if group["first"]["event"].startswith("shell.session.") and group["session"]:
+            session = sessions[(group["first"]["episode_id"], group["session"])]
+            session["usage"] = group["usage"]
+            session["events"] = group["rows"]
+            session["status"] = (
+                "completed"
+                if group["ended"] and group["ended"]["data"].get("returncode") == 0
+                else "running"
+                if not group["ended"]
+                else "failed"
+            )
 
     # Native SDK operation IDs can point to the session's first next() call.
     # Never use that ID to assign cumulative usage to one decision.
@@ -152,7 +181,10 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
         incoming, output = group["input"], group["output"]
         if incoming is None and output is None and not end:
             continue
-        failed = end and end["event"] == "call.failed"
+        shell_session = first["event"].startswith("shell.session.")
+        failed = end and (
+            end["event"] == "call.failed" or (shell_session and end["data"].get("returncode") != 0)
+        )
         status = "失败" if failed else "已返回" if end or output is not None else "等待响应"
         if (
             not end
@@ -172,6 +204,9 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
             if group["native"]
             else None
         )
+        if shell_session:
+            name = "Shell 模型会话（公开记录）"
+            native_note = "这是整个 shell 会话的公开记录，不是单轮模型请求；CLI 内部逐轮输入不可见，不能直接作为训练样本。"
         unique = {r["event_id"]: r for r in group["rows"]}
         items.append(
             {

@@ -1,0 +1,156 @@
+{
+  "schema": "openrsi-pyrualean-integration-validation-v1",
+  "date": "2026-11-04",
+  "branch": "user/zhanxch/v02_add_HexaShell_pyRUA-lean",
+  "base_commit": "05de8639652c2c842840cfaf0f38884f0225f75c",
+  "upstream": {
+    "url": "https://github.com/DAGroup-PKU/PyRUA-Lean",
+    "commit": "a8ed9fab9084c971d684136faf6d21e1afabd5b0",
+    "modified": false
+  },
+  "benchmark": {
+    "RoboDojo": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+    "local_compatibility_patches": "Pre-existing environment patches retained; submodule gitlink unchanged."
+  },
+  "implementation": "Original online cells, RGB robot, bridge, motion/IK, perception interfaces and OpenAI-compatible agent; not PyRUA-RSI offline programs.",
+  "validation": {
+    "openrsi": {
+      "passed": 422,
+      "subtests_passed": 6,
+      "skipped": 0,
+      "failed": 0
+    },
+    "upstream_selected": {
+      "passed": 124,
+      "skipped": 0,
+      "failed": 0,
+      "files": [
+        "test_arms.py",
+        "test_sandbox.py",
+        "test_robodojo_motion.py",
+        "test_robodojo_colour.py",
+        "test_robodojo_sight.py",
+        "test_openai_runtime.py"
+      ]
+    },
+    "ruff": "passed",
+    "git_diff_check": "passed",
+    "pip_check": "passed",
+    "cli": [
+      "source and command dry-run",
+      "policy dependency imports",
+      "YAML launch preview"
+    ],
+    "logs": {
+      "openrsi-tests": {
+        "junit": "runs/pyrualean-validation-20261104/openrsi-tests.xml",
+        "sha256": "5fe4815752cb75949f2031c73bb550ab75ce67294a8433194331b6ca2901ac63",
+        "junit_counts": {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "428",
+          "time": "32.025",
+          "timestamp": "2026-11-04T19:15:36.264954+08:00"
+        },
+        "summary": "422 passed, 6 subtests passed in 32.03s"
+      },
+      "upstream-tests": {
+        "junit": "runs/pyrualean-validation-20261104/upstream-tests.xml",
+        "sha256": "22efb2b2e4c1b1b431516aeda34aa7c9333b017293705c8c7d112be1a473da0d",
+        "junit_counts": {
+          "name": "pytest",
+          "errors": "0",
+          "failures": "0",
+          "skipped": "0",
+          "tests": "124",
+          "time": "50.419",
+          "timestamp": "2026-11-04T19:14:07.096022+08:00"
+        },
+        "summary": "124 passed in 50.43s"
+      }
+    }
+  },
+  "offline_e2e": {
+    "artifact": "runs/pyrualean-validation-20261104/offline-e2e",
+    "real_components": [
+      "separate policy process",
+      "private socket and NumPy transport",
+      "upstream play_episode and HTTP model loop",
+      "persistent Python cells",
+      "RGB robot and native bridge",
+      "motion IK and gripper primitives",
+      "step accounting and report hash verification"
+    ],
+    "test_doubles": [
+      "scripted local model HTTP endpoint",
+      "SAM3 masks",
+      "joint-target environment and native report fixture"
+    ],
+    "native_physics": false,
+    "external_model_calls": 0,
+    "native_steps_in_test_double": 7,
+    "scripted_model_requests": 4,
+    "model_claimed_success": true,
+    "fixture_verdict_success": false,
+    "additional_paths": [
+      "native step budget",
+      "cell decision budget",
+      "provider error unscored",
+      "noncooperative Python cell timeout and child reaping",
+      "duplicate action rejection",
+      "capture-only real child process; no actions or score"
+    ]
+  },
+  "limitations": [
+    "No live SAM3 model or checkpoint was loaded in this verification.",
+    "No real model endpoint or credentials were used.",
+    "No Isaac Sim episode or task-success benchmark was run; the GPU was occupied by an independent authorized RoboRAG evaluation.",
+    "Not a reproduction of published success rates, other robot backends or offline PyRUA-RSI.",
+    "Upstream fills missing usage fields with zero; those counters alone cannot establish billed cost."
+  ],
+  "test_environment": {
+    "python": "3.11.16",
+    "packages": {
+      "numpy": "1.26.4",
+      "scipy": "1.17.1",
+      "Pillow": "13.0.0",
+      "mcp": "1.30.0",
+      "uvicorn": "0.54.0",
+      "httpx": "0.28.1",
+      "pytest": "9.2.0"
+    }
+  },
+  "source_sha256": {
+    ".gitmodules": "c4a1ae420c8ad27ff9dd3de8b2e040c22c332384170dd020c170d97cf83890ff",
+    "README.md": "6f8ff7b65866619df421310de945f7ef0b9a759846540828bc0465972b5fe9f7",
+    "docs/pyrualean.md": "96551ca21190d95f4087ba789db8c15c18320d7b86c16d022651c4dea2f43e4f",
+    "licenses/PyRUA-Lean-Apache-2.0.txt": "4135cedb444c19860a53c85dc984b9c0a9644cba632c8ef44c45cbb1f88699b2",
+    "licenses/PyRUA-Lean-NOTICE.txt": "711507a1207afa8d573759c0b5b68979db8f2c91ac7401d45ac7c2e9793b9745",
+    "openrsi/cli/main.py": "f0df06283b2d7d3a4f1cad25c39c8f0925234b541d7f466882e43d01ab4dd72a",
+    "openrsi/cli/pyrualean_commands.py": "b0269a6586770383b1564f8c4fbc49c2ea45056cbb01c037d09ac5e18dd4c2c5",
+    "openrsi/cli/run_commands.py": "5039bd0de41840cc0bcbec5f6e07651ca20552aa52a4a8070d1bf73ad53bc359",
+    "openrsi/config/launch/pyrualean.yaml": "4850e6cfbfef2b9e3ef375ea94e7abe15d46a23ba8a2f607428753b3af52bcca",
+    "openrsi/config/pyrualean.example.json": "e336ebfea8cbdff407ea1bcfef0979165eba52cc7cde3104b35aad590a4f40ce",
+    "openrsi/config/pyrualean.py": "7302c161e618cd68b06b96f11c3a607c69680a0833be2fb94861ae802895240c",
+    "openrsi/core/native_policy.py": "a98fc420ccca7a65c962a5a601c8266fb0cdc6b6848b2e0c907b6d057e2c8302",
+    "openrsi/integrations/pyrualean/__init__.py": "01c7c51dcc46b90b7180cc4729140791688b5b05431ac068ea204ee620d61e57",
+    "openrsi/integrations/pyrualean/observations.py": "d0eaed8b381923a3fc97ef83dc920a672dc454493b3a81f28b9725143f43bba9",
+    "openrsi/integrations/pyrualean/protocol.py": "99cbe225e729380e580d0358a519f3d5d12a5b72e6f80bef19921da8fe6789d1",
+    "openrsi/integrations/pyrualean/provenance.py": "6c11a9264ea9f4127aaba7f47287fb947f6455f8ce5578b53f8fa8342e051ffd",
+    "openrsi/integrations/pyrualean/source.py": "ace598855d0f5b78b145442bb1d69d729cbd5cd8a6c6d44170c92c13d9ef98ef",
+    "openrsi/integrations/pyrualean/worker.py": "294cbbf50e53b4f17b1eaaee6b21c0437e8f0a942489134e70dcd654d7a9da94",
+    "openrsi/methods/README.md": "3d28397684462e72e8ce0a682fad1ed2dd0911b704383e509d63f9bcdaaf7d06",
+    "openrsi/methods/registry.py": "4aebb6d4ab10602e7023b0e834dd6a4b4b678ca8c19394ee338e1f92e9c62f9f",
+    "openrsi/methods/workflows/pyrualean.py": "87bc9e92e56d9bd922cbb649140fb09db2b5a15bfb292f36369b902330f2a848",
+    "openrsi/runtime/hexashell.py": "d5f20657e0a59e9a914697153b926753f4b33a77f740ccb925b59a9171be97b6",
+    "openrsi/runtime/hosts/native_episode.py": "e843f6c64b3953b66e70c7f5f95459addaf86bdd169a8d45f748d42cc5c7ed99",
+    "openrsi/runtime/hosts/robodojo.py": "848dafd27e07b47406819108fc4365291c0a7a259f30e908203359dd4d9424ac",
+    "openrsi/runtime/launch/pyrualean.py": "41a68a5df981fd5905028dfec08eb91ebd21aa37892034e48bb56c542bfc6bb4",
+    "openrsi/runtime/pyrualean.py": "e0e7fa3736b633ff3ad1ebcbc30f0c8f784d0c53030e7cd1921ae337ce66d3c9",
+    "pyproject.toml": "eb87325f1e4361dfd5fcfd8054ef1ff9bf71eded2878a3a63c34287b9ab9b516",
+    "tests/test_pyrualean.py": "dd809499176d9f908e5a600d1ed039cfdefb415a0c66b9e446eca3e293f620a8",
+    "third_party/readme.md": "1dbfcb03aa8f77bdab901982c23fbc619318d55b1322648519fac8ba4680c834"
+  }
+}

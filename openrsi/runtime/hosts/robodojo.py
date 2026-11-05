@@ -36,6 +36,36 @@ def run_from_options(args) -> int:
     if getattr(args, "reviewer_config", None) is not None:
         args.reviewer_config = args.reviewer_config.expanduser().resolve()
     roboprobe = getattr(args, "rollout", "policy") in ("motion_joint", "motion_eef")
+    if getattr(args, "rollout", "policy") == "hexashell":
+        if getattr(args, "runtime_backend", "eval") != "eval":
+            raise ValueError(
+                "HexaShell currently requires the eval backend (native joint controller)"
+            )
+        if args.agent_config is None:
+            raise ValueError("hexashell rollout requires --agent-config")
+        args.agent_config = args.agent_config.resolve()
+        # Validate the workflow and frozen profile before starting Isaac Sim.
+        from openrsi.config.hexashell import HexaShellConfig
+        from openrsi.config.shell_profiles import activate, profile
+        from openrsi.methods.registry import builtin_methods
+
+        hexa = HexaShellConfig.load(args.agent_config)
+        builtin_methods().build(hexa.method, context_kind="shell")
+        activate(hexa.source_root)
+        profile(hexa.source_root, args.task)
+    if getattr(args, "rollout", "policy") == "pyrualean":
+        from openrsi.config.pyrualean import PyRUALeanConfig
+        from openrsi.config.python_cells_source import verify_source
+        from openrsi.methods.registry import builtin_methods
+
+        if getattr(args, "runtime_backend", "eval") != "eval":
+            raise ValueError("PyRUA-Lean requires the native eval backend")
+        if args.agent_config is None:
+            raise ValueError("pyrualean rollout requires --agent-config")
+        args.agent_config = args.agent_config.resolve()
+        pyrua = PyRUALeanConfig.load(args.agent_config)
+        builtin_methods().build(pyrua.method, context_kind="native_policy")
+        verify_source()
     if getattr(args, "runtime_backend", "eval") == "steppable":
         if roboprobe:
             raise ValueError("RoboProbe requires --runtime-backend eval")
@@ -113,7 +143,7 @@ def run_from_options(args) -> int:
             policy_name=args.policy_name,
             additional_info=(
                 "action_type=joint"
-                if args.rollout == "supervised" or roboprobe
+                if args.rollout in ("supervised", "hexashell", "pyrualean") or roboprobe
                 else "action_type=ee"
             ),
             seed=args.seed,
@@ -165,7 +195,7 @@ def run_from_options(args) -> int:
         env_cfg, _ = process_config(env_cfg, task_name=args.task)
         OmegaConf.update(env_cfg, "sim.scene.num_envs", 1, force_add=True)
         OmegaConf.update(env_cfg, "eval_cfg.num_envs", 1, force_add=True)
-        env_cfg.sim.seed = [0]
+        env_cfg.sim.seed = [args.seed] if args.rollout in ("hexashell", "pyrualean") else [0]
         OmegaConf.update(
             env_cfg,
             "camera.default_frequency",
@@ -175,7 +205,7 @@ def run_from_options(args) -> int:
         stage = "create RoboDojo environment"
         client_options = (
             {"client_factory": _OfflineClient}
-            if args.capture_only or args.rollout == "agent" or roboprobe
+            if args.capture_only or args.rollout in ("agent", "hexashell", "pyrualean") or roboprobe
             else {}
         )
         env = create_environment(
@@ -197,6 +227,32 @@ def run_from_options(args) -> int:
         env.env_seeds = [args.layout]
         stage = "reset task scene"
         env.reset(seed=[args.layout])
+
+        if args.rollout == "pyrualean":
+            from openrsi.runtime.pyrualean import run_native
+
+            if args.max_steps is not None:
+                if args.max_steps <= 0:
+                    raise ValueError("max_steps must be positive")
+                env.step_lim = min(env.step_lim, args.max_steps)
+            stage = "run PyRUA-Lean workflow"
+            run_native(
+                env, args.agent_config, results_root, task=args.task, capture_only=args.capture_only
+            )
+            return 0
+
+        if args.rollout == "hexashell":
+            from openrsi.runtime.hexashell import run_native
+
+            if args.max_steps is not None:
+                if args.max_steps <= 0:
+                    raise ValueError("max_steps must be positive")
+                env.step_lim = min(env.step_lim, args.max_steps)
+            stage = "run HexaShell workflow"
+            run_native(
+                env, args.agent_config, results_root, task=args.task, capture_only=args.capture_only
+            )
+            return 0
 
         if args.capture_only:
             from openrsi.runtime.validation.camera import run

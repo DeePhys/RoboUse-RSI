@@ -8,6 +8,7 @@ from pathlib import Path
 from openrsi.analysis.live import contained
 
 OPERATIONS = {
+    "shell.command": "执行 Shell 机器人命令",
     "robot.frame": "机器人训练帧",
     "observe": "获取场景观测",
     "execute": "执行机器人动作",
@@ -40,6 +41,18 @@ OPERATIONS = {
     "execute_plan": "执行干预计划",
 }
 EVENTS = {
+    "shell.session.started": "开始 Shell 模型会话",
+    "shell.session.completed": "Shell 模型会话结束",
+    "method.configured": "记录流程配置",
+    "method.profile": "记录任务工具与提示",
+    "method.finished": "流程执行结束",
+    "method.failed": "流程执行异常",
+    "code_dialogue.tool": "Python 工具执行反馈",
+    "code_dialogue.request": "准备 Python 决策请求",
+    "code_dialogue.response": "收到 Python 决策响应",
+    "code_policy.capture": "采集初始观测与任务提示",
+    "code_policy.dependencies": "记录策略依赖版本",
+    "code_policy.result": "Python 策略进程结束",
     "motion.planned": "机器人路径规划完成",
     "motion.configured": "记录运动规划配置",
     "motion.stopped": "停止运动规划",

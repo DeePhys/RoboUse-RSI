@@ -6,6 +6,8 @@ from importlib.metadata import entry_points
 from openrsi.methods.workflows.agent import AgentWorkflow
 from openrsi.methods.workflows.episode import EpisodeWorkflow
 from openrsi.methods.workflows.exploration import ExplorationWorkflow
+from openrsi.methods.workflows.native_policy import NativePolicyWorkflow
+from openrsi.methods.workflows.shell_commands import ShellCommandWorkflow
 from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
 
 
@@ -47,6 +49,8 @@ def builtin_methods():
     registry = MethodRegistry()
     registry.register("motion_planning", MotionPlanningWorkflow)
     registry.register("agent", AgentWorkflow)
+    registry.register("shell_commands", ShellCommandWorkflow)
+    registry.register("native_policy", NativePolicyWorkflow)
     registry.register("exploration", ExplorationWorkflow)
     registry.register("episode", EpisodeWorkflow)
     registry.register("window_supervision", WindowSupervisionWorkflow)

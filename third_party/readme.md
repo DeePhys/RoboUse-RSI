@@ -23,3 +23,5 @@ OpenRSI 不复制其环境实现，只调用官方评测入口和环境生命周
 ```bash
 git submodule update --init --depth 1 --filter=blob:none third_party/RoboTwin
 ```
+
+HexaShell 和 PyRUA-Lean 的公开方法已按职责迁入 OpenRSI，不需要初始化这两个项目的子模块。来源、许可证及修改说明见 [licenses](../licenses/integration-sources.json)；用法见 [shell 工具流程](../docs/hexashell.md) 和 [Python cells 流程](../docs/pyrualean.md)。SAM3 仍作为外部模型依赖，RoboDojo 仍作为外部 benchmark 调用。

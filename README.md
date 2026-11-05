@@ -22,7 +22,9 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 | 如何组合文件经验、VLA 抓取技能、探索和相对计划重放；RPent 兼容范围 | [记忆驱动的规划与探索](docs/memory-guided-exploration.md) |
 | 指定 Pi0.5 / SAM3、原生 Codex 工具会话的安装、运行与实测 | [安装运行](docs/native-tool-setup.md) · [验证记录](docs/native-tool-validation-20261102.md) |
 | LIBERO-PRO 官方模型、经验库及完整成功轨迹 | [沙拉酱入篮：安装与实测](docs/libero-pro-validation-20261102.md) |
-| 四种流程如何运行、如何调整监督与经验提炼时机 | [Methods：流程设计与扩展](openrsi/methods/README.md) |
+| 流程方法如何运行、如何调整监督与经验提炼时机 | [Methods：流程设计与扩展](openrsi/methods/README.md) |
+| 用 shell 工具与任务 recipe 执行 RoboDojo | [HexaShell 安装、运行与复现范围](docs/hexashell.md) |
+| 用持久 Python cells、RGB 感知原语执行 RoboDojo | [PyRUA-Lean 安装、运行与复现范围](docs/pyrualean.md) |
 | 如何新增模型或 benchmark 接口 | [接入层指南](openrsi/integrations/README.md) |
 | 各目录负责什么、模块之间如何调用 | [代码架构](openrsi/README.md) |
 | LLM 关节目标 / 末端路径规划、近期图像记忆与来源说明 | [运动规划接入](docs/roboprobe-integration.md) |
@@ -149,7 +151,9 @@ RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / grip
 | --- | :---: | --- |
 | **VLM / LeRobot 训练数据保存** | ✅ | 日志按运行保留在 `runs/`，LLaMA-Factory 多模态样本与 LeRobot 视频/动作数据统一保存到独立训练集合，支持跨实验索引；逐控制步对齐状态/动作/图像，LeRobot 官方读回校验，缺失上下文或控制字段时明确标注/保留原记录。见[训练数据](openrsi/runtime/DATASETS.md) |
 | **YAML/JSON 配置 + CLI 启动** | ✅ | 配置任务、模型、预算和记忆策略，支持命令预览 |
-| **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration` 四种工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
+| **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration`、`shell_commands` 与 `native_policy` 工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
+| **Shell 工具控制（HexaShell 参考）** | 🟡 | 公开任务工具、recipe 与命令流程已迁入，34 个 profile 可加载，真实 RoboDojo 初始观测已验证；完整模型任务与 Open 任务接口待验收 |
+| **持久 Python cells（PyRUA-Lean 参考）** | 🟡 | 跨轮变量、RGB/SAM3 感知、IK 原语和工具反馈已迁入；真实 RoboDojo 初始观测与替身闭环通过，真实模型/SAM3 完整任务待验收 |
 | **可配置检测时机** | ✅ | episode 执行前/后检测可选；窗口监督支持筛查开关、频率和修复后验证 |
 | **经验驱动的探索外循环** | 🟡 | `exploration` 已连接尝试、真实评分、经验提炼与发布；跨任务批次和迁移效果评测待完善 |
 | **相对 Skill 配方生成与重放** | 🟡 | 由分割、深度和工具轨迹生成相对计划；SAM3 + Pi0.5 冻结抓取计划重放已成功，更多运动/恢复分支待实测 |

@@ -32,6 +32,9 @@
 | [workflows/episode.py](workflows/episode.py) | 动作提议、执行前后检测与干预 | `propose / check / intervene / execute / record` |
 | [workflows/window_supervision.py](workflows/window_supervision.py) | 按窗口筛查、升级、修复与验证 | `window / start_screen / await_screen / expert` |
 | [workflows/exploration.py](workflows/exploration.py) | 多次尝试、真实评分、经验提炼与发布 | `attempt / reflect / publish / finish` |
+| [workflows/shell_commands.py](workflows/shell_commands.py) | 持续 shell 会话取命令、执行与结束 | `start / next_command / execute / finish` |
+| [workflows/native_policy.py](workflows/native_policy.py) | 独立策略进程与主线程仿真交替运行 | `start / next_action / execute / finish` |
+| [workflows/code_dialogue.py](workflows/code_dialogue.py) | Python cells 的多轮模型调用、工具反馈和重试规则 | 注入模型 transport、工具集与终止回调 |
 | [policies.py](policies.py) | 局部流程规则，目前为连续风险确认 | `ConsecutiveRisk.update(verdict)` |
 | [registry.py](registry.py) | 内置方法注册、扩展包加载、上下文匹配检查 | `register / build` |
 
@@ -101,6 +104,10 @@ attempt：运行一次任务并取得真实评分
 `ExplorationRunner.attempt()` 装配内部 Agent 流程。外层决定何时再次尝试，内层决定该次任务中如何交替决策与执行。当前没有通用的跨任务队列或自动迁移效果评测。
 
 ## 用配置选择方法
+
+HexaShell 另提供 `hexashell` 工作流与 `shell` 上下文：启动一个持续的 coding-agent 会话，逐条接收并执行 `robo` 命令，由 Runtime 校验预算、记录观测并取得原生评分。通过 `openrsi hexashell` 或 `serve robodojo --rollout hexashell` 运行，不能将它直接填入通用 Agent 的 `method` 字段，因为两者上下文不同。安装、配置与公开复现边界见 [HexaShell](../../docs/hexashell.md)。
+
+PyRUA-Lean 提供 `pyrualean` 工作流与 `native_policy` 上下文：独立策略进程运行上游 Python cells、感知与运动学，仿真主线程按序执行它发出的原生关节动作。`start / next_action / execute / finish` 的顺序由 Workflow 决定，预算、去重、进程清理与评分由 Runtime 负责。通过 `openrsi pyrualean` 或 `serve robodojo --rollout pyrualean` 运行，不能混用 `agent` 或 `shell` 上下文。见 [PyRUA-Lean](../../docs/pyrualean.md)。
 
 不同运行入口需要不同的执行上下文：
 
@@ -172,3 +179,5 @@ one_decision = "my_rsi.workflows:OneDecision"
 算法实现见 [Components](../components/README.md)，执行机制见 [Runtime](../runtime/README.md)，外层经验流程见 [记忆驱动的规划与探索](../../docs/memory-guided-exploration.md)。
 
 运动规划流程由 `workflows/motion_planning.py` 的 `MotionPlanningWorkflow` 提供，使用 `motion_planning` context：`done → observe → decide → execute`。Runtime 提供仿真和记录能力；关节或末端目标编译仍在 components，可分别替换。参见 [接入说明](../../docs/roboprobe-integration.md)。
+
+Shell 工具预设见 [HexaShell](../../docs/hexashell.md)，Python cells 预设见 [PyRUA-Lean](../../docs/pyrualean.md)。名称保留用于标识参考配置；公开方法的实现归入 OpenRSI，不在运行时导入第三方方法项目。两者复用统一实验记录和 RoboDojo 控制适配器。

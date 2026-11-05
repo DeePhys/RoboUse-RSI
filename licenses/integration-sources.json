@@ -1,5 +1,5 @@
 {
-  "scope": "New motion-planning and supervision integration; existing RPent attributions also remain applicable.",
+  "scope": "Owned algorithm integrations; source notices and licenses retained.",
   "sources": [
     {
       "repository": "https://github.com/RoboProbe/RoboProbe",
@@ -44,6 +44,41 @@
         "openrsi/methods/workflows/window_supervision.py"
       ],
       "notice": "Spotter-NOTICE.txt"
+    },
+    {
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "d1a2a24dc4c528a652b359fd689398530ef941d8",
+      "imported_via": "9cdcb04",
+      "license_file": "HexaShell-Apache-2.0.txt",
+      "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "upstream_license_verified": true,
+      "notice": "HexaShell-NOTICE.txt",
+      "locations": [
+        "openrsi/components/tools/shell_recipes",
+        "openrsi/components/actions/shell_motion",
+        "openrsi/config/shell_profiles"
+      ]
+    },
+    {
+      "repository": "https://github.com/DAGroup-PKU/PyRUA-Lean",
+      "revision": "a8ed9fab9084c971d684136faf6d21e1afabd5b0",
+      "imported_via": "9cdcb04",
+      "license_file": "PyRUA-Lean-Apache-2.0.txt",
+      "license_sha256": "4135cedb444c19860a53c85dc984b9c0a9644cba632c8ef44c45cbb1f88699b2",
+      "upstream_license_verified": true,
+      "notice": "PyRUA-Lean-NOTICE.txt",
+      "locations": [
+        "openrsi/components/tools/python_cells",
+        "openrsi/components/context/code_policy.py",
+        "openrsi/components/context/code_prompt.py",
+        "openrsi/components/actions/x5_kinematics.py",
+        "openrsi/components/perception/rgb_geometry.py",
+        "openrsi/methods/workflows/code_dialogue.py",
+        "openrsi/runtime/native_policy",
+        "openrsi/integrations/models/sam3_local.py",
+        "openrsi/config/prompts/python_cells",
+        "openrsi/integrations/providers/code_chat.py"
+      ]
     }
   ]
 }

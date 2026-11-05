@@ -166,9 +166,7 @@ def build_icl_parser():
         type=Path,
         help="Explicit verified reference directory; required for tasks without a configured 1-shot bundle",
     )
-    ap.add_argument(
-        "--sim-python", default=simulator_python()
-    )
+    ap.add_argument("--sim-python", default=simulator_python())
     ap.add_argument(
         "--policy-python",
         default=os.environ.get("OPENRSI_POLICY_PYTHON", str(CODE / ".venv/bin/python")),
@@ -226,14 +224,23 @@ def build_robodojo_parser() -> argparse.ArgumentParser:
     value.add_argument("--policy-name", default=command_default("run.robodojo", "policy_name"))
     value.add_argument(
         "--rollout",
-        choices=("icl", "policy", "supervised", "agent", "motion_joint", "motion_eef"),
+        choices=(
+            "icl",
+            "policy",
+            "supervised",
+            "agent",
+            "motion_joint",
+            "motion_eef",
+            "hexashell",
+            "pyrualean",
+        ),
         default=command_default("run.robodojo", "rollout"),
     )
     value.add_argument("--runtime-backend", choices=("eval", "steppable"), default="eval")
     value.add_argument("--placement-settle-steps", type=int, default=20)
     value.add_argument("--capture-only", action="store_true")
     value.add_argument(
-        "--agent-config", type=Path, help="Generic agent or exploration YAML for the agent rollout"
+        "--agent-config", type=Path, help="Agent, HexaShell or PyRUA-Lean workflow configuration"
     )
     value.add_argument(
         "--max-steps", type=int, help="Explicit test action budget, including repairs"
@@ -286,7 +293,8 @@ def build_supervise_parser():
     parser.add_argument("--engine", choices=("qwen", "api", "codex", "claude"), default=None)
     parser.add_argument("--model", default=None)
     parser.add_argument(
-        "--preset", choices=SPOTTER_PRESETS,
+        "--preset",
+        choices=SPOTTER_PRESETS,
         help="use an original Spotter condition; incompatible algorithm overrides are rejected",
     )
     parser.add_argument(
@@ -294,20 +302,14 @@ def build_supervise_parser():
         choices=("bounded", "sync"),
         default=None,
     )
-    parser.add_argument(
-        "--max-ahead", type=int, default=None
-    )
+    parser.add_argument("--max-ahead", type=int, default=None)
     parser.add_argument("--window-chunks", type=int)
-    parser.add_argument(
-        "--confirm-windows", type=int, default=None
-    )
+    parser.add_argument("--confirm-windows", type=int, default=None)
     parser.add_argument(
         "--no-screen", action="store_true", default=None, help="judge every eligible window"
     )
     parser.add_argument("--max-interventions", type=int)
-    parser.add_argument(
-        "--action-budget", type=int, default=None
-    )
+    parser.add_argument("--action-budget", type=int, default=None)
     parser.add_argument("--plan-rounds", type=int)
     parser.add_argument(
         "--arm", choices=("both", "treat", "ctrl"), default=command_default("run.supervise", "arm")
@@ -319,8 +321,10 @@ def build_supervise_parser():
     parser.add_argument("--experiment-name")
     parser.add_argument("--one-shot", action="store_true", default=None)
     parser.add_argument(
-        "--learn", action="store_true", default=None,
-        help="save draft lessons; never overwrite the frozen bank"
+        "--learn",
+        action="store_true",
+        default=None,
+        help="save draft lessons; never overwrite the frozen bank",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
@@ -350,8 +354,14 @@ def supervise(argv=None):
         values = {
             key: getattr(args, key)
             for key in (
-                "execution", "max_ahead", "window_chunks", "confirm_windows",
-                "max_interventions", "action_budget", "plan_rounds", "learn",
+                "execution",
+                "max_ahead",
+                "window_chunks",
+                "confirm_windows",
+                "max_interventions",
+                "action_budget",
+                "plan_rounds",
+                "learn",
             )
             if getattr(args, key) is not None
         }
@@ -368,7 +378,9 @@ def supervise(argv=None):
                     parser.error(f"--{key.replace('_', '-')} conflicts with --preset {args.preset}")
             preset.validate_environment(os.environ)
             overrides.update(
-                engine=preset.engine, model=preset.model, one_shot=preset.one_shot,
+                engine=preset.engine,
+                model=preset.model,
+                one_shot=preset.one_shot,
                 environment={**os.environ, **preset.environment()},
             )
             if args.experiment_name is None:

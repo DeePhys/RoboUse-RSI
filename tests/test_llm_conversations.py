@@ -186,3 +186,41 @@ def test_window_partial_append_and_rotation_refresh_cursor(tmp_path):
     path.rename(path.with_suffix(".old"))
     path.write_bytes(raw)
     assert len(llm_window(store, ".", cursor=partial["cursor"])["events"]) == 1
+
+
+def test_shell_session_is_visible_without_fabricating_training_turns(tmp_path):
+    from openrsi.config.hexashell import HexaShellConfig
+    from openrsi.integrations.providers.codex_shell import CodexShellSession
+    from openrsi.runtime.datasets.dialogues import dialogue
+
+    recorder = ExperimentRecorder(tmp_path / "run", {"recording": {"primary": "logs"}})
+    episode = recorder.episode()
+    session = CodexShellSession(HexaShellConfig(), tmp_path, tmp_path)
+    with episode.scope():
+        session.record(
+            "shell.session.started",
+            prompt="Use robo to fold",
+            model="test-model",
+            training_eligible=False,
+        )
+    before = project(recorder)
+    assert len(before["items"]) == 1
+    with episode.scope():
+        session.record(
+            "shell.session.completed",
+            events=[{"type": "turn.completed"}],
+            returncode=0,
+            accounting={"reported_usage": {"input_tokens": 20, "output_tokens": 4}},
+            training_eligible=False,
+        )
+    after = project(recorder)
+    assert len(after["items"]) == 1
+    item = after["items"][0]["interaction"]
+    assert item["native"] and item["usage"] is None
+    assert item["title"] == "Shell 模型会话（公开记录）"
+    assert "不是单轮" in item["note"]
+    assert after["sessions"][0]["usage"]["input_tokens"] == 20
+    assert dialogue(events(recorder.root, category="llm"), {}) is None
+    episode.finish("completed")
+    recorder.finish("completed")
+    recorder.close()

@@ -4,6 +4,8 @@
 
 | 文件 | 职责 |
 | --- | --- |
+| `shell_registry.py`、`shell_protocol.py`、`shell_recipes/` | Shell 命令契约、参数解析和公开任务工具；接收注入的 EpisodeAPI，不启动仿真 |
+| `python_cells/` | 持久 Python cell 状态、机器人原语和代码执行规则；通过注入 backend 执行动作 |
 | `capabilities.py` | 通用 Capability 注册与 JSON Schema 校验，保存注入的处理函数 |
 | `registry.py` | 现有环境 RPC 的公开操作白名单与名称映射 |
 | `api.py` | ModelAPI：校验参数后调用注入服务 |
@@ -31,3 +33,5 @@ api = connect_tools("http://127.0.0.1:8420")
 `PrimitiveTools`、`PolicyTools`、`ProbeTools` 和 `SensorTools` 都接收已构建的 API，不自行连接外部系统。
 
 如何将能力加入 `allowed_tools`、设置策略委托预算，见 [Agent 指南](../agent/README.md)；连接与会话设置见 [服务指南](../../runtime/services/README.md)。
+
+两种代码控制参考预设见 [Shell 工具流程](../../../docs/hexashell.md) 和 [Python cells 流程](../../../docs/pyrualean.md)。流程算法放在 `methods`，进程/超时与记录放在 `runtime`，模型和 benchmark 连接放在 `integrations`。

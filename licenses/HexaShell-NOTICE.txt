@@ -1,0 +1,8 @@
+HexaShell — source: https://github.com/HexaFuture/HexaShell
+Revision d1a2a24dc4c528a652b359fd689398530ef941d8, Apache-2.0.
+Imported through OpenRSI branch user/zhanxch/v02_add_HexaShell_pyRUA-lean (9cdcb04).
+OpenRSI modifications: rehome public motion helpers and task tool algorithms under
+components; separate profiles, recipes and manuals into config; remove standalone
+CLI demos; use shared benchmark control and recording; reconstruct conservative
+path-cost estimates; initialize the route-tracking baseline. No private server,
+agent container or tool-evolution algorithm was released or is claimed reproduced.
