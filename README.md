@@ -37,7 +37,7 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 ### 1. 安装命令行入口
 
 ```bash
-git clone -b xzx/user/openrsi_v0.3 https://github.com/MichaelGaoZT/OpenRSI.git
+git clone --depth 1 -b xzx/user/openrsi_v0.3 https://github.com/MichaelGaoZT/OpenRSI.git
 cd OpenRSI
 python3 -m venv .venv
 source .venv/bin/activate
@@ -45,7 +45,7 @@ python -m pip install -e '.[runtime]'
 python -m openrsi --help
 ```
 
-Python 需要 3.10 或更高版本；RoboDojo 仿真使用独立的 Python 3.11 / Isaac Sim 5.1 环境，安装见[环境指南](environment/README.md)。上面的安装只包含框架依赖，模型权重、仿真器和任务资产需要另行准备。RoboCasa、RoboTwin 使用各自的独立环境。
+Python 需要 3.10 或更高版本；RoboDojo 仿真使用独立的 Python 3.11 / Isaac Sim 5.1 环境，安装见[环境指南](environment/README.md)。上面的安装只包含框架依赖，模型权重、仿真器、任务资产及任务专用扩展包需要另行准备，均不打入核心安装包。RoboCasa、RoboTwin 使用各自的独立环境。
 
 ### 2. 选择运行配置
 
@@ -152,7 +152,7 @@ RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / grip
 | **VLM / LeRobot 训练数据保存** | ✅ | 日志按运行保留在 `runs/`，LLaMA-Factory 多模态样本与 LeRobot 视频/动作数据统一保存到独立训练集合，支持跨实验索引；逐控制步对齐状态/动作/图像，LeRobot 官方读回校验，缺失上下文或控制字段时明确标注/保留原记录。见[训练数据](openrsi/runtime/DATASETS.md) |
 | **YAML/JSON 配置 + CLI 启动** | ✅ | 配置任务、模型、预算和记忆策略，支持命令预览 |
 | **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration`、`shell_commands` 与 `native_policy` 工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
-| **Shell 工具控制（HexaShell 参考）** | 🟡 | 公开任务工具、recipe 与命令流程已迁入，34 个 profile 可加载，真实 RoboDojo 初始观测已验证；完整模型任务与 Open 任务接口待验收 |
+| **Shell 工具控制（HexaShell 参考）** | 🟡 | 通用命令流程已迁入；任务工具和 recipe 通过可选扩展包准备，34 个 profile 可加载，真实 RoboDojo 初始观测已验证；完整模型任务与 Open 任务接口待验收 |
 | **持久 Python cells（PyRUA-Lean 参考）** | 🟡 | 跨轮变量、RGB/SAM3 感知、IK 原语和工具反馈已迁入；真实 RoboDojo 初始观测与替身闭环通过，真实模型/SAM3 完整任务待验收 |
 | **可配置检测时机** | ✅ | episode 执行前/后检测可选；窗口监督支持筛查开关、频率和修复后验证 |
 | **经验驱动的探索外循环** | 🟡 | `exploration` 已连接尝试、真实评分、经验提炼与发布；跨任务批次和迁移效果评测待完善 |

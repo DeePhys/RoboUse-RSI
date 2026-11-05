@@ -42,6 +42,7 @@ GROUPS = {
         "ledger": "memory_commands:ledger",
     },
     "assets": {
+        "task-pack": "assets_commands:task_pack",
         "download": "assets_commands:download",
         "models": "assets_commands:models",
         "robodojo": "assets_commands:robodojo",

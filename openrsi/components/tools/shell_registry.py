@@ -14,18 +14,19 @@ from openrsi.components.actions.shell_motion.core import (
     tool_rotation,
 )
 from openrsi.components.tools.shell_protocol import base_commands, parse_command
-from openrsi.config.shell_profiles import base_task, profile
+from openrsi.config.shell_profiles import base_task, profile, verify_source
 from openrsi.utils.serialization import plain
 
 
 class Registry:
     def __init__(self, root, task="fold_clothes"):
         self.root = Path(root)
+        self.source = verify_source(self.root)
         self.commands = {}
         self.descriptors = base_commands()
         manuals = [(self.root / "interface/INTERFACE.md").read_text()]
         for resources in profile(root, task):
-            directory = Path(__file__).with_name("shell_recipes") / resources.relative_to(self.root)
+            directory = resources
             module_name = f"_openrsi_hexa_{base_task(task)}_{directory.name}"
             spec = importlib.util.spec_from_file_location(module_name, directory / "tool.py")
             module = importlib.util.module_from_spec(spec)

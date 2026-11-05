@@ -6,8 +6,11 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+from openrsi.config.task_packs import pack_root
+
 ROOT = Path(__file__).resolve().parents[1]
-HEXASHELL = ROOT / "openrsi/config/shell_profiles"
+
+HEXASHELL = pack_root()
 AVAILABLE = (HEXASHELL / "interface/INTERFACE.md").is_file() and all(
     importlib.util.find_spec(name) is not None for name in ("numpy", "transforms3d", "cv2", "PIL")
 )

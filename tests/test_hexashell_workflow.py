@@ -13,16 +13,20 @@ import pytest
 from openrsi.components.tools.shell_protocol import base_commands, parse_command
 from openrsi.config.hexashell import HexaShellConfig
 from openrsi.config.shell_profiles import COMMIT, profile, task_prompt, verify_source
+from openrsi.config.task_packs import pack_root
 from openrsi.methods.registry import builtin_methods
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "openrsi/config/shell_profiles"
+
+SOURCE = pack_root()
 
 
 @pytest.fixture
 def hexa():
     if not (SOURCE / "interface/INTERFACE.md").is_file():
-        pytest.skip("Initialize the optional HexaShell submodule")
+        pytest.skip(
+            "Prepare optional task tools: python -m openrsi assets task-pack robodojo-shell"
+        )
     for package in ("numpy", "scipy", "cv2", "PIL", "transforms3d"):
         pytest.importorskip(package)
     from openrsi.config.shell_profiles import activate

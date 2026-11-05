@@ -1,3 +1,0 @@
-# RGB-only task geometry and ordered feature motion
-rgb_sequence
-table_plane

@@ -1,8 +1,10 @@
-"""Resolve packaged task profiles and record their upstream provenance."""
+"""Resolve optional task profiles without coupling their code to the core package."""
 
 import hashlib
 import re
 from pathlib import Path
+
+from openrsi.config.task_packs import pack_root, verify_pack
 
 COMMIT = "d1a2a24dc4c528a652b359fd689398530ef941d8"
 URL = "https://github.com/HexaFuture/HexaShell"
@@ -21,7 +23,7 @@ def profile(root, task):
     enabled = directory / "enabled_tools.txt"
     if not enabled.is_file():
         raise ValueError(
-            f"No supported HexaShell profile for {task}; choose one of the packaged task profiles. "
+            f"No supported HexaShell profile for {task}; prepare the optional robodojo-shell task pack. "
             "The eight Open tasks require an additional executor and are not supported."
         )
     tools = []
@@ -72,8 +74,26 @@ def digest(text):
 def verify_source(root):
     root = Path(root).resolve()
     if not (root / "interface/INTERFACE.md").is_file():
-        raise FileNotFoundError(root / "interface/INTERFACE.md")
-    return {"url": URL, "commit": COMMIT, "implementation": "openrsi", "profiles": str(root)}
+        raise FileNotFoundError(
+            f"Shell task resources missing at {root}. Run: python -m openrsi assets task-pack robodojo-shell"
+        )
+    if (root / "pack.json").exists() or root == pack_root().resolve():
+        pack = verify_pack(root)
+        return {
+            "url": URL,
+            "commit": COMMIT,
+            "implementation": "openrsi",
+            "profiles": str(root),
+            "task_pack": pack,
+        }
+    # Explicit local extensions are allowed; they are not claimed to be a pinned reference.
+    return {
+        "implementation": "openrsi",
+        "profiles": str(root),
+        "custom": True,
+        "url": None,
+        "commit": None,
+    }
 
 
 def activate(root):

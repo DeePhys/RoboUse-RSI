@@ -54,10 +54,14 @@
       "upstream_license_verified": true,
       "notice": "HexaShell-NOTICE.txt",
       "locations": [
-        "openrsi/components/tools/shell_recipes",
-        "openrsi/components/actions/shell_motion",
-        "openrsi/config/shell_profiles"
-      ]
+        "openrsi/components/actions/shell_motion"
+      ],
+      "optional_task_pack": {
+        "name": "robodojo-shell",
+        "descriptor": "openrsi/config/assets/task-packs.json",
+        "openrsi_revision": "fe5dbe73a755d530e1a4f7c2e6e1dff110ccdf72",
+        "contents": "Task tools, recipes, manuals and original license/notice; prepared outside the core package."
+      }
     },
     {
       "repository": "https://github.com/DAGroup-PKU/PyRUA-Lean",

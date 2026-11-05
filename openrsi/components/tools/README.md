@@ -4,7 +4,7 @@
 
 | 文件 | 职责 |
 | --- | --- |
-| `shell_registry.py`、`shell_protocol.py`、`shell_recipes/` | Shell 命令契约、参数解析和公开任务工具；接收注入的 EpisodeAPI，不启动仿真 |
+| `shell_registry.py`、`shell_protocol.py` | Shell 命令契约、参数解析和可选任务工具加载；接收注入的 EpisodeAPI，不启动仿真 |
 | `python_cells/` | 持久 Python cell 状态、机器人原语和代码执行规则；通过注入 backend 执行动作 |
 | `capabilities.py` | 通用 Capability 注册与 JSON Schema 校验，保存注入的处理函数 |
 | `registry.py` | 现有环境 RPC 的公开操作白名单与名称映射 |
@@ -35,3 +35,5 @@ api = connect_tools("http://127.0.0.1:8420")
 如何将能力加入 `allowed_tools`、设置策略委托预算，见 [Agent 指南](../agent/README.md)；连接与会话设置见 [服务指南](../../runtime/services/README.md)。
 
 两种代码控制参考预设见 [Shell 工具流程](../../../docs/hexashell.md) 和 [Python cells 流程](../../../docs/pyrualean.md)。流程算法放在 `methods`，进程/超时与记录放在 `runtime`，模型和 benchmark 连接放在 `integrations`。
+
+任务专用工具通过 `python -m openrsi assets task-pack robodojo-shell` 按需准备，保存在核心包之外。工具仍接收 OpenRSI 的 EpisodeAPI，由同一运行流程调度。

@@ -6,12 +6,13 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from openrsi.config.documents import load_mapping
+from openrsi.config.task_packs import pack_root
 
 
 @dataclass(frozen=True)
 class HexaShellConfig:
     method: dict = field(default_factory=lambda: {"name": "shell_commands"})
-    source_root: Path = Path(__file__).with_name("shell_profiles")
+    source_root: Path = field(default_factory=pack_root)
     model: str = "gpt-6-astra"
     reasoning_effort: str = "xhigh"
     max_wall_seconds: float = 7200

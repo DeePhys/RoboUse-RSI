@@ -2,16 +2,17 @@
 
 模型在持续的 shell 会话中使用 `robo` 命令，读取 RGB 和本体状态，再调用运动工具完成任务。预设命令为 `openrsi hexashell`，流程注册名为 **`shell_commands`**。
 
-公开工具、运动计算和任务 recipe 已迁入 OpenRSI，运行不需要 HexaShell 子模块。来源为 [HexaShell d1a2a24](https://github.com/HexaFuture/HexaShell/tree/d1a2a24dc4c528a652b359fd689398530ef941d8)，Apache-2.0 原文与修改说明见 [许可证](../licenses/HexaShell-Apache-2.0.txt)、[NOTICE](../licenses/HexaShell-NOTICE.txt)。上游未公开的 server、agent 容器和工具演化循环不在本次范围内。
+通用命令流程、工具协议和运动计算由 OpenRSI 实现；任务专用工具、手册和 recipe 放在可选的 OpenRSI 任务扩展包中，核心安装包不包含这些文件。运行不需要 HexaShell 子模块。来源为 [HexaShell d1a2a24](https://github.com/HexaFuture/HexaShell/tree/d1a2a24dc4c528a652b359fd689398530ef941d8)，Apache-2.0 原文与修改说明见 [许可证](../licenses/HexaShell-Apache-2.0.txt)、[NOTICE](../licenses/HexaShell-NOTICE.txt)。上游未公开的 server、agent 容器和工具演化循环不在本次范围内。
 
 ## 快速开始
 
 先按 [环境指南](../environment/README.md) 准备 RoboDojo 与任务资产。工具在仿真进程执行，控制端和仿真解释器均需安装 `.[runtime,hexashell]`。叠衣服使用兼容的 Isaac Sim 5.1 环境；通过 OpenRSI 环境适配处理版本问题，不修改 benchmark 源码。
 
-模型侧需要 Linux、bubblewrap、Codex CLI 和本机有效登录。模型工具只能访问隔离工作目录和公开观测。配置见 [hexashell.example.json](../openrsi/config/hexashell.example.json)；`source_root` 指向随包发布的任务配置，路径相对配置文件解析。
+模型侧需要 Linux、bubblewrap、Codex CLI 和本机有效登录。模型工具只能访问隔离工作目录和公开观测。配置见 [hexashell.example.json](../openrsi/config/hexashell.example.json)；默认读取已准备的任务扩展包；`source_root` 可指定自定义工具目录，路径相对配置文件解析。
 
 ```bash
 python -m pip install -e '.[runtime,hexashell]'
+python -m openrsi assets task-pack robodojo-shell
 .venvs/robodojo-cloth/bin/python -m pip install -e '.[runtime,hexashell]'
 
 # 不启动仿真；检查配置与本地工具加载
@@ -31,6 +32,16 @@ python -m openrsi launch --config openrsi/config/launch/hexashell.yaml --dry-run
 
 默认采用统一实验命名；`--output` 可指定一个尚不存在的目录。`--variant random` 复用基础任务的工具。公开的 34 个非 Open 任务 profile 可加载；八个 Open 任务依赖额外接口，目前明确拒绝，不能视为支持。
 
+## 任务扩展包
+
+`assets task-pack` 只在显式执行时准备资源，运行实验不会自动下载。版本和内容哈希固定在 `config/assets/task-packs.json`；下载后校验，缺失或被修改时拒绝加载。约 5.3 MB、551 个文件包含 34 个任务的工具与文档以及许可证，不含模型或仿真资产。
+
+源码安装默认保存到 `data/task-packs/robodojo-shell/<revision>/`，普通安装保存到用户缓存 `~/.cache/openrsi/task-packs/`（遵守 `XDG_CACHE_HOME`）。可用 `OPENRSI_TASK_PACK_ROOT` 统一改变缓存根目录；单独使用 `--destination` 时，运行配置的 `source_root` 也需指向该目录。
+
+准备过程优先读取本地 Git 中的固定版本；没有时通过 Git 下载 OpenRSI 的指定提交，只导出声明的任务文件，临时仓库随后删除。默认禁用代理，可用 `--allow-proxy` 改变。仓库需要认证时使用已有 Git 凭据或 `gh auth login`；不会要求把密钥写进配置。也可通过 `--source-repo` 指定已有仓库离线准备。Git 历史用于回溯，首次安装建议使用主 README 的浅克隆命令。
+
+自行修改工具时，复制扩展包到自定义目录并移除 `pack.json`，用 `source_root` 显式选择；此时标记为自定义来源，不再声称是校验过的固定版本。改动仍需遵守随附许可证。
+
 ## 数据流与扩展位置
 
 ```text
@@ -43,9 +54,9 @@ shell_commands 流程 → Codex shell 会话 → robo 命令
 | --- | --- |
 | 循环、结束顺序 | `methods/workflows/shell_commands.py` |
 | 命令调度、去重、墙钟与次数预算 | `runtime/hexashell.py` |
-| 工具注册、公开任务工具 | `components/tools/shell_registry.py`、`shell_recipes/` |
+| 工具注册、参数校验 | `components/tools/shell_registry.py` |
 | 运动计算 | `components/actions/shell_motion/` |
-| 任务说明、工具清单、recipe | `config/shell_profiles/` |
+| 任务工具、说明、工具清单、recipe | 可选任务扩展包的 `tasks/`、`tools/`、`recipes/`；不在核心包内 |
 | 仿真 API 适配 | `integrations/benchmarks/control/shell_episode.py` |
 | 模型进程与公开事件 | `integrations/providers/codex_shell.py` |
 

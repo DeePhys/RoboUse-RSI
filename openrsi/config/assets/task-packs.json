@@ -1,0 +1,15 @@
+{
+  "robodojo-shell": {
+    "repository": "https://github.com/MichaelGaoZT/OpenRSI.git",
+    "revision": "fe5dbe73a755d530e1a4f7c2e6e1dff110ccdf72",
+    "content_sha256": "c97b2063b98338221bc53d907f3023c80f213579185bbfac04aca787e6abe714",
+    "files": 551,
+    "bytes": 5299856,
+    "exports": {
+      "openrsi/components/tools/shell_recipes": ".",
+      "openrsi/config/shell_profiles": ".",
+      "licenses/HexaShell-Apache-2.0.txt": "licenses/HexaShell-Apache-2.0.txt",
+      "licenses/HexaShell-NOTICE.txt": "licenses/HexaShell-NOTICE.txt"
+    }
+  }
+}
