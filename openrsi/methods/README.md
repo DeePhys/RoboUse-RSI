@@ -105,9 +105,9 @@ attempt：运行一次任务并取得真实评分
 
 ## 用配置选择方法
 
-HexaShell 另提供 `hexashell` 工作流与 `shell` 上下文：启动一个持续的 coding-agent 会话，逐条接收并执行 `robo` 命令，由 Runtime 校验预算、记录观测并取得原生评分。通过 `openrsi hexashell` 或 `serve robodojo --rollout hexashell` 运行，不能将它直接填入通用 Agent 的 `method` 字段，因为两者上下文不同。安装、配置与公开复现边界见 [HexaShell](../../docs/hexashell.md)。
+HexaShell 最新预设通过 `openrsi hexashell` 运行：外层 `native_policy` 协调仿真主线程与策略进程，内层 `robot_cells` 决定 LLM → Python cell → 工具反馈 → 图像裁剪的顺序。配置的 `cell_method` 可选择自定义流程；工具、模型服务与日志由 Runtime 装配。旧 Shell 方式通过 `--mode shell` 显式选择，其流程名为 `shell_commands`。见 [HexaShell](../../docs/hexashell.md)。
 
-PyRUA-Lean 提供 `pyrualean` 工作流与 `native_policy` 上下文：独立策略进程运行上游 Python cells、感知与运动学，仿真主线程按序执行它发出的原生关节动作。`start / next_action / execute / finish` 的顺序由 Workflow 决定，预算、去重、进程清理与评分由 Runtime 负责。通过 `openrsi pyrualean` 或 `serve robodojo --rollout pyrualean` 运行，不能混用 `agent` 或 `shell` 上下文。见 [PyRUA-Lean](../../docs/pyrualean.md)。
+PyRUA-Lean 提供 `pyrualean` 工作流与 `native_policy` 上下文：独立策略进程运行 OpenRSI 内的 Python cells、感知与运动学，仿真主线程按序执行它发出的原生关节动作。`start / next_action / execute / finish` 的顺序由 Workflow 决定，预算、去重、进程清理与评分由 Runtime 负责。通过 `openrsi pyrualean` 或 `serve robodojo --rollout pyrualean` 运行，不能混用 `agent` 或 `shell` 上下文。见 [PyRUA-Lean](../../docs/pyrualean.md)。
 
 不同运行入口需要不同的执行上下文：
 

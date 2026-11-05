@@ -128,7 +128,7 @@ def _decision_input(messages: list[dict], tools: list[dict]) -> dict:
         },
         "images": images,
         "prompt": (
-            "You are RoboProbe's decision policy for a simulated robot. "
+            "You are a decision policy for a simulated robot. "
             "Follow the system instructions, task, observations and available function "
             "contracts in the chronological conversation below. Select exactly one "
             "function and return its name and arguments inside the decision object. "

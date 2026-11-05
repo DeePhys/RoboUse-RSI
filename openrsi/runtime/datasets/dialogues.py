@@ -8,6 +8,11 @@ FORMAT = "vlm-dialogue-v1"
 def _messages(request):
     if not isinstance(request, dict):
         return [], {}, False
+    if "system" in request and "messages" in request:
+        from openrsi.analysis.model_messages import anthropic_request
+
+        converted = anthropic_request(request)
+        return (*converted, True) if converted is not None else ([], {}, False)
     # CLI receives one prompt plus ordered image attachments, not the adapter's
     # pre-serialization message list. Preserve that actual training input.
     if "prompt" in request:

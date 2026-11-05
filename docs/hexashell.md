@@ -1,78 +1,123 @@
-# Shell 工具控制（HexaShell 参考预设）
+# 通用机器人代码控制（HexaShell 参考预设）
 
-模型在持续的 shell 会话中使用 `robo` 命令，读取 RGB 和本体状态，再调用运动工具完成任务。预设命令为 `openrsi hexashell`，流程注册名为 **`shell_commands`**。
+`openrsi hexashell` 默认运行新版 **Python cells + 通用机器人工具**：LLM 写一段 Python，工具执行并返回结果，LLM 根据结果和图片继续决策。Python 变量跨轮保留，机器人动作由 OpenRSI 仿真主线程执行。
 
-通用命令流程、工具协议和运动计算由 OpenRSI 实现；任务专用工具、手册和 recipe 放在可选的 OpenRSI 任务扩展包中，核心安装包不包含这些文件。运行不需要 HexaShell 子模块。来源为 [HexaShell d1a2a24](https://github.com/HexaFuture/HexaShell/tree/d1a2a24dc4c528a652b359fd689398530ef941d8)，Apache-2.0 原文与修改说明见 [许可证](../licenses/HexaShell-Apache-2.0.txt)、[NOTICE](../licenses/HexaShell-NOTICE.txt)。上游未公开的 server、agent 容器和工具演化循环不在本次范围内。
+参考版本固定为 [HexaShell e0190dd](https://github.com/HexaFuture/HexaShell/tree/e0190ddb757955131578e9f9071f4ee8e7113f7a)。算法已拆入 OpenRSI，不运行 HexaShell 子模块，不修改第三方 benchmark；模型权重、机器人几何资产、任务 skill 和实验记录均不打包进源码。
 
-## 快速开始
+## 快速运行
 
-先按 [环境指南](../environment/README.md) 准备 RoboDojo 与任务资产。工具在仿真进程执行，控制端和仿真解释器均需安装 `.[runtime,hexashell]`。叠衣服使用兼容的 Isaac Sim 5.1 环境；通过 OpenRSI 环境适配处理版本问题，不修改 benchmark 源码。
-
-模型侧需要 Linux、bubblewrap、Codex CLI 和本机有效登录。模型工具只能访问隔离工作目录和公开观测。配置见 [hexashell.example.json](../openrsi/config/hexashell.example.json)；默认只加载九个通用命令，`source_root` 为空；外部任务工具需显式配置，路径相对配置文件解析。
+先按 [环境指南](../environment/README.md) 准备 RoboDojo、兼容的 Isaac Sim 和独立策略 Python 环境。策略环境需安装官方 SAM3 及其权重；已有配置可参考 [PyRUA-Lean](pyrualean.md)。
 
 ```bash
 python -m pip install -e '.[runtime,hexashell]'
-.venvs/robodojo-cloth/bin/python -m pip install -e '.[runtime,hexashell]'
+.venvs/reference-policy/bin/python -m pip install -e '.[hexashell]'
 
-# 不启动仿真；检查配置与本地工具加载
-python -m openrsi hexashell --task fold_clothes --dry-run
-python -m openrsi hexashell --task fold_clothes --check
+# 单独下载机械臂 URDF 与机器人遮挡模型，约 0.5 MB；默认不使用代理
+python -m openrsi assets download \
+  --manifest openrsi/config/assets/robodojo_robot_geometry.json \
+  --destination data/robot_models/robodojo-x5 \
+  --receipt data/robot_models/robodojo-x5/download.json
 
-# 仅采集初始观测，不调用模型和动作，不产生任务评分
-python -m openrsi hexashell --task fold_clothes --capture-only \
-  --sim-python .venvs/robodojo-cloth/bin/python --data-root data/robodojo
-
-# 启动一条模型控制轨迹；--max-steps 可收紧原生动作预算
-python -m openrsi hexashell --task fold_clothes --seed 0 --layout 0 \
-  --sim-python .venvs/robodojo-cloth/bin/python --data-root data/robodojo
-
-python -m openrsi launch --config openrsi/config/launch/hexashell.yaml --dry-run
+python -m openrsi hexashell --task general_pickup --dry-run
+python -m openrsi hexashell --task general_pickup --check
+python -m openrsi hexashell --task general_pickup --seed 0 --layout 0
 ```
 
-默认采用统一实验命名；`--output` 可指定一个尚不存在的目录。`--variant random` 复用基础任务的工具。通用命令不使用任务专用 profile；这只说明接口可用，不代表所有任务已完成验收。外部参考包提供 34 个非 Open 任务 profile，其八个 Open 任务扩展仍不支持。
+修改 [robot_cells.example.json](../openrsi/config/robot_cells.example.json) 中的策略解释器、SAM3 权重和模型参数，或通过 `--config` 选择自己的 JSON/YAML。路径相对配置文件解析；`skill_file / score_file` 使用显式绝对路径。`--sim-python / --data-root` 选择仿真环境和资产。`--max-steps` 可以收紧动作预算，`--capture-only` 仅采集初始观测。
 
-## 可选的含先验参考包
+默认模型通道为本机已登录的 Codex，`reasoning_effort: xhigh`。也可以选择：
 
-默认不需要下载。若明确要运行带任务解法的对照方案，可先执行 `python -m openrsi assets task-pack robodojo-shell`，再将输出目录填入配置的 `source_root`。需要其 recipe 和旧运行笔记时，还须设置 `use_reference_notes: true`；默认值为 false。运行记录保留选择和实际模型输入，见[经验边界](experience-boundary.md)。
+| 模型通道 | 配置 |
+| --- | --- |
+| Codex 登录服务 | `model_transport: codex`，模型只生成工具参数，执行权留在 OpenRSI |
+| OpenAI-compatible Chat Completions | `model_transport: http`、`api: openai`、`base_url`、`api_key_env` |
+| Anthropic Messages | `model_transport: http`、`api: anthropic`、`stream: true`、对应模型和端点 |
 
-`assets task-pack` 只在显式执行时准备资源，运行实验不会自动下载。版本和内容哈希固定在 `config/assets/task-packs.json`；下载后校验，缺失或被修改时拒绝加载。约 5.3 MB、551 个文件包含 34 个任务的工具与文档以及许可证，不含模型或仿真资产。
+密钥只放环境变量。`sam3_url` 可指向兼容的 SAM3 候选分割服务；未配置时使用本地权重。Codex 与 HTTP 是不同的模型传输方式，不能将它们的输出当作完全相同的实验条件。
 
-源码安装默认保存到 `data/task-packs/robodojo-shell/<revision>/`，普通安装保存到用户缓存 `~/.cache/openrsi/task-packs/`（遵守 `XDG_CACHE_HOME`）。可用 `OPENRSI_TASK_PACK_ROOT` 统一改变缓存根目录；单独使用 `--destination` 时，运行配置的 `source_root` 也需指向该目录。
-
-准备过程优先读取本地 Git 中的固定版本；没有时通过 Git 下载 OpenRSI 的指定提交，只导出声明的任务文件，临时仓库随后删除。默认禁用代理，可用 `--allow-proxy` 改变。仓库需要认证时使用已有 Git 凭据或 `gh auth login`；不会要求把密钥写进配置。也可通过 `--source-repo` 指定已有仓库离线准备。Git 历史用于回溯，首次安装建议使用主 README 的浅克隆命令。
-
-自行修改工具时，复制扩展包到自定义目录并移除 `pack.json`，用 `source_root` 显式选择；此时标记为自定义来源，不再声称是校验过的固定版本。改动仍需遵守随附许可证。
-
-## 数据流与扩展位置
+## 一轮发生什么
 
 ```text
-shell_commands 流程 → Codex shell 会话 → robo 命令
-  → 参数与预算校验 → 任务工具 / 运动计算
-  → RoboDojoCodec → 原生关节控制 → 观测与命令反馈
+任务指令 + 初始机器人状态/三视图 + 工具说明 + 可选 skill
+  → LLM 返回 python(code)
+  → 独立 Python cell 调用 robot.*
+  → 感知/运动算法 → 原生关节控制 → 新观测
+  → cell 输出、异常和 look 图片加入上下文
+  → 图像窗口裁剪 → 下一轮 LLM
 ```
 
-| 职责 | 位置 |
+LLM 只有两个顶层工具：`python` 和 `finish`。`finish` 停止尝试，成功与否始终由 benchmark 判定。一次 cell 可以包含多个机器人调用，因此一次模型回复、一次 cell 和一个仿真步不是同一概念。
+
+| 机器人接口 | 用途 |
 | --- | --- |
-| 循环、结束顺序 | `methods/workflows/shell_commands.py` |
-| 命令调度、去重、墙钟与次数预算 | `runtime/hexashell.py` |
-| 工具注册、参数校验 | `components/tools/shell_registry.py` |
-| 运动计算 | `components/actions/shell_motion/` |
-| 任务工具、说明、工具清单、recipe | 可选任务扩展包的 `tasks/`、`tools/`、`recipes/`；不在核心包内 |
-| 仿真 API 适配 | `integrations/benchmarks/control/shell_episode.py` |
-| 模型进程与公开事件 | `integrations/providers/codex_shell.py` |
+| `goto / gripper / home / wait` | 末端运动、夹爪、回位、等待；最终执行原生关节动作 |
+| `find` | 文本、点或框提示分割，可返回多个候选 |
+| `measure` | 多视角轮廓匹配、机器人遮挡剔除、三维尺寸/高度/方向估计与对象跟踪 |
+| `to_world / to_pixel` | 像素与世界坐标转换、表面点和双视图几何 |
+| `look / image / camera` | 带标记、分割轮廓、网格、裁剪或拼图的图片，以及相机参数 |
+| `task / state / things` | 当前任务、本体状态、已测量对象；`task / things` 是属性 |
 
-保留公开方法的 60 次计预算命令、25 Hz 控制和原生动作上限。只读命令不能执行动作；非法调用未产生动作时不扣运动预算；已经发生的动作不会因后续错误抹去。轨迹估算包含运动、夹爪、回位与稳定时间，仅作为保守预算，真实计数以 benchmark 为准。
+`goto(dry_run=True)` 只检查可达性和路径，不执行动作。运动可能返回接触/净空提示；无法执行、运动受阻、抓持掉落分别通过 `NotExecuted / Blocked / Dropped` 中断当前 cell，防止后续动作从错误状态继续。LLM 会收到异常并可重新观察和调整。`contact / gentle` 与 `motion: v1/v2/v3` 提供不同运动设置。
 
-## 记录与验收边界
+## 上下文和 skill
 
-两种新预设都使用 [统一记录与 UI](experiment-recording-and-ui-brief.md)：根目录 `manifest.json / config.yaml / result.json`，回合内按 `llm / policy / benchmark / runtime` 分类，附件放在 `artifacts/`，预览放在 `media/`，进程诊断放在 `diagnostics/`。具体目录按实际数据按需生成，不再保留平行的 `actions.jsonl` 或上游 transcript。机器人三视图、逐步状态与动作经共享 recorder 保存，训练导出遵守同一质量筛选。
+初始三张图固定保留，文字、工具调用及工具结果保留。默认图片超过 20 张或 10 MB 时，移除最早的非固定图片，降至 14 张及字节低水位；原位置换成文字占位符。图片变更后，受影响的 Anthropic 历史签名 thinking 块也会移除。实际限制以配置为准；固定图片不会为了满足上限而被删除。
 
-Codex shell 仅暴露公开 SDK 事件，不提供每次内部请求的完整输入输出。因此保存会话提示、公开事件和可用用量，标注 `training_eligible: false`，不伪造完整对话训练样本。用量缺失保持未知。
+`skill_file` 是用户显式选择的任务经验，`score_file` 是显式提供的公开评分说明。两者均记录来源路径和 SHA-256；默认不读取历史 runs、不自动匹配任务名、不加载上游 skill。可以用已有实验记录总结草稿，经用户审核后再在下一次实验中选择。**当前未实现自动 skill 生成、筛选和发布循环。**
 
-任务成功只取原生评分。模型声称成功、工具规划成功和 capture 成功均不等于任务成功；服务错误、超时或评分报告不一致记录为基础设施异常。模型 shell 的原始诊断保留，临时执行文件在收尾后清理。
+## 代码位置与扩展
+
+| 层 | 实现 |
+| --- | --- |
+| 流程算法 | `methods/workflows/robot_cells.py`；`cell_method` 选择流程，默认 `robot_cells` |
+| 通用工具接口与结果 | `components/tools/robot_cells.py`、`core/robot_results.py` |
+| 运动算法 | `components/actions/pose_control/` |
+| 多视角感知 | `components/perception/multiview/` |
+| 图像窗口记忆 | `components/memory/image_window.py` |
+| 模型与隔离接口 | `integrations/models/sam3_multi.py`、`providers/cell_gateway.py`、`isolation/python_cells.py` |
+| 执行装配 | `runtime/robot_cells/`、`runtime/cell_kernel/` |
+| 共享仿真进程生命周期 | `runtime/native_policy/controller.py`；外层 `method: native_policy` |
+
+新增流程可注册自己的 `cell_method`，复用模型、工具、仿真和记录接口；替换分割服务不需要改流程。当前此预设的物理标定和端到端适配针对 **RoboDojo ARX X5**。OpenRSI 支持其他 benchmark，并不代表此预设已在它们上验收；上游 RoboCasa、LIBERO、RoboTwin、URAI 专用适配尚未迁入。
+
+## 日志、UI 与训练数据
+
+沿用 [统一记录与 UI](experiment-recording-and-ui-brief.md)：按 `llm / policy / benchmark / runtime` 分类。每次实际模型请求和响应、用量、Python 输出和工具反馈都会记录；图片进入附件，机器人三视图与原生动作经共享 recorder 保存。结束后，符合条件的模型交互和机器人数据分别进入 LLaMA-Factory 和 LeRobot 数据集，不另建 HexaShell transcript。
+
+与旧 Shell 会话不同，新版由 OpenRSI 显式构造每一轮输入，能够记录实际提交给 Codex/HTTP 的公开请求和返回。UI 在执行过程中展示模型轮次、工具反馈及机器人观测。模型或感知服务异常不会被当作成功实验；动作拒绝没有产生的控制步不会伪造进机器人训练数据。
+
+## Shell agent：另一种执行方式
+
+Shell agent 与 Python cells 都保留为独立执行方式。前者来自较早的 HexaShell 实现，但保留它的原因是执行范式不同，不是兼容历史配置。
+
+| 对比 | Shell agent | Python cells |
+| --- | --- | --- |
+| 模型会话与工具循环 | 由外部 coding agent 管理，OpenRSI 接收 `robo` 命令 | OpenRSI 构造每轮输入、调用模型、执行 cell 并回填结果 |
+| 模型工作空间 | 隔离的 shell、脚本和文件；也能编写 Python | 持续 Python namespace，变量、对象和函数跨 cell 保留 |
+| 机器人调用 | 命令行参数与结果文件 | `robot.*` 函数、结构化返回对象与异常 |
+| 上下文与记录 | 当前 Codex Shell 只暴露公开会话事件，内部完整请求不可见 | 实际公开模型请求、响应及图像窗口由 OpenRSI 管理 |
+| 研究用途 | coding agent 自主编程、文件工作流、命令工具组合 | 可控 ICL/memory、逐轮对话数据、代码执行与反馈策略 |
+
+两者当前的工具实现也不同：新版多视角感知、对象跟踪和运动反馈不自动出现在 Shell 模式中。这是工具组件的差异，不是 Shell 语言的能力限制。后续可以共享工具实现，同时保留两种流程；比较流程时应固定模型、工具、提示与预算，避免把其他差异当作流程效果。
+
+运行 Shell agent：
 
 ```bash
-python -m pytest tests/test_hexashell_adapter.py tests/test_hexashell_workflow.py -q
+python -m openrsi hexashell --mode shell \
+  --config openrsi/config/hexashell.example.json --task general_pickup
 ```
 
-接口测试使用替身环境；34 个 profile 加载通过不代表 34 个任务物理成功。旧验证记录可从 Git 历史查阅，不随源码预置；旧结果不作为当前默认无任务先验配置的运行成绩。
+旧流程注册名为 `shell_commands`，使用 Codex CLI 和 bubblewrap。默认仅九个通用命令。任务 recipe 仍只能通过 `assets task-pack robodojo-shell` 显式下载并选择，见[经验边界](experience-boundary.md)。其内部逐轮输入不可见，公开 Shell 会话记录不冒充完整训练对话。
+
+## 验证与许可证
+
+```bash
+python -m pytest tests/robot_cells tests/test_pyrualean.py \
+  tests/test_hexashell_adapter.py tests/test_hexashell_workflow.py -q
+```
+
+已在 RoboDojo `general_pickup` seed 0 / layout 0 上用 Codex xhigh + 本地 SAM3 完成真实验证：4 轮模型调用、44 个原生控制步，原生评分 1.0；未加载 skill 或评分文件。统一导出得到 4 条 VLM 样本和 44 帧 LeRobot v3 数据，每个相机视频均为 44 帧。此结果是单任务闭环验收，不代表官方全任务成绩或其他模型通道的真实服务验收。
+
+测试覆盖动作拒绝、受阻/掉落、几何测量、对象抓持跟踪、沙箱、流式协议和图像历史。没有下载几何资产时，相关几何测试会显式跳过。替身测试验证接口和算法约束，不能替代真实物理任务成绩。
+
+Apache-2.0 原文、上游 NOTICE、修改范围和文件映射保存在 [licenses](../licenses/HexaShell-NOTICE.txt)。外置机器人几何来自 RoboDojo，遵守 [MIT 许可证](../licenses/RoboDojo-MIT.txt)。本次未复制任务解法、历史 skill、评分表、模型或 benchmark 资产。

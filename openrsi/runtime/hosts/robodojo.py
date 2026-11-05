@@ -53,7 +53,7 @@ def run_from_options(args) -> int:
         builtin_methods().build(hexa.method, context_kind="shell")
         activate(hexa.source_root)
         profile(hexa.source_root, args.task)
-    if getattr(args, "rollout", "policy") == "pyrualean":
+    if getattr(args, "rollout", "policy") in ("pyrualean", "robot_cells"):
         from openrsi.config.pyrualean import PyRUALeanConfig
         from openrsi.config.python_cells_source import verify_source
         from openrsi.methods.registry import builtin_methods
@@ -63,6 +63,9 @@ def run_from_options(args) -> int:
         if args.agent_config is None:
             raise ValueError("pyrualean rollout requires --agent-config")
         args.agent_config = args.agent_config.resolve()
+        if args.rollout == "robot_cells":
+            from openrsi.config.robot_cells import RobotCellsConfig as PyRUALeanConfig
+            from openrsi.config.robot_cells import source_record as verify_source
         pyrua = PyRUALeanConfig.load(args.agent_config)
         builtin_methods().build(pyrua.method, context_kind="native_policy")
         verify_source()
@@ -143,7 +146,8 @@ def run_from_options(args) -> int:
             policy_name=args.policy_name,
             additional_info=(
                 "action_type=joint"
-                if args.rollout in ("supervised", "hexashell", "pyrualean") or roboprobe
+                if args.rollout in ("supervised", "hexashell", "pyrualean", "robot_cells")
+                or roboprobe
                 else "action_type=ee"
             ),
             seed=args.seed,
@@ -195,7 +199,9 @@ def run_from_options(args) -> int:
         env_cfg, _ = process_config(env_cfg, task_name=args.task)
         OmegaConf.update(env_cfg, "sim.scene.num_envs", 1, force_add=True)
         OmegaConf.update(env_cfg, "eval_cfg.num_envs", 1, force_add=True)
-        env_cfg.sim.seed = [args.seed] if args.rollout in ("hexashell", "pyrualean") else [0]
+        env_cfg.sim.seed = (
+            [args.seed] if args.rollout in ("hexashell", "pyrualean", "robot_cells") else [0]
+        )
         OmegaConf.update(
             env_cfg,
             "camera.default_frequency",
@@ -205,7 +211,9 @@ def run_from_options(args) -> int:
         stage = "create RoboDojo environment"
         client_options = (
             {"client_factory": _OfflineClient}
-            if args.capture_only or args.rollout in ("agent", "hexashell", "pyrualean") or roboprobe
+            if args.capture_only
+            or args.rollout in ("agent", "hexashell", "pyrualean", "robot_cells")
+            or roboprobe
             else {}
         )
         env = create_environment(
@@ -228,8 +236,11 @@ def run_from_options(args) -> int:
         stage = "reset task scene"
         env.reset(seed=[args.layout])
 
-        if args.rollout == "pyrualean":
-            from openrsi.runtime.pyrualean import run_native
+        if args.rollout in ("pyrualean", "robot_cells"):
+            if args.rollout == "robot_cells":
+                from openrsi.runtime.robot_cells.controller import run_native
+            else:
+                from openrsi.runtime.pyrualean import run_native
 
             if args.max_steps is not None:
                 if args.max_steps <= 0:

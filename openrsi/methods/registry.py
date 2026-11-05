@@ -51,6 +51,9 @@ def builtin_methods():
     registry.register("agent", AgentWorkflow)
     registry.register("shell_commands", ShellCommandWorkflow)
     registry.register("native_policy", NativePolicyWorkflow)
+    from openrsi.methods.workflows.robot_cells import RobotCellsWorkflow
+
+    registry.register("robot_cells", RobotCellsWorkflow)
     registry.register("exploration", ExplorationWorkflow)
     registry.register("episode", EpisodeWorkflow)
     registry.register("window_supervision", WindowSupervisionWorkflow)

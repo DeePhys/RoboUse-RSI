@@ -27,6 +27,7 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
             "response.received",
             "usage.reported",
             "shell.session.started",
+            "shell.session.progress",
             "shell.session.completed",
         }:
             continue
@@ -58,14 +59,16 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
             group["model"] = d.get("model")
             group["session"] = d.get("session_id")
             group["native"] = True
-        elif row["event"] == "shell.session.completed":
-            group["ended"] = row
-            group["output"] = read(
-                {"public_events": d.get("events", []), "returncode": d.get("returncode")}
-            )
+        elif row["event"] in {"shell.session.progress", "shell.session.completed"}:
+            if group["output"] is None:
+                group["output"] = {"public_events": []}
+            group["output"]["public_events"].extend(read(d.get("events", [])))
             group["session"] = d.get("session_id")
             group["native"] = True
-            group["usage"] = _usage(d.get("accounting", {}).get("reported_usage"))
+            if row["event"] == "shell.session.completed":
+                group["ended"] = row
+                group["output"]["returncode"] = d.get("returncode")
+                group["usage"] = _usage(d.get("accounting", {}).get("reported_usage"))
         elif row["event"] == "call.started":
             group["started"] = row
             group["input"] = read(d.get("input_ref"))
@@ -205,6 +208,8 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
             else None
         )
         if shell_session:
+            if not end:
+                status = "运行中" if execution in {None, "running"} else "未收到结束记录"
             name = "Shell 模型会话（公开记录）"
             native_note = "这是整个 shell 会话的公开记录，不是单轮模型请求；CLI 内部逐轮输入不可见，不能直接作为训练样本。"
         unique = {r["event_id"]: r for r in group["rows"]}

@@ -83,6 +83,57 @@
         "openrsi/config/prompts/python_cells",
         "openrsi/integrations/providers/code_chat.py"
       ]
+    },
+    {
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "e0190ddb757955131578e9f9071f4ee8e7113f7a",
+      "license_file": "HexaShell-Apache-2.0.txt",
+      "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "upstream_license_verified": true,
+      "notice": "HexaShell-current-NOTICE.txt",
+      "locations": [
+        "openrsi/components/actions/geometry3d.py",
+        "openrsi/components/actions/pose_control/chain.py",
+        "openrsi/components/actions/pose_control/driver.py",
+        "openrsi/components/actions/pose_control/ik.py",
+        "openrsi/components/actions/pose_control/pose.py",
+        "openrsi/components/actions/pose_control/rig.py",
+        "openrsi/components/memory/image_window.py",
+        "openrsi/components/perception/multiview/cameras.py",
+        "openrsi/components/perception/multiview/depth.py",
+        "openrsi/components/perception/multiview/hull.py",
+        "openrsi/components/perception/multiview/matching.py",
+        "openrsi/components/perception/multiview/overlay.py",
+        "openrsi/components/perception/multiview/rim.py",
+        "openrsi/components/perception/multiview/robotmask.py",
+        "openrsi/components/perception/multiview/scene.py",
+        "openrsi/components/perception/multiview/spots.py",
+        "openrsi/components/perception/robot_state.py",
+        "openrsi/components/tools/robot_cells.py",
+        "openrsi/config/robots/robodojo_x5.py",
+        "openrsi/core/robot_errors.py",
+        "openrsi/core/robot_results.py",
+        "openrsi/integrations/isolation/python_cells.py",
+        "openrsi/integrations/models/sam3_candidates.py",
+        "openrsi/integrations/providers/cell_gateway.py",
+        "openrsi/integrations/transport/cell_kernel.py",
+        "openrsi/runtime/cell_kernel/host.py",
+        "openrsi/runtime/cell_kernel/worker.py",
+        "openrsi/runtime/robot_cells/host.py",
+        "openrsi/config/prompts/robot_cells",
+        "openrsi/methods/workflows/robot_cells.py",
+        "tests/robot_cells"
+      ],
+      "exclusions": [
+        "task skills",
+        "score ladders",
+        "run histories",
+        "benchmark assets",
+        "model weights",
+        "upstream deployment servers"
+      ],
+      "upstream_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "license_note": "The existing Apache-2.0 copy differs from current upstream only by an initial blank line."
     }
   ]
 }

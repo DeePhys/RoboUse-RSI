@@ -280,7 +280,7 @@ def scripted_endpoint(calls, *, error=False):
 @pytest.fixture
 def fake_sam3_worker(upstream, monkeypatch):
     """Only replace SAM3 in a test subprocess; actual bridge, cells, HTTP agent and IK run."""
-    import openrsi.runtime.pyrualean as runtime
+    import openrsi.runtime.native_policy.controller as runtime
 
     original = runtime.owned_process
     bootstrap = """
@@ -550,3 +550,53 @@ def test_failed_http_exchange_preserves_provider_body_without_a_training_target(
     ep.finish("infrastructure_error")
     recorder.finish("infrastructure_error")
     recorder.close()
+
+
+def test_codex_transport_preserves_logical_history_and_tool_contracts(tmp_path, monkeypatch):
+    from openrsi.integrations.providers import tool_codex
+    from openrsi.integrations.providers.code_chat import codex_transport
+
+    calls = []
+
+    class Client:
+        def __init__(self, *, config, env):
+            assert config["reasoning_effort"] == "xhigh"
+            assert env["L3_INSPECT_CODEX_DIR"] == str(tmp_path)
+
+        def complete(self, messages, tools):
+            calls.append((messages, tools, self.timeout_s))
+            return {"choices": [{"message": {"tool_calls": []}}]}
+
+    monkeypatch.setattr(tool_codex, "CodexAgentClient", Client)
+    post = codex_transport(model="test-model", effort="xhigh", directory=tmp_path)
+    history = [
+        {"role": "user", "content": "task"},
+        {"role": "tool", "tool_call_id": "a", "content": "value = 3"},
+    ]
+    specs = [{"type": "function", "function": {"name": "python", "parameters": {"type": "object"}}}]
+    status, response = post("unused", {"messages": history, "tools": specs}, 17)
+    assert status == 200 and response["choices"]
+    assert calls == [(history, specs, 17)]
+
+
+def test_codex_recording_uses_provider_events_not_a_second_http_exchange(monkeypatch):
+    from openrsi.runtime.native_policy import model
+
+    events = []
+    monkeypatch.setattr(model, "current_sink", lambda: None)
+    monkeypatch.setattr(model, "record_evidence", lambda *args, **kw: events.append(args))
+    response = {"choices": [{"message": {"content": "done"}}]}
+    post = model.recorded_transport(None, lambda *_: (200, response), provider="codex")
+    assert post("unused", {"model": "test"}, 1) == (200, response)
+    assert events == []  # native Codex adapter owns actual request/response evidence
+    with pytest.raises(ValueError, match="explicitly"):
+        model.recorded_transport(None, provider="codex")
+
+
+def test_explicit_model_transports_reject_unsupported_variants():
+    assert PyRUALeanConfig().model_transport == "http"
+    assert PyRUALeanConfig(model_transport="codex", reasoning_effort="xhigh")
+    with pytest.raises(ValueError, match="model_transport"):
+        PyRUALeanConfig(model_transport="unknown")
+    with pytest.raises(ValueError, match="Codex requires"):
+        PyRUALeanConfig(model_transport="codex", reasoning_effort="minimal")

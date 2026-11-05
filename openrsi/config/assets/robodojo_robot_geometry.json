@@ -1,0 +1,14 @@
+[
+  {
+    "url": "https://raw.githubusercontent.com/HexaFuture/HexaShell/e0190ddb757955131578e9f9071f4ee8e7113f7a/hexashell/assets/X5A.urdf",
+    "path": "X5A.urdf",
+    "size": 9218,
+    "sha256": "7aaa308a1a5b6a213d914db86ba09ddd6252f25cb498ac9a148bfa6c7166a423"
+  },
+  {
+    "url": "https://raw.githubusercontent.com/HexaFuture/HexaShell/e0190ddb757955131578e9f9071f4ee8e7113f7a/hexashell/assets/robot_model.npz",
+    "path": "robot_model.npz",
+    "size": 488505,
+    "sha256": "96cb1a42ff78d2a7932145ab2d3ceb8e2491faff4ae11024396687134a80ec8c"
+  }
+]

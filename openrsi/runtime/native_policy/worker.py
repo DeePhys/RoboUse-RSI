@@ -13,13 +13,11 @@ from openrsi.integrations.models.segmentation_provenance import dependency_recor
 from openrsi.integrations.transport.native_policy import receive, send
 
 
-def serve(config_path, fd, output, *, capture_only=False):
-    config = PyRUALeanConfig.load(config_path)
-    from openrsi.components.context.code_prompt import build_prompt
-    from openrsi.components.tools.python_cells.adapters import get_adapter
-    from openrsi.runtime.native_policy import host
+def serve(
+    config_path, fd, output, *, capture_only=False, config_type=PyRUALeanConfig, episode_runner=None
+):
+    config = config_type.load(config_path)
     from openrsi.runtime.native_policy.bridge import Bridge
-    from openrsi.runtime.native_policy.episode import play_episode
 
     output = Path(output).absolute()
     output.mkdir(parents=True, exist_ok=False)
@@ -32,13 +30,25 @@ def serve(config_path, fd, output, *, capture_only=False):
             raise ValueError("First policy request must be start")
         observation = request["observation"]
         info = observation["additional_info"]["pyrualean"]
-        cell = host.Cell(suite="arx_x5", task=info["task_name"], seed=info["layout"], cuda_device=0)
+        if episode_runner is None:
+            from openrsi.components.context.code_prompt import build_prompt
+            from openrsi.components.tools.python_cells.adapters import get_adapter
+            from openrsi.runtime.native_policy import host
+            from openrsi.runtime.native_policy.episode import play_episode
+
+            cell = host.Cell(
+                suite="arx_x5", task=info["task_name"], seed=info["layout"], cuda_device=0
+            )
         bridge.reset()
         bridge.update_obs(observation)
 
         def play_unrecorded():
             nonlocal result
             try:
+                if episode_runner is not None:
+                    result = episode_runner(config, bridge, output, capture_only=capture_only)
+                    (output / "result.json").write_text(json.dumps(result, indent=2))
+                    return
                 checkpoint = None if capture_only else config.checkpoint()
                 from openrsi.core.recording import record_evidence
 
@@ -80,6 +90,7 @@ def serve(config_path, fd, output, *, capture_only=False):
                         arm="cells",
                         robot=ROBOT,
                         runtime="openai",
+                        model_transport=config.model_transport,
                         model=config.model,
                         reasoning_effort=config.reasoning_effort,
                         max_turns=config.max_turns,
@@ -122,7 +133,7 @@ def serve(config_path, fd, output, *, capture_only=False):
             finally:
                 experiment.close()
 
-        thread = threading.Thread(target=play, name="pyrualean-episode", daemon=True)
+        thread = threading.Thread(target=play, name="code-policy-episode", daemon=True)
         thread.start()
         send(channel, {"ok": True})
         try:

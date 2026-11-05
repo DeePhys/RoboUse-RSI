@@ -8,6 +8,7 @@ Runtime 把方法、组件和外部接口装配为可运行任务，负责执行
 | [supervised_rollout.py](supervised_rollout.py) | 窗口执行上下文，单个在途筛查、主线程修复、执行记忆、结果保存 |
 | `exploration.py`、`policy_skill.py`、`memory_corpus.py` | 外层尝试/提炼/发布、VLA skill 执行、经验快照与相对计划产物 |
 | `services/` | 服务生命周期、角色路由、会话独占、本地对象绑定；具体连接在 integrations |
+| `native_policy/controller.py`、`robot_cells/`、`cell_kernel/` | 共享仿真/策略进程生命周期、通用机器人工具装配、隔离 Python cells；流程由 `methods/workflows/robot_cells.py` 决定 |
 | `hosts/` | 将 benchmark、原语、模型与预算装配成可运行服务 |
 | `launch/`、`icl_run.py`、`agent_run.py` | 配置装配、预检、所属进程启动与关闭 |
 | `run_paths.py` | 实验运行目录分配、同秒并发防覆盖；名称字段由 `config/experiment.py` 校验与生成 |

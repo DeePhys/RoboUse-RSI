@@ -92,11 +92,12 @@ def run(args, *, preset, config, source, check):
 
             check_installation(config)
         else:
-            config.checkpoint()
+            if not getattr(config, "sam3_url", None):
+                config.checkpoint()
             config.endpoint()
-            if not dependencies.get("sam3_installed"):
+            if not getattr(config, "sam3_url", None) and not dependencies.get("sam3_installed"):
                 raise RuntimeError("Install SAM3 in policy_python")
-            if not os.environ.get(config.api_key_env):
+            if config.model_transport == "http" and not os.environ.get(config.api_key_env):
                 raise ValueError(f"Set {config.api_key_env}")
     output.mkdir(parents=True, exist_ok=False)
     (output / "diagnostics").mkdir()

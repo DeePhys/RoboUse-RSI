@@ -33,6 +33,7 @@ def play_episode(
     arm="cells",
     robot="robodojo_xpl_rgb",
     runtime="openai",
+    model_transport="http",
     images="on-demand",
     feedback="pure",
     primitives="no-vla",
@@ -78,6 +79,13 @@ def play_episode(
         )
         (out_dir / "prompt.txt").write_text(prompt)
         os.chdir(workspace)
+        transport = None
+        if model_transport == "codex":
+            from openrsi.integrations.providers.code_chat import codex_transport
+
+            transport = codex_transport(
+                model=model, effort=reasoning_effort, directory=out_dir / "model-calls"
+            )
         generation = run_openai_agent(
             prompt,
             list(card.images.values()),
@@ -91,9 +99,12 @@ def play_episode(
             arm=arm,
             on_timeout=lambda: robo._stop_episode("timeout"),
             should_stop=backend.episode_over,
-            transport=recorded_transport(os.environ.get(api_key_env)),
+            transport=recorded_transport(
+                os.environ.get(api_key_env), transport, provider=model_transport
+            ),
             **(openai_options or {}),
         )
+        generation["transport"] = model_transport
         backend.conclude()
         status = generation["status"]
         if status == "completed" and cells.turn_budget_exhausted:

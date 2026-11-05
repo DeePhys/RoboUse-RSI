@@ -11,6 +11,7 @@ COMMANDS = {
     "run-path": "run_commands:directory",
     "hexashell": "hexashell_commands:run",
     "pyrualean": "pyrualean_commands:run",
+    "robot-cells-worker": "robot_cells_commands:worker",
     "pyrualean-worker": "pyrualean_commands:worker",
     "explore": "run_commands:explore",
     "health": "serve_commands:health",

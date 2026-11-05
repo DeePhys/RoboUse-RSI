@@ -28,7 +28,7 @@ python -m openrsi pyrualean --task fold_clothes --seed 0 --layout 0 \
   --sim-python .venvs/robodojo-cloth/bin/python --data-root data/robodojo
 ```
 
-[配置文件](../openrsi/config/pyrualean.example.json) 包括策略解释器、模型、API 地址、密钥环境变量名、SAM3 权重和预算。默认 100 次工具决策、5400 秒、8192 输出 token、`reasoning_effort: high`，不自动重启回合。需要模型支持图像和 Chat Completions function calling；Codex CLI 登录额度不能供这个 HTTP 入口使用。
+[配置文件](../openrsi/config/pyrualean.example.json) 包括策略解释器、模型、API 地址、密钥环境变量名、SAM3 权重和预算。默认 100 次工具决策、5400 秒、8192 输出 token、`reasoning_effort: high`，不自动重启回合。需要模型支持图像和 Chat Completions function calling；这个 HTTP 入口需要独立 API 额度。也可以显式设置 `model_transport: "codex"`，使用本机已登录的 Codex 结构化接口；该模式无需 API 密钥，每轮提供完整逻辑对话并取得一个工具决策，仍由 OpenRSI 的持久 cells 执行代码。模型服务不同，须作为实验变量记录，不能宣称与原 HTTP 服务输出等价。`max_tokens` 仅适用于 HTTP 请求；两种模式均遵守工具轮数、请求超时与总时间预算。
 
 路径相对配置文件解析。`--check` 只验证导入，不加载 GPU、权重或访问模型；`--capture-only` 不加载 SAM3/模型，不评分。`--max-steps N` 可收紧原生步数预算用于短测。默认输出采用统一实验命名，也可通过 `--output` 指定新目录。
 
@@ -54,7 +54,7 @@ native_policy 流程 ↔ 策略子进程 ↔ code_dialogue 多轮对话
 
 ## 保存与判定
 
-沿用 [统一记录与 UI](experiment-recording-and-ui-brief.md)，不产生第二套 `messages.json / transcript / actions.jsonl`。每次真实 HTTP 请求与响应合并为对话记录，多模态内容存为附件链接；工具的输入、输出、返回图像和错误进入诊断事件，图像反馈仍会出现在真实的下一轮请求中。原始服务 usage 保留，缺失不冒充零消耗；参考方法汇总中的缺失补零仅供内部统计。
+沿用 [统一记录与 UI](experiment-recording-and-ui-brief.md)，不产生第二套 `messages.json / transcript / actions.jsonl`。每次真实模型请求与响应合并为对话记录；Codex 模式记录其实际提示、图像、结构化结果和原生 usage，不伪装成 HTTP 请求，多模态内容存为附件链接；工具的输入、输出、返回图像和错误进入诊断事件，图像反馈仍会出现在真实的下一轮请求中。原始服务 usage 保留，缺失不冒充零消耗；参考方法汇总中的缺失补零仅供内部统计。
 
 机器人动作与观测通过共享 RoboDojoCodec 记录，使用相同三视图、控制频率、LeRobot 导出和训练资格筛选。模型对话导出到集中数据集，遵守现有 LLaMA-Factory/ShareGPT 规范。服务失败及未成功启动的实验不导出训练样本；模型 finish 自述不会覆盖原生终局判定。最终评分须与原生报告、layout 一致。
 

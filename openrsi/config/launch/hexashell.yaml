@@ -1,7 +1,8 @@
 version: 1
 command: hexashell
 options:
-  config: openrsi/config/hexashell.example.json
+  mode: cells
+  config: openrsi/config/robot_cells.example.json
   task: fold_clothes
   variant: standard
   seed: 0

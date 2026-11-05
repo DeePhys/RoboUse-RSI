@@ -226,6 +226,7 @@ class CodexShellSession:
         from uuid import uuid4
 
         self.recording_id = uuid4().hex
+        self._event_offset = 0
 
     def record(self, event, **data):
         from openrsi.core.recording import current_sink
@@ -300,7 +301,34 @@ class CodexShellSession:
         self.process.stdin.write(prompt)
         self.process.stdin.close()
 
+    def publish_progress(self):
+        """Publish complete SDK lines while the process runs; retry partial lines."""
+        path = self.output / "agent-events.jsonl"
+        if not path.exists():
+            return
+        events = []
+        with path.open("rb") as stream:
+            stream.seek(self._event_offset)
+            while line := stream.readline():
+                if not line.endswith(b"\n"):
+                    break
+                self._event_offset = stream.tell()
+                try:
+                    value = json.loads(line)
+                except (ValueError, UnicodeError):
+                    continue  # Final accounting reports malformed lines.
+                if isinstance(value, dict):
+                    events.append(value)
+        if events:
+            self.record(
+                "shell.session.progress",
+                events=events,
+                visibility="sdk_public_events_only",
+                training_eligible=False,
+            )
+
     def poll(self):
+        self.publish_progress()
         return self.process.poll()
 
     def completed(self):
@@ -339,6 +367,7 @@ class CodexShellSession:
             path = self.workspace / filename
             if path.is_file() and not path.is_symlink():
                 (self.output / filename).write_bytes(path.read_bytes())
+        self.publish_progress()
         events, malformed = read_events(self.output / "agent-events.jsonl")
         result = {
             "returncode": self.poll() if self.process is not None else None,
@@ -348,7 +377,6 @@ class CodexShellSession:
         (self.output / "agent-exit.json").write_text(json.dumps(result, indent=2))
         self.record(
             "shell.session.completed",
-            events=events,
             **result,
             visibility="sdk_public_events_only",
             training_eligible=False,

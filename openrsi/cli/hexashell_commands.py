@@ -1,4 +1,4 @@
-"""Command-line options for the frozen HexaShell method."""
+"""Command-line options for current robot cells and the earlier Shell preset."""
 
 import argparse
 import json
@@ -10,9 +10,8 @@ from openrsi.utils.paths import PROJECT_ROOT
 
 def run(argv=None):
     parser = argparse.ArgumentParser(description="Run HexaShell through OpenRSI's RoboDojo host.")
-    parser.add_argument(
-        "--config", type=Path, default=PROJECT_ROOT / "openrsi/config/hexashell.example.json"
-    )
+    parser.add_argument("--mode", choices=("cells", "shell"), default="cells")
+    parser.add_argument("--config", type=Path)
     parser.add_argument("--task", default="fold_clothes")
     parser.add_argument("--variant", choices=("standard", "random"), default="standard")
     parser.add_argument("--seed", type=int, default=0)
@@ -37,7 +36,7 @@ def run(argv=None):
     mode.add_argument(
         "--check",
         action="store_true",
-        help="Import the selected frozen tools without a simulator/model",
+        help="Check the selected tools and dependencies without simulation",
     )
     mode.add_argument(
         "--capture-only",
@@ -45,7 +44,16 @@ def run(argv=None):
         help="Load the native scene and public observations; no model/actions/score",
     )
     args = parser.parse_args(argv)
-    from openrsi.runtime.launch.hexashell import run_from_options
+    if args.config is None:
+        args.config = PROJECT_ROOT / (
+            "openrsi/config/robot_cells.example.json"
+            if args.mode == "cells"
+            else "openrsi/config/hexashell.example.json"
+        )
+    if args.mode == "cells":
+        from openrsi.runtime.launch.robot_cells import run_from_options
+    else:
+        from openrsi.runtime.launch.hexashell import run_from_options
 
     result = run_from_options(args)
     print(json.dumps(result, ensure_ascii=False, indent=2))

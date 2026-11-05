@@ -16,3 +16,20 @@ OpenRSI default-data revision: historical memory, evaluation records and
 empirical task advice are not bundled as default inputs. Interface templates
 were rewritten to describe current task/tool contracts. Optional reference
 resources require explicit selection; past results do not validate these defaults.
+
+Current general-tool implementation: revision e0190ddb757955131578e9f9071f4ee8e7113f7a.
+Motion, RGB geometry, result contracts, sandbox and image-window algorithms are
+rehomed into the corresponding OpenRSI layers. Standalone benchmark servers,
+experiment records, task skills and binary robot assets are not bundled.
+Changes: OpenRSI native-action bridge, shared recording/UI and explicit external
+asset/skill configuration; optional Codex structured provider.
+Additional original attribution: HexaShell-current-NOTICE.txt.
+
+Current integration changes (e0190dd): runtime and workflow assembly use OpenRSI's
+main-thread controller, recording, UI and dataset export. SAM3 can run locally
+through the shared model adapter. Task skills and score descriptions are explicit
+user files; none are bundled or automatically discovered. Robot URDF/mesh geometry
+is separately downloaded with checksums and retains RoboDojo's MIT terms.
+General robot prompts and synthetic algorithm tests are adapted under Apache-2.0.
+The preserved current upstream NOTICE describes additional upstream integrations;
+its RoboCasa/LIBERO/RoboTwin/URAI adapters and task priors were not imported.

@@ -16,7 +16,7 @@ def check_policy(config_path, config):
         str(config.policy_python),
         "-m",
         "openrsi.cli.main",
-        "pyrualean-worker",
+        getattr(config, "worker_command", "pyrualean-worker"),
         "--config",
         str(config_path),
         "--check",

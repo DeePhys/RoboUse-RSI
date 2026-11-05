@@ -233,6 +233,7 @@ def build_robodojo_parser() -> argparse.ArgumentParser:
             "motion_eef",
             "hexashell",
             "pyrualean",
+            "robot_cells",
         ),
         default=command_default("run.robodojo", "rollout"),
     )

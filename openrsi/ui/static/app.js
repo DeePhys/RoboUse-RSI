@@ -159,6 +159,11 @@ function dialoguePreview(value, input=false) {
   if (value === null || value === undefined) return input ? '未保存输入' : '等待模型返回';
   if (typeof value === 'string') return value.slice(0,160);
   if (value.artifact_ref) return '已保存完整内容，点击查看';
+  if (Array.isArray(value.public_events)) {
+    const latest=[...value.public_events].reverse().find(e=>e.item?.text || e.item?.command);
+    const item=latest?.item;
+    return item ? (item.text || item.command).slice(0,160) : `已收到 ${value.public_events.length} 条会话事件`;
+  }
   if (value.start) return '任务说明、可用工具与初始观测';
   if (Array.isArray(value.feedback)) return value.feedback.length ? `新增工具反馈 · ${value.feedback.length} 项，沿用此前会话` : '继续已有会话';
   if (value.kind === 'call') return '请求工具 · ' + (value.name || '工具');

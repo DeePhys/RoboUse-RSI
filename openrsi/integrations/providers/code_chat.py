@@ -26,3 +26,23 @@ def httpx_transport(api_key: str | None) -> Transport:
         return response.status_code, payload
 
     return post
+
+
+def codex_transport(*, model, effort, directory):
+    """Adapt signed-in, tool-free JSON inference to the cells dialogue contract.
+
+    The host retains the complete logical history and executes python/finish.
+    This is a local provider adapter, not an HTTP service or a native tool call.
+    """
+    from openrsi.integrations.providers.tool_codex import CodexAgentClient
+
+    client = CodexAgentClient(
+        config={"model": model, "reasoning_effort": effort, "timeout_s": 120, "hard_timeout_s": 0},
+        env={"L3_INSPECT_CODEX_DIR": str(directory)},
+    )
+
+    def post(url, body, timeout_s):
+        client.timeout_s = timeout_s
+        return 200, client.complete(body["messages"], body["tools"])
+
+    return post

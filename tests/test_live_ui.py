@@ -385,7 +385,8 @@ def test_http_lists_shared_robot_videos_without_copying_them(server, recording, 
     assert status == 206 and body == b"2345"
     assert headers["Content-Range"] == "bytes 2-5/10"
     for forbidden in [
-        "datasets/../source.json", "datasets/source.json",
+        "datasets/../source.json",
+        "datasets/source.json",
         "datasets/robot/episode_000/segment_001/videos/unlisted.mp4",
     ]:
         url = "/api/file?" + urlencode({"run": "run", "path": forbidden})
@@ -397,3 +398,63 @@ def test_http_lists_shared_robot_videos_without_copying_them(server, recording, 
     video.unlink()
     video.symlink_to(secret)
     assert request(server, "/api/media?run=run")[0] == 400
+
+
+def test_shell_progress_reaches_http_before_session_finishes(server, recording, tmp_path):
+    from types import SimpleNamespace
+
+    from openrsi.config.hexashell import HexaShellConfig
+    from openrsi.integrations.providers.codex_shell import CodexShellSession
+
+    episode = recording.episode()
+    session = CodexShellSession(HexaShellConfig(), tmp_path, tmp_path)
+    session.process = SimpleNamespace(poll=lambda: None)
+    path = tmp_path / "agent-events.jsonl"
+    first = {"type": "item.completed", "item": {"type": "agent_message", "text": "开始抓取"}}
+    second = {"type": "item.started", "item": {"type": "command_execution", "command": "robo obs"}}
+    partial = json.dumps(second).encode()
+    with episode.scope():
+        session.record(
+            "shell.session.started",
+            prompt="Pick up scissors",
+            model="test-model",
+            training_eligible=False,
+        )
+        before = json.loads(request(server, "/api/llm?run=run")[2])
+        path.write_bytes(json.dumps(first, ensure_ascii=False).encode() + b"\n" + partial[:25])
+        assert session.poll() is None
+        changed = json.loads(
+            request(server, "/api/llm?" + urlencode({"run": "run", "cursor": before["cursor"]}))[2]
+        )
+        view = changed["items"][0]["interaction"]
+        assert view["status"] == "运行中"
+        assert view["output"]["public_events"] == [first]
+        assert changed["sessions"][0]["status"] == "running"
+        assert changed["sessions"][0]["usage"] is None
+        session.poll()
+        same = json.loads(
+            request(server, "/api/llm?" + urlencode({"run": "run", "cursor": changed["cursor"]}))[2]
+        )
+        assert same["unchanged"] is True
+        with path.open("ab") as stream:
+            stream.write(partial[25:] + b"\n")
+        session.poll()
+        session.poll()
+        session.record(
+            "shell.session.completed",
+            returncode=0,
+            accounting={"reported_usage": {"input_tokens": 50, "output_tokens": 5}},
+            training_eligible=False,
+        )
+    after = json.loads(request(server, "/api/llm?run=run")[2])
+    assert len(after["items"]) == 1
+    assert after["items"][0]["interaction"]["status"] == "已返回"
+    assert after["items"][0]["interaction"]["output"]["public_events"] == [first, second]
+    assert after["sessions"][0]["usage"]["input_tokens"] == 50
+    # The session contains observable public telemetry, not invented training rounds.
+    from openrsi.analysis.experiments import events
+    from openrsi.runtime.datasets.dialogues import dialogue
+
+    assert dialogue(events(recording.root, category="llm"), {}) is None
+    episode.finish("completed")
+    recording.finish("completed")

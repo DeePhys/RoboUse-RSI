@@ -425,6 +425,8 @@ def test_cli_preview_and_check_do_not_start_external_processes(tmp_path, monkeyp
         main(
             [
                 "hexashell",
+                "--mode",
+                "shell",
                 "--variant",
                 "random",
                 "--seed",
@@ -445,7 +447,18 @@ def test_cli_preview_and_check_do_not_start_external_processes(tmp_path, monkeyp
     assert preview["command"][preview["command"].index("--rollout") + 1] == "hexashell"
     assert not output.exists()
     assert (
-        main(["hexashell", "--task", "pack_objects_into_box", "--check", "--output", str(output)])
+        main(
+            [
+                "hexashell",
+                "--mode",
+                "shell",
+                "--task",
+                "pack_objects_into_box",
+                "--check",
+                "--output",
+                str(output),
+            ]
+        )
         == 0
     )
     checked = json.loads(capsys.readouterr().out)
