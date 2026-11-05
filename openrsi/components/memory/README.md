@@ -224,3 +224,7 @@ Codex provider 将结构化请求转换为提示文本和图片附件，模型�
 当前轨迹仍用 MemoryUnit。新增文件经验库将 `global / task-family / task-specific` 映射为全局、任务类和任务作用域；Agent 按需读取索引和叶文档。评测只读，探索写本轮 inbox，外层流程依据真实评分提炼并发布经验，成功轨迹才发布配方。
 
 文件协议、发布规则、启动配置和冻结计划的完整说明见 [记忆驱动的规划与探索](../../../docs/memory-guided-exploration.md)。`recent` 保留最近若干完整工具交互；它与 `anchored` 的物理时间采样不同，也不是模型原生消息压缩。
+
+## 可转移代码与经验
+
+`memory_in/skill_documents.py` 读取显式 workspace 的 SKILL.md，支持需求过滤和覆盖通用提示；`embodied_evo.py` 只冻结新产生的 `skills/`、`lessons/` 文本，带内容哈希供新 Test 会话只读加载。它们不替换逐步交互记忆，也不随包提供学习好的知识。见 [EMERGE / EmbodiedEvo](../../../docs/emerge-embodied-evo.md)。

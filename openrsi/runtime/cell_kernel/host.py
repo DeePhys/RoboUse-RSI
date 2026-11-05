@@ -140,7 +140,7 @@ class Kernel:
         self.conn = Connection(ours.detach())
         self.starts += 1
         deadline = time.monotonic() + 120.0
-        while not self.conn.poll(1.0):
+        while not self.conn.poll(0.05):
             if self.proc.poll() is not None or time.monotonic() > deadline:
                 raise RuntimeError(
                     f"the cell worker did not start (exit {self.proc.poll()}); "
@@ -188,7 +188,10 @@ class Kernel:
             pass
 
     # -- cells -------------------------------------------------------------------------------------
-    def run(self, code: str) -> CellResult:
+    def run(self, code: str, *, cancelled: Callable[[], bool] = lambda: False) -> CellResult:
+        if cancelled():
+            self.close()
+            return CellResult("", "Cancelled: code execution cancelled", stopped=True)
         restarted = False
         if self.proc is None or self.proc.poll() is not None:
             restarted = self.starts > 0
@@ -201,6 +204,16 @@ class Kernel:
         why = ""
         stop_reason = None
         while True:
+            if cancelled():
+                self._kill()
+                self.close()
+                return CellResult(
+                    "",
+                    "Cancelled: code execution cancelled",
+                    stopped=True,
+                    elapsed=time.monotonic() - t0,
+                    calls=calls,
+                )
             now = time.monotonic()
             if interrupted_at is None:
                 if now - last > self.idle_s:
@@ -230,7 +243,7 @@ class Kernel:
                     elapsed=now - t0,
                     calls=calls,
                 )
-            if not self.conn.poll(1.0):
+            if not self.conn.poll(0.05):
                 if self.proc.poll() is not None:
                     return self._died(t0, calls, restarted, stop_reason)
                 continue

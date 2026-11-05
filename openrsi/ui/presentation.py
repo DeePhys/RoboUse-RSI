@@ -8,6 +8,10 @@ from pathlib import Path
 from openrsi.analysis.live import contained
 
 OPERATIONS = {
+    "python.execute": "执行 Python 控制代码",
+    "knowledge.read": "读取 Skills / Lessons",
+    "knowledge.write": "保存 Skills / Lessons",
+    "knowledge.freeze": "冻结可转移知识",
     "shell.command": "执行 Shell 机器人命令",
     "robot.frame": "机器人训练帧",
     "observe": "获取场景观测",
@@ -81,6 +85,8 @@ EVENTS = {
     "step": "环境控制步",
 }
 ROLES = {
+    "verifier": "执行验证",
+    "coder": "代码规划",
     "operator": "规划",
     "planner": "规划",
     "screen": "筛查",

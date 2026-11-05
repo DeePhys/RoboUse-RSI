@@ -71,3 +71,7 @@ Runtime 恢复执行组件
 `load_benchmark("libero_pro", settings={"suite": "libero_object_swap", "task": 2, "seed": 0})` 使用独立 Python 3.11 环境，连接固定版本 RLinf 的 LIBERO-PRO benchmark。`libero.py` 管生命周期；codec 输出统一观测和评分；`control/libero*` 提供 OSC 原语、公共相机和标定反投影。模型图像与标定图像的方向分别处理，原生 `terminated` 才表示成功。
 
 [安装、配置、316 步成功轨迹与边界](../../../docs/libero-pro-validation-20261102.md)。
+
+## 标准 LIBERO
+
+`name: libero` 使用 `libero_standard.py`，提供 suite/task/seed、7D OSC、overview/wrist 两视图和原生成功判定，控制步复用统一记录器与 LeRobot 导出。`LIBERO_ROOT` 指定外部安装，模型、资产及依赖不打包。它与既有 `libero_pro` 分开注册。使用方法见 [EMERGE / EmbodiedEvo](../../../docs/emerge-embodied-evo.md)。

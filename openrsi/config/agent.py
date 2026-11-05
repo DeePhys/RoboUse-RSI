@@ -37,6 +37,8 @@ def validate_config(config):
         "service_tools",
         "replay",
         "perception",
+        "emerge",
+        "embodied_evo",
     }
     if set(config) - allowed:
         raise ValueError(f"Unknown agent configuration fields: {sorted(set(config) - allowed)}")
@@ -59,6 +61,9 @@ def validate_config(config):
         GroundedPlanAgent(**settings)
         if config.get("experience", {}).get("mode") == "explore":
             raise ValueError("Frozen-plan replay is evaluation-only")
+    from openrsi.config.native_methods import validate_native_methods
+
+    validate_native_methods(config)
     definitions, bindings = parse_services(config["services"], config["bindings"])
     decision_policy(config["agent"]["policy"])
     agent_kind = config["agent"].get("kind", "structured")
@@ -69,6 +74,8 @@ def validate_config(config):
             "Native sessions own context; configure provider compaction instead of memory sampling"
         )
     required = {config["agent"]["role"], config.get("environment_role", "environment")}
+    if "emerge" in config:
+        required.add(config["emerge"]["verifier_role"])
     required.update(p["role"] for p in config.get("policies", {}).values())
     required.update(p["role"] for p in config.get("primitives", []))
     required.update(p["role"] for p in config.get("service_tools", []))
@@ -97,6 +104,10 @@ def validate_config(config):
 
         RecentInteractionView(config["memory"].get("count", 20))
     known = {"memory.inspect"}
+    if "embodied_evo" in config:
+        known.update(("python.execute", "knowledge.read"))
+        if config["embodied_evo"]["phase"] == "playground":
+            known.update(("knowledge.write", "knowledge.freeze"))
     if "perception" in config:
         known.add("segment")
     if "actions" in config:
@@ -134,6 +145,8 @@ def validate_config(config):
             {"reset", "observe", "execute", "episode_done", "action_schema"},
         ),
     ]
+    if "emerge" in config:
+        required_ops.append((config["emerge"]["verifier_role"], {"generate"}))
     required_ops.extend(
         (p["role"], {"reset", "predict_actions"}) for p in config.get("policies", {}).values()
     )

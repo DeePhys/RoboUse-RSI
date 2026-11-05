@@ -26,6 +26,7 @@ OpenRSI 是面向机器人自我改进（RSI）研究的可扩展框架，目标
 | LIBERO-PRO 官方模型、经验库及完整成功轨迹 | [沙拉酱入篮：安装与实测](docs/libero-pro-validation-20261102.md) |
 | 流程方法如何运行、如何调整监督与经验提炼时机 | [Methods：流程设计与扩展](openrsi/methods/README.md) |
 | 用 Python cells、感知和运动工具控制机器人 | [HexaShell 安装、运行与复现范围](docs/hexashell.md) |
+| 独立验证与恢复、代码会话、Skills/Lessons 冻结与 Test | [EMERGE / EmbodiedEvo 接入与边界](docs/emerge-embodied-evo.md) |
 | 用持久 Python cells、RGB 感知原语执行 RoboDojo | [PyRUA-Lean 安装、运行与复现范围](docs/pyrualean.md) |
 | 如何新增模型或 benchmark 接口 | [接入层指南](openrsi/integrations/README.md) |
 | 各目录负责什么、模块之间如何调用 | [代码架构](openrsi/README.md) |
@@ -93,6 +94,7 @@ python -m openrsi analysis --help
 | **RoboDojo** | LLM 直控；Pi0.5（FlashVLA / OpenPI）、OpenWAM 适配；窗口监督与原语干预 | 已实跑 LLM 直控和 Pi0.5 监督轨迹 |
 | **RoboCasa v0.2** | 环境、控制与评分接口；LeRobot Pi0.5 适配；监督/恢复流程 | 已验证环境启动、RGB 观测和基本动作 |
 | **RoboTwin** | 环境、控制与评分接口；RoboTwin Pi0.5 适配；监督/恢复流程 | 已验证环境启动、RGB 观测和基本动作 |
+| **LIBERO（标准版）** | 统一生命周期、7D OSC 控制、双相机观测与机器人数据导出；支持两种新增 Agent 预设 | spatial task 0 已验证启动与真实控制；方法验收见[说明](docs/emerge-embodied-evo.md) |
 | **LIBERO-PRO** | 官方 Pi0.5、LLM 工具规划、OSC 原语、深度定位与 SAM3；分层经验只读复用 | `libero_object_swap / task 2 / seed 0` 沙拉酱入篮，316 步原生判定成功 |
 
 模型适配不代表任意权重都能使用：checkpoint 必须匹配任务、机器人和动作格式。
@@ -103,6 +105,7 @@ python -m openrsi analysis --help
 | --- | --- |
 | 云端或自部署 LLM / VLM | Responses API、兼容 Chat Completions 的 HTTP 服务（如 Qwen 服务），以及本机 Codex 调用 |
 | 本地 VLA / WAM | 注册模型加载器，配置权重路径、Python 环境和设备，由独立策略服务提供推理 |
+| 模型文件中转 | `file_relay` + `serve file-relay`，共享目录请求/响应；回传真实 provider 证据，认证留在模型机器 |
 | 远程策略与工具 | OpenRSI policy RPC、HTTP RPC，以及现有二进制推理协议 |
 | 仿真环境 | 统一的 `reset / observe / execute / is_done / result / action_schema / close` 接口，通过适配器连接原生 benchmark |
 
@@ -154,6 +157,8 @@ RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / grip
 | **VLM / LeRobot 训练数据保存** | ✅ | 日志按运行保留在 `runs/`，LLaMA-Factory 多模态样本与 LeRobot 视频/动作数据统一保存到独立训练集合，支持跨实验索引；逐控制步对齐状态/动作/图像，LeRobot 官方读回校验，缺失上下文或控制字段时明确标注/保留原记录。见[训练数据](openrsi/runtime/DATASETS.md) |
 | **YAML/JSON 配置 + CLI 启动** | ✅ | 配置任务、模型、预算和记忆策略，支持命令预览 |
 | **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration`、`shell_commands` 与 `native_policy` 工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
+| **独立验证与恢复（EMERGE 参考）** | 🟡 | 规划/验证分角色调用、通用操作说明和显式 workspace skill、连续恢复预算；未迁入并发专家、持久计划栈和想象搜索 |
+| **代码经验冻结（EmbodiedEvo 参考）** | 🟡 | 持久 Python、真实动作反馈、Skills/Lessons 写入与哈希冻结、新 Test 只读；无同场景 reset 或自动 campaign，不包含许可不明的原执行器源码 |
 | **机器人代码控制（HexaShell 参考）** | 🟡 | 持续 Python cells、14 个机器人接口、多视角测量、动作预检查与受阻/掉落反馈、图像窗口记忆；接入统一日志/UI；当前适配 RoboDojo，其他 benchmark 的此方法适配待完成 |
 | **持久 Python cells（PyRUA-Lean 参考）** | 🟡 | 跨轮变量、RGB/SAM3 感知、IK 原语和工具反馈已迁入；真实 RoboDojo 初始观测与替身闭环通过，真实模型/SAM3 完整任务待验收 |
 | **可配置检测时机** | ✅ | episode 执行前/后检测可选；窗口监督支持筛查开关、频率和修复后验证 |

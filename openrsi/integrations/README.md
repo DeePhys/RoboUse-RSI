@@ -21,3 +21,5 @@
 新增接入的基本步骤：实现对应契约，注册加载器或适配器名称，由 Runtime 装配服务与角色。仅注册名称不会补齐模型与机器人的动作转换。内置名称和配置示例见 [服务指南](../runtime/services/README.md)，完整层次见 [架构说明](../README.md)。
 
 原生工具会话使用 `providers/native_session.py` 管理隔离进程，`native_worker.py` 连接 Codex SDK 与 MCP。`models/pi05_rlinf.py` 提供参考 Pi0.5 加载与显式 checkpoint 排列；`transport/local_adapter.py` 为 SAM3 等独立服务提供通用进程/RPC 边界；`benchmarks/robodojo_runtime.py` 适配 steppable benchmark 包。实际配置和限制见 [原生工具会话指南](../../docs/native-tool-setup.md)。
+
+`providers/file_relay.py` 是共享目录模型接口，`transport/file_exchange.py` 提供原子消息写入；worker 由 Runtime 启动，可使用现有模型适配器。请求和回应按会话/调用顺序关联，真实 provider 证据回传到统一实验记录。

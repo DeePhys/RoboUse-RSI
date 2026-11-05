@@ -10,7 +10,7 @@ from pathlib import Path
 from openrsi.utils.paths import PROJECT_ROOT
 
 ROOT = PROJECT_ROOT
-BENCHMARKS = ("robocasa", "robodojo", "robotwin", "libero_pro")
+BENCHMARKS = ("robocasa", "robodojo", "robotwin", "libero_pro", "libero")
 
 
 def benchmark_root(name):
@@ -19,6 +19,7 @@ def benchmark_root(name):
         "robodojo": "RoboDojo",
         "robotwin": "RoboTwin",
         "libero_pro": "liberopro-reference",
+        "libero": "libero-reference",
     }
     if name not in defaults:
         raise ValueError(f"Unknown benchmark: {name}; available: {', '.join(BENCHMARKS)}")
@@ -57,6 +58,10 @@ def create_environment(name, *, settings=None, **kwargs):
         return LiberoEnvironment(**{**dict(settings or {}), **kwargs})
     configure_imports(name)
     values = {**dict(settings or {}), **kwargs}
+    if name == "libero":
+        from openrsi.integrations.benchmarks.libero_standard import StandardLiberoEnvironment
+
+        return StandardLiberoEnvironment(**values)
     if name == "robocasa":
         importlib.import_module("robocasa")  # registers tasks with robosuite
         return importlib.import_module("robosuite").make(**values)
@@ -81,6 +86,10 @@ def load_benchmark(name, *, settings=None, codec=None, **kwargs):
             from openrsi.integrations.benchmarks.codecs.libero import LiberoCodec
 
             codec = LiberoCodec()
+        elif name == "libero":
+            from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+
+            codec = StandardLiberoCodec()
         elif name == "robocasa":
             from openrsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
 

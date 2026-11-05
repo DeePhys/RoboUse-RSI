@@ -1,0 +1,78 @@
+{
+  "method": {
+    "name": "embodied_evo"
+  },
+  "services": {
+    "model": {
+      "adapter": "codex_structured",
+      "settings": {
+        "model": "gpt-6-astra"
+      }
+    },
+    "environment": {
+      "adapter": "benchmark",
+      "settings": {
+        "name": "libero",
+        "settings": {
+          "suite": "libero_spatial",
+          "task": 0,
+          "seed": 0,
+          "max_steps": 40,
+          "resolution": 256
+        }
+      }
+    }
+  },
+  "bindings": {
+    "operator": {
+      "service": "model",
+      "operation": "generate",
+      "profile": {
+        "effort": "xhigh",
+        "timeout": 360
+      }
+    },
+    "environment": {
+      "service": "environment",
+      "operations": [
+        "reset",
+        "observe",
+        "execute",
+        "episode_done",
+        "result",
+        "action_schema"
+      ]
+    }
+  },
+  "agent": {
+    "role": "operator",
+    "policy": {
+      "instructions": "Use knowledge.read first. Run short Python cells with get_instruction(), get_observation(), step(action). NumPy is np and math is available. step accepts one native command dictionary matching action_contract. Variables and functions persist between cells. Only observed feedback proves execution. reset is unavailable. Frozen Skills/Lessons are read-only. To reuse a Python helper from knowledge.read, include its source in your next cell. No Playground variables are transferred.",
+      "allowed_tools": [
+        "python.execute",
+        "knowledge.read"
+      ],
+      "max_calls": 1
+    }
+  },
+  "memory": {
+    "strategy": "full"
+  },
+  "max_policy_steps": 30,
+  "max_decisions": 12,
+  "max_tool_calls": 12,
+  "embodied_evo": {
+    "phase": "test",
+    "knowledge_root": "data/knowledge/embodied-evo/test-workspace",
+    "frozen_root": "data/knowledge/embodied-evo/frozen",
+    "timeout": 30,
+    "max_executions": 6,
+    "max_steps": 40
+  },
+  "experiment": {
+    "benchmark": "libero",
+    "task": "spatial-0",
+    "method": "embodied_evo",
+    "seed": 0
+  }
+}

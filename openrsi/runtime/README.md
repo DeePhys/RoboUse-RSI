@@ -54,3 +54,5 @@ CLI 的 `agent`、`icl`、`serve`、`supervise` 等命令继续可用。共享�
 日志按运行留在 `runs/`，训练数据统一发布到可独立搬迁的 `data/datasets/default/`，集合索引支持跨实验选取。默认同时保存 [LLaMA-Factory 多模态样本与 LeRobot 数据集](DATASETS.md)、JSON 交互及多模态附件。四类交互文件持续用于实时查看、回看与追踪，结束后仍保留；训练样本通过路径或事件序号关联原记录。[运行记录细节](RECORDING.md)。
 
 实验分组、运行目录和命名覆盖方式见[实验命名](NAMING.md)。
+
+EMERGE / EmbodiedEvo 使用既有 `agent_run` 装配与记录；`embodied_evo.py` 将代码原语交回拥有仿真的线程，并复用 `cell_kernel` 的持久进程。`file_relay.py` 负责共享目录的模型 worker 调度，模型协议仍由 integrations 提供。见 [接入说明](../../docs/emerge-embodied-evo.md)。

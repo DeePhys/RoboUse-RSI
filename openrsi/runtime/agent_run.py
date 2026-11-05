@@ -169,6 +169,29 @@ def assemble(config, services, directory, *, workflow=None, session=None):
 
         validate_plan(config["replay"]["plan"], tools.specifications())
         agent = GroundedPlanAgent(**config["replay"])
+    if "emerge" in config:
+        from openrsi.components.agent.emerge import EmergeAgent
+        from openrsi.components.memory.memory_in.skill_documents import SkillsLoader
+        from openrsi.config.native_methods import EMERGE_PROMPTS
+
+        settings = dict(config["emerge"])
+        verifier = services.role(settings.pop("verifier_role"))
+        workspace = settings.pop("workspace", None)
+        loader = SkillsLoader(Path(workspace) if workspace else None, EMERGE_PROMPTS)
+        skills = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
+        agent = EmergeAgent(
+            services.role(config["agent"]["role"]),
+            verifier,
+            decision_policy(config["agent"]["policy"]),
+            skills=skills,
+            **settings,
+        )
+    if "embodied_evo" in config:
+        from openrsi.runtime.embodied_evo import EvoAgent, EvoSession
+
+        code_session = EvoSession(robot, Path(directory) / "programs", **config["embodied_evo"])
+        code_session.register(tools)
+        agent = EvoAgent(agent, code_session)
     runner = AgentRunner(
         workflow=workflow,
         recorder=getattr(services, "recorder", None),

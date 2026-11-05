@@ -49,6 +49,7 @@ GROUPS = {
         "robodojo": "assets_commands:robodojo",
     },
     "serve": {
+        "file-relay": "serve_commands:file_relay",
         "adapter": "serve_commands:adapter",
         "planner": "serve_commands:planner",
         "policy": "serve_commands:policy",

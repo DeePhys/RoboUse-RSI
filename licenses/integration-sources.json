@@ -134,6 +134,21 @@
       ],
       "upstream_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
       "license_note": "The existing Apache-2.0 copy differs from current upstream only by an initial blank line."
+    },
+    {
+      "repository": "https://github.com/EMERGE-Policy/EMERGE-Policy",
+      "revision": "d6d0a2e2016ce363be8a9c5352c849a161291aef",
+      "imported_via": "7ddc2e3a8fd96ae003c68519ba7fe9ff1c3b0df0",
+      "license_file": "EMERGE-Policy-Apache-2.0.txt",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_license_verified": true,
+      "notice": "EMERGE-Policy-NOTICE.txt",
+      "license_note": "Pinned docs/LICENSE is Apache-2.0; pyproject.toml says MIT. Both statements are recorded; no replacement license is assigned.",
+      "locations": [
+        "openrsi/components/agent/emerge.py",
+        "openrsi/components/memory/memory_in/skill_documents.py",
+        "openrsi/config/prompts/emerge"
+      ]
     }
   ]
 }

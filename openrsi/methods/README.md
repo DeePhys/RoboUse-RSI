@@ -181,3 +181,7 @@ one_decision = "my_rsi.workflows:OneDecision"
 运动规划流程由 `workflows/motion_planning.py` 的 `MotionPlanningWorkflow` 提供，使用 `motion_planning` context：`done → observe → decide → execute`。Runtime 提供仿真和记录能力；关节或末端目标编译仍在 components，可分别替换。参见 [接入说明](../../docs/roboprobe-integration.md)。
 
 Shell 工具预设见 [HexaShell](../../docs/hexashell.md)，Python cells 预设见 [PyRUA-Lean](../../docs/pyrualean.md)。名称保留用于标识参考配置；公开方法的实现归入 OpenRSI，不在运行时导入第三方方法项目。两者复用统一实验记录和 RoboDojo 控制适配器。
+
+## EMERGE / EmbodiedEvo 预设
+
+`emerge`、`embodied_evo` 复用 AgentWorkflow 的决策—执行契约。Runtime 根据配置装配独立 verifier 或持久代码/知识工具；两个名字表示参考方法预设，不另起服务或日志框架。当前迁入的是源分支的部分实现，尚无自动跨场景外循环。具体流程与未实现部分见 [接入说明](../../docs/emerge-embodied-evo.md)。

@@ -383,3 +383,14 @@ def adapter(argv=None):
     from openrsi.integrations.transport.local_adapter import serve_adapter
 
     return serve_adapter(json.loads(args.config.read_text()))
+
+
+def file_relay(argv=None):
+    """Serve structured model requests from a configured shared directory."""
+    from openrsi.runtime.file_relay import run_from_options
+
+    parser = argparse.ArgumentParser(description=file_relay.__doc__)
+    parser.add_argument("--config", required=True, type=Path)
+    result = run_from_options(parser.parse_args(argv))
+    print(json.dumps(result, indent=2))
+    return 0

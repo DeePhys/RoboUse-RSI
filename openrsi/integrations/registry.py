@@ -11,6 +11,7 @@ def builtin_registry():
     from openrsi.integrations.models.service import LocalPolicyAdapter, PolicyAdapter
     from openrsi.integrations.providers.codex import CodexActionAdapter
     from openrsi.integrations.providers.codex_structured import CodexStructuredAdapter
+    from openrsi.integrations.providers.file_relay import FileRelayAdapter
     from openrsi.integrations.providers.native_session import NativeSessionAdapter
     from openrsi.integrations.providers.structured_chat import StructuredChatAdapter
     from openrsi.integrations.providers.structured_responses import StructuredResponsesAdapter
@@ -18,6 +19,7 @@ def builtin_registry():
 
     registry = AdapterRegistry()
     for name, adapter in {
+        "file_relay": FileRelayAdapter,
         "chat_http": ChatAdapter,
         "sam3": Sam3Adapter,
         "local_adapter": LocalAdapter,
