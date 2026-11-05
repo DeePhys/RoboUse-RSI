@@ -1,0 +1,10 @@
+"""UI labels over the shared dialogue grouping used by saved reading files."""
+
+from openrsi.analysis.conversations import conversations as group_conversations
+from openrsi.ui.presentation import OPERATIONS, ROLES
+
+
+def conversations(rows, presenter, execution=None):
+    return group_conversations(
+        rows, presenter, execution, operation_names=OPERATIONS, role_names=ROLES
+    )

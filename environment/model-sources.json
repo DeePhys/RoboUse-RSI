@@ -1,0 +1,26 @@
+{
+  "FlashVLA": {
+    "url": "https://github.com/z-lab/flashvla",
+    "commit": "8539f1cdfcf878e3a93c39f3d6c885c19ede6af8",
+    "path": "third_party/FlashVLA",
+    "usage": "Pi0.5 network and official checkpoint processor only; synchronous baseline"
+  },
+  "RLinf-RoboDojo": {
+    "url": "https://github.com/littleZ05/RLinf",
+    "commit": "91e0c6e361eff9371e2423a4183602481ae95ee5",
+    "path": "third_party/rlinf-rpent-robodojo",
+    "usage": "Pi0.5 inference and JAX-to-PyTorch checkpoint conversion only"
+  },
+  "OpenPI-reference": {
+    "url": "https://github.com/RLinf/openpi",
+    "commit": "a560f4dd8205b8423ecd4c8a0fabb5f54140b8a0",
+    "path": "third_party/openpi-rpent",
+    "usage": "Checkpoint configuration, model transforms and tokenizer"
+  },
+  "SAM3": {
+    "url": "https://github.com/facebookresearch/sam3",
+    "commit": "c1f6b1e83967c912f675d8975d437ccdc41e17d8",
+    "path": "third_party/sam3-model",
+    "usage": "Image/text segmentation model only; local source receipt SOURCE.json"
+  }
+}

@@ -1,0 +1,9 @@
+# Model process overlay; reuses torch/CUDA from the shared .venv.
+lerobot==0.5.1
+transformers==4.57.6
+huggingface-hub==0.36.2
+numpy==2.3.5
+av==16.0.1
+datasets==4.8.5
+pyserial==3.5
+deepdiff==9.1.0

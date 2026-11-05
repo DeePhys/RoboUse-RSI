@@ -1,0 +1,177 @@
+"""Dependency boundaries and executable contracts for the reorganized package."""
+
+import ast
+import importlib
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import numpy as np
+import pytest
+
+from openrsi.components.tools import ModelAPI
+
+PACKAGE = Path(__file__).resolve().parents[1] / "openrsi"
+
+
+def resolved_imports(node, relative):
+    if isinstance(node, ast.ImportFrom):
+        package = ".".join(("openrsi", *relative.parent.parts))
+        name = (
+            importlib.util.resolve_name("." * node.level + (node.module or ""), package)
+            if node.level
+            else (node.module or "")
+        )
+        return [name, *(name + "." + a.name for a in node.names if a.name != "*")]
+    if isinstance(node, ast.Import):
+        return [alias.name for alias in node.names]
+    return []
+
+
+def test_dependency_direction_and_cli_ownership():
+    forbidden = {
+        "analysis": {"components", "methods", "runtime", "integrations", "cli"},
+        "components": {"runtime", "integrations", "methods", "cli"},
+        "methods": {"runtime", "integrations", "cli"},
+        "integrations": {"runtime", "methods", "cli"},
+        "config": {"runtime", "methods", "cli"},
+        "core": {p.name for p in PACKAGE.iterdir() if p.is_dir()} - {"core", "__pycache__"},
+        "utils": {p.name for p in PACKAGE.iterdir() if p.is_dir()} - {"utils", "__pycache__"},
+        "runtime": {"cli"},
+    }
+    # Presentation depends on readers, never on execution or vice versa.
+    for layer in ("analysis", "components", "methods", "integrations", "config", "runtime"):
+        forbidden[layer].add("ui")
+    forbidden["ui"] = {"components", "methods", "runtime", "integrations", "cli"}
+    # Check that renamed directories actually exist; an empty scan is not a test.
+    for layer in forbidden:
+        assert list((PACKAGE / layer).rglob("*.py")), layer
+    violations = []
+    for path in PACKAGE.rglob("*.py"):
+        relative = path.relative_to(PACKAGE)
+        layer = relative.parts[0]
+        tree = ast.parse(path.read_text())
+        for node in ast.walk(tree):
+            imports = resolved_imports(node, relative)
+            for name in imports:
+                if name.startswith("openrsi.") and name.split(".")[1] in forbidden.get(
+                    layer, set()
+                ):
+                    violations.append(f"{relative}:{node.lineno} -> {name}")
+                if name == "argparse" and layer != "cli":
+                    violations.append(f"{relative}:{node.lineno} owns command parsing")
+            if isinstance(node, (ast.List, ast.Tuple)):
+                for left, right in zip(node.elts, node.elts[1:]):
+                    if (
+                        isinstance(left, ast.Constant)
+                        and left.value == "-m"
+                        and isinstance(right, ast.Constant)
+                        and isinstance(right.value, str)
+                        and right.value.startswith("openrsi.")
+                        and not right.value.startswith("openrsi.cli.")
+                    ):
+                        violations.append(f"{relative}:{node.lineno} launches {right.value}")
+    assert violations == []
+
+
+def test_tools_share_validation_and_exclude_privileged_operations():
+    service = Mock()
+    api = ModelAPI(service=service)
+    api.invoke("move_to", xyz=[1, 2, 3], gripper="open")
+    service.call.assert_called_once_with(
+        {"xyz": [1.0, 2.0, 3.0], "gripper": -1.0}, operation="move_to"
+    )
+    service.reset_mock()
+    for operation, parameters in [
+        ("harness_oracle_grasp", {}),
+        ("move_to", {"xyz": [float("nan"), 0, 0]}),
+        ("call_cosmos", {"num_chunks": 0}),
+    ]:
+        with pytest.raises(ValueError):
+            api.invoke(operation, **parameters)
+    service.call.assert_not_called()
+
+
+def test_native_observation_protocols_keep_mobile_base_distinction():
+    from openrsi.integrations.benchmarks.observations.robocasa import (
+        prepare_arm_observation,
+        prepare_observation,
+    )
+
+    raw = {
+        key: np.zeros((2, 2, 3), dtype=np.uint8)
+        for key in (
+            "robot0_agentview_left_image",
+            "robot0_agentview_right_image",
+            "robot0_eye_in_hand_image",
+        )
+    }
+    raw.update(
+        robot0_gripper_qpos=np.zeros(2),
+        robot0_eef_pos=np.zeros(3),
+        robot0_eef_quat=np.ones(4),
+        robot0_base_pos=np.ones(3),
+        robot0_base_quat=np.ones(4),
+        robot0_base_to_eef_pos=np.ones(3),
+        robot0_base_to_eef_quat=np.ones(4),
+    )
+    arm, mobile = prepare_arm_observation(raw), prepare_observation(raw)
+    assert set(mobile) - set(arm) == {"proprio_ext", "proprio_base_rel"}
+    np.testing.assert_array_equal(arm["proprio"], mobile["proprio"])
+    assert mobile["proprio_ext"].shape == (7,)
+
+
+def test_composed_native_controls_preserve_masking_and_motion_limits():
+    from openrsi.config.control.robocasa import MAX_STEP_M
+    from openrsi.runtime.hosts.robocasa import RecoveryEnvService
+
+    host = object.__new__(RecoveryEnvService)
+    host._proprio_state = lambda: {"eef": [0, 0, 0]}
+    assert host.read_state() == {"state": {"eef": [0, 0, 0]}}
+    host._require_env = Mock()
+    host._spend_action = Mock()
+    driver = SimpleNamespace(lift=Mock(return_value={"ok": True}))
+    host._primitive_driver = lambda: driver
+    host._finish_action = lambda result: result
+    host._step_count = 7
+    assert host.lift(1.0)["step_count"] == 7
+    assert driver.lift.call_args.args[0] == MAX_STEP_M
+    host._spend_action.assert_called_once_with("lift")
+
+
+def test_quota_helper_is_import_safe_and_ignores_successful_answer_text():
+    from openrsi.integrations.providers.quota import quota_blocked
+
+    assert not quota_blocked({"result": "HTTP 429 quota", "subtype": "success"})
+    assert quota_blocked({"is_error": True, "error": "insufficient_quota"})
+    assert not quota_blocked({"is_error": True, "error": "file missing"})
+
+
+def test_openpi_wrapper_does_not_require_openpi_until_model_load():
+    module = importlib.import_module("openrsi.integrations.models.pi05_openpi")
+    assert module._extract_step_number("weights/40000") == 40000
+
+
+def test_library_modules_do_not_own_executable_entrypoints():
+    for path in PACKAGE.rglob("*.py"):
+        if "cli" in path.relative_to(PACKAGE).parts or path.name == "__main__.py":
+            continue
+        for node in ast.parse(path.read_text()).body:
+            assert not (isinstance(node, ast.If) and "__name__" in ast.unparse(node.test)), path
+
+
+def test_invalid_model_root_raises_without_changing_process_directory(tmp_path):
+    from openrsi.integrations.models.robotwin_pi05 import load
+
+    previous = Path.cwd()
+    with pytest.raises(FileNotFoundError):
+        load({"root": str(tmp_path)})
+    assert Path.cwd() == previous
+
+
+def test_cli_shells_are_only_compatibility_adapters():
+    for path in (PACKAGE / "cli/scripts").glob("*.sh"):
+        source = path.read_text()
+        assert len(source.splitlines()) <= 12, path
+        assert "<<" not in source, path
+        assert "kill " not in source and "pkill" not in source, path

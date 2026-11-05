@@ -1,0 +1,12 @@
+# 已退役补丁迁移
+
+这里的四个 patch 仅用于识别并反向移除旧安装中的修改；**新安装不会应用它们**。`../restore-benchmark-sources.py` 会先检查所有相关文件，确认没有冲突才执行迁移。迁移完成后重复运行不会再次修改文件。
+
+| 旧补丁 | 现有实现 |
+| --- | --- |
+| `robodojo-openrsi-services.patch` | `openrsi/integrations/benchmarks/robodojo_adapter.py` 注入客户端、设置资源和结果路径；`control/robodojo_execution.py` / `observations/robodojo_capture.py` 处理动作和观测；`openrsi/runtime/robodojo_evaluation.py` 绑定执行流程与失败记录 |
+| `isaaclab-disable-hang-dialog.patch` | `openrsi/runtime/hosts/kit_args.py` 提供默认启动参数并尊重用户显式设置 |
+
+| `isaaclab-sim6.patch` / `robodojo-sim6.patch` | 使用匹配的 Python 3.11 / Sim 5.1 独立环境；Sim 6 暂不支持 |
+
+没有继续应用的 RoboDojo / IsaacLab 补丁。环境差异通过 OpenRSI 的版本检查、启动配置和适配层处理，保持第三方源码干净。

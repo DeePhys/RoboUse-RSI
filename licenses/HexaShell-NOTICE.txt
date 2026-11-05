@@ -1,0 +1,35 @@
+HexaShell — source: https://github.com/HexaFuture/HexaShell
+Revision d1a2a24dc4c528a652b359fd689398530ef941d8, Apache-2.0.
+Imported through OpenRSI branch user/zhanxch/v02_add_HexaShell_pyRUA-lean (9cdcb04).
+OpenRSI modifications: rehome public motion helpers and task tool algorithms under
+components; separate profiles, recipes and manuals into config; remove standalone
+CLI demos; use shared benchmark control and recording; reconstruct conservative
+path-cost estimates; initialize the route-tracking baseline. No private server,
+agent container or tool-evolution algorithm was released or is claimed reproduced.
+
+Subsequent OpenRSI packaging change: task-specific algorithms, profiles, recipes
+and manuals are prepared as an optional, pinned OpenRSI task pack outside the
+core package. Shared motion helpers remain in the core. Original attribution
+and license are included with the optional pack.
+
+OpenRSI default-data revision: historical memory, evaluation records and
+empirical task advice are not bundled as default inputs. Interface templates
+were rewritten to describe current task/tool contracts. Optional reference
+resources require explicit selection; past results do not validate these defaults.
+
+Current general-tool implementation: revision e0190ddb757955131578e9f9071f4ee8e7113f7a.
+Motion, RGB geometry, result contracts, sandbox and image-window algorithms are
+rehomed into the corresponding OpenRSI layers. Standalone benchmark servers,
+experiment records, task skills and binary robot assets are not bundled.
+Changes: OpenRSI native-action bridge, shared recording/UI and explicit external
+asset/skill configuration; optional Codex structured provider.
+Additional original attribution: HexaShell-current-NOTICE.txt.
+
+Current integration changes (e0190dd): runtime and workflow assembly use OpenRSI's
+main-thread controller, recording, UI and dataset export. SAM3 can run locally
+through the shared model adapter. Task skills and score descriptions are explicit
+user files; none are bundled or automatically discovered. Robot URDF/mesh geometry
+is separately downloaded with checksums and retains RoboDojo's MIT terms.
+General robot prompts and synthetic algorithm tests are adapted under Apache-2.0.
+The preserved current upstream NOTICE describes additional upstream integrations;
+its RoboCasa/LIBERO/RoboTwin/URAI adapters and task priors were not imported.

@@ -1,0 +1,52 @@
+{
+  "repository": "https://github.com/RLinf/RPent",
+  "commit": "0e406bb96d670d0c18a4cea9a6ea047119661d19",
+  "source_sha256": {
+    "rpent/memory/manager.py": "faa42e5efaab1690ed616abf12b989997c7aefd4fe9efa4e0b1a381a039c9c8d",
+    "rpent/planner/api_loop.py": "942f29926e4b5d689f3ace7bc8b9bade4bd6949e90ec732adc32381cb926cab9",
+    "rpent/planner/codex.py": "a6ed66367f154f3be3c9afb8945fcca57ff0565b4d85f828900d1587d929596d",
+    "robots/robodojo/tools.py": "30344cbcb215fa7e08feee7d27f0bbe56ec2fe7abbcc341287941500c4f947ad",
+    "robots/robodojo/agent_support.py": "fa52bb100643ca5c7d1ba2339995ee7a32b3ae1f07ab798babb89ae7223aeb65",
+    "robots/robodojo/flash/plan.py": "cf879a9b832433510f1f2def74012431be53b0a5f7e68bd04833637437f1ec63",
+    "robots/robodojo/flash/replay.py": "cb93bb3279059d6dbe2075d9d1088caf45325e15ae84017a53f2b0989d691837",
+    "robots/robodojo/robot_spec.py": "649f33abfc5d4b1649f279e755976f41a7fb0e93571ee4ef9c12f1a79efcf2c3"
+  },
+  "status": "robodojo_native_exploration_readback_and_frozen_replay_verified",
+  "effect_reproduction_verified": false,
+  "validation_report": "docs/native-tool-validation-20261102.md",
+  "pending": [
+    "Other benchmark adaptation and matched official multi-seed evaluation",
+    "Official published memory corpus comparison",
+    "Automatic compaction trigger under long context; SDK configured but not triggered in these runs",
+    "API/Claude native persistent planner backends",
+    "Real relative-move, wrist-refinement and grasp-retry branches beyond the frozen pickup example"
+  ],
+  "local_pipeline_verified": true,
+  "models": {
+    "planner": "gpt-6-astra",
+    "effort": "medium",
+    "policy": "RoboDojo Pi0.5 59999",
+    "policy_dataset_revision": "63fcc045f2e974902eb7800d29de48004cf86016",
+    "segmentation": "facebook/sam3",
+    "segmentation_revision": "f8ee5d16d5c30d0e87b1d22cbd358ce97761df56",
+    "asset_manifest": "openrsi/config/assets/robodojo_pi05_sam3.json"
+  },
+  "compatibility_adjustments": [
+    "Explicit interleaved state/action layout and 6,-1,6,-1 delta mask to match checkpoint 59999 training statistics",
+    "Detach IsaacLab stop callback before closing the owned simulation application",
+    "Allow freezing a final interrupted chunk only when the recorded benchmark verdict confirms success"
+  ],
+  "verified": [
+    "Persistent Codex SDK/MCP tool calls with actual receipts",
+    "SAM3 text segmentation and calibrated depth",
+    "RLinf/OpenPI reference checkpoint inference",
+    "general_pickup seed/layout 0: exploration success at 68 steps",
+    "Experience publication and native LLM readback in a new run; unchanged evaluation corpus",
+    "Frozen SAM3/Pi0.5 plan replay without LLM: success at 68 steps",
+    "Real position IK: +3cm target, 3.1mm error; gripper command and subsequent Pi0.5 handoff executed"
+  ],
+  "negative_results": [
+    "put_bottles_into_dustbin layout 0: failed at 700 steps",
+    "general_pickup after +3cm IK starting-pose change: failed at 200 steps"
+  ]
+}

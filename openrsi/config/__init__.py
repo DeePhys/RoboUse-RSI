@@ -1,0 +1,1 @@
+"""OpenRSI method configuration."""

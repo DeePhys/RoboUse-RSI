@@ -1,0 +1,160 @@
+{
+  "scope": "Owned algorithm integrations; source notices and licenses retained.",
+  "sources": [
+    {
+      "repository": "https://github.com/RoboProbe/RoboProbe",
+      "revision": "3c0bc68383a75bf3fa2d7bfc5ab1d1241c7e171e",
+      "imported_via": "78316fad5fc3c479a7c22d4b8823872838dfbc9d",
+      "license_file": "RoboProbe-Apache-2.0.txt",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_license_verified": true,
+      "locations": [
+        "openrsi/components/agent/motion_planning",
+        "openrsi/components/actions/joint_targets.py",
+        "openrsi/components/actions/cartesian.py",
+        "openrsi/components/memory/memory_in/motion_demonstrations.py",
+        "openrsi/components/memory/memory_out/recent_images.py",
+        "openrsi/core/motion.py",
+        "openrsi/integrations/benchmarks/motion",
+        "openrsi/integrations/providers/tool_client.py",
+        "openrsi/integrations/providers/tool_responses.py",
+        "openrsi/integrations/providers/tool_worker.py",
+        "openrsi/config/prompts/roboprobe",
+        "openrsi/config/references/roboprobe",
+        "openrsi/config/motion_planning.py",
+        "openrsi/config/motion_prompts.py",
+        "openrsi/config/motion_batch.py",
+        "openrsi/runtime/motion_planning",
+        "openrsi/analysis/dimension_scores.py",
+        "openrsi/config/robots/robodojo_x5.py"
+      ],
+      "notice": "RoboProbe-NOTICE.txt"
+    },
+    {
+      "repository": "https://github.com/zqc3117/Spotter",
+      "revision": "e90090cbbd625d27f140b771cf72dfe0110b4a9d",
+      "imported_via": "78316fad5fc3c479a7c22d4b8823872838dfbc9d",
+      "license_file": "Spotter-MIT.txt",
+      "license_sha256": "29828ade576068fe556ff146806aad2502cb19a3b59db3e4c6b3868dd104520f",
+      "upstream_license_verified": true,
+      "locations": [
+        "openrsi/config/supervision.py",
+        "openrsi/components/memory/memory_out/reviews.py",
+        "openrsi/components/memory/supervision_examples.py",
+        "openrsi/runtime/supervised_rollout.py",
+        "openrsi/methods/workflows/window_supervision.py"
+      ],
+      "notice": "Spotter-NOTICE.txt"
+    },
+    {
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "d1a2a24dc4c528a652b359fd689398530ef941d8",
+      "imported_via": "9cdcb04",
+      "license_file": "HexaShell-Apache-2.0.txt",
+      "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "upstream_license_verified": true,
+      "notice": "HexaShell-NOTICE.txt",
+      "locations": [
+        "openrsi/components/actions/shell_motion"
+      ],
+      "optional_task_pack": {
+        "name": "robodojo-shell",
+        "descriptor": "openrsi/config/assets/task-packs.json",
+        "openrsi_revision": "fe5dbe73a755d530e1a4f7c2e6e1dff110ccdf72",
+        "contents": "Task tools, recipes, manuals and original license/notice; prepared outside the core package."
+      }
+    },
+    {
+      "repository": "https://github.com/DAGroup-PKU/PyRUA-Lean",
+      "revision": "a8ed9fab9084c971d684136faf6d21e1afabd5b0",
+      "imported_via": "9cdcb04",
+      "license_file": "PyRUA-Lean-Apache-2.0.txt",
+      "license_sha256": "4135cedb444c19860a53c85dc984b9c0a9644cba632c8ef44c45cbb1f88699b2",
+      "upstream_license_verified": true,
+      "notice": "PyRUA-Lean-NOTICE.txt",
+      "locations": [
+        "openrsi/components/tools/python_cells",
+        "openrsi/components/context/code_policy.py",
+        "openrsi/components/context/code_prompt.py",
+        "openrsi/components/actions/x5_kinematics.py",
+        "openrsi/components/perception/rgb_geometry.py",
+        "openrsi/methods/workflows/code_dialogue.py",
+        "openrsi/runtime/native_policy",
+        "openrsi/integrations/models/sam3_local.py",
+        "openrsi/config/prompts/python_cells",
+        "openrsi/integrations/providers/code_chat.py",
+        "openrsi/runtime/code_execution",
+        "openrsi/integrations/providers/code_protocol.py",
+        "openrsi/config/robots/robodojo_x5.py",
+        "openrsi/components/perception/robot_state.py"
+      ]
+    },
+    {
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "e0190ddb757955131578e9f9071f4ee8e7113f7a",
+      "license_file": "HexaShell-Apache-2.0.txt",
+      "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "upstream_license_verified": true,
+      "notice": "HexaShell-current-NOTICE.txt",
+      "locations": [
+        "openrsi/components/actions/geometry3d.py",
+        "openrsi/components/actions/pose_control/chain.py",
+        "openrsi/components/actions/pose_control/driver.py",
+        "openrsi/components/actions/pose_control/ik.py",
+        "openrsi/components/actions/pose_control/pose.py",
+        "openrsi/components/actions/pose_control/rig.py",
+        "openrsi/components/memory/image_window.py",
+        "openrsi/components/perception/multiview/cameras.py",
+        "openrsi/components/perception/multiview/depth.py",
+        "openrsi/components/perception/multiview/hull.py",
+        "openrsi/components/perception/multiview/matching.py",
+        "openrsi/components/perception/multiview/overlay.py",
+        "openrsi/components/perception/multiview/rim.py",
+        "openrsi/components/perception/multiview/robotmask.py",
+        "openrsi/components/perception/multiview/scene.py",
+        "openrsi/components/perception/multiview/spots.py",
+        "openrsi/components/perception/robot_state.py",
+        "openrsi/components/tools/robot_cells.py",
+        "openrsi/config/robots/robodojo_x5.py",
+        "openrsi/core/robot_errors.py",
+        "openrsi/core/robot_results.py",
+        "openrsi/integrations/isolation/python_cells.py",
+        "openrsi/integrations/models/sam3_candidates.py",
+        "openrsi/integrations/providers/cell_gateway.py",
+        "openrsi/integrations/transport/cell_kernel.py",
+        "openrsi/runtime/cell_kernel/host.py",
+        "openrsi/runtime/cell_kernel/worker.py",
+        "openrsi/runtime/robot_cells/host.py",
+        "openrsi/config/prompts/robot_cells",
+        "openrsi/methods/workflows/robot_cells.py",
+        "tests/robot_cells"
+      ],
+      "exclusions": [
+        "task skills",
+        "score ladders",
+        "run histories",
+        "benchmark assets",
+        "model weights",
+        "upstream deployment servers"
+      ],
+      "upstream_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "license_note": "The existing Apache-2.0 copy differs from current upstream only by an initial blank line."
+    },
+    {
+      "repository": "https://github.com/EMERGE-Policy/EMERGE-Policy",
+      "revision": "d6d0a2e2016ce363be8a9c5352c849a161291aef",
+      "imported_via": "7ddc2e3a8fd96ae003c68519ba7fe9ff1c3b0df0",
+      "license_file": "EMERGE-Policy-Apache-2.0.txt",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_license_verified": true,
+      "notice": "EMERGE-Policy-NOTICE.txt",
+      "license_note": "Pinned docs/LICENSE is Apache-2.0; pyproject.toml says MIT. Both statements are recorded; no replacement license is assigned.",
+      "locations": [
+        "openrsi/components/memory/memory_in/skill_documents.py",
+        "openrsi/config/prompts/emerge",
+        "openrsi/components/detection/subgoal.py",
+        "openrsi/methods/workflows/verified_agent.py"
+      ]
+    }
+  ]
+}

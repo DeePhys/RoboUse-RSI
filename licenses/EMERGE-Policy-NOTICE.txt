@@ -1,0 +1,27 @@
+OpenRSI EMERGE integration
+
+Source: https://github.com/EMERGE-Policy/EMERGE-Policy
+Revision: d6d0a2e2016ce363be8a9c5352c849a161291aef
+Authors: EMERGE-Policy contributors.
+Imported through OpenRSI user/fyhong/emerge-embodiedevo-v02, 7ddc2e3a8fd96ae003c68519ba7fe9ff1c3b0df0.
+
+The pinned docs/LICENSE contains Apache License 2.0 and is preserved verbatim
+as EMERGE-Policy-Apache-2.0.txt (SHA-256 c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4).
+The same revision's pyproject.toml declares MIT. This metadata discrepancy is
+recorded without substituting a new license or asserting an MIT license grant.
+
+Adapted scopes: skill document loader, coordination/verification component,
+and shortened general planning, operational and verification prompts.
+Changes: explicit workspace selection, injected OpenRSI model roles, synchronous
+verification and bounded recovery, normal tool execution/recording, configuration
+separation, stable skill ordering and false-frontmatter handling.
+No learned task skill, historical run, model weight or benchmark asset is included.
+
+EmbodiedEvo scope: its project-wide license remains unspecified. The two copied
+source files identified by the integration branch were excluded. No EmbodiedEvo
+source license grant is inferred from this notice or from EMERGE's license.
+See native-methods-integration.json for exact inclusion/exclusion boundaries.
+
+2026-11-05 OpenRSI refactor: verification moved to components/detection/subgoal.py;
+verification timing and recovery moved to methods/workflows/verified_agent.py.
+Skill frontmatter uses the OpenRSI metadata namespace. Source attribution retained.

@@ -1,0 +1,23 @@
+{
+  "services": {
+    "policy": {
+      "adapter": "local_policy",
+      "settings": {
+        "model": "pi05", "benchmark": "robocasa", "port": 19000,
+        "model_settings": {"weights": "/path/to/lerobot-robocasa-checkpoint", "device": "cuda"},
+        "log": "runs/services/pi05.log"
+      }
+    },
+    "scene": {
+      "adapter": "benchmark",
+      "settings": {
+        "name": "robocasa",
+        "settings": {"env_name": "PnPCounterToCab", "robots": "PandaMobile", "has_renderer": false, "has_offscreen_renderer": true}
+      }
+    }
+  },
+  "bindings": {
+    "vla": {"service": "policy", "operations": ["reset", "predict_actions"]},
+    "environment": {"service": "scene", "operations": ["reset", "observe", "execute", "episode_done", "result", "action_schema"]}
+  }
+}

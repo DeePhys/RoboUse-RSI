@@ -1,0 +1,17 @@
+{
+  "method": {
+    "name": "native_policy"
+  },
+  "policy_python": "../../.venvs/pyrualean/bin/python",
+  "sam3_checkpoint": null,
+  "model": "gpt-6-astra",
+  "base_url": null,
+  "api_key_env": "OPENAI_API_KEY",
+  "reasoning_effort": "high",
+  "max_turns": 100,
+  "max_wall_seconds": 5400,
+  "wrap_up_seconds": 30,
+  "max_tokens": 8192,
+  "nudges": 20,
+  "request_timeout_seconds": 900
+}

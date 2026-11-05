@@ -1,0 +1,108 @@
+"""Motion runtime obeys the shared recording/robot contracts."""
+
+import json
+from dataclasses import replace
+
+import pytest
+from test_roboprobe_joint import _move, _spec
+from test_roboprobe_runtime import FakeEnvironment, FakePolicy
+
+from openrsi.analysis.interaction_records import read_episode_events
+from openrsi.core.motion import InfrastructureFailure, MotionPlan
+from openrsi.core.recording import record_evidence
+from openrsi.core.recording_format import LAYOUT
+from openrsi.core.types import Action
+from openrsi.runtime.motion_planning import joint
+from openrsi.runtime.recording import ExperimentRecorder
+
+
+def test_actual_prefix_is_recorded_and_raw_exchange_can_be_training_data(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interaction")
+    env = FakeEnvironment(limit=2)
+    from types import SimpleNamespace
+
+    env.obs_manager = SimpleNamespace(collect_freq=25)
+
+    class Client:
+        def complete(self, messages, tools):
+            record_evidence("llm", "request.submitted", body={"messages": messages, "tools": tools})
+            response = _move({"left_joint1": 0.1})
+            record_evidence("llm", "response.received", body=response)
+            return response
+
+    monkeypatch.setattr(joint, "_action_spec", lambda env: replace(_spec(), max_step=(0.025,) * 14))
+    monkeypatch.setattr(joint, "planner_client_from_env", lambda options: Client())
+    joint.eval_one_episode(
+        env,
+        None,
+        directory=tmp_path / "run",
+        options={"L3_INSPECT_BASE_URL": "https://example.invalid/v1"},
+    )
+    episode = tmp_path / "run/episodes/episode_000"
+    rows = read_episode_events(episode, storage=LAYOUT)
+    transitions = [r for r in rows if r["event"] == "robot.transition"]
+    assert len(transitions) == len(env.actions) == 2
+    assert transitions[0]["data"]["action_schema"]["action_type"] == "joint"
+    assert "left_arm_joint_state" in transitions[0]["data"]["action_schema"]["fields"]
+    assert len(list((episode / "llm").glob("*.json"))) == 1
+    assert sum(r["event"] == "request.submitted" for r in rows) == 1
+    assert not list((tmp_path / "run").rglob("*transcript*"))
+    # Training extraction observes the real exchange, not a fabricated act result.
+    from openrsi.runtime.datasets.dialogues import dialogue
+
+    llm = [r for r in rows if r["category"] == "llm"]
+    # Inline request data is already encoded into linked canonical assets.
+    sample = dialogue(llm, {"success": False})
+    assert sample is not None
+
+
+@pytest.mark.parametrize("hold, expected", [(False, 0), (True, 1)])
+def test_finish_is_zero_step_unless_reference_hold_is_selected(
+    tmp_path, monkeypatch, hold, expected
+):
+    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interaction")
+    recording = ExperimentRecorder(tmp_path / "run")
+    env, policy = FakeEnvironment(), FakePolicy()
+    context = joint.MotionPlanningContext(env, policy, recording.episode(), stop_hold=hold)
+    stop = Action(
+        "robot",
+        "joint",
+        {"left_arm_joint_state": [0] * 6},
+        metadata={"request_stop": True, "stop_reason": "give_up"},
+    )
+    assert context.execute(MotionPlan([stop])) is False
+    assert len(env.actions) == expected
+    assert policy.confirmed == [expected]
+
+
+def test_native_rejection_does_not_emit_robot_transition(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interaction")
+    recording = ExperimentRecorder(tmp_path / "run")
+    env, policy = FakeEnvironment(), FakePolicy()
+    env.take_action = lambda action: None
+    context = joint.MotionPlanningContext(env, policy, recording.episode())
+    with pytest.raises(InfrastructureFailure, match="accepted no action"):
+        context.execute(MotionPlan([Action("robot", "joint", {})]))
+    rows = read_episode_events(tmp_path / "run/episodes/episode_000", storage=LAYOUT)
+    assert not any(row["event"] == "robot.transition" for row in rows)
+
+
+def test_provider_failure_is_unknown_outcome_and_is_raised(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interaction")
+    env = FakeEnvironment()
+    failure = InfrastructureFailure("provider unavailable")
+    monkeypatch.setattr(joint, "_action_spec", lambda env: replace(_spec(), max_step=(0.025,) * 14))
+    monkeypatch.setattr(joint, "planner_client_from_env", lambda options: object())
+    with pytest.raises(InfrastructureFailure, match="provider unavailable"):
+        joint.eval_one_episode(
+            env,
+            None,
+            directory=tmp_path / "run",
+            options={},
+            policy_factory=lambda **kwargs: FakePolicy(error=failure),
+        )
+    assert env._openrsi_motion_error is failure
+    result = json.loads((tmp_path / "run/result.json").read_text())
+    assert result["task"]["success"] is None
+    assert result["execution"]["status"] == "error"
+    assert not env.actions

@@ -1,0 +1,12 @@
+{
+  "method": {
+    "name": "shell_commands"
+  },
+  "model": "gpt-6-astra",
+  "reasoning_effort": "xhigh",
+  "max_wall_seconds": 7200,
+  "codex_bin": null,
+  "agent_python_packages": null,
+  "source_root": null,
+  "use_reference_notes": false
+}

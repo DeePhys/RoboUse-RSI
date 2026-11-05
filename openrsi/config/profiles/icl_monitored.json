@@ -1,0 +1,41 @@
+{
+  "run": {
+    "name": "icl_monitored",
+    "arm": "treat",
+    "lanes": 1,
+    "sim_gpus": 1
+  },
+  "benchmark": {
+    "name": "robodojo",
+    "episode": "deposit_coin:0:0"
+  },
+  "agent": {
+    "backend": "api",
+    "model": "gpt-6-astra",
+    "policy_family": "icl"
+  },
+  "context": {
+    "strategy": "icl",
+    "include_monitor_events": true,
+    "include_intervention_events": true
+  },
+  "memory": {
+    "strategy": "full"
+  },
+  "monitor": {
+    "mode": "active",
+    "strategies": [
+      "rule",
+      "vlm"
+    ]
+  },
+  "intervention": {
+    "enabled": true,
+    "max_interventions": 8,
+    "strategies": [
+      "agent_replan",
+      "action_correction",
+      "terminate"
+    ]
+  }
+}
