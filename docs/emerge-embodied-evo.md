@@ -34,6 +34,25 @@ python -m openrsi ui runs
 
 示例预算只用于有界试跑，并不保证完成任务。模型服务、VLA 权重、仿真资产需另行准备。
 
+## EMERGE 调用 Pi0.5
+
+上游 [VLAExecutor](https://github.com/EMERGE-Policy/EMERGE-Policy/blob/d6d0a2e2016ce363be8a9c5352c849a161291aef/robot/vla/mujoco_policy_executor.py) 已实现 `execute(instruction, step)`：从当前观测推理、只执行预测的前 `replan_steps` 步、重新观察，直到预算或终止条件满足。OpenRSI 用通用 `policy.run` 承载这条路径，复用已有 verifier，不引入独立策略运行框架。
+
+```text
+规划模型 → policy.run(policy="pi05", instruction=本轮子目标, max_steps=预算)
+  → 当前图像和状态 + 子目标 → Pi0.5 → 执行动作前缀 → 重新观测/推理
+  → 返回实际步数与停止原因 → verifier 检查 → 规划模型继续或修正指令
+```
+
+```bash
+python -m openrsi launch --config openrsi/config/launch/emerge_policy_robodojo.yaml --dry-run
+python -m openrsi launch --config openrsi/config/launch/emerge_policy_robodojo.yaml
+```
+
+[策略配置](../openrsi/config/experiments/emerge_policy_robodojo.yaml) 指定本地 RoboDojo Pi0.5、规划/验证两个模型角色及通用计划工具。`policies.pi05.replan_steps: 5` 控制每次推理后执行几步；`max_policy_steps` 限制一次委托的总步数。模型返回的 `max_steps` 不能超过此上限。调用前后 reset 策略，避免不同子目标共享预测缓存。
+
+每次真实模型交互、策略推理、实际控制均沿用统一记录，并可生成指令条件化 LeRobot 数据。执行满预算、verifier 判断通过、benchmark 原生成功是不同信息。该配置验证 VLA 委托路径；不表示接通 Cosmos/Robometer 或完整复现上游并发专家与想象搜索。
+
 ## Playground 与 Test
 
 运行前将 `code_session.knowledge_root` 和 `frozen_root` 改为本轮实验的明确路径；相对路径基于启动目录。默认不加载历史知识，也不随包提供学习好的 skill。

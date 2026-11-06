@@ -1,0 +1,36 @@
+policy_python: ../../../.venvs/reference-policy/bin/python
+sam3_checkpoint: ../../../data/checkpoints/sam3/sam3.pt
+model: gpt-6-astra
+model_transport: codex
+reasoning_effort: xhigh
+max_turns: 20
+max_wall_seconds: 1200
+request_timeout_seconds: 300
+nudges: 2
+services:
+  policy:
+    adapter: local_policy
+    settings:
+      model: pi05_rlinf
+      benchmark: robodojo
+      model_settings:
+        weights: data/checkpoints/pi05_robodojo_59999_torch
+        device: cuda
+        seed: 0
+        tokenizer: data/tokenizers/paligemma/tokenizer.model
+        checkpoint_layout: interleaved
+      python: .venvs/reference-policy/bin/python
+      port: 19141
+      log: runs/services/rlinf-pi05-reference.log
+      startup_timeout: 600
+bindings:
+  vla:
+    service: policy
+    operations:
+    - reset
+    - predict_actions
+policy:
+  role: vla
+  observation_format: robodojo
+  max_chunks: 8
+  max_steps: 400

@@ -52,7 +52,7 @@ def _verify(directory, document):
 def _catalog(root):
     from openrsi.utils.io.json import atomic_json
 
-    sources, registry, robot = [], {}, []
+    sources, registry, robot, robot_instruction = [], {}, [], []
     for path in sorted((root / "sources").glob("*/source.json")):
         source = _read(path)
         prefix = path.parent.relative_to(root)
@@ -70,6 +70,11 @@ def _catalog(root):
                 "robot_frames": sum(
                     r["frames"] for d in source["datasets"].values() for r in d["robot"]
                 ),
+                "robot_instruction_frames": sum(
+                    r["frames"]
+                    for d in source["datasets"].values()
+                    for r in d.get("robot_instruction", [])
+                ),
             }
         )
         for episode, data in source["datasets"].items():
@@ -84,17 +89,27 @@ def _catalog(root):
                         "tools": "tools",
                     },
                 }
-            for segment in data["robot"]:
-                robot.append(
-                    {
-                        **segment,
-                        "path": (prefix / segment["path"]).as_posix(),
-                        "run_id": source["run_id"],
-                        "episode": episode,
-                        "task": data.get("task"),
-                        "experiment": source["experiment"],
-                    }
-                )
+            for kind, entries in (("robot", robot), ("robot_instruction", robot_instruction)):
+                for segment in data.get(kind, []):
+                    entries.append(
+                        {
+                            **segment,
+                            "path": (prefix / segment["path"]).as_posix(),
+                            **(
+                                {
+                                    "provenance_file": (
+                                        prefix / segment["provenance_file"]
+                                    ).as_posix()
+                                }
+                                if segment.get("provenance_file")
+                                else {}
+                            ),
+                            "run_id": source["run_id"],
+                            "episode": episode,
+                            "task": data.get("task"),
+                            "experiment": source["experiment"],
+                        }
+                    )
     atomic_json(root / "dataset_info.json", registry)
     atomic_json(
         root / "catalog.json",
@@ -102,10 +117,23 @@ def _catalog(root):
             "format": FORMAT,
             "sources": sources,
             "robot": robot,
+            "robot_instruction": robot_instruction,
+            "training_products": {
+                "llm_distillation": {
+                    "format": "llamafactory-sharegpt-v1",
+                    "registry": "dataset_info.json",
+                },
+                "robot_task": {"format": "lerobot-v3-video-v1", "index": "robot"},
+                "robot_instruction": {
+                    "format": "lerobot-v3-video-v1",
+                    "index": "robot_instruction",
+                },
+            },
             "totals": {
                 "runs": len(sources),
                 "llm_samples": sum(s["llm_samples"] for s in sources),
                 "robot_frames": sum(s["robot_frames"] for s in sources),
+                "robot_instruction_frames": sum(s["robot_instruction_frames"] for s in sources),
             },
         },
     )
@@ -118,8 +146,11 @@ def _catalog(root):
         "```yaml\ndataset_dir: /absolute/path/to/collection\nmedia_dir: /absolute/path/to/collection\n"
         f"dataset: {','.join(registry) if registry else '<dataset_info.json 中的名称>'}\n"
         "mask_history: true\ntrain_on_prompt: false\n```\n\n"
-        "LeRobotDataset 的 root 指向 catalog.json 的 robot[].path（相对此目录）。\n"
-        "仅收录正常结束且有有效样本的实验；启动失败、运行错误、中断和空实验不导出。任务未成功的完整轨迹仍保留，训练前按用途选择。\n"
+        "三类训练用途分别索引：dataset_info.json 为模型蒸馏，robot 为原任务策略，robot_instruction 为模型子任务指令策略。\n"
+        "LeRobotDataset 的 root 指向 catalog.json 的 robot[].path 或 robot_instruction[].path（相对此目录）。\n"
+        "指令策略每个 segment 只包含同一次委托的连续动作；instruction.json 保留真实指令、教师模型、调用证据和未知的子任务成功状态。\n"
+        "动作窗口不能跨 segment；两类机器人视图可能来自同一轨迹，划分训练/验证集时应按原 run_id 分组，不能当成独立示范相加。\n"
+        "失败或中断的实验可保留完整执行 chunk；启动即失败、没有完整 chunk 的失败实验和空实验不导出。保留原执行状态与截断标记，训练前按用途选择。\n"
     )
     temporary = root / ".README.tmp"
     temporary.write_text(text, encoding="utf-8")
@@ -151,13 +182,17 @@ def _export(run, stage, source_name, manifest):
         atomic_json(stage / data["llm_file"], samples)
         _copy(_file(run, data["llm_index"]), stage / data["llm_index"])
         data["llm_dataset"] = f"{source_name}__{episode}"
-        for segment in data["robot"]:
-            directory = _file(run, segment["path"])
-            for path in directory.rglob("*"):
-                if path.is_symlink():
-                    raise ValueError("Training datasets cannot depend on symlink targets")
-                if path.is_file():
-                    _copy(path, stage / path.relative_to(run))
+        if data.get("robot_instruction_index"):
+            relative = data["robot_instruction_index"]
+            _copy(_file(run, relative), stage / relative)
+        for kind in ("robot", "robot_instruction"):
+            for segment in data.get(kind, []):
+                directory = _file(run, segment["path"])
+                for path in directory.rglob("*"):
+                    if path.is_symlink():
+                        raise ValueError("Training datasets cannot depend on symlink targets")
+                    if path.is_file():
+                        _copy(path, stage / path.relative_to(run))
     files = {p.relative_to(stage).as_posix(): _digest(p) for p in stage.rglob("*") if p.is_file()}
     document = {
         "format": FORMAT,
@@ -183,7 +218,7 @@ def publish_collection(run, destination=None):
     with (run / ".recording.lock").open("a+") as run_lock:
         fcntl.flock(run_lock, fcntl.LOCK_EX)
         manifest = _read(run / "manifest.json")
-        reason = execution_skip_reason(_read(run / "result.json"))
+        reason = execution_skip_reason(_read(run / "result.json"), run)
         if reason:
             return mark_skipped(run, manifest, reason)
         if manifest.get("recording", {}).get("primary") not in {"dual-v1", "training-v1"}:
@@ -237,7 +272,7 @@ def publish_collection(run, destination=None):
             manifest["recording"].pop("finalization_error", None)
             atomic_json(run / "manifest.json", manifest)
             # Publication is complete. A crash during cleanup is safe to retry.
-            for name in ("training", "robot"):
+            for name in ("llm", "robot", "robot_instruction"):
                 path = run / name
                 if path.exists():
                     shutil.rmtree(path)

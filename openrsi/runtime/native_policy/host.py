@@ -42,13 +42,20 @@ def boot(cell, out_dir, *, bridge, env_only=False, **options):
         from openrsi.integrations.models.sam3_local import shared
 
         sam3 = shared(cuda_device=cell.cuda_device)
-    return NativeToolkit(
+    toolkit = NativeToolkit(
         BridgeEnv(bridge),
         sam3,
         out_dir,
         verdict=lambda: bool((bridge.over or {}).get("success")),
         colour_only=True,
-    ), []
+    )
+    config = options.get("policy_config")
+    if config is not None and getattr(config, "policy", None) is not None and not env_only:
+        from openrsi.runtime.native_policy.policy import PolicyPrimitives
+
+        toolkit.policy_primitives = PolicyPrimitives(toolkit, config)
+        toolkit._tools["pi0_pick"] = toolkit.policy_primitives.pick
+    return toolkit, []
 
 
 def make_backend(toolkit: NativeToolkit) -> NativeBackend:

@@ -7,7 +7,7 @@ from pathlib import Path
 
 def finalize(argv=None):
     parser = argparse.ArgumentParser(
-        description="为正常结束且有有效样本的实验生成 VLM 对话和 LeRobot 数据；失败、中断及空实验跳过。"
+        description="生成模型蒸馏对话、原任务 LeRobot 与模型指令 LeRobot；失败或中断时保留完整执行 chunk；无有效片段则跳过。"
     )
     parser.add_argument("run", type=Path)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)

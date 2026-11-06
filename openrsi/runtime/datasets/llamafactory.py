@@ -122,7 +122,7 @@ def export_episode(root, episode_id, samples):
     from openrsi.utils.io.json import atomic_json
 
     root = Path(root)
-    directory = root / "training" / episode_id / "llm"
+    directory = root / "llm" / episode_id
     directory.mkdir(parents=True, exist_ok=True)
     exported, index = [], []
     samples = sorted(samples, key=lambda pair: pair[1]["metadata"]["events"][0]["sequence"])
@@ -150,12 +150,15 @@ def export_episode(root, episode_id, samples):
             exported.append(value)
         index.append(entry)
     atomic_json(directory / "samples.json", exported)
-    atomic_json(directory / "index.json", {"format": FORMAT, "samples": index})
+    atomic_json(directory / "index.json", {
+        "format": FORMAT, "purpose": "model_distillation", "samples": index,
+    })
     # Replace old derived samples only; source interactions and images stay intact.
     for path in directory.glob("round-*.json"):
         path.unlink()
     return {
         "llm_format": FORMAT,
+        "llm_purpose": "model_distillation",
         "llm_samples": len(exported),
         "eligible_llm_samples": len(exported),
         "excluded_llm_samples": len(samples) - len(exported),
@@ -170,13 +173,13 @@ def write_catalog(root, datasets):
     from openrsi.utils.io.json import atomic_json
 
     root = Path(root)
-    directory = root / "training"
+    directory = root / "llm"
     directory.mkdir(parents=True, exist_ok=True)
     atomic_json(
         directory / "dataset_info.json",
         {
             data["llm_dataset"]: {
-                "file_name": str(Path(data["llm_file"]).relative_to("training")),
+                "file_name": str(Path(data["llm_file"]).relative_to("llm")),
                 "formatting": "sharegpt",
                 "columns": {
                     "messages": "conversations",
@@ -193,11 +196,11 @@ def write_catalog(root, datasets):
     (directory / "README.md").unlink(missing_ok=True)
     (directory / "README.md").write_text(
         "# LLaMA-Factory 数据集\n\n"
-        "`dataset_info.json` 注册非空数据集，`<episode>/llm/samples.json` 是 ShareGPT JSON 数组。\n"
+        "`dataset_info.json` 注册非空数据集，`<episode>/samples.json` 是 ShareGPT JSON 数组。\n"
         "`index.json` 的 row 为数组下标；未导出项附有原因。失败任务也可能包含有效交互，"
         "请按 index 中的任务结果筛选训练数据。\n\n"
         "在 LLaMA-Factory 训练配置中设置：\n\n```yaml\n"
-        "dataset_dir: /absolute/path/to/run/training\n"
+        "dataset_dir: /absolute/path/to/run/llm\n"
         "media_dir: /absolute/path/to/run\n"
         "dataset: openrsi_episode_000\n"
         "mask_history: true\ntrain_on_prompt: false\n```\n\n"

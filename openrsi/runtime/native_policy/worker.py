@@ -71,7 +71,8 @@ def serve(
                         feedback="pure",
                         budget_mode="calls",
                         adapter=get_adapter(ROBOT),
-                        primitives="no-vla",
+                        primitives=getattr(config, "primitives", "no-vla"),
+                        instructions=config.instructions,
                     )
                     record_evidence(
                         "runtime",
@@ -98,11 +99,12 @@ def serve(
                         budget_s=config.max_wall_seconds,
                         images="on-demand",
                         feedback="pure",
-                        primitives="no-vla",
+                        primitives=getattr(config, "primitives", "no-vla"),
+                        instructions=config.instructions,
                         max_attempts=1,
                         base_url=config.endpoint(),
                         api_key_env=config.api_key_env,
-                        boot_options={"bridge": bridge},
+                        boot_options={"bridge": bridge, "policy_config": config},
                         openai_options={
                             "max_tokens": config.max_tokens,
                             "nudges": config.nudges,
@@ -146,6 +148,11 @@ def serve(
                     response = None
                 elif op == "action":
                     response = bridge.get_action()
+                    if bridge.action_operation and isinstance(response, list) and response:
+                        response = {
+                            "actions": response,
+                            "parent_operation_id": bridge.action_operation,
+                        }
                 elif op == "end":
                     bridge.episode_end(request["verdict"])
                     response = None

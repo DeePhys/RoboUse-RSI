@@ -42,3 +42,10 @@ OpenRSI default-data revision: historical memory, evaluation records and
 empirical task advice are not bundled as default inputs. Interface templates
 were rewritten to describe current task/tool contracts. Optional reference
 resources require explicit selection; past results do not validate these defaults.
+
+2026-11-06 optional policy delegation:
+The existing pi0_pick interface is now bound to OpenRSI ServiceRuntime and its
+shared bounded policy-skill executor. Reference: src/pyrualean/robodojo.py and
+src/pyrualean/hosts/rpent_robodojo.py at the same pinned revision. No upstream
+Toolkit, model weights, learned skills or task records were added. Existing
+RPent attribution for the grasp-stop heuristic remains in grasp_stop.py.

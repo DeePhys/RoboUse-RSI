@@ -102,6 +102,7 @@ def test_reusing_workflow_starts_fresh_recovery_state():
         assert result.status == "finish" and result.tool_calls == 1
         assert len(workflow.verifications) == 1
     assert len(planned) == 2
+    assert all(p.trigger["verification"]["result"] is None for p in planned)
     assert all(p.trigger["verification"]["consecutive_recoveries"] == 0 for p in planned)
 
 
@@ -246,3 +247,31 @@ def test_external_tool_packs_reject_conflicting_instance_timing(tmp_path):
     with pytest.raises(ValueError, match="fixed default motion"):
         HexaShellConfig(source_root=tmp_path, motion={"joint_speed": 1.0})
     assert HexaShellConfig(motion={"joint_speed": 1.0}).motion["joint_speed"] == 1.0
+
+
+def test_verification_survives_plan_operations_without_reverification():
+    evidence = Evidence(["passed", "failed"])
+    workflow = VerifiedAgentWorkflow()
+    workflow.configure_verification(
+        SubgoalVerifier(evidence, DecisionPolicy("coordinate", ("move",)))
+    )
+    initial = workflow.prepare_decision(request(), {}).trigger["verification"]
+    assert initial["fresh"] and initial["verified_call_ids"] == ["old"]
+    assert initial["verified_step"] == 1
+    for operation in ("plan.resolve", "memory.inspect", "plan.push"):
+        obs = Observation("move", 1)
+        read = DecisionInput(
+            obs,
+            capabilities=(Capability(operation, "", {}, "read"),),
+            feedback=(
+                ToolResult(ToolCall(operation, operation), ToolOutcome("completed"), obs, obs),
+            ),
+        )
+        retained = workflow.prepare_decision(read, {}).trigger["verification"]
+        assert retained["result"] == initial["result"]
+        assert retained["verified_call_ids"] == ["old"] and not retained["fresh"]
+        assert retained["consecutive_recoveries"] == 0
+    assert len(evidence.requests) == 1
+    updated = workflow.prepare_decision(request(), {}).trigger["verification"]
+    assert updated["fresh"] and updated["result"]["verdict"] == "failed"
+    assert updated["consecutive_recoveries"] == 1 and len(evidence.requests) == 2

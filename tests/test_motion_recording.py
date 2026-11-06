@@ -17,8 +17,8 @@ from openrsi.runtime.recording import ExperimentRecorder
 
 
 def test_actual_prefix_is_recorded_and_raw_exchange_can_be_training_data(tmp_path, monkeypatch):
-    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interaction")
     env = FakeEnvironment(limit=2)
+    env.control_freq = 25
     from types import SimpleNamespace
 
     env.obs_manager = SimpleNamespace(collect_freq=25)
@@ -27,6 +27,7 @@ def test_actual_prefix_is_recorded_and_raw_exchange_can_be_training_data(tmp_pat
         def complete(self, messages, tools):
             record_evidence("llm", "request.submitted", body={"messages": messages, "tools": tools})
             response = _move({"left_joint1": 0.1})
+            response["choices"][0]["message"]["role"] = "assistant"
             record_evidence("llm", "response.received", body=response)
             return response
 
@@ -54,6 +55,9 @@ def test_actual_prefix_is_recorded_and_raw_exchange_can_be_training_data(tmp_pat
     # Inline request data is already encoded into linked canonical assets.
     sample = dialogue(llm, {"success": False})
     assert sample is not None
+    from acceptance_records import check_products
+
+    check_products(tmp_path / "run", method="roboprobe", frames=2, cameras=1)
 
 
 @pytest.mark.parametrize("hold, expected", [(False, 0), (True, 1)])

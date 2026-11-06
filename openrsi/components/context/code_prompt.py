@@ -21,6 +21,7 @@ def build_prompt(
     budget_mode: str = "wall",
     adapter: RobotAdapter | None = None,
     primitives: str = "full",
+    instructions: str = "",
 ) -> str:
     """The code arm's prompt: contract, API reference, knowledge, task card.
 
@@ -47,5 +48,10 @@ def build_prompt(
             "# API reference (the `robo` object)\n\n" + reference,
             knowledge_text(adapter.knowledge, primitives=primitives).strip(),
             card.render(),
+            *(
+                ["# Experiment instructions\n\n" + instructions.strip()]
+                if instructions.strip()
+                else []
+            ),
         ]
     )
