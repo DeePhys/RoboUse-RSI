@@ -7,6 +7,7 @@ snapshots; the expert always reviews fresh evidence after a confirmed screen.
 from __future__ import annotations
 
 import json
+import tempfile
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, replace
@@ -47,7 +48,15 @@ def save_observation(observation, root):
         canvas.paste(image, (i * 480, 32))
         draw.text((i * 480 + 8, 8), f"step {observation.step}: {name}", fill="black")
     image_path = root / f"step-{observation.step:06d}.jpg"
-    canvas.save(image_path, quality=92)
+    # The asynchronous reviewer may still read this step while the foreground
+    # observes it again. Publish a complete image, never truncate an in-use file.
+    with tempfile.NamedTemporaryFile(dir=root, suffix=".jpg", delete=False) as stream:
+        temporary = Path(stream.name)
+    try:
+        canvas.save(temporary, quality=92)
+        temporary.replace(image_path)
+    finally:
+        temporary.unlink(missing_ok=True)
     metadata = {
         "step": observation.step,
         "instruction": observation.instruction,
@@ -188,34 +197,19 @@ class WindowSupervisor:
             for action in chunk:
                 if self.env.is_episode_end():
                     break
-                from copy import deepcopy
+                from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 
-                from openrsi.integrations.benchmarks.recording import control_frequency
-
-                control_before = deepcopy(self.env.get_obs())
-                self.recorder.call(
+                receipt = self.recorder.call(
                     "benchmark",
                     "execute",
-                    lambda: self.env.take_action(action),
+                    lambda: RoboDojoCodec().execute(
+                        self.env, ActionChunk((Action("robot", "native_policy", action),))
+                    ),
                     action,
                     role="environment",
                 )
-                control_after = self.env.get_obs()
-                self.recorder.event(
-                    "benchmark",
-                    "robot.transition",
-                    data={
-                        "observation": control_before,
-                        "action": action,
-                        "next_observation": control_after,
-                        "fps": control_frequency(self.env, control_before),
-                        "action_schema": {
-                            "interface": "RoboDojo.take_action",
-                            "representation": "native_command",
-                        },
-                        "source": "supervised_policy_control_step",
-                    },
-                )
+                if receipt.executed != 1:
+                    raise RuntimeError("Policy command did not execute one control step")
                 actions.append(Action("robot", "native_policy", plain(action)))
         after, after_meta = self.observe()
         if not actions:
@@ -305,17 +299,22 @@ class WindowSupervisor:
         review_observation = replace(
             obs, images={f"review_{i}": image for i, image in enumerate(snapshot["images"])}
         )
-        self.memory.append(Interaction(
-            review_observation,
-            ActionChunk((), source="judge"),
-            ExecutionReceipt(0, 0, "observed", final_step=obs.step),
-            review_observation,
-            monitor_events=(MonitorResult(
-                source="judge", reason=result["reason"],
-                evidence={"snapshot": snapshot["metadata"], "decision": result},
-            ),),
-            provenance="judge",
-        ))
+        self.memory.append(
+            Interaction(
+                review_observation,
+                ActionChunk((), source="judge"),
+                ExecutionReceipt(0, 0, "observed", final_step=obs.step),
+                review_observation,
+                monitor_events=(
+                    MonitorResult(
+                        source="judge",
+                        reason=result["reason"],
+                        evidence={"snapshot": snapshot["metadata"], "decision": result},
+                    ),
+                ),
+                provenance="judge",
+            )
+        )
         pipeline = InterventionPipeline(
             (PlanReviewStrategy(lambda request: result, verification=verification),)
         )
@@ -420,7 +419,9 @@ class WindowSupervisor:
                         "max_interventions": self.max_interventions,
                         "history": asdict(self.history_config),
                         "screening": getattr(self.workflow, "screening", None),
-                        "judge_without_screen": getattr(self.workflow, "judge_without_screen", None),
+                        "judge_without_screen": getattr(
+                            self.workflow, "judge_without_screen", None
+                        ),
                         "examples": (self.examples or {}).get("examples", []),
                     },
                     **verdict,
@@ -485,13 +486,20 @@ def run_episode(
     if not required_roles <= bindings.keys():
         raise ValueError(f"Reviewer bindings require {sorted(required_roles)}")
     if not isinstance(supervision, dict) or set(supervision) - {
-        "history", "bounded", "confirm_windows", "risk_threshold", "max_interventions",
-        "one_shot", "fewshot_bank", "window_chunks",
+        "history",
+        "bounded",
+        "confirm_windows",
+        "risk_threshold",
+        "max_interventions",
+        "one_shot",
+        "fewshot_bank",
+        "window_chunks",
     }:
         raise ValueError("Unknown native supervision settings")
     history_settings = supervision.get("history", {})
     if not isinstance(history_settings, dict) or set(history_settings) - {
-        "telemetry_chunks", "keep_recent_turns",
+        "telemetry_chunks",
+        "keep_recent_turns",
     }:
         raise ValueError("history requires telemetry_chunks and/or keep_recent_turns")
     history_config = ReviewHistory(**history_settings)
@@ -555,9 +563,11 @@ def run_episode(
                 workflow=workflow,
                 history_config=history_config,
                 examples=examples,
-                **{key: supervision[key] for key in (
-                    "bounded", "confirm_windows", "risk_threshold", "max_interventions"
-                ) if key in supervision},
+                **{
+                    key: supervision[key]
+                    for key in ("bounded", "confirm_windows", "risk_threshold", "max_interventions")
+                    if key in supervision
+                },
             ).run()
         finally:
             recording.close()

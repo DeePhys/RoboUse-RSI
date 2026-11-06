@@ -67,6 +67,7 @@ def test_method_context_and_action_order():
         {"base_url": "https://name:password@example.com/v1"},
         {"base_url": "https://example.com/v1?key=example"},
         {"model": ""},
+        {"instructions": ["not a string"]},
     ],
 )
 def test_invalid_config(settings):
@@ -205,13 +206,20 @@ def test_real_worker_capture_has_no_actions_or_score(upstream, tmp_path):
     from openrsi.runtime.pyrualean import run
 
     env, output = FakeEnv(), tmp_path / "capture"
-    result = run(env, configuration(tmp_path), output, task="fold_clothes", capture_only=True)
+    result = run(
+        env,
+        configuration(tmp_path, instructions="Use explicit policy subgoals."),
+        output,
+        task="fold_clothes",
+        capture_only=True,
+    )
     assert result["completed"] and not result["scored"] and result["success"] is None
     assert result["steps"] == 0 and result["actions"] == 0
     assert not (output / "actions.jsonl").exists()
     assert (output / "upstream/card/cam_head.png").is_file()
     prompt = (output / "upstream/prompt.txt").read_text()
     assert "robo" in prompt and "Test the public robot interface." in prompt
+    assert "# Experiment instructions\n\nUse explicit policy subgoals." in prompt
     pid = json.loads((output / "policy-process.json").read_text())["pid"]
     with pytest.raises(ProcessLookupError):
         os.kill(pid, 0)
@@ -356,6 +364,9 @@ def test_cells_http_motion_and_native_reporting(fake_sam3_worker, tmp_path):
     assert not list(output.rglob("*.jsonl"))
     assert any(abs(v) > 0.01 for a in actions for v in a["action"]["left_arm_joint_state"])
     assert len(requests) == 4
+    from acceptance_records import check_products
+
+    check_products(output, method="pyrualean", frames=result["steps"], cameras=3)
     assert {x["function"]["name"] for x in requests[0]["tools"]} == {"python", "finish"}
     assert requests[0]["reasoning_effort"] == "high"
     assert requests[0]["max_tokens"] == 8192
@@ -600,3 +611,129 @@ def test_explicit_model_transports_reject_unsupported_variants():
         PyRUALeanConfig(model_transport="unknown")
     with pytest.raises(ValueError, match="Codex requires"):
         PyRUALeanConfig(model_transport="codex", reasoning_effort="minimal")
+
+
+@pytest.mark.parametrize("limit,expected", [(20, 3), (2, 2)])
+def test_cells_delegate_policy_across_process_and_export_instructions(
+    fake_sam3_worker, tmp_path, limit, expected
+):
+    from openrsi.analysis.dataset_paths import dataset_directory
+    from openrsi.analysis.experiments import events
+    from openrsi.integrations.transport.http_rpc import HttpRpcServer
+    from openrsi.integrations.transport.policy import dispatch_for
+    from openrsi.runtime.pyrualean import run_native
+
+    env = FakeEnv(limit=limit)
+    env.save_dir = tmp_path / "native"
+    checkpoint = tmp_path / "fake-sam3.pt"
+    checkpoint.touch()
+
+    class Policy:
+        def __init__(self):
+            self.inputs, self.resets = [], 0
+
+        def reset(self):
+            self.resets += 1
+
+        def update_obs(self, observation):
+            self.inputs.append(observation)
+
+        def get_action(self):
+            # Explicit stand-in: protocol and actual controller tested, no learned weights.
+            return [{k: np.zeros(n) for k, n in ACTION.items()} for _ in range(2)]
+
+    policy = Policy()
+    server = HttpRpcServer(("127.0.0.1", 0), dispatch_for(policy))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    calls = [
+        (
+            "python",
+            {
+                "code": "target = 'the test object'\npick = robo.pi0_pick('Pick up ' + target, max_chunks=2)\nprint(pick)"
+            },
+        ),
+        ("finish", {"status": "failure", "summary": "bounded policy interface check"}),
+    ]
+    try:
+        with scripted_endpoint(calls) as (endpoint, requests):
+            config = configuration(
+                tmp_path,
+                base_url=endpoint,
+                sam3_checkpoint=str(checkpoint),
+                services={
+                    "vla": {
+                        "adapter": "policy_rpc",
+                        "settings": {"endpoint": f"http://127.0.0.1:{server.server_address[1]}"},
+                    }
+                },
+                bindings={"vla": {"service": "vla", "operations": ["reset", "predict_actions"]}},
+                policy={"role": "vla", "max_chunks": 2, "max_steps": 3},
+                instructions="Pass an explicit prompt to pi0_pick.",
+            )
+            output = tmp_path / "episode"
+            result = run_native(env, config, output, task="general_pickup")
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+    assert "Pass an explicit prompt to pi0_pick." in json.dumps(requests[0]["messages"])
+    assert result["completed"] and result["steps"] == expected
+    assert policy.resets == 3  # startup, delegation entry, delegation exit
+    assert len(policy.inputs) == (expected + 1) // 2
+    assert all(p["instruction"] == "Pick up the test object" for p in policy.inputs)
+    rows = list(events(output, resolve=True))
+    assert sum(r["event"] == "robot.transition" for r in rows) == expected
+    delegation = next(
+        r
+        for r in rows
+        if r["event"] == "call.started" and r["data"].get("operation") == "policy.delegate"
+    )
+    code = next(
+        r
+        for r in rows
+        if r["event"] == "call.started" and r["operation_id"] == delegation["parent_operation_id"]
+    )
+    assert code["data"]["operation"] == "python"
+    assert code["data"]["input_ref"] == calls[0][1]
+    manifest = json.loads((output / "manifest.json").read_text())
+    datasets = manifest["datasets"]["episode_000"]
+    assert sum(s["frames"] for s in datasets["robot_instruction"]) == expected
+    from acceptance_records import check_products
+
+    check_products(
+        output, method="pyrualean_policy", frames=expected, instruction_frames=expected, cameras=3
+    )
+    root = dataset_directory(output)
+    instruction = json.loads(
+        next((root / "robot_instruction").rglob("instruction.json")).read_text()
+    )
+    assert instruction["instruction"] == "Pick up the test object"
+    assert instruction["instruction_source"] == "model_code"
+    if limit > expected:
+        assert "Pick up the test object" in json.dumps(requests[1]["messages"])
+    # A runtime label alone is insufficient: reject unobserved/different code
+    # and a detached execution receipt even when images/actions still exist.
+    import copy
+
+    from openrsi.runtime.datasets.instructions import align_instructions
+    from openrsi.runtime.datasets.robot import training_frames, transitions
+
+    frames, _ = training_frames(transitions(rows), rows)
+    for damage in ("code", "response", "parent", "default_prompt"):
+        changed = copy.deepcopy(rows)
+        for row in changed:
+            if (
+                damage == "code"
+                and row["event"] == "call.started"
+                and row["operation_id"] == code["operation_id"]
+            ):
+                row["data"]["input_ref"]["code"] = "print('different code')"
+            if damage == "response" and row["event"] == "response.received":
+                row["event"] = "unobserved"
+            if damage == "parent" and row["data"].get("operation") == "execute":
+                row["parent_operation_id"] = None
+            if damage == "default_prompt" and row["data"].get("operation") == "policy.delegate":
+                row["data"]["instruction_source"] = "task_default"
+        labelled, _, _ = align_instructions(frames, changed, {"status": "completed"})
+        assert not labelled

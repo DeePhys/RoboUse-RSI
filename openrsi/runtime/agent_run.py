@@ -16,12 +16,11 @@ from openrsi.components.tools.experience import register_experience_tools
 from openrsi.config.agent import validate_config
 from openrsi.config.documents import load_mapping
 from openrsi.core.decisions import Capability, ToolOutcome
-from openrsi.integrations.models.observation import policy_observation
 from openrsi.methods.registry import builtin_methods
 from openrsi.runtime.agent_loop import AgentRunner
 from openrsi.runtime.assembly.agent import decision_policy
+from openrsi.runtime.assembly.policies import bind_policy
 from openrsi.runtime.capability_execution import (
-    PolicyBinding,
     RobotCapabilities,
     register_primitive,
 )
@@ -45,20 +44,7 @@ def assemble(config, services, directory, *, workflow=None, session=None):
     codec = ServiceEnvironmentCodec()
     policies = {}
     for name, definition in config.get("policies", {}).items():
-        client = services.role(definition["role"], session=session)
-        format = definition.get("observation_format", "canonical")
-
-        def predict(obs, instruction, client=client, format=format, name=name):
-            return native_chunk(
-                client.call(
-                    policy_observation(obs, instruction, format), operation="predict_actions"
-                ),
-                name,
-            )
-
-        policies[name] = PolicyBinding(
-            predict, lambda client=client: client.call(operation="reset")
-        )
+        policies[name] = bind_policy(services, definition, name, session=session)
     robot = RobotCapabilities(environment, codec, policies=policies)
     tools = CapabilityRegistry()
     if "perception" in config:

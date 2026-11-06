@@ -2,6 +2,16 @@
 
 默认把 **实验日志** 与 **训练数据** 分开保存。每次运行的日志留在 `runs/`；结束后，所有实验的训练数据自动汇入 `data/datasets/default/`，也可通过 `recording.dataset_root` 指定其他集合。
 
+现在按训练目标提供三类产品。它们共享同一套原始交互与控制证据，导出使用两种标准格式：
+
+| 训练目标 | 保存形式 | 学习的对应关系 |
+| --- | --- | --- |
+| Qwen-VL 等模型蒸馏 | `llm/<episode>/`，LLaMA-Factory 多模态 ShareGPT | 模型实际收到的图文、历史、工具与约束 → 本轮原始回答 |
+| 普通任务策略 | `robot/<episode>/segment_*`，LeRobot v3 | 当前画面与状态 + 原任务指令 → 实际执行动作 |
+| 理解上层模型指令的策略 | `robot_instruction/<episode>/segment_*`，LeRobot v3 | 当前画面与状态 + GPT 等模型实际交给策略的子任务指令 → 该委托下的实际执行动作 |
+
+默认 `recording.primary: both` 在运行结束后自动尝试这三类导出，不需要切换方法配置。有模型调用但没有机器人控制时，只产生有效的模型样本；没有可核实的模型指令委托时，只写 `robot_instruction/<episode>/index.json` 说明排除原因，不创建空的 `segment_*`。模型蒸馏的目标是已观察到的回答行为，不包含无法观察的内部推理，也不保证仅靠这些数据复现教师模型全部能力。
+
 ```text
 runs/<experiment>/<run>/
 ├── manifest.json                  # dataset_store 指向独立训练集合及来源分片
@@ -19,21 +29,26 @@ data/datasets/default/             # 可独立搬迁，不依赖 runs
 ├── README.md                      # 可直接参考的训练数据配置
 └── sources/<experiment>--<run>/    # 来源分片；重名时追加顺序号
     ├── source.json                # run_id、原日志位置、结果、代码版本、文件校验值
-    ├── training/<episode>/llm/
+    ├── llm/<episode>/
     │   ├── samples.json           # 标准 ShareGPT 多模态数组
     │   └── index.json             # 行号、来源、用量、结果、排除原因
-    ├── images/                    # 训练使用的图片独立副本，分片内去重
-    └── robot/<episode>/segment_000/
-        ├── data/chunk-000/file-000.parquet
-        ├── videos/observation.images.<camera>/chunk-000/file-000.mp4
-        └── meta/                  # features、统计、任务、轨迹边界与视频偏移
+    ├── images/                    # 模型训练使用的图片，分片内去重
+    ├── robot/<episode>/segment_000/              # 原任务指令
+    │   ├── data/chunk-000/file-000.parquet
+    │   ├── videos/observation.images.<camera>/chunk-000/file-000.mp4
+    │   └── meta/                  # features、统计、任务、轨迹边界与视频偏移
+    └── robot_instruction/<episode>/
+        ├── index.json             # 对齐结果、片段和排除原因
+        └── segment_000/           # 模型子任务指令
+            ├── data/ / videos/ / meta/ # 同样使用标准 LeRobot v3
+            └── instruction.json   # 指令原文、教师角色/模型、委托证据、原控制步范围
 ```
 
 多个实验使用同一个集合，不用逐个进入日志目录寻找训练文件。`catalog.json` 汇总所有来源；`dataset_info.json` 统一注册 VLM 分片，训练时可选择其中一个或多个。机器人片段仍按实际动作接口保存为独立的标准 LeRobot 数据集，索引中保留 `action_schema`、任务和帧数；不会将不同动作定义直接拼成一个训练集。
 
 集合中的图片是经过校验的独立副本，视频和数值数据也实际存放在集合内，不使用指向日志的软链接。删除原日志不会破坏训练数据，搬迁时复制整个集合即可。`source.json` 与 `index.json` 中的原日志位置仅用于追溯，训练不需要它们存在；原事件 ID 和机器人 `source_event_sequences` 保持不变。
 
-`manifest.recording.primary: dual-v1` 表示已生成训练数据并保留 JSON 日志。`manifest.dataset_store.root` 是集合位置，`source` 指定 `sources/` 下的分片；`manifest.datasets` 内的 `llm_file`、`llm_index`、机器人 `path` 相对此分片，而 `samples.json` 中的图片路径相对整个集合。训练数据发布并校验后，日志内的 `training/`、`robot/` 会移除，避免保留两套训练副本。界面仍读取原始交互，不会重复计数。
+`manifest.recording.primary: dual-v1` 表示已生成训练数据并保留 JSON 日志。`manifest.dataset_store.root` 是集合位置，`source` 指定 `sources/` 下的分片；`manifest.datasets` 内的 `llm_file`、`llm_index`、机器人 `path` 相对此分片，而 `samples.json` 中的图片路径相对整个集合。训练数据发布并校验后，日志内的 `llm/`、`robot/`、`robot_instruction/` 会移除，避免保留两套训练副本。界面仍读取原始交互，不会重复计数。
 
 并发实验的发布由集合锁协调；同一 `run_id` 重复导出不追加重复样本。复制或校验失败时保留本地导出和原日志，重试即可继续，已发布分片不会被覆盖。
 
@@ -76,7 +91,48 @@ train_on_prompt: false
 
 `dataset_info.json` 已生成字段映射，不用手工注册；多条 episode 分别注册。无有效样本的 episode 保留空数组和索引，但不注册成可训练数据集。多个实验的名称均在同一注册表内；搬迁时保留整个训练集合，并更新上述两个路径。
 
-集合中的 `training` 保存标准训练格式；日志中的 `episodes` 面向查看与诊断。可选 `primary: training` 模式下，`episodes/llm/round-*.json` 仍是供界面使用的精简内部记录，不是 LLaMA-Factory 的数据入口。
+集合中的 `llm`、`robot`、`robot_instruction` 分别保存三类标准训练数据；日志中的 `episodes` 面向查看与诊断。可选 `primary: training` 模式下，`episodes/llm/round-*.json` 仍是供界面使用的精简内部记录，不是 LLaMA-Factory 的数据入口。
+
+## 模型指令策略：画面、指令与动作如何对齐
+
+两类机器人数据的控制字段、相机和频率遵循同一 benchmark 接口。区别是语言条件与轨迹边界：普通 `robot` 使用观测中的原任务指令；`robot_instruction` 把 LeRobot 的任务文本设为上层模型交给策略的指令原文。不是把模型整段对话、理由或工具 JSON 当作策略指令。
+
+当前自动识别以下真实调用链，其他方法可以通过同一记录协议接入：
+
+```text
+同一 decision 下：LLM request/response → runtime policy.run(instruction, policy)
+                                          ├── policy predict_actions(instruction, observation)
+                                          └── benchmark execute → robot.transition
+```
+
+导出器核对父子调用关系、事件顺序、模型输出中的 `policy.run` 参数、策略实际收到的指令，以及执行完成回执。只有对应的实际控制帧进入新数据集，预测但没有执行的后续动作不进入。Python cells 还支持 `LLM → python → policy.delegate → predict_actions / execute`：核对模型输出的代码与实际执行代码一致，再使用运行时求值且实际传给策略的指令，标记 `instruction_source=model_code`。普通动作原语、shell/python 中的直接运动命令不会被猜成自然语言子任务；缺少证据、参数不一致或多个回答无法唯一匹配时，在索引中说明原因。
+
+Harness-VLA / RPent 的策略技能（例如 `pi0_pick(prompt=...)`）也会记录 `policy.delegate`，导出时核对实际工具名、完整调用参数和 `prompt` 原文；原生工具会话与结构化 Agent 使用同一规则。三种入口都保留完整的模型响应证据：
+
+| 入口 | 代表配置 | 指令来源 |
+| --- | --- | --- |
+| `policy.run` | EMERGE、通用 Harness-VLA | 模型工具参数 `instruction` |
+| 策略技能 → `policy.delegate` | RPent / Harness-VLA 的 `pi0_pick` | 模型工具参数 `prompt` |
+| `python` → `policy.delegate` | PyRUA-Lean | 模型代码求值后的 `prompt` |
+
+没有显式传指令、回退到 benchmark 原任务文本的技能调用，仅生成普通 `robot`；Spotter 的自主 policy 控制和直接动作原语也不会被误标为模型委托。监督中的 policy 动作与干预动作均在 benchmark 控制边界保存标准前后观测、实际动作和频率，供普通 LeRobot 与 UI 拼接视频共用。
+
+每一次指令委托单独分段，即使两次指令文字相同也不会合并；动作接口改变或过滤步骤造成缺口时继续分段。训练时应按 LeRobot episode 边界采样动作窗口，避免把下一条指令的动作作为当前指令的目标。每段保留原始 `openrsi.control_step`；视频时间从片段起点重新计算。
+
+例如在同一条折衣服轨迹里：
+
+| 原控制步（包含两端） | 普通策略的 task | 指令策略的 task |
+| --- | --- | --- |
+| 0–49 | `Fold the clothes neatly.` | 第一轮模型传给 `policy.run` 的完整指令原文 |
+| 50–99 | `Fold the clothes neatly.` | 第二轮模型传给 `policy.run` 的完整指令原文 |
+
+这里仅说明索引关系；实际文件保存完整指令，不保存表格中的说明文字。`instruction.json` 提供 `teacher_model`、`teacher_role`、模型响应事件、策略预测调用、原事件序号、控制步起止与整条任务结果，便于追溯。原始调用 ID 属于溯源信息，用户用顺序命名的 `segment_000` 等目录选择数据即可。
+
+**执行过某条指令不等于正确完成这条指令。** 当前没有独立的子任务验收证据，因此 `subtask_success` 为 `null`、`quality` 为 `executed_not_semantically_verified`；整条任务成功与否另存于 `episode_task`。失败轨迹可用于分析或另行标注，不能直接当成优质模仿示范。
+
+集合根目录的 `catalog.json` 分别提供 `robot` 和 `robot_instruction` 索引及帧数，`dataset_info.json` 提供模型蒸馏入口。两类机器人产品可能重复使用同一批物理控制帧，帧数不可相加作为独立示范数量；划分训练集与验证集时按来源 `run_id` 分组，避免泄漏。两个产品各自包含完整的视频、数值和元数据，可以单独交给标准 LeRobot 读取器。
+
+已有发布分片保持不可变，重复终结不会自动重建历史数据；新运行按本规则导出。若要重新提取历史交互，应对原始日志的隔离副本执行导出，不覆盖已发布集合。
 
 ## 原始日志与可复用样本的边界
 
@@ -89,7 +145,7 @@ train_on_prompt: false
 | 拒绝或恢复反馈确实进入下一轮模型输入 | 保留 | 按实际提交内容保留 | 反馈本身不生成帧 |
 | 模型/策略要求等待或保持抓取，并实际执行 | 保留 | 有实际模型调用则保留 | 保留，不按位移大小过滤 |
 
-只有适配器本地输出、没有真实请求/响应证据的 `generate` 调用不生成训练对话。原生 SDK 的 `next` 仅保存可观测边界，索引标明上下文不完整并排除出训练数组。
+只有适配器本地输出、没有真实请求/响应证据的 `generate` 调用不生成训练对话。原生 SDK 的 `next` 若仅有工具调用边界、缺少完整模型请求与响应，索引会标明上下文不完整并排除出训练数组；能记录完整交互证据的原生会话按普通对话导出。
 
 Robot 的过滤依据是显式 `action_source: harness_safety_hold`，或能够对应同一个控制步骤的框架下发与完成回执。`executed: false` 的转换记录也被排除。`manifest.datasets.<episode>.robot_selection` 保存候选数量、保留数量、排除原因和来源事件序号。筛选不改写原始日志，也不更改模型当时真实收到的输入。
 
@@ -148,7 +204,11 @@ recording:
 
 路径相对于启动命令的工作目录，保存到 manifest 时转为绝对路径。不设置 `dataset_root` 时使用项目 `data/datasets/default`；环境变量 `OPENRSI_DATASET_ROOT` 可指定默认集合，显式配置优先。
 
-`primary` 支持 `both`（默认，两种都保存）、`interactions`（仅 JSON 交互及附件）、`training`（仅训练数据与精简诊断，校验后移除原交互）。也可用 `OPENRSI_RECORDING_PRIMARY` 覆盖。`debug` 模式保留完整调试记录，不自动生成训练数据。只有正常结束（`completed` 或 `budget_exhausted`）且包含有效图文样本或实际控制帧的实验才导出。启动失败、运行错误、中断和空实验仅保留日志；跳过原因记录在 `manifest.recording.training_export`。正常运行但任务得分为 0、`task.success=false` 的轨迹仍可导出，任务成功与否不作为运行有效性的判断。
+`primary` 支持 `both`（默认，两种都保存）、`interactions`（仅 JSON 交互及附件）、`training`（仅训练数据与精简诊断，校验后移除原交互）。也可用 `OPENRSI_RECORDING_PRIMARY` 覆盖。`debug` 模式保留完整调试记录，不自动生成训练数据。正常结束（`completed` 或 `budget_exhausted`）的实验导出有效样本。后续运行错误、超时或中断不再整条排除：至少有一个完整执行的 chunk 时，保留已确认的控制片段和完整 LLM 交互；不完整 chunk、未执行预测和无响应请求不进入训练样本。启动即失败、没有完整执行 chunk 的失败实验以及空实验仅保留日志；跳过原因记录在 `manifest.recording.training_export`。正常运行但任务得分为 0、`task.success=false` 的轨迹仍可导出，任务成功与否不作为运行有效性的判断。
+
+失败实验的 `execution_selection` 记录原执行状态、`truncated: true`、已保留 chunk 的控制步范围和未保留帧的原因；不会把原来的 `error` 改成 `completed`。chunk 是一次实际执行批次，不固定为 50 帧：例如 policy 预测 50 步、按配置执行 10 步，则完成的 10 步就是一次执行 chunk。新运行记录 `action_chunk.started/finished`，旧记录结合预测边界、执行回执及已完成的委托判断；无法证明完整执行的片段只保留在原日志。原生直控按 benchmark `execute` 批次判断。连续且控制格式一致的多个 chunk 仍可合并成一个 LeRobot segment。
+
+Robot Inst 继续要求真实模型指令与 policy 输入、已执行动作的因果关联；默认 benchmark 指令不会改写成模型子指令。LLM 数据只收录请求与响应完整的真实交互，超时且无响应的调用在索引中列出排除原因。
 
 LeRobot 的依赖与仿真环境分开安装：
 
@@ -168,7 +228,7 @@ python -m openrsi datasets finalize runs/<experiment>/<run>
 python -m openrsi datasets finalize runs/<experiment>/<run> --output data/datasets/my-study
 ```
 
-命令只处理已结束的实验，自动和手动导出使用相同筛选规则：运行失败或中断返回 `skipped`，不会创建数据分片。正常结束的多 episode 实验也会排除运行失败及没有有效样本的 episode，保留其原日志。其余数据在暂存目录中完成官方读回验证后发布结果，遵循 manifest 中记录的目标格式；没有目标设置的历史交互记录默认保留 JSON 并生成训练数据。失败时原文件不变。已完成整理的实验不可继续追加事件，应启动新的实验。
+命令只处理已结束的实验，自动和手动导出使用相同筛选规则；多 episode 实验逐个筛选。失败或中断的 episode 有完整执行 chunk 时可以恢复，无完整 chunk 时返回 `skipped`。恢复过程始终保留原始交互与附件，即使指定 `training` 模式也不删除错误现场。其余数据在暂存目录中完成官方读回验证后发布结果，遵循 manifest 中记录的目标格式；没有目标设置的历史交互记录默认保留 JSON 并生成训练数据。失败时原文件不变。已完成整理的实验不可继续追加事件，应启动新的实验。
 
 再次运行 `datasets finalize` 会升级尚未转换的旧数据：VLM 对话导出 ShareGPT；旧 LeRobot 内嵌图片转换为视频，并逐项核对所有数值列完全一致。原交互、附件、片段路径和事件关联保留。已为当前格式时命令幂等。`training-v1` 的图片转换直接读取旧 Parquet，不依赖已删除的原始交互，也不会还原这些交互。
 

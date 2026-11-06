@@ -180,6 +180,7 @@ def dialogue(rows, outcome):
             "operation": start["data"].get("operation"),
             "model": start["data"].get("model"),
             "status": state,
+            "execution": deepcopy(outcome.get("execution")),
             "error_type": ends[-1]["data"].get("error_type") if ends else None,
             "usage": usage,
             "duration_ms": ends[-1]["data"].get("duration_ms") if ends else None,

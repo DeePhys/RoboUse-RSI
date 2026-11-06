@@ -22,8 +22,10 @@ from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from uuid import uuid4
 
 from openrsi.components.tools.python_cells.cells import ArmResult
+from openrsi.core.recording import current_sink, recording_scope
 from openrsi.integrations.providers.code_protocol import _resize_png, image_part, openai_tools
 from openrsi.methods.workflows.code_dialogue import CodeDialogueWorkflow
 from openrsi.runtime.code_execution.toolkit import ArmToolkit
@@ -262,6 +264,14 @@ def run_openai_agent(
                 break
             sleep(min(1.0, left))
 
+    decision_id = None
+
+    def ask():
+        nonlocal decision_id
+        decision_id = uuid4().hex
+        with recording_scope(current_sink(), decision_id, "planner"):
+            return chat()
+
     def chat() -> dict[str, Any] | None:
         """One chat request with retries; ``None`` when the provider is down for good."""
 
@@ -382,9 +392,25 @@ def run_openai_agent(
                 malformed += 1
                 result = ArmResult({"error": problem})
             else:
-                result = _execute_with_deadline(
-                    arm_toolkit, name, arguments or {}, remaining(), stop_once
-                )
+
+                def invoke():
+                    return _execute_with_deadline(
+                        arm_toolkit, name, arguments or {}, remaining(), stop_once
+                    )
+
+                sink = current_sink()
+                with recording_scope(sink, decision_id, "operator"):
+                    result = (
+                        sink.call(
+                            "runtime",
+                            name,
+                            invoke,
+                            arguments or {},
+                            metadata={"tool_call_id": call_id},
+                        )
+                        if sink
+                        else invoke()
+                    )
             elapsed = time.perf_counter() - t0
             tool_requests.append(
                 {"request": requests, "tool": name, "elapsed_s": round(elapsed, 3)}
@@ -431,7 +457,7 @@ def run_openai_agent(
     context = SimpleNamespace(
         remaining=remaining,
         over=over,
-        ask=chat,
+        ask=ask,
         remember=remember,
         execute=execute,
         nudge=nudge,

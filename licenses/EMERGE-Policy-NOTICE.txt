@@ -25,3 +25,9 @@ See native-methods-integration.json for exact inclusion/exclusion boundaries.
 2026-11-05 OpenRSI refactor: verification moved to components/detection/subgoal.py;
 verification timing and recovery moved to methods/workflows/verified_agent.py.
 Skill frontmatter uses the OpenRSI metadata namespace. Source attribution retained.
+
+2026-11-06 VLA delegation configuration:
+Reviewed robot/vla/mujoco_policy_executor.py at the pinned revision to align
+bounded instruction execution and short-prefix replanning. The new preset uses
+OpenRSI's existing policy.run, service bindings, benchmark codec and verifier;
+no additional upstream source or data was copied for this connection.

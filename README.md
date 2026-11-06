@@ -120,7 +120,7 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 | 外层改进流程 | 🟡 | 多次尝试、反思发布、配置驱动跨场景与独立测试；方法专用协议仍有缺口 |
 | 方法与组件扩展 | ✅ | Workflow 注册、算法替换、模型角色绑定；任意入口的配置互通尚未完成 |
 | 统一记录与实时 UI | ✅ | 一次调用一个 JSON，图像/数组独立保存，四类日志共用读取器 |
-| VLM / LeRobot 训练导出 | ✅ | LLaMA-Factory 多模态样本、LeRobot v3 视频与动作；按完整性和真实执行证据筛选 |
+| 三类训练数据导出 | ✅ | VLM 蒸馏（ShareGPT）、原任务策略与模型子任务指令策略（LeRobot v3）；按真实交互、委托和执行证据筛选 |
 | 自动恢复整个运行 | ⬜ | 计划快照不等于恢复模型会话、仿真状态与执行位置 |
 | 自动对照与完整复现评测 | 🟡 | 已有功能验收基线与部分真实 case；多任务、多种子和八方案完整验收待补齐 |
 
@@ -137,8 +137,8 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 | **RPent / Harness VLA** | 经验指导的原语与 VLA 组合、经验发布和配方重放 | [规划与探索](docs/memory-guided-exploration.md)；候选选择、重试分支与跨任务效果待补齐 |
 | **RoboProbe** | 末端目标规划、近期图像历史、拒绝与到达反馈 | [运动规划](docs/roboprobe-integration.md)；框架的关节模式不等同论文主方法 |
 | **HexaShell** | 持久代码会话、机器人 API、感知与执行反馈 | [方法指南](docs/hexashell.md)；技能审阅链和跨环境对照待验收 |
-| **PyRUA-Lean** | cell 内循环、选择性观测、感知与运动原语 | [方法指南](docs/pyrualean.md)；离线自进化与 Coder 训练未完整迁入 |
-| **EMERGE** | 独立验证、恢复、持久计划与候选评估接口 | [接入边界](docs/emerge-embodied-evo.md)；原版计划语义及世界模型评分链待完善 |
+| **PyRUA-Lean** | cell 内循环、选择性观测、感知与运动原语、可选 `pi0_pick` 策略委托 | [方法指南](docs/pyrualean.md)；离线自进化与 Coder 训练未完整迁入 |
+| **EMERGE** | VLA 子目标委托、独立验证、恢复、持久计划与候选评估接口 | [接入边界](docs/emerge-embodied-evo.md)；原版计划语义及世界模型评分链待完善 |
 | **EmbodiedEvo** | 代码执行、Skills/Lessons、冻结与独立测试 | [研究流程](docs/research-workflows.md)；原版 reset、测试场景采样等协议未接齐 |
 
 逐项要求、最小 case 和通过条件以[论文功能验收基线](docs/rsi-paper-acceptance.md)为准。模型不同、参数不同或流程变体的结果需分别报告。
@@ -150,7 +150,7 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 | 配置、原生结果、四类交互 JSON 与图像附件 | `runs/<实验>/<运行>/` | 实时查看、定位问题、核对模型实际输入输出和动作 |
 | 多相机预览视频 | 运行目录中的 `media/` | UI 播放与展示；机器人训练保留各相机原片 |
 | 经验、Skill、配方与知识快照 | 运行产物或 Campaign 知识目录 | 显式发布、冻结与后续读取 |
-| VLM / 机器人训练集合 | `data/datasets/default/`，可配置 | 跨实验统一索引，训练数据独立于原日志 |
+| VLM / 机器人训练集合 | `data/datasets/default/`，可配置 | 统一索引模型蒸馏、原任务策略、模型指令策略三类数据；独立于原日志 |
 
 默认保留日志并导出符合条件的训练数据。未执行动作、上下文不完整和框架自动保持等情况按规则筛选；真实失败任务也可能产生有效对话，数据有效不等于成功示范。详见[记录格式](openrsi/runtime/RECORDING.md)与[训练数据](openrsi/runtime/DATASETS.md)。
 

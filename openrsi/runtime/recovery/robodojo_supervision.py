@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from openrsi.config.control.supervision import REPAIR_LIMITS
 from openrsi.core.errors import PrimitiveExecutionError
-from openrsi.core.types import Observation
+from openrsi.core.types import Action, ActionChunk, Observation
 from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from openrsi.runtime.recovery.robodojo import RoboDojoExecutionMixin
 from openrsi.utils.image.arrays import ensure_chw_uint8
@@ -59,8 +59,22 @@ class RoboDojoSupervision(RoboDojoExecutionMixin):
             )
         if self._intervene_steps >= self._repair_step_limit:
             raise PrimitiveExecutionError("Repair control-step budget exhausted", reason="budget")
-        self.env.take_action(dict(action))
-        self._intervene_steps += 1
+        from openrsi.core.recording import current_sink
+
+        def execute():
+            return RoboDojoCodec().execute(
+                self.env, ActionChunk((Action("robot", "native_command", dict(action)),))
+            )
+
+        sink = current_sink()
+        receipt = (
+            sink.call("benchmark", "execute", execute, dict(action), role="environment")
+            if sink
+            else execute()
+        )
+        self._intervene_steps += receipt.executed
+        if receipt.executed != 1:
+            raise PrimitiveExecutionError("Repair command was not executed", reason="episode_end")
         from openrsi.core.recording import record_evidence
 
         record_evidence(

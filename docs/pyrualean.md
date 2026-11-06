@@ -6,7 +6,7 @@
 
 ## 准备与启动
 
-先完成 [RoboDojo 环境配置](../environment/README.md)，策略进程独立于 Isaac Sim。安装与机器 CUDA 匹配的 PyTorch/torchvision，以及 SAM3；通过 `SAM3_CHECKPOINT_PATH` 指定已合法取得的权重。预设不需要 VLA 权重。
+先完成 [RoboDojo 环境配置](../environment/README.md)，策略进程独立于 Isaac Sim。安装与机器 CUDA 匹配的 PyTorch/torchvision，以及 SAM3；通过 `SAM3_CHECKPOINT_PATH` 指定已合法取得的权重。默认直控预设不需要 VLA 权重；下面的策略调用预设另需准备 Pi0.5 权重。
 
 ```bash
 python3.11 -m venv .venvs/pyrualean
@@ -30,7 +30,34 @@ python -m openrsi pyrualean --task fold_clothes --seed 0 --layout 0 \
 
 [配置文件](../openrsi/config/pyrualean.example.json) 包括策略解释器、模型、API 地址、密钥环境变量名、SAM3 权重和预算。默认 100 次工具决策、5400 秒、8192 输出 token、`reasoning_effort: high`，不自动重启回合。需要模型支持图像和 Chat Completions function calling；这个 HTTP 入口需要独立 API 额度。也可以显式设置 `model_transport: "codex"`，使用本机已登录的 Codex 结构化接口；该模式无需 API 密钥，每轮提供完整逻辑对话并取得一个工具决策，仍由 OpenRSI 的持久 cells 执行代码。模型服务不同，须作为实验变量记录，不能宣称与原 HTTP 服务输出等价。`max_tokens` 仅适用于 HTTP 请求；两种模式均遵守工具轮数、请求超时与总时间预算。
 
-路径相对配置文件解析。`--check` 只验证导入，不加载 GPU、权重或访问模型；`--capture-only` 不加载 SAM3/模型，不评分。`--max-steps N` 可收紧原生步数预算用于短测。默认输出采用统一实验命名，也可通过 `--output` 指定新目录。
+`policy_python`、`sam3_checkpoint` 相对配置文件解析；服务中的模型路径及日志路径相对项目启动目录解析。`--check` 只验证导入，不加载 GPU、权重或访问模型；`--capture-only` 不加载 SAM3/模型，不评分。`--max-steps N` 可收紧原生步数预算用于短测。默认输出采用统一实验命名，也可通过 `--output` 指定新目录。
+
+## LLM 通过 Python 调用 VLA
+
+上游 [RoboDojo API](https://github.com/DAGroup-PKU/PyRUA-Lean/blob/a8ed9fab9084c971d684136faf6d21e1afabd5b0/src/pyrualean/robodojo.py) 提供 `pi0_pick`，其 [RPent 宿主](https://github.com/DAGroup-PKU/PyRUA-Lean/blob/a8ed9fab9084c971d684136faf6d21e1afabd5b0/src/pyrualean/hosts/rpent_robodojo.py) 负责连接 VLA。OpenRSI 保留原语的调用方式，宿主改用自己的 ServiceRuntime 与执行器，不加载 RPent/PyRUA-Lean 的第三方运行框架。
+
+```python
+pick = robo.pi0_pick(max_chunks=2)  # 沿用 benchmark 的任务指令
+print(pick)
+robo.show("cam_head")
+```
+
+上游默认 `prompt=None`，沿用 benchmark 的任务指令；上游也允许通过 `prompt` 显式覆盖。OpenRSI 保持这两种语义，默认预设不要求 LLM 改写指令。复现验收检查实际 policy 调用和执行反馈，不以生成子指令或 `robot_instruction` 数据作为必需条件。
+
+`instructions` 是可选的实验提示扩展，默认留空。此前要求必须生成子指令的短程补验仅用于检查指令数据导出，不属于 PyRUA 的默认复现流程。
+
+这段代码由 LLM 通过 `python` 工具提交。原语将求值后的 `prompt`、实时 RGB 和本体状态交给 policy，逐步执行返回动作；达到 chunk/step 预算、环境结束或下降—抬升—闭爪启发式命中后返回。`success` 不能证明抓对了物体，模型仍需看图检查。`arm` 是反馈标签，策略实际控制双臂。
+
+```bash
+python -m openrsi launch --config openrsi/config/launch/pyrualean_policy_robodojo.yaml --dry-run
+python -m openrsi launch --config openrsi/config/launch/pyrualean_policy_robodojo.yaml
+```
+
+[策略配置](../openrsi/config/experiments/pyrualean_policy_robodojo.yaml) 使用本地 RLinf Pi0.5 RoboDojo 权重与 Codex xhigh。按本机情况修改解释器、SAM3 和策略权重路径。`services` 定义连接，`bindings` 绑定角色，`policy` 指定角色及最大 chunk/step 数；配置 `policy` 时开放 `full` 原语集，未配置时使用 `no-vla`。VLA 的每次调用均在进入和退出时 reset，避免沿用上次预测。
+
+记录关联为 `LLM → python → policy.delegate → predict_actions / benchmark.execute`。真实执行帧可导出 `robot_instruction`；`instruction_source=model_code` 表示指令是 LLM 代码在本次执行中求出的参数，不要求它以完整字符串字面量出现在回复里。代码必须与实际模型回复一致，且策略输入、执行回执与父子调用链齐全。省略 `prompt` 而沿用全局任务文本时标记 `task_default`，不作为 GPT 子目标指令导出。
+
+这扩展了原 RoboDojo RGB/no-VLA 预设的可选工具，不代表原论文的 RoboDojo no-VLA 设置，也不代表已接入全部 benchmark/VLA。
 
 ## 数据流与职责
 

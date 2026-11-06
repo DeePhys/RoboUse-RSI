@@ -59,6 +59,8 @@ CLI 的 `agent`、`icl`、`serve`、`supervise` 等命令继续可用。共享�
 
 实验分组、运行目录和命名覆盖方式见[实验命名](NAMING.md)。
 
+`assembly/policies.py` 为 Agent 和 Python cells 共用策略绑定与观测编码；`native_policy/policy.py` 把 cells 的 `pi0_pick` 接到统一 `policy_skill` 执行器，仿真仍由主线程通过 bridge 执行。
+
 EMERGE / EmbodiedEvo 使用既有 `agent_run` 装配与记录；`code_session.py` 将代码原语交回拥有仿真的线程，并复用 `cell_kernel` 的持久进程。`file_relay.py` 负责共享目录的模型 worker 调度，模型协议仍由 integrations 提供。见 [接入说明](../../docs/emerge-embodied-evo.md)。
 
 跨场景运行与输出约定见[研究流程](../../docs/research-workflows.md)。执行器扩展契约位于 `core/campaign.py`，新流程不应直接调用第三方方法宿主。

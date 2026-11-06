@@ -12,19 +12,20 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
-from openrsi.analysis.experiments import resolve_artifact
 from openrsi.analysis.interaction_records import (
     interaction_paths,
     read_episode_events,
     read_interaction,
 )
+from openrsi.runtime.datasets.chunks import completed_chunks
 from openrsi.runtime.datasets.dialogues import dialogue
 from openrsi.runtime.datasets.eligibility import execution_skip_reason, has_samples, skip_export
+from openrsi.runtime.datasets.instructions import align_instructions
 from openrsi.runtime.datasets.llamafactory import FORMAT, export_episode, write_catalog
 from openrsi.runtime.datasets.robot import (
     ROBOT_FORMAT,
-    flatten,
     observation_parts,
+    split_segments,
     training_frames,
     transitions,
     write_robot,
@@ -37,7 +38,7 @@ def _json(path, value):
     atomic_json(path, value)
 
 
-def _compact_episode(root, episode_id, *, keep_interactions=False):
+def _compact_episode(root, episode_id, *, keep_interactions=False, recover_partial=False):
     directory = root / "episodes" / episode_id
     result = json.loads((directory / "result.json").read_text())
     paths = list(interaction_paths(directory))
@@ -53,29 +54,65 @@ def _compact_episode(root, episode_id, *, keep_interactions=False):
             "Executed actions have no complete robot transitions; retaining the journal"
         )
     frames, selection = training_frames(frames, rows)
-    segments = []
-    for frame in frames:
-        signature = (
-            flatten(resolve_artifact(root, frame["action"]))[1],
-            frame.get("action_schema"),
+    recovery = None
+    if recover_partial:
+        frames, recovery = completed_chunks(rows, frames)
+        selection["retained_frames"] = len(frames)
+        selection["excluded"].extend(recovery["excluded"])
+        recovery["execution"] = result.get("execution")
+        recovery["truncated"] = True
+    segments = split_segments(root, frames)
+    robot = [
+        write_robot(
+            root,
+            f"{episode_id}/segment_{index:03d}",
+            segment,
+            control_offset=segment[0]["control_step"],
         )
-        if (
-            not segments
-            or signature != segments[-1][0]
-            or frame["control_step"] != segments[-1][1][-1]["control_step"] + 1
-        ):
-            segments.append((signature, []))
-        segments[-1][1].append(frame)
-    robot = []
-    for index, (_, segment) in enumerate(segments):
-        robot.append(
-            write_robot(
-                root,
-                f"{episode_id}/segment_{index:03d}",
-                segment,
-                control_offset=segment[0]["control_step"],
-            )
+        for index, segment in enumerate(segments)
+    ]
+    labelled, provenance, alignment = align_instructions(
+        frames, rows, result, allow_partial=recover_partial
+    )
+    robot_instruction = []
+    for index, segment in enumerate(split_segments(root, labelled, instruction_conditioned=True)):
+        dataset = write_robot(
+            root,
+            f"{episode_id}/segment_{index:03d}",
+            segment,
+            control_offset=segment[0]["control_step"],
+            product="robot_instruction",
         )
+        evidence = provenance[segment[0]["instruction_id"]]
+        dataset.update(
+            {
+                "instruction": evidence["instruction"],
+                "teacher_model": evidence["teacher_model"],
+                "subtask_success": None,
+                "quality": evidence["quality"],
+                "provenance_file": str(Path(dataset["path"]) / "instruction.json"),
+            }
+        )
+        _json(
+            root / dataset["provenance_file"],
+            {
+                **evidence,
+                "source_event_sequences": dataset["source_event_sequences"],
+                "control_start": dataset["control_start"],
+                "control_end_exclusive": dataset["control_end_exclusive"],
+            },
+        )
+        robot_instruction.append(dataset)
+    instruction_index = Path("robot_instruction") / episode_id / "index.json"
+    _json(root / instruction_index, {**alignment, "segments": robot_instruction})
+    instruction_export = {
+        "robot_instruction": robot_instruction,
+        "robot_instruction_index": instruction_index.as_posix(),
+        "robot_instruction_status": "recorded"
+        if robot_instruction
+        else "no_verified_instruction_controls",
+        "robot_instruction_selection": {k: v for k, v in alignment.items() if k != "delegations"},
+    }
     samples, retained, diagnostics = [], set(), defaultdict(list)
     for path in paths:
         grouped = read_interaction(path)
@@ -88,10 +125,11 @@ def _compact_episode(root, episode_id, *, keep_interactions=False):
         # Keep the exact public interaction files and their attachment references.
         # Training samples live outside episodes, so dashboard readers cannot
         # count the same provider call or control frame twice.
-        for dataset, (_, segment) in zip(robot, segments):
+        for dataset, segment in zip(robot, segments):
             dataset["source_event_sequences"] = [frame["sequence"] for frame in segment]
         return {
             **llm_export,
+            **instruction_export,
             "interactions_path": directory.relative_to(root).as_posix(),
             "robot": robot,
             "robot_status": (
@@ -102,6 +140,7 @@ def _compact_episode(root, episode_id, *, keep_interactions=False):
                 else "no_complete_control_transitions"
             ),
             "robot_selection": selection,
+            "execution_selection": recovery,
             "task": result["task"],
         }
     robot_sequences = {f["sequence"] for f in frames}
@@ -179,7 +218,7 @@ def _compact_episode(root, episode_id, *, keep_interactions=False):
                 directory / "diagnostics" / f"{category}-{offset // 256:04d}.json",
                 {"format": "diagnostics-v1", "events": records[offset : offset + 256]},
             )
-    for index, (dataset, (_, segment)) in enumerate(zip(robot, segments)):
+    for index, (dataset, segment) in enumerate(zip(robot, segments)):
         _, images, _ = observation_parts(segment[0]["observation"])
         _json(
             directory / "benchmark" / f"trajectory-{index:03d}.json",
@@ -201,6 +240,7 @@ def _compact_episode(root, episode_id, *, keep_interactions=False):
         )
     return {
         **llm_export,
+        **instruction_export,
         "robot": robot,
         "robot_status": (
             "recorded"
@@ -210,6 +250,7 @@ def _compact_episode(root, episode_id, *, keep_interactions=False):
             else "no_complete_control_transitions"
         ),
         "robot_selection": selection,
+        "execution_selection": recovery,
         "task": result["task"],
     }
 
@@ -255,7 +296,11 @@ def _finalize_local(root):
     if already_finalized:
         if not all(
             data.get("llm_format") == FORMAT
-            and all(robot.get("format") == ROBOT_FORMAT for robot in data["robot"])
+            and all(
+                robot.get("format") == ROBOT_FORMAT
+                for kind in ("robot", "robot_instruction")
+                for robot in data.get(kind, [])
+            )
             for data in manifest["datasets"].values()
         ):
             raise ValueError(
@@ -281,16 +326,35 @@ def _finalize_local(root):
             snapshot_result = (root / "result.json").read_bytes()
             shutil.copytree(root, stage, copy_function=os.link)
         keep_interactions = manifest["recording"].get("target", "both") != "training"
+        # Recovery always preserves raw evidence, even for a training-only request.
+        recover_run = result["execution"]["status"] not in {"completed", "budget_exhausted"}
+        if recover_run or any(
+            json.loads((stage / "episodes" / name / "result.json").read_text())
+            .get("execution", {})
+            .get("status")
+            not in {"completed", "budget_exhausted"}
+            for name in manifest["episodes"]
+        ):
+            keep_interactions = True
         datasets = {}
         skipped_episodes = {}
         for name in manifest["episodes"]:
             directory = stage / "episodes" / name
             episode_result = json.loads((directory / "result.json").read_text())
-            reason = execution_skip_reason(episode_result)
+            recover_partial = recover_run or episode_result["execution"]["status"] not in {
+                "completed",
+                "budget_exhausted",
+            }
+            eligibility = (
+                {"execution": {"status": "interrupted"}} if recover_run else episode_result
+            )
+            reason = execution_skip_reason(eligibility, directory)
             if reason:
                 skipped_episodes[name] = reason
                 continue
-            data = _compact_episode(stage, name, keep_interactions=keep_interactions)
+            data = _compact_episode(
+                stage, name, keep_interactions=keep_interactions, recover_partial=recover_partial
+            )
             if has_samples(data):
                 datasets[name] = data
             else:
@@ -299,7 +363,7 @@ def _finalize_local(root):
                 # training-only mode or a run with other eligible episodes.
                 shutil.rmtree(directory)
                 shutil.copytree(root / "episodes" / name, directory, copy_function=os.link)
-                for kind in ("training", "robot"):
+                for kind in ("llm", "robot", "robot_instruction"):
                     path = stage / kind / name
                     if path.exists():
                         shutil.rmtree(path)

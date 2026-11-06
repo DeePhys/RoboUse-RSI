@@ -107,6 +107,7 @@ class NativeCodeContext:
         self.deadline = time.monotonic() + self.config.max_wall_seconds
         self.policy_finished = False
         self.pending = None
+        self.pending_operation = None
         self.actions = 0
         # The shared host enables RoboDojo's render_sync and waitIdle settings.
         # Match upstream's old-client fallback if that module is absent.
@@ -155,7 +156,7 @@ class NativeCodeContext:
                 "runtime": self.config.model_transport,
                 "api": getattr(self.config, "api", "openai"),
                 "arm": "cells",
-                "primitives": "no-vla",
+                "primitives": getattr(self.config, "primitives", "no-vla"),
                 "images": "on-demand",
                 "feedback": "pure",
                 "capture_only": self.capture_only,
@@ -175,6 +176,12 @@ class NativeCodeContext:
             raise RuntimeError("Previous action has not been executed")
         while not self.ended():
             actions = self.call("action")
+            self.pending_operation = None
+            if isinstance(actions, dict) and "actions" in actions:
+                self.pending_operation = actions.get("parent_operation_id")
+                if not isinstance(self.pending_operation, str) or not self.pending_operation:
+                    raise ValueError("Action provenance requires a nonempty operation id")
+                actions = actions["actions"]
             if actions == POLICY_WAIT:
                 continue
             if actions == []:
@@ -196,11 +203,20 @@ class NativeCodeContext:
         before, started = self.step, time.monotonic()
         error = None
         try:
+            from openrsi.core.recording import current_sink, recording_scope
             from openrsi.core.types import Action, ActionChunk
 
-            self.codec.execute(
-                self.env, ActionChunk((Action("robot", "joint", action),), source="python_cells")
-            )
+            chunk = ActionChunk((Action("robot", "joint", action),), source="python_cells")
+            sink = current_sink()
+            with recording_scope(sink, self.pending_operation):
+
+                def invoke():
+                    return self.codec.execute(self.env, chunk)
+
+                if sink:
+                    sink.call("benchmark", "execute", invoke, chunk, role="environment")
+                else:
+                    invoke()
         except BaseException as exc:
             error = {"type": type(exc).__name__, "detail": str(exc)}
             raise

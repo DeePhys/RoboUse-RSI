@@ -2,9 +2,11 @@
 
 from dataclasses import dataclass
 from typing import Callable
+from uuid import uuid4
 
 from openrsi.core.decisions import Capability, ToolOutcome
 from openrsi.core.ports import EnvironmentCodec
+from openrsi.core.recording import record_evidence
 from openrsi.core.types import ActionChunk
 
 
@@ -27,7 +29,15 @@ class RobotCapabilities:
     def done(self):
         return self.codec.episode_done(self.environment)
 
-    def _execute(self, chunk, context):
+    def _execute(self, chunk, context, *, record_chunk=True):
+        chunk_id = uuid4().hex
+        if record_chunk:
+            record_evidence(
+                "runtime",
+                "action_chunk.started",
+                chunk_id=chunk_id,
+                requested_steps=len(chunk.actions),
+            )
         executed = 0
         status = "completed"
         for action in chunk.actions:
@@ -58,6 +68,15 @@ class RobotCapabilities:
             if receipt.status != "completed" or receipt.executed == 0:
                 status = "interrupted"
                 break
+        if record_chunk:
+            record_evidence(
+                "runtime",
+                "action_chunk.finished",
+                chunk_id=chunk_id,
+                requested_steps=len(chunk.actions),
+                executed_steps=executed,
+                status=status,
+            )
         return ToolOutcome(status, executed, {"requested_steps": len(chunk.actions)})
 
     def register_actions(self, registry, *, parameters, decode):

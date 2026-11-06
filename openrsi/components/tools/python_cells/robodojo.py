@@ -232,7 +232,7 @@ class Pick:
         held, and it stays False for an arm that grasped without first going
         down 0.06 m.  Read ``left`` / ``right`` and confirm from the wrist camera.
     instruction: the text the policy received.
-    chunks_used: policy chunks executed (each up to 50 native actions; a chunk
+    chunks_used: policy chunks executed (length depends on the configured policy; a chunk
         is cut short the moment the heuristic fires).
     left / right: what each arm did, as a dict of end-effector heights (metres)
         and measured gripper openings (1.0 = open, 0.0 = closed):

@@ -17,6 +17,7 @@ class CodePolicyConfig:
     policy_python: Path = PROJECT_ROOT / ".venvs/pyrualean/bin/python"
     sam3_checkpoint: Path | None = None
     model: str = "gpt-6-astra"
+    instructions: str = ""
     model_transport: str = "http"
     base_url: str | None = None
     api_key_env: str = "OPENAI_API_KEY"
@@ -29,6 +30,8 @@ class CodePolicyConfig:
     request_timeout_seconds: float = 900
 
     def __post_init__(self):
+        if not isinstance(self.instructions, str):
+            raise ValueError("instructions must be a string")
         if self.model_transport not in ("http", "codex"):
             raise ValueError("model_transport must be http or codex")
         if self.model_transport == "codex" and self.reasoning_effort not in (

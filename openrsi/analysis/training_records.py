@@ -55,7 +55,7 @@ def dataset_cell(root, reference):
 
     root = dataset_directory(root)
     directory = (root / reference["robot_ref"]).resolve()
-    if not directory.is_relative_to(root / "robot"):
+    if not any(directory.is_relative_to(root / kind) for kind in ("robot", "robot_instruction")):
         raise ValueError("Robot dataset reference leaves its experiment")
     index = reference["frame"]
     if type(index) is not int or index < 0:

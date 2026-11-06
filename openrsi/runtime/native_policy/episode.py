@@ -38,9 +38,13 @@ def play_episode(
     feedback="pure",
     primitives="no-vla",
     max_attempts=1,
+    instructions="",
 ):
-    if (arm, runtime, primitives, max_attempts) != ("cells", "openai", "no-vla", 1):
-        raise ValueError("This preset implements online cells with one attempt and no VLA")
+    if (arm, runtime, max_attempts) != ("cells", "openai", 1) or primitives not in (
+        "full",
+        "no-vla",
+    ):
+        raise ValueError("This preset implements online cells with one attempt")
     out_dir = Path(out_dir).absolute()
     out_dir.mkdir(exist_ok=True, parents=True)
     workspace = out_dir / "workspace"
@@ -76,6 +80,7 @@ def play_episode(
             budget_mode="calls",
             adapter=adapter,
             primitives=primitives,
+            instructions=instructions,
         )
         (out_dir / "prompt.txt").write_text(prompt)
         os.chdir(workspace)
@@ -120,6 +125,8 @@ def play_episode(
     except BaseException as exc:
         result.update(status="error", error={"type": type(exc).__name__, "detail": str(exc)})
     finally:
+        if toolkit is not None:
+            toolkit.close()
         os.chdir(previous)
         result.update(
             calls=len(ledger),

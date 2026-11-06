@@ -7,7 +7,7 @@ function renderLLMContent(value, run, label='消息') {
     task_success:'任务成功',success:'成功',stop_reason:'停止原因',content:'内容',text:'文本',
     observation:'观测',images:'图片',feedback:'反馈',data:'数据',outcome:'执行结果',
     path:'路径',files:'文件',camera:'相机',text_prompt:'识别目标',world_xyz:'世界坐标',
-    arguments:'参数',result:'结果',summary:'说明',reason:'原因'};
+    arguments:'参数',result:'结果',summary:'说明',reason:'原因',note:'模型说明',intent:'调用意图',policy:'策略',max_steps:'最大执行步数'};
   const readable=key=>labels[key] || key;
   function card(parent,title) {
     const el=node('article','message-card'); el.append(node('div','message-label',title));
@@ -48,25 +48,25 @@ function renderLLMContent(value, run, label='消息') {
       }
     })();
   }
-  function data(parent,value,prefix='') {
+  function data(parent,value,prefix='',hideProtocol=true) {
     // One flat field list for structured evidence: no content / index accordion chains.
     if(value?.artifact_ref) {attachment(parent,value,prefix || '附件');return;}
     if(value && typeof value==='object' && !Array.isArray(value)) {
       for(const [key,child] of Object.entries(value)) {
-        if(protocolKeys.has(key)) continue;
+        if(hideProtocol && protocolKeys.has(key)) continue;
         const name=[prefix,readable(key)].filter(Boolean).join(' · ');
         if(child?.artifact_ref) {const line=node('div','message-field');line.append(node('strong','',name));attachment(line,child,name);parent.append(line);}
-        else if(child && typeof child==='object' && !Array.isArray(child)) data(parent,child,name);
-        else field(parent,name,child);
+        else if(child && typeof child==='object' && !Array.isArray(child)) data(parent,child,name,hideProtocol);
+        else field(parent,name,child,hideProtocol);
       }
       return;
     }
-    field(parent,prefix || '内容',value);
+    field(parent,prefix || '内容',value,hideProtocol);
   }
-  function field(parent,name,value) {
+  function field(parent,name,value,hideProtocol=true) {
     const line=node('div','message-field');line.append(node('strong','',name));
     if(Array.isArray(value) && value.some(v=>v && typeof v==='object')) {
-      for(const item of value) {const entry=node('div','message-list-entry');data(entry,item);line.append(entry);}
+      for(const item of value) {const entry=node('div','message-list-entry');data(entry,item,'',hideProtocol);line.append(entry);}
     } else if(Array.isArray(value)) text(line,value.every(v=>typeof v==='number') ? JSON.stringify(value) : value.map(v=>typeof v==='string'?v:JSON.stringify(v)).join('\n'));
     else text(line,value===null?'未提供':String(value));
     parent.append(line);
@@ -76,7 +76,8 @@ function renderLLMContent(value, run, label='消息') {
     let args=value.arguments ?? value.function?.arguments ?? value.input ?? {};
     if(typeof args==='string') {try {args=JSON.parse(args);} catch {text(body,args);return;}}
     if(args && typeof args==='object' && !Object.keys(args).length) body.append(node('p','muted','本次调用未传入参数。'));
-    else data(body,args);
+    else data(body,args,'',false);
+    for(const [key,child] of Object.entries(value)) if(!['kind','type','name','arguments','input','function'].includes(key) && !protocolKeys.has(key) && child!=null) data(body,child,readable(key));
   }
   function feedback(parent,value) {
     const evidence=value.evidence || value;
@@ -121,6 +122,12 @@ function renderLLMContent(value, run, label='消息') {
     }
     if(Array.isArray(item.feedback)) {item.feedback.forEach(f=>feedback(parent,f));for(const [key,child] of Object.entries(item)) if(key!=='feedback') data(parent,child,readable(key));return;}
     if(item.evidence) {feedback(parent,item);return;}
+    if(item.kind==='call' && Array.isArray(item.calls)) {
+      for(const call of item.calls) tool(parent,call);
+      if(!item.calls.length) parent.append(node('p','muted','工具调用列表为空。'));
+      for(const [key,child] of Object.entries(item)) if(!['kind','calls'].includes(key) && !protocolKeys.has(key) && child!=null) data(parent,child,readable(key));
+      return;
+    }
     if(item.kind==='call' || item.type==='function_call' || item.type==='tool_use' || (item.type==='function' && item.function)) {tool(parent,item);return;}
     if(item.type==='image' && item.data?.artifact_ref) {parent.append(imageTile({reference:item.data,label:title,encoding:item.data.encoding==='base64'?'raster':'base64'},run));return;}
     if((item.type==='image_url' || item.type==='input_image') && (item.image_url?.url || item.image_url)) {append(parent,item.image_url.url || item.image_url,'图像');return;}
@@ -138,7 +145,7 @@ function renderLLMContent(value, run, label='消息') {
       for(const [key,child] of Object.entries(item)) if(!['instruction','trigger'].includes(key)) data(parent,child,readable(key));
       return;
     }
-    const wrappers=['messages','input','output','content','choices'];
+    const wrappers=['messages','input','output','items','content','choices'];
     const wrapped=wrappers.filter(key=>Object.hasOwn(item,key));
     if(wrapped.length) {
       for(const key of wrapped) {

@@ -10,9 +10,14 @@ runs/
         ├── config.yaml
         ├── result.json
         ├── episodes/episode_000/
-        ├── training/episode_000/
-        ├── robot/episode_000/
         └── artifacts/
+
+data/datasets/default/sources/<experiment>--<run>/
+├── source.json
+├── llm/episode_000/
+├── robot/episode_000/
+├── robot_instruction/episode_000/
+└── images/
 ```
 
 | 内容 | 规则 |
@@ -57,6 +62,6 @@ CLI 名称优先于 YAML。没有手动名称时，程序从配置中的基准�
 
 ## 查看与启动
 
-`manifest.json` 的 `name` 是实验名称，`experiment` 保存命名字段，`run_label` 是本次运行目录名；`run_id` 仍是内部唯一标识。界面使用实验名称，并显示时间、种子和运行状态。训练样本、附件路径和事件关联仍相对于各自的运行根目录。
+`manifest.json` 的 `name` 是实验名称，`experiment` 保存命名字段，`run_label` 是本次运行目录名；`run_id` 仍是内部唯一标识。界面使用实验名称，并显示时间、种子和运行状态。日志附件与事件关联相对于运行根目录；训练文件路径相对于独立来源分片，样本中的图片路径相对于训练集合根目录。
 
 只使用当前命名规范。界面要求 manifest 含 `experiment` 和 `run_label`，不再识别旧命名的实验清单。批量 ICL 的调度文件保存在 `runs/batches/` 下的命名批次中，子实验各自采用相同规则。批量监督使用 `--experiment-name` 指定实验组，每次启动创建新运行；旧 `--run` 参数和 `runs_<name>_<family>` 续跑路径已移除。专业评测与服务启动命令中显式指定的 `--output-dir` 按调用方给定路径执行。

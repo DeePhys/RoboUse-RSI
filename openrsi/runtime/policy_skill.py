@@ -1,17 +1,20 @@
 """Policy-backed skills with injectable, public-observation stopping criteria."""
 
+from uuid import uuid4
+
 from openrsi.components.actions.grasp_stop import LiftGraspStop
 from openrsi.components.tools.experience import object_schema
 from openrsi.config.policy_skill import validate_skill
 from openrsi.core.decisions import Capability, ToolOutcome
+from openrsi.core.recording import current_sink, record_evidence
 from openrsi.core.types import ActionChunk
 
 
-def register_policy_skill(registry, robot, definition):
+def register_policy_skill(registry, robot, definition, *, instruction_source="model_tool_argument"):
     validate_skill(definition, robot.policies)
     maximum = definition.get("max_chunks", 8)
 
-    def execute(arguments, context):
+    def run(arguments, context):
         binding = robot.policies[definition["policy"]]
         stop_settings = dict(definition.get("stop") or {})
         for public, parameter in definition.get("stop_parameters", {}).items():
@@ -47,12 +50,19 @@ def register_policy_skill(registry, robot, definition):
                         "requested": len(chunk.actions),
                     }
                 )
+                chunk_id, chunk_start = uuid4().hex, executed
+                requested = min(len(chunk.actions), budget - executed)
+                record_evidence(
+                    "runtime", "action_chunk.started", chunk_id=chunk_id, requested_steps=requested
+                )
                 for action in chunk.actions:
                     if executed >= budget:
                         reason = "step_budget"
                         break
                     outcome = robot._execute(
-                        ActionChunk((action,), source=definition["policy"]), context
+                        ActionChunk((action,), source=definition["policy"]),
+                        context,
+                        record_chunk=False,
                     )
                     executed += outcome.executed_steps
                     status = outcome.status
@@ -62,6 +72,15 @@ def register_policy_skill(registry, robot, definition):
                         break
                 if definition.get("check_every", "action") == "chunk":
                     detected = stop.update(robot.observe()) if stop is not None else False
+                record_evidence(
+                    "runtime",
+                    "action_chunk.finished",
+                    chunk_id=chunk_id,
+                    requested_steps=requested,
+                    executed_steps=executed - chunk_start,
+                    status=status,
+                    stop_reason="grasp_heuristic" if detected else None,
+                )
                 if detected:
                     reason = "grasp_heuristic"
                     break
@@ -91,6 +110,31 @@ def register_policy_skill(registry, robot, definition):
             )
         finally:
             binding.reset()
+
+    def execute(arguments, context):
+        sink = current_sink()
+        if sink is None:
+            return run(arguments, context)
+        instruction = arguments.get("prompt") or robot.observe().instruction
+        return sink.call(
+            "runtime",
+            "policy.delegate",
+            lambda: run(arguments, context),
+            {
+                "policy": definition["policy"],
+                "instruction": instruction,
+                "max_steps": definition.get("max_steps", 1000),
+                "max_chunks": arguments.get(
+                    "max_chunks", definition.get("default_chunks", maximum)
+                ),
+            },
+            metadata={
+                "instruction_source": instruction_source
+                if arguments.get("prompt")
+                else "task_default",
+                "primitive": definition["name"],
+            },
+        )
 
     registry.register(
         Capability(

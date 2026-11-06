@@ -193,6 +193,7 @@ class NativeToolkit:
         self.state = Steps(out_dir)
         self._verdict = verdict
         self._lock = threading.Lock()
+        self.policy_primitives = None
         self._primitives._last_obs = obs
         start = {arm: tools._joints(obs.get("state") or {}, arm) for arm in tools.ARMS}
         self._tools: dict[str, Callable[..., dict[str, Any]]] = {
@@ -247,7 +248,7 @@ class NativeToolkit:
                 payload = {"interrupted": True, "code": "tool_cancelled"}
             except TypeError as exc:
                 return {"error": f"{name}: {exc}"}
-            if name not in STATEFUL:
+            if name not in STATEFUL and name != "pi0_pick":
                 return payload
             obs = tools._obs(self._primitives)
             step = self.state.record(obs, self._status())
@@ -274,6 +275,8 @@ class NativeToolkit:
 
     def close(self) -> None:
         self._primitives.cancelled.set()
+        if self.policy_primitives is not None:
+            self.policy_primitives.close()
 
 
 class NativeBackend:

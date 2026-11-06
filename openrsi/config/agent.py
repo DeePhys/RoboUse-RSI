@@ -100,6 +100,9 @@ def validate_config(config):
     if required - bindings.keys():
         raise ValueError(f"Unbound roles: {sorted(required - bindings.keys())}")
     for policy in config.get("policies", {}).values():
+        horizon = policy.get("replan_steps")
+        if horizon is not None and (type(horizon) is not int or horizon < 1):
+            raise ValueError("replan_steps must be a positive integer")
         if policy.get("observation_format", "canonical") not in ("canonical", "robodojo", "libero"):
             raise ValueError("Configure an implemented policy observation format")
     mode = config.get("memory", {}).get("strategy", "full")

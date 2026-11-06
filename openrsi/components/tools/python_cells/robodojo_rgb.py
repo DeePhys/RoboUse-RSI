@@ -19,8 +19,9 @@ from its masks in the cameras that see it (:mod:`openrsi.components.perception.r
 ``back_project`` answers for the object under a pixel, ``camera_meta`` is worked out from the
 robot's state.  Motion and the gripper are unchanged.
 
-This RGB robot API exposes no VLA. Select the ``no-vla`` primitive set;
-the OpenRSI runtime owns the host and service startup.
+The default ``no-vla`` primitive set exposes RGB perception and direct motion.
+With a policy service configured, ``full`` also exposes ``pi0_pick``; the
+OpenRSI runtime owns the host and service startup.
 """
 
 from __future__ import annotations

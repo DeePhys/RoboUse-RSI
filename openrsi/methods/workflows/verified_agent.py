@@ -18,6 +18,9 @@ class VerifiedAgentWorkflow:
         self.verifier = None
         self.failures = 0
         self.verifications = []
+        self.last_verification = None
+        self.verified_call_ids = []
+        self.verified_step = None
 
     def configure_verification(self, verifier, *, skills="", max_recoveries=2):
         if type(max_recoveries) is not int or max_recoveries < 0:
@@ -29,11 +32,16 @@ class VerifiedAgentWorkflow:
     def prepare_decision(self, request, options):
         if self.verifier is None:
             raise RuntimeError("Verification service is not configured")
-        verification = None
         effects = {c.name: c.effect for c in request.capabilities}
-        if any(effects.get(f.call.name) in ("motion", "policy") for f in request.feedback):
+        calls = [
+            f.call.id for f in request.feedback if effects.get(f.call.name) in ("motion", "policy")
+        ]
+        if calls:
             verification = self.verifier.verify(request, **options)
             self.verifications.append(verification)
+            self.last_verification = verification
+            self.verified_call_ids = calls
+            self.verified_step = request.observation.step
             self.failures = self.failures + 1 if verification["verdict"] != "passed" else 0
             if self.failures > self.max_recoveries:
                 return Decision("finish", result={"message": "Local recovery budget exhausted"})
@@ -42,11 +50,16 @@ class VerifiedAgentWorkflow:
             trigger={
                 **request.trigger,
                 "verification": {
-                    "result": verification,
+                    "result": self.last_verification,
+                    "fresh": bool(calls),
+                    "verified_call_ids": self.verified_call_ids,
+                    "verified_step": self.verified_step,
                     "consecutive_recoveries": self.failures,
                     "skills": self.skills,
                     "instruction": "Coordinate operational tools. After failed/unknown verification, "
-                    "repair locally using current feedback before continuing the plan.",
+                    "repair locally using current feedback before continuing the plan. "
+                    "A retained result refers only to its verified calls and step; "
+                    "read-only plan operations do not erase it or verify a new subgoal.",
                 },
             },
         )
@@ -56,6 +69,9 @@ class VerifiedAgentWorkflow:
             raise RuntimeError("Verification service is not configured")
         self.failures = 0
         self.verifications = []
+        self.last_verification = None
+        self.verified_call_ids = []
+        self.verified_step = None
         while True:
             decision = context.decide(prepare=self.prepare_decision)
             if isinstance(decision, AgentRunResult):

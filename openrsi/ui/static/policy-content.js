@@ -1,4 +1,27 @@
 'use strict';
+// Pair only the same run/episode/operation; preserve evidence and a stable card identity.
+function groupPolicyCalls(events, present) {
+  const groups=new Map(), other=[];
+  const rows=events.flatMap(event=>event.policyCall?.sources || [event]);
+  const unique=[...new Map(rows.map(event=>[event.event_id,event])).values()].sort((a,b)=>a.sequence-b.sequence);
+  for(const event of unique) {
+    if(event.category!=='policy' || !event.operation_id || !['call.started','call.completed','call.failed'].includes(event.event)) {other.push(event);continue;}
+    const key=JSON.stringify([event.run_id,event.episode_id,event.operation_id]);
+    if(!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push(event);
+  }
+  for(const sources of groups.values()) {
+    const first=sources[0], last=sources[sources.length-1];
+    const data=Object.assign({},...sources.map(event=>event.data));
+    const views=sources.map(present), finalView=views[views.length-1];
+    const images=[...new Map(views.flatMap(view=>view.images || []).map(image=>[JSON.stringify(image.reference),image])).values()];
+    const summary=[...new Set(views.map(view=>view.summary).filter(Boolean))].join(' · ');
+    other.push({...first,event:last.event,sequence:last.sequence,data,
+      policyCall:{sources,view:{...finalView,summary,images,model:views.find(view=>view.model)?.model}}});
+  }
+  return other.sort((a,b)=>a.sequence-b.sequence);
+}
+
 // Policy evidence is a reading view; raw protocol fields remain in developer details.
 function policyVector(buffer, ref) {
   const bytes=new Uint8Array(buffer), view=new DataView(buffer);

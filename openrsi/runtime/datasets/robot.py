@@ -169,7 +169,39 @@ def remove_empty_image_directories(directory):
             images.rmdir()
 
 
-def write_robot(root, episode_id, frames, *, control_offset=0):
+def split_segments(root, frames, *, instruction_conditioned=False):
+    """Never train across changes of action schema, control gaps or instructions."""
+    segments = []
+    for frame in frames:
+        signature = (
+            flatten(resolve_artifact(root, frame["action"]))[1],
+            frame.get("action_schema"),
+            frame.get("fps"),
+            frame.get("instruction_id") if instruction_conditioned else None,
+        )
+        if (
+            not segments
+            or signature != segments[-1][0]
+            or frame["control_step"] != segments[-1][1][-1]["control_step"] + 1
+        ):
+            segments.append((signature, []))
+        segments[-1][1].append(frame)
+    return [group for _, group in segments]
+
+
+def recorded_action_schema(frame, names):
+    """Expose the recorded action layout, keeping conflicting declarations visible."""
+    schema = dict(frame.get("action_schema") or {})
+    if isinstance(frame["action"], dict):
+        fields = sorted(frame["action"])
+        if schema.get("fields") is not None and schema["fields"] != fields:
+            schema["declared_fields"] = schema["fields"]
+        schema["fields"] = fields
+    schema["names"] = names
+    return schema
+
+
+def write_robot(root, episode_id, frames, *, control_offset=0, product="robot"):
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
     root = Path(root)
@@ -207,7 +239,16 @@ def write_robot(root, episode_id, frames, *, control_offset=0):
             "shape": image.shape,
             "names": ["height", "width", "channel"],
         }
-    directory = root / "robot" / episode_id
+    if product not in {"robot", "robot_instruction"}:
+        raise ValueError("Unknown robot training product")
+    if product == "robot_instruction" and (
+        not isinstance(first.get("instruction"), str)
+        or not first["instruction"].strip()
+        or any(f.get("instruction") != first["instruction"] for f in frames)
+        or any(f.get("instruction_id") != first.get("instruction_id") for f in frames)
+    ):
+        raise ValueError("Instruction-conditioned segments need one verified instruction")
+    directory = root / product / episode_id
     dataset = LeRobotDataset.create(
         repo_id=f"openrsi/{episode_id.replace(chr(47), chr(45))}",
         root=directory,
@@ -222,6 +263,8 @@ def write_robot(root, episode_id, frames, *, control_offset=0):
         for index, encoded in enumerate(frames):
             frame = resolve_artifact(root, encoded)
             state, images, task = observation_parts(frame["observation"])
+            if product == "robot_instruction":
+                task = frame["instruction"]
             next_state, _, _ = observation_parts(frame["next_observation"])
             state, sn = flatten(state)
             action, an = flatten(frame["action"])
@@ -281,7 +324,10 @@ def write_robot(root, episode_id, frames, *, control_offset=0):
         "fps": int(fps),
         "control_start": control_offset,
         "image_storage": "mp4_h264" if images else "none",
-        "action_schema": first.get("action_schema"),
+        "action_schema": recorded_action_schema(first, action_names),
+        "conditioning": "model_instruction" if product == "robot_instruction" else "task",
+        "control_end_exclusive": frames[-1]["control_step"] + 1,
+        "source_event_sequences": [f["sequence"] for f in frames],
         "timebase": "control_step/fps; excludes model inference waiting time",
     }
 

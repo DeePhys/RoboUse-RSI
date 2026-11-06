@@ -108,7 +108,7 @@ attempt：运行一次任务并取得真实评分
 
 HexaShell 最新预设通过 `openrsi hexashell` 运行：外层 `native_policy` 协调仿真主线程与策略进程，内层 `robot_cells` 决定 LLM → Python cell → 工具反馈 → 图像裁剪的顺序。配置的 `cell_method` 可选择自定义流程；工具、模型服务与日志由 Runtime 装配。旧 Shell 方式通过 `--mode shell` 显式选择，其流程名为 `shell_commands`。见 [HexaShell](../../docs/hexashell.md)。
 
-PyRUA-Lean 提供 `pyrualean` 工作流与 `native_policy` 上下文：独立策略进程运行 OpenRSI 内的 Python cells、感知与运动学，仿真主线程按序执行它发出的原生关节动作。`start / next_action / execute / finish` 的顺序由 Workflow 决定，预算、去重、进程清理与评分由 Runtime 负责。通过 `openrsi pyrualean` 或 `serve robodojo --rollout pyrualean` 运行，不能混用 `agent` 或 `shell` 上下文。见 [PyRUA-Lean](../../docs/pyrualean.md)。
+PyRUA-Lean 提供 `pyrualean` 工作流与 `native_policy` 上下文：独立策略进程运行 OpenRSI 内的 Python cells、感知与运动学，仿真主线程按序执行它发出的原生关节动作。`start / next_action / execute / finish` 的顺序由 Workflow 决定，预算、去重、进程清理与评分由 Runtime 负责。通过 `openrsi pyrualean` 或 `serve robodojo --rollout pyrualean` 运行，不能混用 `agent` 或 `shell` 上下文。可通过 `policy` 配置开放 `robo.pi0_pick`，复用统一 VLA 服务与动作记录。见 [PyRUA-Lean](../../docs/pyrualean.md)。
 
 不同运行入口需要不同的执行上下文：
 
@@ -197,4 +197,4 @@ Shell 工具预设见 [HexaShell](../../docs/hexashell.md)，Python cells 预设
 
 `workflows/embodied_evo.py::code_session_options()` 把 Playground/Test 转换为 `knowledge_access` 和 `allow_reset`；存储与代码会话不再读取阶段名称。允许reset不表示后端已实现同场景reset，目前该能力仍明确报未配置。
 
-`code_dialogue` 与模型 transport 解耦：更换流程时实现相同 context，重用 Runtime 的请求重试、图片处理、代码执行和记录。`verification` 能力通过 `configure_verification` 接口装配，不要求用户工作流继承某个参考方法类。
+`code_dialogue` 与模型 transport 解耦：更换流程时实现相同 context，重用 Runtime 的请求重试、图片处理、代码执行和记录。`verification` 能力通过 `configure_verification` 接口装配，不要求用户工作流继承某个参考方法类。 验证结果会跨 `plan.read/push/resolve` 等只读操作保留，并携带被验证的调用、控制步与 `fresh` 标记；后续动作会重新验证，每条轨迹开始时清空。

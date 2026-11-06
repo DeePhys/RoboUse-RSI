@@ -135,14 +135,20 @@ async function poll() {
       state.events[event.category].push(event);
       if (event.sequence >= state.lastSequence) { state.lastSequence = event.sequence; $('last-event').textContent = time(event.timestamp); }
     }
+    state.events.policy = groupPolicyCalls(state.events.policy, event=>viewState.presentations.get(event.event_id) || {title:event.data?.operation || event.event,status:typeLabels[event.event],images:[]});
     for (const key of Object.keys(categories)) {
       state.events[key].sort((a, b) => a.sequence - b.sequence);
       state.events[key] = state.events[key].slice(-600);
     }
+    if (state.selected?.policyCall && $('detail-dialog').open) {
+      const selected=state.events.policy.find(event=>event.event_id===state.selected.event_id);
+      if (!selected) {$('detail-dialog').close();state.selected=null;}
+      else if (JSON.stringify(selected)!==JSON.stringify(state.selected)) showEvent(selected,true);
+    }
     const roles = [...new Set(Object.values(state.events).flat().map(e => e.role).filter(Boolean))].sort();
     for (const role of roles) if (![...$('role').options].some(o => o.value === role)) $('role').add(new Option(roleNames[role] || role, role));
     updateOverview(data); if (data.events.length || data.resets.length || !dialogues.unchanged) { drawPanels(); drawScene(); }
-    const retained = new Set(Object.values(state.events).flat().map(e => e.event_id));
+    const retained = new Set(Object.values(state.events).flatMap(events=>events.flatMap(e=>(e.policyCall?.sources || [e]).map(source=>source.event_id))));
     for (const id of viewState.presentations.keys()) if (!retained.has(id)) viewState.presentations.delete(id);
     if (viewState.models.size > 5000) viewState.models.delete(viewState.models.keys().next().value);
     state.error = dialogues.errors?.length ? `LLM 交互读取异常：${dialogues.errors[0]}` : data.errors.length ? `${data.errors.length} 条日志读取异常：${data.errors[0].stream} @ ${data.errors[0].offset}：${data.errors[0].error}` : '';
@@ -166,7 +172,7 @@ function dialoguePreview(value, input=false) {
   }
   if (value.start) return '任务说明、可用工具与初始观测';
   if (Array.isArray(value.feedback)) return value.feedback.length ? `新增工具反馈 · ${value.feedback.length} 项，沿用此前会话` : '继续已有会话';
-  if (value.kind === 'call') return '请求工具 · ' + (value.name || '工具');
+  if (value.kind === 'call') return '请求工具 · ' + (value.calls?.map(call=>call.name || call.function?.name || '工具').join('、') || value.name || '工具');
   if (typeof value.text === 'string') return value.text.slice(0,160);
   if (typeof value.content === 'string') return value.content.slice(0,160);
   if (value.messages) return `${value.messages.length} 条有序消息`;
@@ -234,6 +240,7 @@ function showDialogue(event, refresh=false) {
   if (!refresh) $('detail-dialog').showModal(); else {$('detail-dialog').scrollTop=oldScroll; $('developer-details').open=developerOpen;} drawPanels();
 }
 function getView(event) {
+  if (event.policyCall) return event.policyCall.view;
   if (event.interaction) return {...event.interaction,images:[]};
   const view = viewState.presentations.get(event.event_id) || {title: event.data?.operation || event.event, status:typeLabels[event.event] || '记录', images:[]};
   return {...view, role: view.role || roleNames[event.role] || event.role, model:view.model || viewState.models.get(event.operation_id)};
@@ -293,7 +300,7 @@ function drawPanels() {
     if (key === 'llm') {drawDialogues(); continue;}
     const box = $(key + '-events'), scroll = box.scrollTop;
     const rows = state.events[key].filter(matches);
-    $(key + '-count').textContent = (state.search || state.role ? `${rows.length} / ` : '') + (state.counts[key] || 0).toLocaleString();
+    $(key + '-count').textContent = key==='policy' ? `${rows.length} 次交互` : (state.search || state.role ? `${rows.length} / ` : '') + (state.counts[key] || 0).toLocaleString();
     box.replaceChildren();
     if (!rows.length) {
       const empty = node('div', 'empty'); empty.append(node('strong', '', state.search || state.role ? '没有匹配的事件' : '等待 ' + categories[key].name + ' 日志'));
@@ -371,7 +378,8 @@ function renderArtifact(ref, label, run) {
   }
   box.append(link); return box;
 }
-function showEvent(event) {
+function showEvent(event, refresh=false) {
+  const oldScroll=$('detail-dialog').scrollTop, developerOpen=$('developer-details').open;
   if (event.interaction) {showDialogue(event); return;}
   state.selected = event;
   const view = getView(event), run = state.key;
@@ -392,8 +400,8 @@ function showEvent(event) {
   const data = event.data || {};
   if (event.category === 'policy') {
     const operation=data.operation || '';
-    if (Object.hasOwn(data,'input_ref')) body.append(renderPolicyContent(data.input_ref,run,{label:'策略输入',operation}));
-    if (Object.hasOwn(data,'output_ref')) body.append(renderPolicyContent(data.output_ref,run,{label:'策略输出',operation,actions:['predict_actions','predict_action','get_action'].includes(operation)}));
+    body.append(Object.hasOwn(data,'input_ref') ? renderPolicyContent(data.input_ref,run,{label:'策略输入',operation}) : node('p','muted','当前记录窗口中没有保存策略输入。'));
+    body.append(Object.hasOwn(data,'output_ref') ? renderPolicyContent(data.output_ref,run,{label:'策略输出',operation,actions:['predict_actions','predict_action','get_action'].includes(operation)}) : node('p','muted',event.event==='call.started' ? '策略正在执行，返回后会自动显示输出。' : event.event==='call.failed' ? '调用失败，未返回策略输出。' : '当前记录窗口中没有保存策略输出。'));
     if (event.event==='call.failed') body.append(renderPolicyContent({error_type:data.error_type,error:data.error},run,{label:'调用失败',operation}));
   } else {
     if (Object.hasOwn(data,'input_ref')) body.append(renderValue(data.input_ref, '输入', run));
@@ -405,12 +413,12 @@ function showEvent(event) {
     if (Object.keys(publicData).length) body.append(event.category==='policy' ? renderPolicyContent(publicData,run,{label:'记录内容'}) : renderValue(publicData, '记录内容', run));
   }
   $('developer-details').open = false;
-  $('developer-body').replaceChildren(renderValue(event, '完整原始事件', run, 3, true));
+  $('developer-body').replaceChildren(renderValue(event.policyCall?.sources || event, '完整原始事件', run, 3, true));
   $('related').disabled = !event.operation_id; $('copy-event').textContent = '复制原始 JSON';
-  $('detail-dialog').showModal(); drawPanels();
+  if (!refresh) $('detail-dialog').showModal(); else {$('detail-dialog').scrollTop=oldScroll; $('developer-details').open=developerOpen;} drawPanels();
 }
 $('related').addEventListener('click', () => { state.search = state.selected.operation_id; state.role = ''; $('role').value = ''; $('event-search').value = state.search; $('detail-dialog').close(); drawPanels(); });
-$('copy-event').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify(state.selected.interaction?.sources || state.selected, null, 2)); $('copy-event').textContent = '已复制'; } catch { $('copy-event').textContent = '复制失败，请选中文本复制'; } });
+$('copy-event').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify(state.selected.interaction?.sources || state.selected.policyCall?.sources || state.selected, null, 2)); $('copy-event').textContent = '已复制'; } catch { $('copy-event').textContent = '复制失败，请选中文本复制'; } });
 $('run-search').addEventListener('input', drawRuns);
 $('event-search').addEventListener('input', () => {state.search = $('event-search').value; drawPanels();});
 $('role').addEventListener('change', () => {state.role = $('role').value; drawPanels();});

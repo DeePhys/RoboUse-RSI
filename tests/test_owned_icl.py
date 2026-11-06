@@ -111,11 +111,17 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
     )
     monkeypatch.setenv("ASTRA_HARNESS_CONFIG", str(harness))
     monkeypatch.setenv("ASTRA_LOG_DIR", str(tmp_path / "agent"))
+    from openrsi.core.recording import record_evidence
+    from openrsi.runtime.recording import ExperimentRecorder
+
+    output = tmp_path / "agent"
+    recording = ExperimentRecorder(output, {"harness": json.loads(harness.read_text())})
+    monkeypatch.setenv("OPENRSI_RECORDING_ROOT", str(output))
     requests = []
 
     def generate(payload):
         requests.append(deepcopy(payload))
-        return {
+        response = {
             "output": [
                 {
                     "type": "function_call",
@@ -132,6 +138,10 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
             "usage": {"input_tokens": 10, "output_tokens": 20},
         }
 
+        record_evidence("llm", "request.submitted", body=payload)
+        record_evidence("llm", "response.received", body=response)
+        return response
+
     registry = AdapterRegistry()
     registry.register("recorded", lambda spec: ObjectAdapter({"generate": generate}))
 
@@ -145,6 +155,8 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
             return {
                 "state": deepcopy(self.current),
                 "instruction": "move",
+                "additional_info": {"frequency": 25},
+                "step": self.step,
                 "vision": {
                     name: {"color": np.full((8, 8, 3), 17, dtype=np.uint8)}
                     for name in ("cam_head", "cam_left_wrist", "cam_right_wrist")
@@ -163,6 +175,7 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
         {"planner": RoleBinding("model", ("generate",))},
         registry,
     ) as services:
+        services.recorder = recording.episode()
         agent = ICLAgent({"provider": "codex", "planner": services.role("planner")})
         server = HttpRpcServer(("127.0.0.1", 0), dispatch_for(agent))
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -195,7 +208,15 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
 
     from openrsi.runtime.replay_icl import replay
 
+    monkeypatch.delenv("OPENRSI_RECORDING_ROOT")
     replay_result = replay(tmp_path / "agent", tmp_path / "replayed", strategy="full")
     assert replay_result["requests_matched"] == 2
     assert replay_result["actions_matched"] == 5
     assert replay_result["model_calls"] == 0
+
+    recording.episode().finish("completed", verdict={"success": False})
+    recording.finish("completed")
+    recording.close()
+    from acceptance_records import check_products
+
+    check_products(output, method="roboicl", frames=5, llm_samples=2, cameras=3)

@@ -56,6 +56,8 @@ class Bridge:
         self._obs: dict[str, Any] | None = None
         self._serial = 0
         self._action: dict[str, Any] | None = None
+        self._action_operation = None
+        self.action_operation = None
         self._finished = False
         self._over: dict[str, Any] | None = None
         self._status: dict[str, Any] = {}
@@ -108,6 +110,7 @@ class Bridge:
             self._cv.wait_for(lambda: self._action is not None or self._finished, self.poll_s)
             if self._action is not None:
                 action, self._action = self._action, None
+                self.action_operation, self._action_operation = self._action_operation, None
                 self._cv.notify_all()
                 return [action]
             return [] if self._finished else POLICY_WAIT
@@ -169,6 +172,9 @@ class Bridge:
             if self._over is not None or self._finished:
                 raise EpisodeOver("the episode is over")
             before = self._serial
+            from openrsi.core.recording import current_operation
+
+            self._action_operation = current_operation()
             self._action = action
             self._cv.notify_all()
             while self._serial == before and self._over is None:

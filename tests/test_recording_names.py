@@ -88,7 +88,7 @@ def test_rename_updates_dataset_links_without_changing_content(tmp_path):
     manifest = json.loads((run.root / "manifest.json").read_text())
     manifest["recording"].pop("file_naming")
     (run.root / "manifest.json").write_text(json.dumps(manifest))
-    directory = run.root / "training/episode_000/llm"
+    directory = run.root / "llm/episode_000"
     directory.mkdir(parents=True)
     (directory / "index.json").write_text(
         json.dumps({"interaction_path": str(renamed.relative_to(run.root))})
