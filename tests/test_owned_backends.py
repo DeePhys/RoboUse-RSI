@@ -217,6 +217,11 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
     fake_app_module = ModuleType("isaaclab.app")
     fake_app_module.AppLauncher = launcher
     monkeypatch.setitem(sys.modules, "isaaclab.app", fake_app_module)
+    render_sync = ModuleType("env.camera_manager.capture.render_sync")
+    render_sync.add_zero_delay_kit_args = Mock(
+        side_effect=lambda args: setattr(args, "kit_args", "--synchronized-capture")
+    )
+    monkeypatch.setitem(sys.modules, "env.camera_manager.capture.render_sync", render_sync)
     path = Path(__file__).parents[1] / "openrsi/runtime/hosts/robodojo.py"
     spec = importlib.util.spec_from_file_location("benchmark_startup_test", path)
     module = importlib.util.module_from_spec(spec)
@@ -243,6 +248,8 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
         with pytest.raises(SystemExit) as stopped:
             module.run_from_options(args)
     assert stopped.value.code == 1
+    render_sync.add_zero_delay_kit_args.assert_called_once_with(args)
+    assert launcher.call_args.args[0].kit_args == "--synchronized-capture"
     app.close.assert_called_once_with(exit_code=1)
 
 
