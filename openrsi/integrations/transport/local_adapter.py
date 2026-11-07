@@ -32,7 +32,7 @@ class LocalAdapter(RPCAdapter):
             },
             {"python", "adapter", "settings", "methods", "port", "log"},
         )
-        if self.launch["adapter"] not in {"sam3"}:
+        if self.launch["adapter"] not in {"sam3", "sam3_transformers"}:
             raise ValueError("Only isolated perception adapters are supported here")
         port = self.launch["port"]
         if type(port) is not int or not 1 <= port <= 65535:

@@ -18,7 +18,9 @@ def validate_execution_features(config):
     verification = "emerge" if "emerge" in config else "verification"
     if verification in config:
         s = config[verification]
-        if set(s) - {"verifier_role", "workspace", "max_recoveries"} or not s.get("verifier_role"):
+        if set(s) - {"verifier_role", "workspace", "max_recoveries", "orchestration"} or not s.get(
+            "verifier_role"
+        ):
             raise ValueError("Verification requires verifier_role")
         v = s.get("max_recoveries", 2)
         if type(v) is not int or v < 0:
@@ -27,6 +29,53 @@ def validate_execution_features(config):
             raise ValueError("Verification requires structured planning without replay")
         if "workspace" in s and (not isinstance(s["workspace"], str) or not s["workspace"]):
             raise ValueError("Verification workspace must be an explicit path")
+        if "orchestration" in s:
+            options = s["orchestration"]
+            if verification != "emerge" or method != "emerge" or not isinstance(options, dict):
+                raise ValueError("Orchestration requires the emerge method")
+            if set(options) - {
+                "compact_after",
+                "history_tail",
+                "monitor_every_steps",
+                "monitor_tolerance_rad",
+                "perception_role",
+                "geometry_tool",
+            }:
+                raise ValueError("Unknown EMERGE orchestration settings")
+            if options.get("perception_role") and "perception" not in config:
+                raise ValueError("Perception delegation requires a segmentation service")
+            if options.get("geometry_tool"):
+                if not options.get("perception_role") or not any(
+                    t["name"] == options["geometry_tool"] and t["effect"] == "read"
+                    for t in config.get("service_tools", [])
+                ):
+                    raise ValueError("Perception requires a configured read-only geometry tool")
+            tolerance = options.get("monitor_tolerance_rad", 0.01)
+            if (
+                type(tolerance) not in (int, float)
+                or not math.isfinite(tolerance)
+                or tolerance <= 0
+            ):
+                raise ValueError("monitor_tolerance_rad must be finite and positive")
+            for key, default in (
+                ("compact_after", 12),
+                ("history_tail", 2),
+                ("monitor_every_steps", 1),
+            ):
+                if type(options.get(key, default)) is not int or options.get(key, default) < 1:
+                    raise ValueError(f"{key} must be positive")
+            if options.get("history_tail", 2) >= options.get("compact_after", 12):
+                raise ValueError("history_tail must be smaller than compact_after")
+            if (
+                config.get("primitives")
+                or config.get("code_session")
+                or any(
+                    t.get("effect") in ("motion", "policy") for t in config.get("service_tools", [])
+                )
+            ):
+                raise ValueError(
+                    "EMERGE monitored execution requires robot.execute_chunk or policy.run"
+                )
     if "code_session" in config:
         s = config["code_session"]
         if not isinstance(s, dict):

@@ -168,6 +168,7 @@ def assemble(config, services, directory, *, workflow=None, session=None):
                 "Workflow must implement configure_verification for verification settings"
             )
         settings = dict(config[verification_key])
+        orchestration = settings.pop("orchestration", None)
         verifier = SubgoalVerifier(
             services.role(settings.pop("verifier_role")),
             decision_policy(config["agent"]["policy"]),
@@ -184,12 +185,27 @@ def assemble(config, services, directory, *, workflow=None, session=None):
         from openrsi.runtime.code_session import PersistentCodeSession, SessionAgent
 
         code_session = PersistentCodeSession(
-            robot, Path(directory) / "programs", reset_scene=lambda: environment.reset(),
-            **code_session_options(config["code_session"])
+            robot,
+            Path(directory) / "programs",
+            reset_scene=lambda: environment.reset(),
+            **code_session_options(config["code_session"]),
         )
         code_session.register(tools)
         agent = SessionAgent(agent, code_session)
-    if "planning" in config:
+    if config.get("emerge", {}).get("orchestration") is not None:
+        from openrsi.runtime.emerge import attach_emerge
+
+        agent, tools = attach_emerge(
+            agent,
+            tools,
+            robot,
+            workflow,
+            services,
+            directory,
+            {**orchestration, "verifier_role": config["emerge"]["verifier_role"]},
+            loader,
+        )
+    elif "planning" in config:
         from openrsi.runtime.planning import attach_planning
 
         agent = attach_planning(agent, tools, config["planning"], services, directory)

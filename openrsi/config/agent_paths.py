@@ -26,7 +26,7 @@ def resolve_agent_paths(config, base):
         elif definition.get("adapter") == "local_adapter":
             resolve(settings, ("python", "log"))
             resolve(settings.get("settings", {}), ("checkpoint",))
-        elif definition.get("adapter") == "sam3":
+        elif definition.get("adapter") in {"sam3", "sam3_transformers"}:
             resolve(settings, ("checkpoint",))
         elif definition.get("adapter") == "local_pi05":
             resolve(settings, ("python", "weights", "log"))

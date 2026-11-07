@@ -22,6 +22,7 @@ class RobotCapabilities:
     def __init__(self, environment, codec: EnvironmentCodec, *, policies=None):
         self.environment, self.codec = environment, codec
         self.policies = dict(policies or {})
+        self.execution_observer = None
 
     def observe(self):
         return self.codec.observe(self.environment)
@@ -40,6 +41,7 @@ class RobotCapabilities:
             )
         executed = 0
         status = "completed"
+        monitor_error = None
         for action in chunk.actions:
             if context.cancelled():
                 status = "cancelled"
@@ -65,6 +67,19 @@ class RobotCapabilities:
                 }
             )
             executed += receipt.executed
+            if self.execution_observer is not None and receipt.executed:
+                try:
+                    proceed = self.execution_observer(before, after, action)
+                except Exception as exc:
+                    # A monitor transport failure cannot cause the remaining
+                    # controls to execute without observation. The real action
+                    # and receipt above remain recorded before stopping.
+                    proceed = False
+                    monitor_error = f"{type(exc).__name__}: {exc}"
+                    record_evidence("runtime", "execution.monitor.failed", error=monitor_error)
+                if not proceed:
+                    status = "interrupted"
+                    break
             if receipt.status != "completed" or receipt.executed == 0:
                 status = "interrupted"
                 break
@@ -77,7 +92,14 @@ class RobotCapabilities:
                 executed_steps=executed,
                 status=status,
             )
-        return ToolOutcome(status, executed, {"requested_steps": len(chunk.actions)})
+        return ToolOutcome(
+            status,
+            executed,
+            {
+                "requested_steps": len(chunk.actions),
+                **({"monitor_error": monitor_error} if monitor_error else {}),
+            },
+        )
 
     def register_actions(self, registry, *, parameters, decode):
         def execute(arguments, context):

@@ -79,6 +79,9 @@ def validate_config(config):
             "Native sessions own context; configure provider compaction instead of memory sampling"
         )
     required = {config["agent"]["role"], config.get("environment_role", "environment")}
+    perception_role = config.get("emerge", {}).get("orchestration", {}).get("perception_role")
+    if perception_role:
+        required.add(perception_role)
     for key in ("emerge", "verification"):
         if key in config:
             required.add(config[key]["verifier_role"])
@@ -113,6 +116,19 @@ def validate_config(config):
 
         RecentInteractionView.validate_count(config["memory"].get("count", 20))
     known = {"memory.inspect"}
+    if "orchestration" in config.get("emerge", {}):
+        known.update(
+            (
+                "emerge.plan",
+                "emerge.tool",
+                "emerge.mode",
+                "plan.read",
+                "plan.push",
+                "plan.revise",
+                "plan.resolve",
+                "memory.fact",
+            )
+        )
     if "planning" in config:
         known.update(("plan.read", "plan.push", "plan.resolve"))
         if "imagination" in config["planning"]:
@@ -125,6 +141,9 @@ def validate_config(config):
                 known.add("knowledge.freeze")
     if "perception" in config:
         known.add("segment")
+    perception_role = config.get("emerge", {}).get("orchestration", {}).get("perception_role")
+    if perception_role:
+        known.add("emerge.perceive")
     if "actions" in config:
         known.add("robot.execute_chunk")
     if config.get("policies"):
@@ -163,6 +182,8 @@ def validate_config(config):
     for key in ("emerge", "verification"):
         if key in config:
             required_ops.append((config[key]["verifier_role"], {"generate"}))
+    if perception_role:
+        required_ops.append((perception_role, {"generate"}))
     required_ops.extend(
         (p["role"], {"reset", "predict_actions"}) for p in config.get("policies", {}).values()
     )
