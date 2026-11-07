@@ -71,3 +71,11 @@ conditions similarly require recorded experience sources and matched Test scenes
 Local manipulation success must be supported by observation evidence separately
 from whole-task success. Executed but unverified controller code and hypotheses
 may be saved with that limitation; they must not be labelled a learned grasp.
+
+Host primitive failures use the existing cell kernel's `RobotError` wrapper.
+For example, a Test `reset()` denial is a `RobotError` whose message includes
+`PermissionError: reset forbidden in this session`; catch `RobotError` inside a
+cell when checking that boundary. The local workspace `open()` guard raises
+`PermissionError` directly. Store multiline Python source with triple quotes or
+copy its definitions directly; a newline inside an ordinary quoted string is a
+syntax error and still consumes one code submission.

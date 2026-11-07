@@ -1,6 +1,6 @@
 # EMERGE 与 EmbodiedEvo
 
-这两个预设通过通用 `openrsi agent` 入口运行，复用服务、工具、benchmark、记录和 UI。整合来源是上游分支 `user/fyhong/emerge-embodiedevo-v02`，版本 `7ddc2e3`；这里保留该分支已经实现的能力，不表示完整复现两篇论文。
+这两个预设通过通用 `openrsi agent` 入口运行，复用服务、工具、benchmark、记录和 UI。初始整合来自分支 `user/fyhong/emerge-embodiedevo-v02` 的 `7ddc2e3`，v0.3 继续补齐了原生协调、同场景 reset、经验对照和 UI；不表示完整复现两篇论文。当前用法见[简明 usage](emerge-embodied-evo-usage.zh-CN.md)，实际验收范围见[报告](validation/emerge-embodied-evo-v03-capabilities-20261108.md)。
 
 ## 实现范围
 

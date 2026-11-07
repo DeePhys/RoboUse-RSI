@@ -28,8 +28,9 @@ time budget, writes the full startup/runtime log and a job receipt, and retains
 logs after failures. On Linux, stopping the job interrupts its owned process
 group, allows 30 seconds for shutdown/record finalization, then kills remaining
 group members. Launch the OpenRSI command directly: an additional wrapper that
-creates its own process group can escape group cancellation. Closing a launcher
-dashboard stops its running job. Closing an ordinary read-only dashboard leaves
+creates its own process group can escape group cancellation. Stopping the launcher
+server (for example, Ctrl+C in its terminal) stops its running job. Closing a browser
+tab does not stop the server or its job. Stopping an ordinary read-only dashboard leaves
 independently started experiments running. Windows cancellation currently covers
 the immediate child; native simulation validation used Linux.
 

@@ -74,8 +74,8 @@ RoboDojo 原生监督窗口的修复能力目前限定为 `nudge / rotate / grip
 | **三类训练数据保存** | ✅ | 日志按运行保留在 `runs/`，模型蒸馏的 LLaMA-Factory 多模态样本、原任务策略与模型指令策略的 LeRobot 视频/动作数据统一保存到独立训练集合，支持跨实验索引；逐控制步对齐状态/动作/图像，LeRobot 官方读回校验，缺失上下文或控制字段时明确标注/保留原记录。见[训练数据](../openrsi/runtime/DATASETS.md) |
 | **YAML/JSON 配置 + CLI 启动** | ✅ | 配置任务、模型、预算和记忆策略，支持命令预览 |
 | **可替换流程方法** | ✅ | `agent`、`episode`、`window_supervision`、`exploration`、`campaign`、`shell_commands`、`code_dialogue` 与 `native_policy` 等工作流；可替换调用顺序和升级规则，复用 Runtime 的执行与记录；新流程需匹配执行上下文，支持 Python 注入和扩展包注册 |
-| **独立验证与恢复（EMERGE 参考）** | 🟡 | 规划/验证分角色调用、VLA 子目标委托与短视窗重规划、通用操作说明和显式 workspace skill、连续恢复预算；可用通用持久计划栈及候选预测/评分接口；原版计划更新语义、并发专家及 Cosmos/Robometer 候选择优链仍待完善 |
-| **代码经验冻结（EmbodiedEvo 参考）** | 🟡 | 持久 Python、真实动作反馈、Skills/Lessons 写入与哈希冻结、新 Test 只读；支持配置驱动的跨场景 Campaign；尚无原版同场景 reset 与冻结后 Test 场景采样，不包含许可不明的原执行器源码 |
+| **独立验证与恢复（EMERGE 参考）** | 🟡 | 可选显式 PLAN/MEMORY/HISTORY、工具文档与模式权限、独立前/中/后验证、恢复栈及未完成计划修订；真实 SAM3 与 RGB-D 替代空间定位已接入。原生微目标恢复、实际 VLA 委托与 UI 已验证；专家为等待式，Cosmos 候选择优未验收。见[接入说明](emerge-orchestration.md) |
+| **代码经验冻结（EmbodiedEvo 参考）** | 🟡 | 持久 Python、代码/知识版本、刚体同场景 Playground reset、累计提交/时间与可恢复动作额度、只读冻结经验及新 Test 隔离；支持显式公开练习历史对照。真实 RoboDojo/UI 与配对场景已运行；迁移收益、跨模型和失败任务中的成功物体技能须分别核对证据。见[协议说明](embodied-evo-protocol.md) |
 | **机器人代码控制（HexaShell 参考）** | 🟡 | 持续 Python cells、14 个机器人接口、多视角测量、动作预检查与受阻/掉落反馈、图像窗口记忆；接入统一日志/UI；当前适配 RoboDojo，其他 benchmark 的此方法适配待完成 |
 | **持久 Python cells（PyRUA-Lean 参考）** | 🟡 | 跨轮变量、RGB/SAM3 感知、IK 原语和工具反馈已迁入；可选 `pi0_pick` 通过统一服务委托 VLA，并关联实际动作与指令训练数据；真实 RoboDojo 初始观测与替身闭环通过，真实模型/SAM3 完整任务待验收 |
 | **可配置检测时机** | ✅ | episode 执行前/后检测可选；窗口监督支持筛查开关、频率和修复后验证 |

@@ -1,5 +1,10 @@
 # EMERGE / EmbodiedEvo v0.3 capability validation
 
+> Historical initial checkpoint. Subsequent native implementation, UI launches,
+> reset support, perception, recovery, knowledge controls and training-data fixes
+> are documented in [the capability follow-up](emerge-embodied-evo-v03-capabilities-20261108.md).
+> The initial coverage table below is not the final acceptance status.
+
 Base: `main` at `c5a0c84a05e576cf84e8ece51c1d9fa43ec840ab` (tree
 `8c83cd4c27011eff24d8934720624afa15a18091`). Branch:
 `user/fyhong/emerge-embodiedevo-v03`. No push or PR is part of this validation.
