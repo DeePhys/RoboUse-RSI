@@ -184,10 +184,16 @@ def assemble(config, services, directory, *, workflow=None, session=None):
         from openrsi.runtime.assembly.code_session import code_session_options
         from openrsi.runtime.code_session import PersistentCodeSession, SessionAgent
 
+        environment_service = config["bindings"][config.get("environment_role", "environment")][
+            "service"
+        ]
+        same_scene_reset = (
+            config["services"][environment_service]["adapter"] == "attached_benchmark"
+        )
         code_session = PersistentCodeSession(
             robot,
             Path(directory) / "programs",
-            reset_scene=lambda: environment.reset(),
+            reset_scene=(lambda: environment.reset()) if same_scene_reset else None,
             **code_session_options(config["code_session"]),
         )
         code_session.register(tools)

@@ -4,6 +4,8 @@ The source branch's unlicensed EmbodiedEvo worker/snippet copies are not used.
 Robot primitives still run on the owning thread through RobotCapabilities.
 """
 
+import hashlib
+import json
 import math
 import time
 from dataclasses import asdict, replace
@@ -34,6 +36,8 @@ class PersistentCodeSession:
         wall_timeout=600,
         reset_scene=None,
         clock=time.monotonic,
+        context_file=None,
+        context_sha256=None,
     ):
         if (
             type(timeout) not in (int, float)
@@ -64,6 +68,16 @@ class PersistentCodeSession:
         self.knowledge = WorkspaceKnowledge(
             knowledge_root, access=knowledge_access, frozen_root=frozen_root
         )
+        self.history_context = None
+        if context_file is not None:
+            if knowledge_access != "read" or allow_reset:
+                raise ValueError("History context is Test-only")
+            data = Path(context_file).read_bytes()
+            if hashlib.sha256(data).hexdigest() != context_sha256:
+                raise ValueError("Public history checksum mismatch")
+            self.history_context = json.loads(data)
+            if self.history_context.get("protocol") != "embodied-evo-public-history-v1":
+                raise ValueError("Invalid public history protocol")
         workspace = self.directory / "workspace"
         for root in (self.knowledge.root, self.knowledge.frozen_root):
             if root.resolve().is_relative_to(
@@ -86,7 +100,7 @@ class PersistentCodeSession:
         remaining = max(0, self.max_steps - self.steps)
         observation = self.last_observation
         if observation is not None and observation.episode_step_limit is not None:
-            remaining = min(remaining, max(0, observation.episode_step_limit-observation.step))
+            remaining = min(remaining, max(0, observation.episode_step_limit - observation.step))
         return {
             "executions_used": self.count,
             "executions_remaining": max(0, self.maximum - self.count),
@@ -268,8 +282,8 @@ class PersistentCodeSession:
             )
 
     def _write(self, arguments):
-        self.knowledge.write(arguments["path"], arguments["content"])
-        return ToolOutcome("completed", data={"written": arguments["path"]})
+        revision = self.knowledge.write(arguments["path"], arguments["content"])
+        return ToolOutcome("completed", data={"written": arguments["path"], **revision})
 
     def close(self):
         self.closed = True
@@ -292,7 +306,19 @@ class SessionAgent:
         if budget["seconds_remaining"] <= 0:
             return Decision("finish", result={"message": "Exploration wall budget exhausted"})
         return self.agent.decide(
-            replace(request, trigger={**request.trigger, "code_session_budget": budget}), **options
+            replace(
+                request,
+                trigger={
+                    **request.trigger,
+                    "code_session_budget": budget,
+                    **(
+                        {"provided_exploration_history": self.session.history_context}
+                        if self.session.history_context is not None
+                        else {}
+                    ),
+                },
+            ),
+            **options,
         )
 
     def finish_session(self, feedback, *, status):

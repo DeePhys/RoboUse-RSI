@@ -42,6 +42,10 @@ def validate_execution_features(config):
                 "geometry_tool",
             }:
                 raise ValueError("Unknown EMERGE orchestration settings")
+            if config.get("memory", {}).get("strategy", "full") != "full":
+                raise ValueError("EMERGE context consolidation requires full memory input")
+            if config.get("planning", {}).get("imagination"):
+                raise ValueError("EMERGE orchestration does not yet bind Cosmos imagination")
             if options.get("perception_role") and "perception" not in config:
                 raise ValueError("Perception delegation requires a segmentation service")
             if options.get("geometry_tool"):
@@ -89,6 +93,8 @@ def validate_execution_features(config):
             "max_steps",
             "publication",
             "wall_timeout",
+            "context_file",
+            "context_sha256",
         }:
             raise ValueError("Unknown code_session settings")
         if s.get("publication", "agent") not in ("agent", "external"):
@@ -114,3 +120,14 @@ def validate_execution_features(config):
             raise ValueError("wall_timeout must be in (0, 86400]")
         if "replay" in config:
             raise ValueError("Persistent code sessions cannot use plan replay")
+        if "context_file" in s or "context_sha256" in s:
+            digest = s.get("context_sha256", "")
+            if (
+                s.get("phase") != "test"
+                or not isinstance(s.get("context_file"), str)
+                or not s["context_file"]
+                or not isinstance(digest, str)
+                or len(digest) != 64
+                or any(c not in "0123456789abcdef" for c in digest)
+            ):
+                raise ValueError("Public history context needs a Test-only file and SHA256")

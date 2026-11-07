@@ -79,6 +79,19 @@ def test_specialist_context_has_no_main_history_or_tools():
         verifier.verify("during", Observation("fixture", 1), step("goal"))
 
 
+def test_orchestration_rejects_unsupported_context_and_imagination_before_startup():
+    from openrsi.config.agent import validate_config
+
+    config = json.loads(Path("openrsi/config/emerge.orchestration.example.json").read_text())
+    config["memory"] = {"strategy": "recent", "count": 2}
+    with pytest.raises(ValueError, match="full memory"):
+        validate_config(config)
+    config["memory"] = {"strategy": "full"}
+    config["planning"]["imagination"] = {"predictor_role": "unconfigured"}
+    with pytest.raises(ValueError, match="does not yet bind Cosmos"):
+        validate_config(config)
+
+
 def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(tmp_path, monkeypatch):
     from test_native_methods_recording import Scene, call, finish
 

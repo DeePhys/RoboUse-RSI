@@ -1,5 +1,6 @@
 """Reset replenishes native actions, never submissions or exploration time."""
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -7,6 +8,59 @@ from test_native_methods import Robot, context
 
 from openrsi.integrations.benchmarks.codecs.robodojo_playground import RoboDojoPlaygroundCodec
 from openrsi.runtime.code_session import PersistentCodeSession
+
+
+def test_native_workspaces_and_exchange_do_not_follow_simulator_cwd(tmp_path):
+    from openrsi.config.agent_paths import resolve_agent_paths
+
+    config = {
+        "services": {
+            "model": {"adapter": "file_relay", "settings": {"directory": "../runs/exchange"}}
+        },
+        "code_session": {
+            "knowledge_root": "../runs/working",
+            "frozen_root": "../runs/frozen",
+            "context_file": "../runs/history.json",
+        },
+        "recording": {"dataset_root": "../datasets"},
+    }
+    repository = tmp_path / "repository"
+    resolved = resolve_agent_paths(config, repository)
+    assert Path(resolved["code_session"]["knowledge_root"]).resolve() == tmp_path / "runs/working"
+    assert Path(resolved["code_session"]["frozen_root"]).resolve() == tmp_path / "runs/frozen"
+    assert (
+        Path(resolved["services"]["model"]["settings"]["directory"]).resolve()
+        == tmp_path / "runs/exchange"
+    )
+    assert config["code_session"]["knowledge_root"] == "../runs/working"
+
+
+def test_knowledge_overwrites_preserve_executable_versions(tmp_path):
+    import json
+
+    from openrsi.components.memory.workspace import WorkspaceKnowledge
+
+    store = WorkspaceKnowledge(
+        tmp_path / "knowledge", access="write", frozen_root=tmp_path / "frozen"
+    )
+    first = store.write("skills/partial.py", "def partial(): return 1\n")
+    second = store.write("skills/partial.py", "def partial(): return 2\n")
+    assert first["sha256"] != second["sha256"]
+    versions = store.root / ".versions"
+    assert (
+        json.loads((versions / second["version"]).read_text())["previous"]
+        == "def partial(): return 1\n"
+    )
+    store.write(
+        "lessons/partial.md",
+        "Observed local step only. Whole task failed; contact hypothesis unverified.",
+    )
+    store.freeze()
+    frozen = WorkspaceKnowledge(tmp_path / "test", access="read", frozen_root=tmp_path / "frozen")
+    namespace = {}
+    exec(frozen.files()["skills/partial.py"], namespace)
+    assert namespace["partial"]() == 2
+    assert len(list(versions.glob("*.json"))) == 3
 
 
 def test_reward_snapshot_clones_mutable_data_but_retains_native_handles():
