@@ -15,6 +15,21 @@ from openrsi.runtime.services.objects import EnvironmentAdapter
 from openrsi.utils.paths import PROJECT_ROOT
 
 
+def preview_adapter(spec):
+    """Describe the host's public operations without a simulator or an owner."""
+    if spec.settings:
+        raise ValueError("attached_benchmark does not accept standalone environment settings")
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("Preview only: launch through the RoboDojo simulator host")
+
+    adapter = EnvironmentAdapter(None, None)
+    adapter.handlers = {name: unavailable for name in adapter.handlers}
+    adapter.handlers.update({name: unavailable for name in DualArmPrimitiveBridge.operations})
+    adapter.operations = frozenset(adapter.handlers)
+    return adapter
+
+
 def run(environment, config_path, output, *, layout, experiment=None):
     config = resolve_agent_paths(load_mapping(config_path), PROJECT_ROOT)
     if experiment is not None:

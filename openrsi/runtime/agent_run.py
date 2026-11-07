@@ -216,7 +216,12 @@ def run_from_options(args):
 
     output = configured_output(config, args)
     workflow = builtin_methods().build(config.get("method"), context_kind="agent")
-    with ServiceRuntime(definitions, bindings, builtin_registry()) as services:
+    registry = builtin_registry()
+    if args.dry_run and any(s.adapter == "attached_benchmark" for s in definitions.values()):
+        from openrsi.runtime.hosts.robodojo_agent import preview_adapter
+
+        registry.register("attached_benchmark", preview_adapter)
+    with ServiceRuntime(definitions, bindings, registry) as services:
         if args.dry_run:
             print(
                 json.dumps(
