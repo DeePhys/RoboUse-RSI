@@ -5,7 +5,8 @@ Robot primitives still run on the owning thread through RobotCapabilities.
 """
 
 import math
-from dataclasses import asdict
+import time
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from openrsi.components.actions.chunks import native_chunk
@@ -30,6 +31,9 @@ class PersistentCodeSession:
         max_executions=10,
         max_steps=20,
         publication="agent",
+        wall_timeout=600,
+        reset_scene=None,
+        clock=time.monotonic,
     ):
         if (
             type(timeout) not in (int, float)
@@ -47,7 +51,16 @@ class PersistentCodeSession:
             raise ValueError("allow_reset must be boolean")
         self.allow_reset, self.timeout = allow_reset, timeout
         self.maximum, self.max_steps = max_executions, max_steps
-        self.count = self.steps = 0
+        if (
+            type(wall_timeout) not in (int, float)
+            or not math.isfinite(wall_timeout)
+            or not 0 < wall_timeout <= 86400
+        ):
+            raise ValueError("wall_timeout must be in (0, 86400]")
+        self.clock, self.started = clock, clock()
+        self.wall_timeout, self.reset_scene = wall_timeout, reset_scene
+        self.count = self.steps = self.total_steps = self.resets = 0
+        self.last_observation = None
         self.knowledge = WorkspaceKnowledge(
             knowledge_root, access=knowledge_access, frozen_root=frozen_root
         )
@@ -68,10 +81,40 @@ class PersistentCodeSession:
         self.closed = False
         self._context = None
 
+    def budget(self):
+        elapsed = max(0, self.clock() - self.started)
+        remaining = max(0, self.max_steps - self.steps)
+        observation = self.last_observation
+        if observation is not None and observation.episode_step_limit is not None:
+            remaining = min(remaining, max(0, observation.episode_step_limit-observation.step))
+        return {
+            "executions_used": self.count,
+            "executions_remaining": max(0, self.maximum - self.count),
+            "native_steps_used": self.steps,
+            "native_steps_remaining": remaining,
+            "total_executed_steps": self.total_steps,
+            "resets": self.resets,
+            "elapsed_seconds": elapsed,
+            "seconds_remaining": max(0, self.wall_timeout - elapsed),
+            "reset_available": self.allow_reset and self.reset_scene is not None,
+        }
+
+    def publish_budget(self):
+        atomic_json(
+            self.directory / "session-state.json",
+            {
+                "budget": self.budget(),
+                "updated_at": time.time(),
+                "closed": self.closed,
+            },
+        )
+
     def _dispatch(self, operation, args, kwargs):
         context = self._context
         if context is None or context.cancelled():
             raise Stop("code execution cancelled")
+        if self.budget()["seconds_remaining"] <= 0:
+            raise Stop("exploration wall budget exhausted")
         if kwargs or (operation != "step" and args):
             raise ValueError(
                 f"{operation} accepts {'one action' if operation == 'step' else 'no arguments'}"
@@ -83,7 +126,13 @@ class PersistentCodeSession:
         if operation == "reset":
             if not self.allow_reset:
                 raise PermissionError("reset forbidden in this session")
-            raise NotImplementedError("Same-scene reset not configured")
+            if self.reset_scene is None:
+                raise NotImplementedError("Same-scene reset not configured")
+            self.reset_scene()
+            self.steps = 0
+            self.resets += 1
+            self.last_observation = self.robot.observe()
+            return asdict(self.last_observation)
         if operation != "step":
             raise ValueError("Unknown primitive")
         if len(args) != 1:
@@ -96,7 +145,9 @@ class PersistentCodeSession:
         try:
             outcome = self.robot._execute(native_chunk([args[0]], "python_cell"), context)
         finally:
-            self.steps += self.robot.observe().step - before
+            delta = self.robot.observe().step - before
+            self.steps += delta
+            self.total_steps += delta
         if outcome.status in ("completed", "interrupted") and self.robot.done():
             raise Stop("environment_terminal")
         if outcome.status != "completed":
@@ -108,6 +159,9 @@ class PersistentCodeSession:
             raise RuntimeError("Code session is closed")
         if self.count >= self.maximum:
             raise RuntimeError("Code execution budget exhausted")
+        if self.budget()["seconds_remaining"] <= 0:
+            self.close()
+            raise RuntimeError("Exploration wall budget exhausted")
         code = arguments["code"]
         if not isinstance(code, str) or not 0 < len(code) <= 50000:
             raise ValueError("code must contain 1..50000 characters")
@@ -115,6 +169,13 @@ class PersistentCodeSession:
         self.directory.mkdir(parents=True, exist_ok=True)
         stem = self.directory / f"code-{self.count:04d}"
         stem.with_suffix(".py").write_text(code, encoding="utf-8")
+        # A submission replaces the editable program while prior versions remain
+        # immutable. Execution still shares this episode's Python namespace.
+        solution = self.directory / "workspace" / "solution.py"
+        solution.parent.mkdir(parents=True, exist_ok=True)
+        solution.write_text(code, encoding="utf-8")
+        self.kernel.total_s = min(self.timeout, self.budget()["seconds_remaining"])
+        self.kernel.idle_s = self.kernel.total_s
         before = self.robot.observe()
         self._context = context
         # Restore the public primitive bindings each cell; other user definitions persist.
@@ -151,7 +212,11 @@ class PersistentCodeSession:
         finally:
             self._context = None
         after = self.robot.observe()
+        self.last_observation = after
         data["observation"] = {"step": after.step, "robot_state": after.robot_state}
+        data["budget"] = self.budget()
+        data["solution"] = {"path": "workspace/solution.py", "version": stem.name + ".py"}
+        self.publish_budget()
         atomic_json(stem.with_suffix(".json"), plain(data))
         status = "completed" if data["ok"] else "error"
         if data.get("reason") == "environment_terminal":
@@ -209,6 +274,7 @@ class PersistentCodeSession:
     def close(self):
         self.closed = True
         self.kernel.close()
+        self.publish_budget()
 
 
 class SessionAgent:
@@ -218,7 +284,16 @@ class SessionAgent:
         self.agent, self.session = agent, session
 
     def decide(self, request, **options):
-        return self.agent.decide(request, **options)
+        from openrsi.core.decisions import Decision
+
+        self.session.last_observation = request.observation
+        budget = self.session.budget()
+        self.session.publish_budget()
+        if budget["seconds_remaining"] <= 0:
+            return Decision("finish", result={"message": "Exploration wall budget exhausted"})
+        return self.agent.decide(
+            replace(request, trigger={**request.trigger, "code_session_budget": budget}), **options
+        )
 
     def finish_session(self, feedback, *, status):
         try:

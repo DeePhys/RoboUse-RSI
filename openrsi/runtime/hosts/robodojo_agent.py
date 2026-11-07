@@ -44,7 +44,14 @@ def run(environment, config_path, output, *, layout, experiment=None):
     service_name = bindings[role].service
     if definitions[service_name].adapter != "attached_benchmark":
         raise ValueError("RoboDojo host config must bind an attached_benchmark environment")
-    codec = RoboDojoCodec()
+    if agent_config.get("code_session", {}).get("phase") == "playground":
+        from openrsi.integrations.benchmarks.codecs.robodojo_playground import (
+            RoboDojoPlaygroundCodec,
+        )
+
+        codec = RoboDojoPlaygroundCodec()
+    else:
+        codec = RoboDojoCodec()
     bridge = DualArmPrimitiveBridge(environment, codec)
 
     class AttachedEnvironment(EnvironmentAdapter):
@@ -67,6 +74,8 @@ def run(environment, config_path, output, *, layout, experiment=None):
                 codec.prepare_evaluation(environment)
             self._first_reset = False
             bridge.reset_records()
+            if hasattr(codec, "capture_initial"):
+                codec.capture_initial(environment)
 
     registry = builtin_registry()
     registry.register("attached_benchmark", lambda spec: AttachedEnvironment())

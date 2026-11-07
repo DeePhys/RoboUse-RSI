@@ -184,7 +184,8 @@ def assemble(config, services, directory, *, workflow=None, session=None):
         from openrsi.runtime.code_session import PersistentCodeSession, SessionAgent
 
         code_session = PersistentCodeSession(
-            robot, Path(directory) / "programs", **code_session_options(config["code_session"])
+            robot, Path(directory) / "programs", reset_scene=lambda: environment.reset(),
+            **code_session_options(config["code_session"])
         )
         code_session.register(tools)
         agent = SessionAgent(agent, code_session)

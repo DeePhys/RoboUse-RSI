@@ -39,6 +39,7 @@ def validate_execution_features(config):
             "max_executions",
             "max_steps",
             "publication",
+            "wall_timeout",
         }:
             raise ValueError("Unknown code_session settings")
         if s.get("publication", "agent") not in ("agent", "external"):
@@ -59,5 +60,8 @@ def validate_execution_features(config):
         for k in ("max_executions", "max_steps"):
             if type(s.get(k, 10)) is not int or s.get(k, 10) < 1:
                 raise ValueError(f"{k} must be positive")
+        wall = s.get("wall_timeout", 600)
+        if type(wall) not in (int, float) or not math.isfinite(wall) or not 0 < wall <= 86400:
+            raise ValueError("wall_timeout must be in (0, 86400]")
         if "replay" in config:
             raise ValueError("Persistent code sessions cannot use plan replay")
