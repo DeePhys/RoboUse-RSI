@@ -104,11 +104,11 @@ def report(argv=None):
 
 
 def ui(argv=None):
-    """Launch the local read-only experiment dashboard."""
+    """Observe experiments; optionally enable a configured finite job launcher."""
     from openrsi.ui.server import serve
     from openrsi.utils.paths import PROJECT_ROOT
 
-    parser = argparse.ArgumentParser(description="实时查看四类实验日志，不启动模型或仿真。")
+    parser = argparse.ArgumentParser(description="实时查看实验；指定 launch-manifest 后可从 UI 启动预配置实验。")
     parser.add_argument(
         "root",
         type=Path,
@@ -117,11 +117,19 @@ def ui(argv=None):
         help="实验目录或包含实验的 runs 目录",
     )
     parser.add_argument("--port", type=int, default=command_default("analysis.ui", "port"))
+    parser.add_argument(
+        "--launch-manifest", type=Path, help="允许在 UI 启动此文件中预配置的有限预算实验"
+    )
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")
     try:
-        serve(args.root, args.port)
+        launcher = None
+        if args.launch_manifest:
+            from openrsi.runtime.ui_experiments import ExperimentLauncher
+
+            launcher = ExperimentLauncher(args.launch_manifest)
+        serve(args.root, args.port, launcher=launcher)
     except (OSError, ValueError) as exc:
         parser.exit(1, f"无法启动实验界面: {exc}\n")
     return 0

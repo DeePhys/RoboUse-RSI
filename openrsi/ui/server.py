@@ -21,8 +21,9 @@ STATIC = Path(__file__).with_name("static")
 class DashboardServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, root, port=8765):
+    def __init__(self, root, port=8765, *, launcher=None):
         self.experiments = LiveExperiments(root)
+        self.launcher = launcher
         super().__init__(("127.0.0.1", port), DashboardHandler)
 
     @property
@@ -65,7 +66,33 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.json_response({"error": str(exc)}, 400)
 
     def do_POST(self):
-        self.json_response({"error": "This interface is read-only"}, 405)
+        if self.server.launcher is None:
+            self.json_response({"error": "This interface is read-only"}, 405)
+            return
+        host = self.headers.get("Host")
+        if (
+            host
+            not in {f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}"}
+            or self.headers.get("Origin") != f"http://{host}"
+            or self.headers.get("Content-Type") != "application/json"
+        ):
+            self.json_response({"error": "Same-origin JSON request required"}, 403)
+            return
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+            if not 0 < size <= 4096:
+                raise ValueError("Invalid request size")
+            payload = json.loads(self.rfile.read(size))
+            if self.path == "/api/experiments/start":
+                result = self.server.launcher.start(payload["id"])
+            elif self.path == "/api/experiments/cancel":
+                result = self.server.launcher.cancel()
+            else:
+                self.json_response({"error": "Unknown endpoint"}, 404)
+                return
+            self.json_response(result)
+        except (ValueError, KeyError, TypeError) as exc:
+            self.json_response({"error": str(exc)}, 400)
 
     def dispatch(self):
         if self.headers.get("Host") not in {
@@ -81,7 +108,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return params.get(name, [default])[0]
 
         store = self.server.experiments
-        if url.path == "/api/runs":
+        if url.path == "/api/experiments":
+            self.json_response(self.server.launcher.view() if self.server.launcher else None)
+        elif url.path == "/api/runs":
             self.json_response(store.discover())
         elif url.path == "/api/events":
             snapshot = store.snapshot(get("run", "."), get("episode"), get("cursor"))
@@ -99,6 +128,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         "images": [],
                     }
             snapshot["presentations"] = views
+            from openrsi.analysis.method_state import method_state
+
+            snapshot["method_state"] = method_state(root, snapshot["manifest"], get("episode"))
             self.json_response(snapshot)
         elif url.path == "/api/llm":
             snapshot = llm_window(store, get("run", "."), get("episode"), get("cursor"))
@@ -168,7 +200,15 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
         elif url.path == "/api/file":
             self.send_file(store.attachment(get("run", "."), get("path", "")))
-        elif url.path in {"/", "/app.js", "/llm-content.js", "/policy-content.js", "/style.css"}:
+        elif url.path in {
+            "/",
+            "/app.js",
+            "/llm-content.js",
+            "/policy-content.js",
+            "/method-state.js",
+            "/experiments.js",
+            "/style.css",
+        }:
             self.send_file(STATIC / ("index.html" if url.path == "/" else url.path[1:]))
         else:
             self.json_response({"error": "Not found"}, 404)
@@ -222,13 +262,21 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 remaining -= len(block)
 
 
-def serve(root, port=8765):
-    with DashboardServer(root, port) as server:
+def serve(root, port=8765, *, launcher=None):
+    with DashboardServer(root, port, launcher=launcher) as server:
         print(
-            f"OpenRSI 实验界面: {server.url}\n读取目录: {server.experiments.root}\nCtrl+C 关闭界面，实验继续运行。",
+            f"OpenRSI 实验界面: {server.url}\n读取目录: {server.experiments.root}\n"
+            + (
+                "Ctrl+C 关闭界面，并停止本界面启动的实验。"
+                if launcher
+                else "Ctrl+C 关闭界面，实验继续运行。"
+            ),
             flush=True,
         )
         try:
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            if launcher is not None:
+                launcher.close()
