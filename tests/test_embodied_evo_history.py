@@ -94,5 +94,17 @@ def test_test_context_checks_hash_before_starting_kernel(tmp_path):
     try:
         assert session.history_context["submissions"] == []
         assert not session.allow_reset and session.knowledge.files() == {}
+        from types import SimpleNamespace
+
+        from openrsi.core.decisions import DecisionInput
+        from openrsi.runtime.code_session import SessionAgent
+
+        requests = []
+        agent = SessionAgent(
+            SimpleNamespace(decide=lambda request, **kw: requests.append(request)), session
+        )
+        agent.decide(DecisionInput(Observation("fresh Test", 0)))
+        assert requests[0].trigger["frozen_knowledge"]["files"] == {}
+        assert requests[0].trigger["frozen_knowledge"]["sha256"] == source.digest({})
     finally:
         session.close()

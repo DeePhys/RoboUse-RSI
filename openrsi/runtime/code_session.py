@@ -305,12 +305,22 @@ class SessionAgent:
         self.session.publish_budget()
         if budget["seconds_remaining"] <= 0:
             return Decision("finish", result={"message": "Exploration wall budget exhausted"})
+        knowledge = {}
+        if self.session.knowledge.access == "read":
+            files = self.session.knowledge.files()
+            knowledge = {
+                "frozen_knowledge": {
+                    "sha256": self.session.knowledge.digest(files),
+                    "files": files,
+                }
+            }
         return self.agent.decide(
             replace(
                 request,
                 trigger={
                     **request.trigger,
                     "code_session_budget": budget,
+                    **knowledge,
                     **(
                         {"provided_exploration_history": self.session.history_context}
                         if self.session.history_context is not None

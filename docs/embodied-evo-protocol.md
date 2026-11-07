@@ -29,6 +29,8 @@ reset the scene. To invoke a Skill, include its exact source in the new control
 program and initialize its documented dependencies in the new namespace. Do not
 copy arbitrary Playground variables or another Test's programs into a Test.
 Record the frozen file/content checksums before and after a test group.
+The validated frozen files and digest also remain in each Test decision's explicit
+context, so a recent-history selector cannot silently discard the fixed experience.
 
 Use `openrsi/config/embodied_evo.robodojo.example.json` with the attached host:
 
