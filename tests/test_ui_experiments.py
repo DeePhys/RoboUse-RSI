@@ -5,6 +5,7 @@ import sys
 import threading
 import time
 from http.client import HTTPConnection
+from pathlib import Path
 
 import pytest
 
@@ -54,6 +55,8 @@ def test_job_completion_timeout_and_preserved_output(tmp_path):
         launch.start("probe")
         job = wait_for(launch, {"completed"})
         assert (launch.root / job["log"]).read_text().strip() == "experiment"
+        receipt = launch.root / Path(job["log"]).with_suffix(".json")
+        assert json.loads(receipt.read_text())["returncode"] == 0
         assert json.loads((launch.root / "latest-job.json").read_text())["returncode"] == 0
     finally:
         launch.close()

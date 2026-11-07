@@ -1,8 +1,25 @@
 """The browser shows stored plan states and distinct code-session budgets."""
 
 import json
+from types import SimpleNamespace
 
 from test_ui_browser import browser  # noqa: F401 -- shared real Chromium fixture
+
+
+def test_launcher_mode_keeps_directory_marker_and_list_refresh(browser):  # noqa: F811
+    client, _ = browser
+    client.dashboard_server.launcher = SimpleNamespace(
+        view=lambda: {
+            "experiments": [{"id": "probe", "label": "Probe", "timeout_seconds": 5}],
+            "job": None,
+        }
+    )
+    client.wait("!document.querySelector('#experiment-launch').hidden")
+    assert client.evaluate("!!document.getElementById('root')")
+    assert "已启用" in client.evaluate("document.getElementById('interface-mode').textContent")
+    client.evaluate("refreshRuns()")
+    client.wait("!state.listError && state.runs.length > 0")
+    assert client.evaluate("document.getElementById('root').textContent.length > 0")
 
 
 def test_plan_and_budget_projection_is_literal_and_updates(browser):  # noqa: F811 -- pytest fixture

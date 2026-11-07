@@ -73,9 +73,14 @@ class ExperimentLauncher:
 
     def _save(self):
         atomic_json(self.root / "latest-job.json", self.job)
+        if self.job.get("log"):
+            atomic_json(self.root / Path(self.job["log"]).with_suffix(".json"), self.job)
 
     def _run(self, item):
         stamp = time.time_ns()
+        result = {}
+        with self.lock:
+            self.job["log"] = f"job-{stamp}.log"
         try:
             with (self.root / f"job-{stamp}.log").open("wb") as output:
                 with self.lock:
@@ -97,7 +102,7 @@ class ExperimentLauncher:
                     code = process.wait(timeout=item["timeout_seconds"])
                     with self.lock:
                         cancelled = self.job["status"] == "cancelling"
-                        self.job.update(
+                        result.update(
                             status="cancelled"
                             if cancelled
                             else ("completed" if code == 0 else "failed"),
@@ -106,13 +111,13 @@ class ExperimentLauncher:
                 except subprocess.TimeoutExpired:
                     self._stop(process)
                     with self.lock:
-                        self.job.update(status="timeout", returncode=process.returncode)
+                        result.update(status="timeout", returncode=process.returncode)
         except Exception as exc:
             with self.lock:
-                self.job.update(status="failed", error=str(exc))
+                result.update(status="failed", error=str(exc))
         finally:
             with self.lock:
-                self.job["finished_at"] = time.time()
+                self.job.update(result, finished_at=time.time())
                 self.process = None
                 self._save()
 

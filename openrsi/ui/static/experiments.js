@@ -19,8 +19,8 @@
           option.textContent = `${item.label}（总时限 ${item.timeout_seconds} 秒）`;
           choice.append(option);
         }
-        const footer = document.querySelector(".sidebar footer");
-        if (footer) footer.textContent = "本地 · 已启用预配置实验启动";
+        const mode = document.getElementById("interface-mode");
+        if (mode) mode.textContent = "本地 · 已启用预配置实验启动";
       }
       const job = data.job;
       const active = job && ["starting", "running", "cancelling"].includes(job.status);
