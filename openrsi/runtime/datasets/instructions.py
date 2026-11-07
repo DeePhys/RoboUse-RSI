@@ -26,7 +26,14 @@ def _tool_calls(message):
                 args = json.loads(args)
             except ValueError:
                 continue
-        if function.get("name") == "act" and isinstance(args, dict):
+        if isinstance(args, dict) and (
+            function.get("name") == "act"
+            or (
+                args.get("kind") == "call"
+                and isinstance(args.get("calls"), list)
+                and args.get("result") is None
+            )
+        ):
             calls.extend(args["calls"] if isinstance(args.get("calls"), list) else [])
         else:
             calls.append({"name": function.get("name"), "arguments": args})
