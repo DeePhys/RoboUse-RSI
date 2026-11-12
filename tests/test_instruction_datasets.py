@@ -17,7 +17,12 @@ from openrsi.runtime.datasets.robot import split_segments, training_frames, tran
 from openrsi.runtime.recording import ExperimentRecorder
 
 
-def make_run(path, instructions=("Fold left sleeve inward.", "Fold right sleeve inward.")):
+def make_run(
+    path,
+    instructions=("Fold left sleeve inward.", "Fold right sleeve inward."),
+    *,
+    response_wrapper=None,
+):
     run = ExperimentRecorder(path, config={"recording": {"primary": "interactions"}})
     ep = run.episode()
     pixels = np.full((8, 8, 3), 90, dtype=np.uint8)
@@ -28,14 +33,30 @@ def make_run(path, instructions=("Fold left sleeve inward.", "Fold right sleeve 
         answer = json.dumps({"kind": "call", "calls": [{"name": "policy.run", "arguments": args}]})
 
         def model():
-            record_evidence(
-                "llm",
-                "request.submitted",
-                prompt="Fold the clothes neatly.",
-                images=[str(image)],
-                schema={},
-            )
-            record_evidence("llm", "response.received", body={"raw_text": answer})
+            if response_wrapper:
+                record_evidence(
+                    "llm",
+                    "request.submitted",
+                    body={
+                        "model": "teacher-actual",
+                        "messages": [{"role": "user", "content": "Fold the clothes neatly."}],
+                    },
+                )
+                body = {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [{"function": {"name": response_wrapper, "arguments": answer}}],
+                }
+            else:
+                record_evidence(
+                    "llm",
+                    "request.submitted",
+                    prompt="Fold the clothes neatly.",
+                    images=[str(image)],
+                    schema={},
+                )
+                body = {"raw_text": answer}
+            record_evidence("llm", "response.received", body=body)
             return json.loads(answer)
 
         def delegate():
@@ -71,7 +92,12 @@ def make_run(path, instructions=("Fold left sleeve inward.", "Fold right sleeve 
 
         with ep.scope(f"decision-{decision}"):
             ep.call(
-                "llm", "generate", model, {}, role="planner", metadata={"model": "teacher-test"}
+                "llm",
+                "generate",
+                model,
+                {},
+                role="planner",
+                metadata={"model": None if response_wrapper else "teacher-test"},
             )
             ep.call("runtime", "policy.run", delegate, args)
     ep.finish("completed", verdict={"success": False})
@@ -225,6 +251,25 @@ def test_native_tool_calls_are_supported_but_malformed_calls_are_not_labels():
     code = {"name": "python", "arguments": {"code": "robo.pi0_pick(prompt)"}}
     assert _tool_calls({"content": json.dumps({"decision": code})}) == [code]
     assert _tool_calls({"tool_calls": [None, {"function": None}]}) == []
+
+
+@pytest.mark.parametrize("wrapper", ["act", "submit_decision"])
+def test_structured_provider_function_names_keep_instruction_causality(tmp_path, wrapper):
+    run = make_run(
+        tmp_path / "run", instructions=("Lift the visible object.",), response_wrapper=wrapper
+    )
+    frames, rows, outcome = evidence(run)
+    labelled, provenance, alignment = align_instructions(frames, rows, outcome)
+    assert len(labelled) == 2
+    proof = next(iter(provenance.values()))
+    assert proof["instruction"] == "Lift the visible object."
+    assert proof["teacher_model"] == "teacher-actual"
+    assert len(proof["policy_prediction_operation_ids"]) == 1
+    # An envelope in a user prompt is not an observed assistant instruction.
+    for row in rows:
+        if row["event"] == "response.received":
+            row["data"]["body"] = {"role": "assistant", "content": "No policy call."}
+    assert align_instructions(frames, rows, outcome)[0] == []
 
 
 def test_failed_delegation_retains_instruction_for_complete_chunk_only(tmp_path):

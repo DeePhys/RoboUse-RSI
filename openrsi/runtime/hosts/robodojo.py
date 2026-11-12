@@ -114,8 +114,13 @@ def run_from_options(args) -> int:
 
     import faulthandler
 
+    from env.camera_manager.capture.render_sync import add_zero_delay_kit_args
+
     from openrsi.runtime.hosts.kit_args import isolated_kit_arguments
 
+    # The upstream capture fence needs these startup settings to return the
+    # current physics frame. Apply before AppLauncher reads Kit's update order.
+    add_zero_delay_kit_args(args)
     faulthandler.dump_traceback_later(60, repeat=True)
     try:
         with isolated_kit_arguments():

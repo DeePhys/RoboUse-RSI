@@ -92,6 +92,7 @@ def browser(tmp_path):
             page = next(p for p in json.load(response) if p["type"] == "page")
         socket = connect(page["webSocketDebuggerUrl"], max_size=16 * 1024 * 1024)
         client = Browser(socket)
+        client.dashboard_server = server
         client.wait("typeof state !== 'undefined' && state.key === 'run' && state.cursor !== ''")
         yield client, episode
     finally:

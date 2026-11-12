@@ -1,5 +1,7 @@
 """Combined model-context and cell evidence views over real recorded events."""
 
+import json
+
 import numpy as np
 
 from test_ui_browser import browser as browser
@@ -48,6 +50,19 @@ def test_cell_links_recorded_model_turn_and_execution_feedback(browser):
     client.evaluate("[...$('cell-actions').children].find(b=>b.textContent==='查看完整模型交互').click()")
     assert "第 45 次调用" in client.evaluate("$('detail-title').textContent")
     assert "NameError: unknown" in client.evaluate("$('detail-body').textContent")
+    progress = episode.directory / "programs/session-state.json"
+    progress.parent.mkdir(parents=True, exist_ok=True)
+    progress.write_text(json.dumps({"budget": {
+        "executions_used": 1, "executions_remaining": 9,
+        "native_steps_remaining": 19, "total_executed_steps": 1,
+        "resets": 0, "elapsed_seconds": 2.0, "seconds_remaining": 598.0,
+        "reset_available": False,
+    }}))
+    client.wait("!$('method-state').hidden && $('method-state').textContent.includes('已提交 1 次')")
+    assert client.evaluate("!$('cells').hidden && $('cell-code').textContent.includes('robo.move()')")
+    assert client.evaluate("(() => {resetStream(); return $('cells').hidden && $('method-state').hidden;})()")
+    client.wait("!$('cells').hidden && !$('method-state').hidden")
+    assert "第 45 次调用" in client.evaluate("$('cell-meta').textContent")
 
 
 def test_cell_video_window_uses_recorded_frames_and_rejects_missing_mapping(browser):

@@ -18,6 +18,28 @@ from openrsi.integrations.benchmarks.control.robodojo import _to_np
 
 
 class RoboDojoStateMixin:
+    def _clone_reward_state(self, value):
+        """Copy mutable evaluator data while retaining live simulator handles.
+
+        Reward predicates reference USD prims/stages and scene entities. Those
+        handles belong to the same world being restored and cannot be pickled.
+        Containers and numeric buffers must still be independent of the live
+        evaluator so subsequent scoring cannot mutate the captured checkpoint.
+        """
+        if isinstance(value, Mapping):
+            return {k: self._clone_reward_state(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [self._clone_reward_state(v) for v in value]
+        if isinstance(value, tuple):
+            return tuple(self._clone_reward_state(v) for v in value)
+        if isinstance(value, set):
+            return {self._clone_reward_state(v) for v in value}
+        if isinstance(value, np.ndarray):
+            return value.copy()
+        if hasattr(value, "clone"):
+            return value.clone()
+        return value
+
     def _clone_scene_state(self, state: Any) -> Any:
         """Deep-clone ``InteractiveScene.get_state()``.
 
@@ -165,7 +187,7 @@ class RoboDojoStateMixin:
             "objects": self._capture_objects(),
             "unsnapshottable": self._unsnapshottable_objects(),
             "reward": {
-                field: copy.deepcopy(getattr(reward, field))
+                field: self._clone_reward_state(getattr(reward, field))
                 for field in _REWARD_STATE_FIELDS
                 if hasattr(reward, field)
             },
@@ -181,7 +203,7 @@ class RoboDojoStateMixin:
         self._restore_objects(snap.get("objects") or {})
         reward = env.reward_manager
         for field, value in (snap.get("reward") or {}).items():
-            setattr(reward, field, copy.deepcopy(value))
+            setattr(reward, field, self._clone_reward_state(value))
         env.take_action_cnt[:] = list(snap["take_action_cnt"])
         env.end_flag[:] = list(snap["end_flag"])
         if hasattr(env, "success") and snap.get("success"):

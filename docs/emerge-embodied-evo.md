@@ -1,17 +1,17 @@
 # EMERGE 与 EmbodiedEvo
 
-这两个预设通过通用 `openrsi agent` 入口运行，复用服务、工具、benchmark、记录和 UI。整合来源是上游分支 `user/fyhong/emerge-embodiedevo-v02`，版本 `7ddc2e3`；这里保留该分支已经实现的能力，不表示完整复现两篇论文。
+这两个预设通过通用 `openrsi agent` 入口运行，复用服务、工具、benchmark、记录和 UI。初始整合来自分支 `user/fyhong/emerge-embodiedevo-v02` 的 `7ddc2e3`，v0.3 继续补齐了原生协调、同场景 reset、经验对照和 UI；不表示完整复现两篇论文。当前用法见[简明 usage](emerge-embodied-evo-usage.zh-CN.md)，实际验收范围见[报告](validation/emerge-embodied-evo-v03-capabilities-20261108.md)。
 
 ## 实现范围
 
 | 预设 | 当前流程 | 未实现 |
 | --- | --- | --- |
-| `emerge` | 加载通用操作说明及显式指定的 workspace skill → 规划器调用原语或策略 → 独立 verifier 检查最新观测与执行反馈 → 将 passed / failed / unknown 交给规划器继续或恢复 | 官方 PLAN.md 协议、并发专家、物体定位专家、Cosmos/Robometer 适配与完整搜索；通用持久计划栈已可启用 |
-| `embodied_evo` | 同一任务中持续编写和执行 Python → 保存新 Skills/Lessons → 显式冻结 → 新 Test 进程只读加载快照 | Playground 同场景 reset、冻结后 Test 场景采样与封存、原项目 Docker 编排；配置驱动的 Campaign 已接入 |
+| `emerge` | 可选原生 PLAN.md、恢复栈、执行前/中/后独立验证、工具按需读取与模式权限、现场事实整理；可委托真实 SAM3 与空间摘要 | 非阻塞并发专家、Cosmos/Robometer 候选择优链；RGB-D 替代 VGGT 时须明确记录 |
+| `embodied_evo` | 持久程序和执行反馈 → 版本化 Skills/Lessons → 哈希冻结 → 新 Test 只读；RoboDojo 刚体 Playground 同场景 reset、独立额度；可显式加载校验过的完整练习记录作对照 | 非刚体场景的同场景 reset、原项目 Docker 编排与大规模迁移效果；跨模型测试需单独准备模型 B |
 
 EMERGE 的 `max_recoveries` 限制连续未通过验证后的恢复机会；`unknown` 不算成功。verifier 不控制机器人。验证结果只是模型判断，任务是否成功仍由 benchmark 原生评分决定。
 
-EmbodiedEvo 的 `python.execute` 保留变量和函数，提供 `get_instruction()`、`get_observation()`、`step(action)`、`reset()` 四个接口名称。`step` 接受 OpenRSI 原生动作字典，例如 LIBERO 的 `{"value": [0, 0, 0, 0, 0, 0, -1]}`；每次调用最多执行一个控制步。`reset` 目前明确报错，Test 阶段禁止重置。执行次数、控制步数、单次运行时间分别受限。
+EmbodiedEvo 的 `python.execute` 保留变量和函数，提供 `get_instruction()`、`get_observation()`、`step(action)`、`reset()`。每次 `step` 最多执行一个原生控制步。RoboDojo 刚体 Playground 的 reset 恢复初始物理状态和本场景动作额度，保留 Python 变量，提交次数和总时间继续累计。其他环境尚未绑定可靠同场景恢复时明确报错；Test 始终禁止 reset。程序保留 `solution.py` 和每次提交版本，知识改写保留 `.versions`。详见[原生协调](emerge-orchestration.md)和 [UI 启动](ui-experiment-launch.md)。
 
 ## 启动
 

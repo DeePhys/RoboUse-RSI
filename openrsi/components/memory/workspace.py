@@ -6,6 +6,9 @@ No EmbodiedEvo source or learned knowledge is copied (upstream license pending).
 import hashlib
 import json
 from pathlib import Path
+from time import time_ns
+
+from openrsi.utils.io.json import atomic_json
 
 
 class WorkspaceKnowledge:
@@ -83,7 +86,23 @@ class WorkspaceKnowledge:
         if not target.resolve().is_relative_to(self.root.resolve()):
             raise ValueError("Knowledge path escapes root")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content)
+        previous = target.read_text(encoding="utf-8") if target.exists() else None
+        revision = {
+            "path": name,
+            "previous": previous,
+            "content": content,
+            "sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
+        }
+        versions = self.root / ".versions"
+        if versions.is_symlink():
+            raise ValueError("Knowledge symlinks are forbidden")
+        versions.mkdir(parents=True, exist_ok=True)
+        version = str(time_ns()) + ".json"
+        atomic_json(versions / version, revision)
+        temporary = target.with_name(target.name + "." + version + ".tmp")
+        temporary.write_text(content, encoding="utf-8")
+        temporary.replace(target)
+        return {"version": version, "sha256": revision["sha256"]}
 
     def freeze(self):
         if self.access != "write":

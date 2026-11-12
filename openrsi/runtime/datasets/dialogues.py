@@ -178,7 +178,8 @@ def dialogue(rows, outcome):
             "operation_id": start["operation_id"],
             "role": start.get("role"),
             "operation": start["data"].get("operation"),
-            "model": start["data"].get("model"),
+            "model": start["data"].get("model")
+            or (request.get("model") if isinstance(request, dict) else None),
             "status": state,
             "execution": deepcopy(outcome.get("execution")),
             "error_type": ends[-1]["data"].get("error_type") if ends else None,

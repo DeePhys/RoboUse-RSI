@@ -15,6 +15,21 @@ from openrsi.runtime.services.objects import EnvironmentAdapter
 from openrsi.utils.paths import PROJECT_ROOT
 
 
+def preview_adapter(spec):
+    """Describe the host's public operations without a simulator or an owner."""
+    if spec.settings:
+        raise ValueError("attached_benchmark does not accept standalone environment settings")
+
+    def unavailable(*args, **kwargs):
+        raise RuntimeError("Preview only: launch through the RoboDojo simulator host")
+
+    adapter = EnvironmentAdapter(None, None)
+    adapter.handlers = {name: unavailable for name in adapter.handlers}
+    adapter.handlers.update({name: unavailable for name in DualArmPrimitiveBridge.operations})
+    adapter.operations = frozenset(adapter.handlers)
+    return adapter
+
+
 def run(environment, config_path, output, *, layout, experiment=None):
     config = resolve_agent_paths(load_mapping(config_path), PROJECT_ROOT)
     if experiment is not None:
@@ -29,7 +44,14 @@ def run(environment, config_path, output, *, layout, experiment=None):
     service_name = bindings[role].service
     if definitions[service_name].adapter != "attached_benchmark":
         raise ValueError("RoboDojo host config must bind an attached_benchmark environment")
-    codec = RoboDojoCodec()
+    if agent_config.get("code_session", {}).get("phase") == "playground":
+        from openrsi.integrations.benchmarks.codecs.robodojo_playground import (
+            RoboDojoPlaygroundCodec,
+        )
+
+        codec = RoboDojoPlaygroundCodec()
+    else:
+        codec = RoboDojoCodec()
     bridge = DualArmPrimitiveBridge(environment, codec)
 
     class AttachedEnvironment(EnvironmentAdapter):
@@ -52,6 +74,8 @@ def run(environment, config_path, output, *, layout, experiment=None):
                 codec.prepare_evaluation(environment)
             self._first_reset = False
             bridge.reset_records()
+            if hasattr(codec, "capture_initial"):
+                codec.capture_initial(environment)
 
     registry = builtin_registry()
     registry.register("attached_benchmark", lambda spec: AttachedEnvironment())

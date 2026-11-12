@@ -66,6 +66,7 @@ async function refreshRuns() {
 }
 function resetStream() {
   cellState.selected=null; cellState.signature=''; $('cells').hidden=true;
+  $('method-state').hidden = true; $('method-state').replaceChildren();
   llmState.cursor=''; llmState.items=[]; llmState.sessions=[]; llmState.truncated=false;
   viewState.presentations.clear(); viewState.models.clear(); viewState.observations.clear(); viewState.frame = null; viewState.latest = true; drawScene();
   state.generation++; state.cursor = ''; state.lastSequence = -1; state.counts = {}; state.more = false;
@@ -150,7 +151,7 @@ async function poll() {
     }
     const roles = [...new Set(Object.values(state.events).flat().map(e => e.role).filter(Boolean))].sort();
     for (const role of roles) if (![...$('role').options].some(o => o.value === role)) $('role').add(new Option(roleNames[role] || role, role));
-    updateOverview(data); if (data.events.length || data.resets.length || !dialogues.unchanged) { drawPanels(); drawScene(); drawCells(); }
+    updateOverview(data); drawMethodState(data.method_state); if (data.events.length || data.resets.length || !dialogues.unchanged) { drawPanels(); drawScene(); drawCells(); }
     const retained = new Set(Object.values(state.events).flatMap(events=>events.flatMap(e=>(e.policyCall?.sources || [e]).map(source=>source.event_id))));
     for (const id of viewState.presentations.keys()) if (!retained.has(id)) viewState.presentations.delete(id);
     if (viewState.models.size > 5000) viewState.models.delete(viewState.models.keys().next().value);

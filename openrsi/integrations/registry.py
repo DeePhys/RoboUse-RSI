@@ -7,6 +7,7 @@ from openrsi.integrations.transport.service import RPCAdapter
 
 def builtin_registry():
     from openrsi.integrations.benchmarks.service import BenchmarkAdapter
+    from openrsi.integrations.models.sam3_transformers import TransformersSam3Adapter
     from openrsi.integrations.models.segmentation import Sam3Adapter
     from openrsi.integrations.models.service import LocalPolicyAdapter, PolicyAdapter
     from openrsi.integrations.providers.codex import CodexActionAdapter
@@ -22,6 +23,7 @@ def builtin_registry():
         "file_relay": FileRelayAdapter,
         "chat_http": ChatAdapter,
         "sam3": Sam3Adapter,
+        "sam3_transformers": TransformersSam3Adapter,
         "local_adapter": LocalAdapter,
         "structured_chat": StructuredChatAdapter,
         "structured_responses": StructuredResponsesAdapter,

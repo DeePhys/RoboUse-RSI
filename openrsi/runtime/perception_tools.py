@@ -23,19 +23,23 @@ def register_segmentation(registry, client, observe, *, cameras, source=None):
             query["point"] = arguments["point"]
         else:
             query["text_prompt"] = arguments.get("prompt", "")
-        if source is not None:
-            query["return_mask"] = True
+        query["return_mask"] = True
         result = client.call(query, operation="segment")
-        if source is not None and result.get("found"):
+        if result.get("found"):
             import numpy as np
 
             mask = np.asarray(result.pop("mask"), dtype=bool)
-            result.update(
-                source.call(
-                    {"camera": cameras[camera], "step": arguments.get("step", -1), "mask": mask},
-                    operation="back_project_mask",
+            if source is not None:
+                result.update(
+                    source.call(
+                        {
+                            "camera": cameras[camera],
+                            "step": arguments.get("step", -1),
+                            "mask": mask,
+                        },
+                        operation="back_project_mask",
+                    )
                 )
-            )
             overlay = np.asarray(frame).copy()
             overlay[mask] = (
                 overlay[mask].astype(float) * 0.55 + np.array([0, 255, 0]) * 0.45
@@ -46,6 +50,16 @@ def register_segmentation(registry, client, observe, *, cameras, source=None):
                 "robot_state": {},
                 "images": {"segment_overlay.png": overlay},
             }
+            from openrsi.core.recording import record_evidence
+
+            record_evidence(
+                "runtime",
+                "perception.segmentation",
+                camera=camera,
+                prompt=query.get("text_prompt", "point prompt"),
+                mask=mask,
+                observation=result["observation"],
+            )
         return ToolOutcome("completed", data={"camera": camera, **result})
 
     registry.register(
