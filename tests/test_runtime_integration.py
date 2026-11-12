@@ -7,8 +7,8 @@ from unittest.mock import patch
 from openrsi.cli.dispatch import ROOT, run
 from openrsi.cli.main import main
 from openrsi.cli.run_commands import benchmark as run_benchmark
-from openrsi.components.detection.screener import detect
-from openrsi.components.detection.types import DetectionInput
+from openrsi.evaluation.detection.screener import detect
+from openrsi.evaluation.detection.types import DetectionInput
 
 
 class RuntimeIntegrationTests(unittest.TestCase):
@@ -33,7 +33,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("openrsi/runtime/supervision/driver.sh", completed.stdout)
+        self.assertIn("openrsi/orchestration/supervision/driver.sh", completed.stdout)
 
     def test_failure_detector_uses_standard_contract(self):
         request = DetectionInput(
@@ -51,7 +51,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
             "port": 8301,
             "dt": 0.1,
         }
-        with patch("openrsi.components.detection.screener.screen", return_value=raw):
+        with patch("openrsi.evaluation.detection.screener.screen", return_value=raw):
             result = detect(request)
         self.assertTrue(result.detected)
         self.assertEqual(result.category, "failure_risk")

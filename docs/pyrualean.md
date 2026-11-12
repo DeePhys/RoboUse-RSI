@@ -71,12 +71,12 @@ native_policy 流程 ↔ 策略子进程 ↔ code_dialogue 多轮对话
 
 | 职责 | 位置 |
 | --- | --- |
-| 进程协调流程、代码对话顺序 | `methods/workflows/native_policy.py`、`code_dialogue.py` |
-| 代码执行、deadline、模型重试与反馈 | `runtime/code_execution/` |
+| 进程协调流程、代码对话顺序 | `orchestration/workflows/native_policy.py`、`code_dialogue.py` |
+| 代码执行、deadline、模型重试与反馈 | `execution/code/dialogue/` |
 | 模型工具与图片 wire 编码 | `integrations/providers/code_protocol.py` |
-| 生命周期、超时、主线程仿真调度 | `runtime/pyrualean.py`、`runtime/native_policy/` |
-| cells 状态与原语 | `components/tools/python_cells/` |
-| 运动学、RGB 几何、提示拼装 | `components/actions/x5_kinematics.py`、`components/perception/rgb_geometry.py`、`components/context/code_prompt.py` |
+| 生命周期、超时、主线程仿真调度 | `methods/pyrualean/runner.py`、`execution/code/native/` |
+| cells 状态与原语 | `execution/code/primitives/` |
+| 运动学、RGB 几何、提示拼装 | `robotics/motion/x5_kinematics.py`、`robotics/perception/rgb_geometry.py`、`memory/context/code_prompt.py` |
 | HTTP、SAM3、socket、benchmark 观测转换 | `integrations/providers/code_chat.py`、`integrations/models/sam3_local.py`、`integrations/transport/native_policy.py`、`integrations/benchmarks/observations/python_cells.py` |
 
 策略只接收三路 RGB、双臂本体状态、公开任务说明和预算等运行元数据，不接收深度、物体真值或隐藏评分。相机几何沿用参考实现的 RGB 假设。所有仿真操作留在主线程；策略进程可被超时终止。Python 内部的 import/builtin 限制不是恶意代码安全隔离边界。

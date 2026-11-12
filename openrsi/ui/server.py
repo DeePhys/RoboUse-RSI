@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from openrsi.analysis.live import LiveExperiments, llm_window
+from openrsi.evaluation.records.live import LiveExperiments, llm_window
 from openrsi.ui.conversations import conversations
 from openrsi.ui.presentation import EventPresentation
 
@@ -128,7 +128,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                         "images": [],
                     }
             snapshot["presentations"] = views
-            from openrsi.analysis.method_state import method_state
+            from openrsi.evaluation.records.method_state import method_state
 
             snapshot["method_state"] = method_state(root, snapshot["manifest"], get("episode"))
             self.json_response(snapshot)
@@ -146,7 +146,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif url.path == "/api/media":
             self.json_response({"files": store.media(get("run", "."))})
         elif url.path == "/api/robot-image":
-            from openrsi.analysis.training_records import dataset_cell
+            from openrsi.evaluation.records.training_records import dataset_cell
 
             root, _ = store.run(get("run", "."))
             feature = get("feature", "")

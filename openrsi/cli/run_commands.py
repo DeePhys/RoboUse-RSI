@@ -25,7 +25,7 @@ def agent(argv=None):
     parser.add_argument("--experiment-name")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    from openrsi.runtime.agent_run import run_from_options
+    from openrsi.orchestration.assembly.agent import run_from_options
 
     return run_from_options(args)
 
@@ -42,7 +42,7 @@ def explore(argv=None):
     args = parser.parse_args(argv)
     from openrsi.config.documents import load_mapping
     from openrsi.config.exploration import validate_exploration
-    from openrsi.runtime.exploration import run_exploration
+    from openrsi.orchestration.campaign.exploration import run_exploration
     from openrsi.runtime.run_paths import configured_output
     from openrsi.utils.serialization import plain
 
@@ -125,7 +125,7 @@ def build_icl_parser():
     from openrsi.config.paths import CODE
     from openrsi.config.paths import data_root as get_data_root
     from openrsi.config.paths import results_root as get_results_root
-    from openrsi.runtime.icl_run import GPU_SLOTS
+    from openrsi.methods.roboicl.run import GPU_SLOTS
 
     ap = argparse.ArgumentParser(description="Command-line arguments for icl.")
     ap.add_argument("task")
@@ -203,7 +203,7 @@ def icl(argv=None):
     options = parser.parse_args(
         ["--dry-run" if x == "--preflight" else x for x in argv] if argv is not None else None
     )
-    from openrsi.runtime.icl_run import run_from_options
+    from openrsi.methods.roboicl.run import run_from_options
 
     return run_from_options(options)
 
@@ -342,7 +342,7 @@ def build_supervise_parser():
 def supervise(argv=None):
     from openrsi.config.runtime import Settings
     from openrsi.config.supervision import SupervisionConfig, spotter_preset
-    from openrsi.runtime.supervisor import SupervisorLoop
+    from openrsi.orchestration.supervision.supervisor import SupervisorLoop
 
     parser = build_supervise_parser()
     args = parser.parse_args(argv)
@@ -498,7 +498,7 @@ def campaign(argv=None):
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     from openrsi.config.campaign import load_campaign
-    from openrsi.runtime.campaign import run_campaign
+    from openrsi.orchestration.campaign.runner import run_campaign
     from openrsi.runtime.run_paths import configured_output
 
     config = load_campaign(args.config)

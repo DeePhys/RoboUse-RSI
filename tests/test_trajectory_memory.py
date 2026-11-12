@@ -5,13 +5,13 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.components.context.strategies import ICLContextStrategy
-from openrsi.components.context.types import ContextRequest
-from openrsi.components.memory.episode import AnchoredInteractionMemory
-from openrsi.components.memory.trajectory import AnchoredTrajectoryMemory
 from openrsi.config.pipeline import PipelineConfig
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
-from openrsi.runtime.assembly.pipeline import build_memory
+from openrsi.memory.context.strategies import ICLContextStrategy
+from openrsi.memory.context.types import ContextRequest
+from openrsi.memory.episode import AnchoredInteractionMemory
+from openrsi.memory.trajectory import AnchoredTrajectoryMemory
+from openrsi.orchestration.assembly.pipeline import build_memory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -141,7 +141,7 @@ def test_invalid_receipt_does_not_mutate_archive():
 def test_management_does_not_depend_on_protocol_or_policy():
     import ast
 
-    tree = ast.parse((ROOT / "openrsi/components/memory/management/units.py").read_text())
+    tree = ast.parse((ROOT / "openrsi/memory/storage/units.py").read_text())
     imports = [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
     assert all(
         not any(
@@ -166,8 +166,8 @@ def test_invalid_ingestion_or_reset_preserves_existing_history():
 def test_memory_store_rejects_overlaps_and_changed_retries():
     from dataclasses import replace
 
-    from openrsi.components.memory.management.units import MemoryStore
-    from openrsi.components.memory.protocols.tool_calls import ToolCallProtocol
+    from openrsi.memory.protocols.tool_calls import ToolCallProtocol
+    from openrsi.memory.storage.units import MemoryStore
 
     store = MemoryStore()
     record = ToolCallProtocol().decode(

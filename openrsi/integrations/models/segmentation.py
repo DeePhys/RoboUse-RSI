@@ -10,9 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
-from openrsi.components.perception.mask_anchor import mask_geometry
 from openrsi.core.services import BaseAdapter
 from openrsi.integrations.configuration import settings
+from openrsi.robotics.perception.mask_anchor import mask_geometry
 
 
 class Sam3Adapter(BaseAdapter):

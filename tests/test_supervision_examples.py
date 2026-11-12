@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from openrsi.components.context.examples import examples_payload
-from openrsi.components.memory.supervision_examples import load_supervision_examples
+from openrsi.memory.context.examples import examples_payload
+from openrsi.memory.supervision_examples import load_supervision_examples
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -181,7 +181,7 @@ def test_generic_fewshot_cli_strict_mode_preserves_legacy_marker_protocol(tmp_pa
 
 def test_strict_driver_preflight_cannot_override_missing_bank(tmp_path):
     result = subprocess.run(
-        ["bash", str(ROOT / "openrsi/runtime/supervision/driver.sh"), "0"],
+        ["bash", str(ROOT / "openrsi/orchestration/supervision/driver.sh"), "0"],
         cwd=ROOT,
         env=dict(
             os.environ,

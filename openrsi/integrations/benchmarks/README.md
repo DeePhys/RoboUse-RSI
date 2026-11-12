@@ -37,9 +37,9 @@ Runtime 恢复执行组件
   └─ Benchmark State：物理状态与原生评测状态
 ```
 
-- `runtime/recovery/{robocasa,robodojo,robotwin}.py` 组合控制与方法规则，管理计划执行、预算、策略交回及回退。原生控制通过宿主提供的执行钩子计步、记录反馈，不自行决定实验预算。
-- `components/intervention/*_rules.py` 保留既有计划规则，如补充抬升、修正重复失败计划、限制策略交回。这些是恢复方法的行为，不是 benchmark 的固有规则；直接 `load_benchmark` 不加载它们。
-- `runtime/recovery/robodojo_supervision.py` 是单轨迹监督的执行桥接，修复动作使用真实环境步数和独立的修复上限。
+- `orchestration/recovery/execution/{robocasa,robodojo,robotwin}.py` 组合控制与方法规则，管理计划执行、预算、策略交回及回退。原生控制通过宿主提供的执行钩子计步、记录反馈，不自行决定实验预算。
+- `orchestration/recovery/planning/*_rules.py` 保留既有计划规则，如补充抬升、修正重复失败计划、限制策略交回。这些是恢复方法的行为，不是 benchmark 的固有规则；直接 `load_benchmark` 不加载它们。
+- `orchestration/recovery/execution/robodojo_supervision.py` 是单轨迹监督的执行桥接，修复动作使用真实环境步数和独立的修复上限。
 - `state/` 不调用模型或重置策略。Runtime 在恢复物理状态后恢复自身执行账本，并处理策略缓存。
 
 既有恢复流程的预算选项、计划修正规则和 RPC 操作名保持原语义。当前没有统一不同历史实验的计步协议，也不意味着三种仿真器具备相同的控制能力。
@@ -48,7 +48,7 @@ Runtime 恢复执行组件
 
 `robodojo_adapter.py` 使用官方环境工厂，构造完成后恢复临时客户端绑定与工作目录。`control/robodojo_execution.py` 在动作进入原生队列前执行 IK 连续性检查，入队成功后更新计数；`observations/robodojo_capture.py` 调用原生观测并按配置检查图像。它们不修改第三方源码或全局环境类。
 
-原生插值、IK 求解、任务物理与评分仍由 RoboDojo 提供。`runtime/robodojo_evaluation.py` 为当前环境绑定 OpenRSI rollout，并负责策略异常后的证据保存和中断评分标记。默认失败中止；只有显式配置才对健康的当前状态进行中断评分。使用独立仿真进程，资源根目录必须在任务模块导入前配置。
+原生插值、IK 求解、任务物理与评分仍由 RoboDojo 提供。`evaluation/runners/robodojo.py` 为当前环境绑定 OpenRSI rollout，并负责策略异常后的证据保存和中断评分标记。默认失败中止；只有显式配置才对健康的当前状态进行中断评分。使用独立仿真进程，资源根目录必须在任务模块导入前配置。
 
 固定版本的 RoboDojo / IsaacLab 源码保持不变；Python 3.11 / Sim 5.1 环境在启动前检查。Sim 6 暂不支持，不再通过源码补丁兼容。安装与旧补丁移除见 [环境说明](../../../environment/README.md)。
 

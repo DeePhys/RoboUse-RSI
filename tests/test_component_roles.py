@@ -9,10 +9,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.components.agent.planning import PlanningAgent
-from openrsi.components.agent.policies import DecisionPolicy
-from openrsi.components.detection.subgoal import SubgoalVerifier
-from openrsi.components.tools.capabilities import CapabilityRegistry
 from openrsi.config.joint_motion import JointMotionSettings
 from openrsi.core.decisions import (
     Capability,
@@ -23,8 +19,12 @@ from openrsi.core.decisions import (
     ToolResult,
 )
 from openrsi.core.types import Observation
-from openrsi.methods.workflows.verified_agent import VerifiedAgentWorkflow
-from openrsi.runtime.agent_loop import AgentRunner
+from openrsi.evaluation.verification.subgoal import SubgoalVerifier
+from openrsi.execution.tools.capabilities import CapabilityRegistry
+from openrsi.orchestration.agents.planning import PlanningAgent
+from openrsi.orchestration.agents.policies import DecisionPolicy
+from openrsi.orchestration.agents.runner import AgentRunner
+from openrsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
 
 def request(effect="motion"):
@@ -167,7 +167,7 @@ def test_workflow_preparation_sees_current_plan():
 
 def test_generic_verification_configuration_without_reference_prompts(tmp_path):
     from openrsi.config.agent import validate_config
-    from openrsi.runtime.agent_run import assemble
+    from openrsi.orchestration.assembly.agent import assemble
     from openrsi.runtime.services import ServiceRuntime, builtin_registry
 
     config = json.loads(Path("openrsi/config/emerge.example.json").read_text())
@@ -185,7 +185,7 @@ def test_generic_verification_configuration_without_reference_prompts(tmp_path):
 
 
 def test_phase_permissions_are_method_policy():
-    from openrsi.runtime.assembly.code_session import code_session_options
+    from openrsi.execution.code.configuration import code_session_options
 
     settings = {"phase": "playground", "timeout": 3}
     assert code_session_options(settings) == {
@@ -203,7 +203,7 @@ def test_phase_permissions_are_method_policy():
 
 
 def test_joint_timing_uses_instance_limits(monkeypatch):
-    from openrsi.components.actions.shell_motion.motion import time_path
+    from openrsi.robotics.motion.shell_motion.motion import time_path
 
     path = np.array([[0.0] * 6, [1.0] * 6])
     default = time_path(path)
@@ -232,7 +232,7 @@ def test_motion_rejects_invalid_limits(setting):
     "metadata", ['{"Emerge":{"requires":{"bins":["missing"]}}}', '{"openrsi": []}', "invalid"]
 )
 def test_skill_metadata_cannot_silently_drop_requirements(tmp_path, metadata):
-    from openrsi.components.memory.memory_in.skill_documents import SkillsLoader
+    from openrsi.memory.knowledge.documents import SkillsLoader
 
     path = tmp_path / "skills/checked/SKILL.md"
     path.parent.mkdir(parents=True)

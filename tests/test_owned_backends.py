@@ -10,10 +10,10 @@ import pytest
 
 from openrsi.core.policy import BasePolicy
 from openrsi.core.types import Action, ActionChunk
+from openrsi.execution.policies.rollout import eval_one_episode_batch
 from openrsi.integrations.benchmarks.loading import create_environment, load_benchmark
 from openrsi.integrations.models.loading import load_model
 from openrsi.integrations.transport.policy import HttpRpcServer, PolicyClient, dispatch_for
-from openrsi.runtime.policy_rollout import eval_one_episode_batch
 from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 
 

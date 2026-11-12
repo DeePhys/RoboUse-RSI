@@ -6,7 +6,7 @@ import imageio_ffmpeg
 import numpy as np
 import pytest
 
-from openrsi.analysis.live import LiveExperiments
+from openrsi.evaluation.records.live import LiveExperiments
 from openrsi.runtime.recording import ExperimentRecorder
 
 

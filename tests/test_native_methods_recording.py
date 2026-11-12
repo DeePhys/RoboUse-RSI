@@ -6,13 +6,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from openrsi.analysis.live import LiveExperiments, llm_window
 from openrsi.config.agent import validate_config
 from openrsi.core.recording import record_evidence
 from openrsi.core.services import BaseAdapter
+from openrsi.evaluation.records.live import LiveExperiments, llm_window
 from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
 from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-from openrsi.runtime.agent_run import execute_agent
+from openrsi.orchestration.assembly.agent import execute_agent
 from openrsi.runtime.services import ServiceRuntime, builtin_registry
 
 
@@ -164,7 +164,7 @@ def test_full_recording_and_live_view(method, terminal, tmp_path, monkeypatch):
     "method", ["emerge", "harness_vla", "harness_vla_native", "harness_default"]
 )
 def test_emerge_delegates_subgoal_verifies_and_recovers_with_policy(tmp_path, monkeypatch, method):
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.experiments import events
 
     scene = Scene()
     monkeypatch.setattr(

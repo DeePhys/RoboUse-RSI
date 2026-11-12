@@ -65,7 +65,7 @@ def test_emerge_retries_stalled_attempt_without_extending_total_call_budget(tmp_
 
 
 def test_evo_arms_use_native_playground_instructions_and_separate_knowledge(tmp_path):
-    from openrsi.runtime.assembly.code_session import code_session_options
+    from openrsi.execution.code.configuration import code_session_options
 
     configs = [read(prepare(tmp_path, "embodied_evo", mode=mode,
                             directory=tmp_path / mode), "agent.json")

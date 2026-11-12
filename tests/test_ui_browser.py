@@ -112,7 +112,7 @@ def browser(tmp_path):
 
 def test_llm_call_number_survives_window_truncation_and_filtering(browser, monkeypatch):
     client, episode = browser
-    monkeypatch.setattr("openrsi.analysis.live.MAX_BATCH_EVENTS", 3)
+    monkeypatch.setattr("openrsi.evaluation.records.live.MAX_BATCH_EVENTS", 3)
 
     def call(turn):
         operation = f"model-{turn}"

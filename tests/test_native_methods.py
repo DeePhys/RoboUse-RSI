@@ -6,10 +6,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.components.agent.model_agent import ModelAgent
-from openrsi.components.agent.policies import DecisionPolicy
-from openrsi.components.detection.subgoal import SubgoalVerifier
-from openrsi.components.memory.workspace import WorkspaceKnowledge
 from openrsi.config.agent import validate_config
 from openrsi.core.decisions import (
     Capability,
@@ -20,9 +16,13 @@ from openrsi.core.decisions import (
     ToolResult,
 )
 from openrsi.core.types import Observation
+from openrsi.evaluation.verification.subgoal import SubgoalVerifier
+from openrsi.execution.code.session import PersistentCodeSession
+from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
 from openrsi.methods.registry import builtin_methods
-from openrsi.methods.workflows.verified_agent import VerifiedAgentWorkflow
-from openrsi.runtime.code_session import PersistentCodeSession
+from openrsi.orchestration.agents.model_agent import ModelAgent
+from openrsi.orchestration.agents.policies import DecisionPolicy
+from openrsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
 
 class Service:
@@ -159,7 +159,7 @@ def test_freeze_only_knowledge_fresh_test_and_reset_denied(tmp_path):
 
 @pytest.mark.parametrize("name", ["emerge", "embodied_evo"])
 def test_configuration_assembly_and_preview(name, tmp_path, capsys):
-    from openrsi.runtime.agent_run import assemble, run_from_options
+    from openrsi.orchestration.assembly.agent import assemble, run_from_options
     from openrsi.runtime.services import ServiceRuntime, builtin_registry
 
     path = Path("openrsi/config") / (name + ".example.json")
@@ -193,9 +193,9 @@ def test_step_budget_and_primitive_signature(tmp_path):
 
 
 def test_agent_failure_closes_persistent_worker(tmp_path):
-    from openrsi.components.tools.capabilities import CapabilityRegistry
-    from openrsi.runtime.agent_loop import AgentRunner
-    from openrsi.runtime.code_session import SessionAgent
+    from openrsi.execution.code.session import SessionAgent
+    from openrsi.execution.tools.capabilities import CapabilityRegistry
+    from openrsi.orchestration.agents.runner import AgentRunner
 
     s = session(tmp_path)
     s.execute({"code": "value=1"}, context(s.robot))
@@ -230,8 +230,8 @@ def test_knowledge_rejects_nontransferable_paths(name, tmp_path):
 
 
 def test_emerge_builtin_skills_are_loaded():
-    from openrsi.components.memory.memory_in.skill_documents import SkillsLoader
     from openrsi.config.execution_features import EMERGE_PROMPTS
+    from openrsi.memory.knowledge.documents import SkillsLoader
 
     loader = SkillsLoader(None, EMERGE_PROMPTS)
     text = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
@@ -258,8 +258,8 @@ def test_native_numerical_snippets_and_import_boundary(tmp_path):
 
 
 def test_skill_overrides_are_explicit_and_requirements_filter(tmp_path):
-    from openrsi.components.memory.memory_in.skill_documents import SkillsLoader
     from openrsi.config.execution_features import EMERGE_PROMPTS
+    from openrsi.memory.knowledge.documents import SkillsLoader
 
     path = tmp_path / "skills/planning/SKILL.md"
     path.parent.mkdir(parents=True)

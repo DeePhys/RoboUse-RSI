@@ -7,14 +7,14 @@ from unittest.mock import patch
 import pytest
 
 from openrsi.cli.dispatch import run
-from openrsi.components.context.strategies import ICLContextStrategy
-from openrsi.components.context.types import ContextRequest
-from openrsi.components.memory.definition.unit import GapView, UnitView
-from openrsi.components.memory.episode import AnchoredInteractionMemory, InteractionMemory
-from openrsi.components.memory.trajectory import TrajectoryMemory
 from openrsi.config.pipeline import PipelineConfig
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
-from openrsi.runtime.assembly.pipeline import build_memory
+from openrsi.memory.context.strategies import ICLContextStrategy
+from openrsi.memory.context.types import ContextRequest
+from openrsi.memory.definition.unit import GapView, UnitView
+from openrsi.memory.episode import AnchoredInteractionMemory, InteractionMemory
+from openrsi.memory.trajectory import TrajectoryMemory
+from openrsi.orchestration.assembly.pipeline import build_memory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -134,8 +134,8 @@ def test_icl_routes_full_and_reproduction_profile_routes_anchored():
 
 
 def test_owned_agent_selects_memory_without_monkeypatch(tmp_path, monkeypatch):
-    from openrsi.components.memory.trajectory import AnchoredTrajectoryMemory
-    from openrsi.runtime.icl.policy import ICLAgent
+    from openrsi.memory.trajectory import AnchoredTrajectoryMemory
+    from openrsi.methods.roboicl.policy.policy import ICLAgent
 
     config = tmp_path / "harness.json"
     config.write_text(

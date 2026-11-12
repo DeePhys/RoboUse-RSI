@@ -32,7 +32,7 @@ POLICIES = {
         "robodojo.joint_vector",
     ),
     "icl": ModelDefinition(
-        "openrsi.runtime.icl.policy:ICLAgent",
+        "openrsi.methods.roboicl.policy.policy:ICLAgent",
         ("robodojo",),
         "robodojo.rgb_state",
         "robodojo.absolute_ee",

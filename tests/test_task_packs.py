@@ -72,7 +72,7 @@ def small_pack(tmp_path, monkeypatch):
 
 
 def test_offline_pack_loads_tools_without_vendoring_or_network(small_pack, tmp_path, monkeypatch):
-    from openrsi.components.tools.shell_registry import Registry
+    from openrsi.execution.tools.shell_registry import Registry
 
     repo, spec = small_pack
     target = tmp_path / "installed"
@@ -91,8 +91,12 @@ def test_offline_pack_loads_tools_without_vendoring_or_network(small_pack, tmp_p
     assert code == 0 and output["height"] == 1.0 and api.commands_used == 0
     assert installer.prepare(destination=target, source_repo=repo)["cached"]
     assert config.verify_pack(target)["implementation"] == "openrsi"
-    # Import caches do not invalidate the pinned source.
-    assert list(target.rglob("__pycache__"))
+    # Executable copies own import caches; the verified source stays unchanged.
+    assert not list(target.rglob("__pycache__"))
+    execution_root = registry._task_imports.root
+    assert list(execution_root.rglob("__pycache__"))
+    registry.close()
+    assert not execution_root.exists()
     (target / "tools/measure/tool.py").write_text("raise RuntimeError('changed')")
     with pytest.raises(ValueError, match="content mismatch"):
         Registry(target, "demo")
@@ -138,7 +142,7 @@ def test_missing_pack_is_actionable_and_never_downloaded(tmp_path, monkeypatch):
 
 def test_task_implementations_are_not_in_the_core_package():
     root = Path(__file__).resolve().parents[1]
-    assert not (root / "openrsi/components/tools/shell_recipes").exists()
+    assert not (root / "openrsi/execution/tools/shell_recipes").exists()
     assert not (root / "openrsi/config/shell_profiles").exists()
     spec = json.loads((root / "openrsi/config/assets/task-packs.json").read_text())[
         "robodojo-shell"
@@ -152,3 +156,49 @@ def test_wheel_install_uses_user_cache(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENRSI_TASK_PACK_ROOT", raising=False)
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     assert config.pack_root().is_relative_to(tmp_path / "cache/openrsi/task-packs")
+
+
+def test_subsystem_import_adapter_preserves_source_and_nested_tool_loading(small_pack, tmp_path):
+    from openrsi.integrations.hexashell.task_pack import TaskPackImports
+
+    source = tmp_path / 'external'
+    tool = source / 'tools/legacy/tool.py'
+    tool.parent.mkdir(parents=True)
+    original = (
+        '# openrsi.components.actions.shell_motion is a historical source name\n'
+        'from openrsi.components.actions.shell_motion import geometry as geo\n'
+        'def get_rotation():\n'
+        '    from openrsi.components.actions.shell_motion.core import tool_rotation\n'
+        '    return geo.rotation_from_rpy_deg(0, 0, 0)\n'
+    )
+    tool.write_text(original)
+    parent = source / 'tasks/demo/tool.py'
+    parent.parent.mkdir(parents=True)
+    parent.write_text(
+        'import importlib.util\nfrom pathlib import Path\n'
+        'path=Path(__file__).parents[2]/"tools/legacy/tool.py"\n'
+        'spec=importlib.util.spec_from_file_location("nested_fixture",path)\n'
+        'module=importlib.util.module_from_spec(spec)\nspec.loader.exec_module(module)\n'
+        'result=module.get_rotation()\n'
+    )
+    before = config.content_digest(source)
+    adapter = TaskPackImports(source)
+    execution_root = adapter.root
+    try:
+        import runpy
+
+        result = runpy.run_path(str(execution_root / 'tasks/demo/tool.py'))['result']
+        assert result.shape == (3, 3)
+        assert adapter.provenance()['files'] == ['tools/legacy/tool.py']
+        assert config.content_digest(source) == before
+        assert tool.read_text() == original
+        assert (execution_root / 'tools/legacy/tool.py').read_text().startswith(original.splitlines()[0])
+    finally:
+        adapter.close()
+    assert not execution_root.exists()
+
+
+def test_task_pack_descriptor_resolves_immutable_export_paths():
+    spec = config.descriptor()
+    assert 'openrsi/components/tools/shell_recipes' in spec['exports']
+    assert spec['revision'] == 'fe5dbe73a755d530e1a4f7c2e6e1dff110ccdf72'

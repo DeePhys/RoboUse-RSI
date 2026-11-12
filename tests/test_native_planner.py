@@ -5,13 +5,13 @@ import threading
 import numpy as np
 import pytest
 
-from openrsi.components.agent.native_tools import NativeToolAgent
-from openrsi.components.agent.policies import DecisionPolicy
-from openrsi.components.tools.capabilities import CapabilityRegistry
 from openrsi.core.decisions import Capability, ToolOutcome
 from openrsi.core.types import Observation
+from openrsi.execution.tools.capabilities import CapabilityRegistry
 from openrsi.integrations.models.pi05_rlinf import decode_actions, encode_observation
-from openrsi.runtime.agent_loop import AgentRunner
+from openrsi.orchestration.agents.native_tools import NativeToolAgent
+from openrsi.orchestration.agents.policies import DecisionPolicy
+from openrsi.orchestration.agents.runner import AgentRunner
 
 
 def test_terminal_receipt_is_delivered_on_owner_thread():

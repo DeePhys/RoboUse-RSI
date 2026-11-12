@@ -7,11 +7,11 @@ test_r4_motion.py.)"""
 
 from __future__ import annotations
 
-from openrsi.components.actions.pose_control import ik
-from openrsi.components.actions.pose_control.pose import rotation_of
 from openrsi.config.robots.robodojo_x5 import TABLE_Z
-from openrsi.runtime.cell_kernel.host import CallFailed
-from openrsi.runtime.robot_cells.host import RobotHost
+from openrsi.execution.code.cells.host import RobotHost
+from openrsi.execution.code.kernel.host import CallFailed
+from openrsi.robotics.motion.pose_control import ik
+from openrsi.robotics.motion.pose_control.pose import rotation_of
 
 from .test_motion import _Arms
 from .test_stops import _goto, _host

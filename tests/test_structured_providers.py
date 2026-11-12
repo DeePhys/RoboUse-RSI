@@ -5,12 +5,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.components.agent import StructuredAgent
-from openrsi.components.detection.window_review import SCREEN_SCHEMA
-from openrsi.components.intervention.window_review import JUDGE_SCHEMA
 from openrsi.core.services import CallContext, RoleBinding, ServiceSpec
+from openrsi.evaluation.detection.window_review import SCREEN_SCHEMA
 from openrsi.integrations.providers import structured_responses
 from openrsi.integrations.providers.structured_chat import StructuredChatAdapter
+from openrsi.orchestration.agents import StructuredAgent
+from openrsi.orchestration.recovery.planning.window_review import JUDGE_SCHEMA
 from openrsi.runtime.services import ServiceRuntime, builtin_registry
 
 

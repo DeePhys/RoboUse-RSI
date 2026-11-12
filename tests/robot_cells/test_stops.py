@@ -11,11 +11,11 @@ import types
 
 import numpy as np
 
-from openrsi.components.actions.pose_control import ik
-from openrsi.components.actions.pose_control.driver import RAISE_LAG_M, SETTLE_ACTIONS, STOP_LAG_M
 from openrsi.config.robots.robodojo_x5 import TABLE_Z
-from openrsi.runtime.cell_kernel.host import CallFailed
-from openrsi.runtime.robot_cells.host import RobotHost
+from openrsi.execution.code.cells.host import RobotHost
+from openrsi.execution.code.kernel.host import CallFailed
+from openrsi.robotics.motion.pose_control import ik
+from openrsi.robotics.motion.pose_control.driver import RAISE_LAG_M, SETTLE_ACTIONS, STOP_LAG_M
 
 from .test_motion import _Arms, _Floor
 
@@ -74,7 +74,7 @@ def test_a_stall_stops_the_plan_and_raises():
 def test_a_fast_move_that_lags_but_keeps_moving_goes_on(monkeypatch):
     """Fast moves lag their command by more than STOP_LAG_M (RoboDojo's joints keep up in speed, not in
     place); only a grasp point that stopped moving stops the plan."""
-    from openrsi.components.actions.pose_control import driver as D
+    from openrsi.robotics.motion.pose_control import driver as D
 
     class Slow(_Arms):
         track = 0.35  # half as fast as _Arms: a v2 cruise lags its command by 7 cm
@@ -240,7 +240,7 @@ def test_no_slip_without_a_hold_nor_in_a_contact_move():
 def test_an_arm_that_falls_behind_for_a_moment_is_not_stopped(monkeypatch):
     """R1 (a conveyor pick): the arm followed its command slowly for a few actions, fell 7 cm behind and
     caught up; the move ended 1 mm off.  Only a grasp point that all but stops stops the plan."""
-    from openrsi.components.actions.pose_control import driver as D
+    from openrsi.robotics.motion.pose_control import driver as D
 
     class Sticky(_Arms):
         start = 10**9

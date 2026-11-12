@@ -1,7 +1,7 @@
 """Atomic updates to canonical interactions; caller holds the run lock."""
 
-from openrsi.analysis.interaction_records import read_interaction
 from openrsi.core.recording_format import pack_interaction
+from openrsi.evaluation.records.interaction_records import read_interaction
 from openrsi.runtime.recording.names import interaction_index, interaction_name
 
 

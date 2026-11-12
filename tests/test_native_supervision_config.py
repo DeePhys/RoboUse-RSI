@@ -11,7 +11,7 @@ from test_window_supervision import Environment, Policy
 
 from openrsi.config.supervision import SPOTTER_PRESETS
 from openrsi.core.services import AdapterRegistry, BaseAdapter
-from openrsi.runtime import supervised_rollout
+from openrsi.orchestration.supervision import runner as supervised_rollout
 
 
 class RecordingPolicy(Policy):

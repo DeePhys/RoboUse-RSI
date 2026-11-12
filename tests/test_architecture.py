@@ -9,7 +9,7 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from openrsi.components.tools import ModelAPI
+from openrsi.execution.tools import ModelAPI
 
 PACKAGE = Path(__file__).resolve().parents[1] / "openrsi"
 
@@ -29,23 +29,25 @@ def resolved_imports(node, relative):
 
 
 def test_dependency_direction_and_cli_ownership():
-    forbidden = {
-        "analysis": {"components", "methods", "runtime", "integrations", "cli"},
-        "components": {"runtime", "integrations", "methods", "cli"},
-        "methods": {"runtime", "integrations", "cli"},
-        "integrations": {"runtime", "methods", "cli"},
-        "config": {"runtime", "methods", "cli"},
-        "core": {p.name for p in PACKAGE.iterdir() if p.is_dir()} - {"core", "__pycache__"},
-        "utils": {p.name for p in PACKAGE.iterdir() if p.is_dir()} - {"utils", "__pycache__"},
-        "runtime": {"cli"},
-    }
-    # Presentation depends on readers, never on execution or vice versa.
-    for layer in ("analysis", "components", "methods", "integrations", "config", "runtime"):
-        forbidden[layer].add("ui")
-    forbidden["ui"] = {"components", "methods", "runtime", "integrations", "cli"}
-    # Check that renamed directories actually exist; an empty scan is not a test.
-    for layer in forbidden:
+    subsystems = {"orchestration", "memory", "execution", "evaluation", "robotics",
+                  "runtime", "integrations", "methods", "core", "config", "cli",
+                  "ui", "utils", "assets"}
+    forbidden = {layer: {"cli", "ui"} for layer in subsystems - {"cli", "ui"}}
+    forbidden.update({
+        "core": subsystems - {"core"},
+        "utils": subsystems - {"utils"},
+        "robotics": {"orchestration", "execution", "evaluation", "methods", "runtime",
+                     "integrations", "cli", "ui"},
+        "memory": {"orchestration", "execution", "methods", "runtime", "integrations", "cli", "ui"},
+        "integrations": {"orchestration", "methods", "runtime", "cli", "ui"},
+        "config": {"methods", "runtime", "cli", "ui"},
+        "ui": {"orchestration", "memory", "execution", "methods", "runtime", "integrations", "cli"},
+    })
+    # No empty placeholder subsystem or old horizontal package may pass the scan.
+    for layer in subsystems:
         assert list((PACKAGE / layer).rglob("*.py")), layer
+    for retired in ("components", "analysis"):
+        assert not list((PACKAGE / retired).rglob("*.py")), retired
     violations = []
     for path in PACKAGE.rglob("*.py"):
         relative = path.relative_to(PACKAGE)
@@ -58,6 +60,10 @@ def test_dependency_direction_and_cli_ownership():
                     layer, set()
                 ):
                     violations.append(f"{relative}:{node.lineno} -> {name}")
+                if layer == "ui" and name.startswith("openrsi.evaluation."):
+                    assert name.startswith(("openrsi.evaluation.records", "openrsi.evaluation.metrics",
+                                            "openrsi.evaluation.comparison.paired",
+                                            "openrsi.evaluation.comparison.supervision")), (relative, name)
                 if name == "argparse" and layer != "cli":
                     violations.append(f"{relative}:{node.lineno} owns command parsing")
             if isinstance(node, (ast.List, ast.Tuple)):

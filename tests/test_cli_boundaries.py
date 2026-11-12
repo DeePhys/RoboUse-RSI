@@ -46,7 +46,7 @@ def test_truth_directory_rejected_before_writes_even_via_symlink(tmp_path):
 
 
 def test_missing_motion_is_not_reported_as_stall():
-    from openrsi.components.detection.telemetry import cartesian_telemetry_findings
+    from openrsi.evaluation.detection.telemetry import cartesian_telemetry_findings
 
     assert cartesian_telemetry_findings([{"cmd_dpos_cm": [4, 0, 0]}]) == []
     findings = cartesian_telemetry_findings([{"cmd_dpos_cm": [4, 0, 0], "moved_cm": 0.2}])
@@ -137,7 +137,7 @@ def test_icl_batch_stops_on_failure_and_records_exit(monkeypatch, tmp_path):
 
 
 def test_paired_summary_ignores_incomplete_live_row(tmp_path):
-    from openrsi.analysis.paired import summarize
+    from openrsi.evaluation.comparison.paired import summarize
 
     path = tmp_path / "test/20261104-143052-s0/results.jsonl"
     path.parent.mkdir(parents=True)

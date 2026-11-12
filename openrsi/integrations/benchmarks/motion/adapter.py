@@ -11,13 +11,10 @@ from xml.etree import ElementTree
 import numpy as np
 import yaml
 
-from openrsi.components.agent.motion_planning.embodiment_docs import (
-    ARX_X5_JOINT_DOCS,
-    build_arx_x5_docs,
-)
-from openrsi.components.agent.motion_planning.trace import env_step
 from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import ActionSpec, InfrastructureFailure, Observation
+from openrsi.integrations.benchmarks.motion.trace import env_step
+from openrsi.robotics.representations.x5_notes import ARX_X5_JOINT_DOCS, build_arx_x5_docs
 from openrsi.utils.image.dataset import decode_image_bit
 
 _GRIPPER_EPS_PATTERN = "gripper_eps="

@@ -62,7 +62,7 @@ def test_identity_from_services_and_explicit_output(tmp_path):
 
 
 def test_manifest_and_nested_ui_discovery_keep_same_identity(tmp_path):
-    from openrsi.analysis.live import LiveExperiments
+    from openrsi.evaluation.records.live import LiveExperiments
     from openrsi.runtime.recording import ExperimentRecorder
 
     spec = {"name": "robodojo-align_blocks-direct", "seed": 2}
@@ -91,7 +91,7 @@ def test_manifest_and_nested_ui_discovery_keep_same_identity(tmp_path):
 
 def test_icl_preview_uses_anchor_interval_not_memory_capacity(monkeypatch, tmp_path, capsys):
     from openrsi.cli.run_commands import build_icl_parser
-    from openrsi.runtime import icl_run
+    from openrsi.methods.roboicl import run as icl_run
 
     profile, layout = tmp_path / "profile.json", tmp_path / "layout.json"
     profile.write_text("{}")
@@ -137,7 +137,7 @@ def test_icl_dry_run_serializes_explicit_reference_without_launching(monkeypatch
     from unittest.mock import patch
 
     from openrsi.cli.run_commands import icl
-    from openrsi.runtime import icl_run
+    from openrsi.methods.roboicl import run as icl_run
 
     profile, layout = tmp_path / "profile.json", tmp_path / "layout.json"
     profile.write_text("{}")
@@ -199,7 +199,7 @@ def test_icl_dry_run_serializes_explicit_reference_without_launching(monkeypatch
 
 
 def test_paired_summary_only_reads_current_run_directories(tmp_path):
-    from openrsi.analysis.paired import summarize
+    from openrsi.evaluation.comparison.paired import summarize
 
     for relative in ("runs_old_pi05", "robocasa-pick-supervised-policy/20261104-143052-s0"):
         directory = tmp_path / relative

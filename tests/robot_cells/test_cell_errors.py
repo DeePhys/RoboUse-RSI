@@ -1,3 +1,4 @@
+# ruff: noqa: E402
 # Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
 """A robot call's error reaches the cell as the class the prompt names (Blocked, Dropped, NotExecuted).
 
@@ -13,7 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from openrsi.runtime.cell_kernel.host import CallFailed, Kernel  # noqa: E402
+from openrsi.execution.code.kernel.host import (
+    CallFailed,
+    Kernel,  # noqa: E402
+)
 
 KINDS = ["Blocked", "Dropped", "NotExecuted", "Blocked"]
 

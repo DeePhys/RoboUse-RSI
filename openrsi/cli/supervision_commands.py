@@ -20,8 +20,8 @@ def health(argv=None):
     args = parser.parse_args(argv)
     if bool(args.image) != bool(args.telemetry):
         parser.error("--image and --telemetry must be supplied together")
-    from openrsi.components.detection.screener import screen
     from openrsi.config.detection import ScreeningSettings
+    from openrsi.evaluation.detection.screener import screen
     from openrsi.integrations.transport.health import chat_replicas
     from openrsi.runtime.services.chat_client import ReplicatedChatClient
 
@@ -164,6 +164,6 @@ def build_screen_parser():
 def screen(argv=None):
     parser = build_screen_parser()
     options = parser.parse_args(argv)
-    from openrsi.runtime.screening import run_from_options
+    from openrsi.evaluation.runners.screening import run_from_options
 
     return run_from_options(options)

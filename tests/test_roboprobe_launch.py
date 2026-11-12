@@ -156,7 +156,7 @@ def test_batch_resolves_inherited_paths_and_interpreter_before_chdir(tmp_path, m
 
 
 def test_five_dimensions_required_for_lite_total():
-    from openrsi.analysis.dimension_scores import summarize
+    from openrsi.evaluation.metrics.dimension_scores import summarize
 
     rows = [
         {"task": f"task-{index}", "dimension": dimension, "episodes": 2, "successes": index % 3}

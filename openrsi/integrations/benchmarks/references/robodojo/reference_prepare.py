@@ -6,15 +6,15 @@ import hashlib
 import json
 from copy import deepcopy
 
-from openrsi.components.detection.action_tracking import tracking_receipt
-from openrsi.components.memory.protocols.tool_calls import omitted_interval
 from openrsi.config.robots.robodojo_observation import STATE_KEYS
+from openrsi.evaluation.detection.action_tracking import tracking_receipt
 from openrsi.integrations.benchmarks.references.robodojo.reference_checks import (
     verify_training_manifest,
 )
 from openrsi.integrations.benchmarks.references.robodojo.reference_observations import (
     result_observations,
 )
+from openrsi.memory.protocols.tool_calls import omitted_interval
 from openrsi.utils.serialization import plain
 
 

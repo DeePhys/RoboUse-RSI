@@ -6,15 +6,15 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.components.context.strategies import ICLContextStrategy
-from openrsi.components.memory.definition.unit import TypedContent
-from openrsi.components.memory.episode import InteractionMemory
-from openrsi.components.memory.protocols.interaction import restore_observation
 from openrsi.core.ports import Environment
 from openrsi.core.types import Action, ActionChunk, Observation
+from openrsi.execution.actions.capabilities import RobotCapabilities
+from openrsi.execution.actions.episode import EpisodeRunner
 from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-from openrsi.runtime.capability_execution import RobotCapabilities
-from openrsi.runtime.episode import EpisodeRunner
+from openrsi.memory.context.strategies import ICLContextStrategy
+from openrsi.memory.definition.unit import TypedContent
+from openrsi.memory.episode import InteractionMemory
+from openrsi.memory.protocols.interaction import restore_observation
 from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
 from openrsi.runtime.services.objects import EnvironmentAdapter, ObjectAdapter
 
@@ -222,8 +222,8 @@ def test_terminal_reset_skips_action_policy():
 def test_native_policy_evaluation_retains_explicit_raw_input(monkeypatch):
     from types import SimpleNamespace
 
+    from openrsi.evaluation.runners import policy
     from openrsi.integrations.benchmarks.observations import robocasa
-    from openrsi.runtime.evaluation import policy
 
     env, codec = pair("robocasa")
     session = BenchmarkSession("robocasa", env, codec)

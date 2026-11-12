@@ -15,14 +15,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from openrsi.components.actions.shell_motion import geometry, motion
-from openrsi.components.actions.shell_motion.core import (
-    TCP_OFFSET_M,
-    WORKSPACE,
-    BadRequest,
-    NoDepth,
-)
 from openrsi.config.joint_motion import JointMotionSettings
+from openrsi.robotics.motion.shell_motion import geometry, motion
+from openrsi.robotics.motion.shell_motion.core import TCP_OFFSET_M, WORKSPACE, BadRequest, NoDepth
 
 CAMERAS = {"cam_head": "head", "cam_left_wrist": "wrist_l", "cam_right_wrist": "wrist_r"}
 

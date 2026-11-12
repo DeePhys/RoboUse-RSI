@@ -1,121 +1,78 @@
 # OpenRSI 代码架构
 
-OpenRSI 将可复用算法、流程方法、运行机制和外部系统适配分开。新增记忆算法不需要修改仿真接口；改变监督流程不需要重新实现模型连接与执行记账。
+OpenRSI 按能力子系统组织代码。一个子系统集中提供完成一类任务所需的算法、接口、状态和执行机制；方法组合这些能力，共享运行设施管理外部资源和实验记录。
 
-![OpenRSI 架构](../docs/figures/openrsi-architecture.svg)
-
-图中展示运行协作与数据流；Python 导入边界见下文。外层 Campaign / Exploration 按需启用，UI 只读取实验记录。[PDF](../docs/figures/openrsi-architecture.pdf) · [PNG](../docs/figures/openrsi-architecture.png)
+![OpenRSI 子系统架构](../docs/figures/openrsi-architecture.svg)
 
 ```text
 openrsi/
-├── components/     算法组件：agent、memory、context、detection、intervention、tools
-│   ├── actions/    动作转换、候选请求与选择
-│   ├── perception/ 抓取感知
-│   └── planning/   活动计划状态与分支
-├── methods/        流程编排、升级规则、方法注册
-├── integrations/   外部接入：benchmarks、models、providers、transport
-├── runtime/        执行、预算、并发、服务生命周期、证据记录
-├── core/           共同数据类型、组件/服务/流程契约
-├── config/         配置读取、验证、默认值和运行方案
-├── cli/            参数解析与命令分发
-├── analysis/       记录的增量读取、统计、可视化与报告
-├── ui/             本地实验界面：四类日志、详情、附件和视频
-├── assets/         资源下载和校验
+├── orchestration/  Agent 协作、计划、工作流、监督接管、探索与测试
+├── memory/         记忆存储、历史选择、经验检索、上下文、知识提炼与冻结
+├── execution/      动作与策略执行、持久代码会话、Skill 和工具调用
+├── evaluation/     风险检测、结果验证、记录读取、指标、实验执行与比较
+├── robotics/       公共感知、运动学、运动控制、坐标与动作表示
+├── methods/        参考方法注册、装配及专用协议
+├── runtime/        共享服务、进程启动、环境宿主、记录与数据产物
+├── integrations/   模型、供应商、benchmark、隔离和传输适配
+├── core/           跨系统数据类型与接口契约
+├── config/         配置读取、纯校验、默认值、预设和提示资源
+├── cli/            命令解析与分发
+├── ui/             实验配置、运行操作与证据展示
+├── assets/         资产下载与校验
 └── utils/          无业务依赖的基础函数
 ```
 
-## 四个主要边界
+## 能力归属
 
-| 层 | 负责什么 | 扩展示例 |
+| 子系统 | 完整职责 | 主要入口 |
 | --- | --- | --- |
-| `components` | 单次计算或状态操作：决策、记忆写入/检索、上下文组装、检测、干预计划、能力校验 | 新增记忆压缩算法、检测器、动作原语 |
-| `methods` | 组件和执行操作如何组合、何时调用 | 调整筛查频率、连续风险升级规则、修复后验证顺序 |
-| `runtime` | 运行所需的机制与资源：执行权、预算、取消、进程、并发、服务会话、真实反馈 | 让不同流程共用执行器和记录方式 |
-| `integrations` | 把模型、API、RPC、benchmark 的原生协议转换为框架可调用接口 | 接入新模型服务或仿真器 |
+| [Orchestration](orchestration/README.md) | 组织决策、执行、监督、恢复及实验阶段 | `agents/runner.py`、`workflows/`、`supervision/`、`campaign/` |
+| [Memory](memory/README.md) | 从经历与知识生成本轮模型可用的信息，并管理知识发布 | `storage/`、`selection/`、`retrieval/`、`context/`、`knowledge/`、`distillation/` |
+| [Execution](execution/README.md) | 将动作、程序或策略调用落实为有预算、有回执的执行 | `actions/`、`policies/`、`code/`、`skills/`、`tools/` |
+| [Evaluation](evaluation/README.md) | 形成风险和结果判断，读取证据、运行评测并比较效果 | `detection/`、`verification/`、`records/`、`metrics/`、`runners/`、`comparison/` |
+| [Robotics](robotics/README.md) | 提供公共视觉定位、几何测量、IK 与运动控制 | `perception/`、`motion/`、`representations/` |
 
-`components` 和 `methods` 不导入 `runtime` 或 `integrations`；它们使用 `core` 契约和注入的能力。`integrations` 不导入 `runtime`、`methods` 或 CLI；边界转换可复用组件中的纯校验/转换函数。Runtime 装配这些层。`core`、`utils` 不导入业务层。约束由 [架构测试](../tests/test_architecture.py) 检查，包括函数内导入。
+五个论文功能分类仍可用于说明功能覆盖，但不与代码目录一一对应。尤其“学习与更新”：Orchestration 安排尝试、提炼和测试，Memory 提炼并保存知识，Execution 执行候选程序，Evaluation 提供验证证据。目前没有独立的模型优化/训练子系统，因此不建空的 `learning/`。
 
-## 实际运行路径
+Skill 的内容、来源和冻结版本由 `memory/knowledge` 管理；可执行 Skill 的调用位于 `execution/skills`。文本 Lesson/Skill 不会仅因保存就成为可执行策略。
+
+## 方法与子系统如何协作
 
 ```text
-CLI + 配置
-  → Runtime：装配服务、环境、组件和方法
-  → Method：决定下一次操作
-  → Runtime：校验权限与预算，执行该操作
-      → Component：生成决策/查询记忆/判断状态
-      → Integration：调用模型或仿真环境
-  → Runtime：记录真实回执，更新记忆
-  → Method：决定继续、升级、验证或结束
+CLI / config / methods
+  → orchestration/assembly：绑定角色、选择能力和工作流
+  → orchestration：组织当前任务或外层 Campaign
+      ↔ memory：写入经历，选择和组装上下文
+      → execution：执行工具、代码、动作或策略
+          → robotics：感知与运动算法
+          → integrations：模型、环境和协议适配
+      ↔ evaluation：根据真实反馈判断、验证和比较
+  → runtime/recording：持续保存交互与产物
+  → evaluation/records → UI：读取真实证据
 ```
 
-例如，同一个 Agent 工作流既能执行 `robot.execute_chunk`，也能调用动作原语或 `policy.run`。差别由注册的能力和角色绑定决定。窗口监督工作流可独立配置是否筛查、筛查频率和是否验证修复；具体连接、异步线程与环境执行仍由 Runtime 管理。
+图和流程表示运行协作，不表示任意模块都可相互导入，也不表示八种方法可以在所有 benchmark 上互换。各执行器仍保留原有的线程所有权、预算、控制频率、观测及动作契约。
 
-流程类通过 `context_kind` 声明所需接口，并在 `run(context)` 中用循环、分支和状态组织操作。Runtime 调用 `workflow.run(self)`，方法再通过接口请求执行。此处 `context` 是执行能力对象；模型输入由 `components/context` 组织。逐文件说明见 [Methods 指南](methods/README.md#当前文件与流程)。
+`methods/` 保存方法选择和专用机制；通用工作流在 `orchestration/workflows/`。例如 EMERGE 的角色协调和状态在 `methods/emerge/`，但其使用的计划、知识、工具执行和记录复用公共子系统。RoboICL 的专用消息与动作协议在 `methods/roboicl/`，完整历史和 anchor 选择算法在 `memory/`。
 
-## 服务的契约、生命周期与连接
+## 依赖约束
 
-| 位置 | 内容 |
-| --- | --- |
-| `core/services.py` | ServiceSpec、RoleBinding、CallContext、AdapterRegistry 等共同契约 |
-| `runtime/services/` | 服务启动/关闭、角色路由、会话独占、线程约束、本地对象装配 |
-| `integrations/providers/` | Chat、Responses、Codex、Qwen 等模型服务接入 |
-| `integrations/models/` | 模型加载、观测转换、策略服务端和本地进程适配 |
-| `integrations/transport/` | HTTP RPC、JSON RPC、策略传输协议 |
-| `integrations/benchmarks/` | RoboDojo、RoboCasa、RoboTwin、LIBERO-PRO 的环境、观测、控制、渲染和状态适配 |
+- `core` 和 `utils` 不依赖业务子系统。
+- `robotics` 不依赖任务编排、执行会话、评测运行器或模型服务；通过输入或配置取得机器人参数。
+- `memory` 不依赖方法、编排或执行器。提炼模型通过接口注入；冻结计划可读取 `evaluation/records` 保存的证据。
+- `integrations` 不导入方法、编排和共享 Runtime；可以使用公共机器人表示以及纯工具协议。
+- 工作流只规定顺序和分支，不直接创建线程、子进程或网络连接。执行上下文及子系统运行器负责这些机制。
+- UI 依赖记录读取和纯指标，不直接导入执行、方法或模型/环境适配。启动操作通过 CLI 注入的调度接口完成。
+- 配置读取和校验不启动模型、仿真器或执行会话；命令行解析只属于 `cli`。
 
-同一个服务仍能承担多个角色，例如规划与监控共用一个模型，各角色独立设置 profile 和会话。
+边界由 [架构测试](../tests/test_architecture.py) 和各子系统合同测试检查；相对导入、函数内导入也纳入检查。子系统内部仍区分算法与执行机制，并非把两者混成一个类。
 
-## 迁移与使用
+## 扩展与迁移
 
-CLI 命令和已有配置文件路径保持可用，例如：
+新增算法放在所属子系统；新增通用调用顺序放在 `orchestration/workflows`；方法专用协议和装配放在 `methods`；外部模型或环境接入放在 `integrations`。需要新的执行操作时，先定义接口和实际预算/回执行为，再让工作流调用。
 
-```bash
-python -m openrsi --help
-python -m openrsi agent --config openrsi/config/agent.example.json --dry-run
-python -m openrsi launch --config openrsi/config/launch/icl_anchored.yaml --dry-run
-python -m openrsi benchmark robocasa --smoke-test --output runs/smoke/robocasa
-```
+本次迁移不保留旧 `components.*`、`evaluation.records.*` 或已搬迁 `runtime.*` 的 Python 转发包。仓库内导入、动态加载、worker 启动、配置和许可索引同步迁移。CLI 命令、运行记录格式及现有预设名称保持不变，包括 `openrsi evaluation.records`。
 
-Python 导入路径已迁移，不保留旧包的转发入口：
+[逐文件迁移映射](../docs/subsystem-migration-20261112.json) · [方法指南](methods/README.md) · [共享运行设施](runtime/README.md) · [外部接入](integrations/README.md) · [记录格式](runtime/RECORDING.md) · [配置与启动](config/launch/README.md)
 
-| 原位置 | 新位置 |
-| --- | --- |
-| `agent/context/memory/detection/intervention/tools` | `components/` 下的对应包 |
-| `robot/actions.py`、`action_chunks.py`、`candidates.py` | `components/actions/` |
-| `robot/perception` | `components/perception/` |
-| `robot/model.py` | `core/policy.py` |
-| `robot/models`、`robot/loading.py` | `integrations/models/` |
-| `benchmark` | `integrations/benchmarks/` |
-| `memory/protocols/robodojo` | `integrations/benchmarks/references/robodojo/` |
-| `services` | 按上表分至共享契约、Runtime 与具体适配器 |
-
-Python 原语调用使用 `ModelAPI(service=...)`；直接连接远程原语服务使用 `integrations.transport.tools.connect_tools(endpoint)`。`PipelineConfig.build_services()` 改为 `runtime.services.assembly.build_services(config)`。
-
-当前提供 `agent`、`episode`、`window_supervision`、`exploration`、`campaign` 等可替换工作流，处理工具决策、动作策略检查、窗口监督、经验更新及跨场景知识迁移。RoboDojo ICL 的专用观测/动作协议、调用预算与证据归档仍由 `runtime/icl/` 组装；成对监督实验仍由 `runtime/supervision/driver.sh` 执行。它们继续复用通用记忆、上下文、检测与接口，没有独立论文方法包。不能只换 benchmark 名称就假设所有协议互通。
-
-`exploration` 已实现“尝试—真实评分—经验提炼—发布—再尝试”，相对 Skill 配方生成与重放也已有实现和 RoboDojo 流程验证。`campaign` 已提供配置驱动的跨场景队列、知识冻结与独立测试；自适应场景选择、迁移效果和自动对照评测仍待验证或实现。当前没有独立的 experiments 或 skills 顶层模块：实验启动归 Runtime，方案归 config，结果归 runs，流程策略归 methods。
-
-运动规划能力按现有分层接入：`methods/workflows/motion_planning.py` 决定观察、规划、执行的循环；`components/agent/motion_planning` 编译关节目标或末端路径；`integrations` 提供模型通信和原生规划器；`runtime/motion_planning` 使用公共动作类型、RoboDojo codec 和统一实验记录器。启动使用 `evaluate motion`，参数与来源见 [运动规划接入](../docs/roboprobe-integration.md)。
-
-## 进一步阅读
-
-| 内容 | 文档 |
-| --- | --- |
-| 如何增加流程方法 | [Methods 指南](methods/README.md) |
-| 组件的职责与扩展位置 | [Components 指南](components/README.md) |
-| 模型和环境接口 | [Integrations 指南](integrations/README.md) |
-| 执行与资源管理 | [Runtime 指南](runtime/README.md) |
-| Agent、原语与策略委托 | [Agent 指南](components/agent/README.md) |
-| 记忆输入、选择、拼接与实际案例 | [Memory 指南](components/memory/README.md) |
-| 服务绑定 | [Services 指南](runtime/services/README.md) |
-| 共享类型与执行契约 | [Core 指南](core/README.md) |
-| 命令入口与参数分发 | [CLI 指南](cli/README.md) |
-| 实验输出、四类交互日志与附件 | [实验记录格式](runtime/RECORDING.md) |
-| 运行中的日志、调用详情与媒体查看 | [实时实验界面](ui/README.md) |
-| 已保存轨迹的统计和可视化 | [Analysis 指南](analysis/README.md) |
-| 基础函数与工具边界 | [Utils 指南](utils/README.md) |
-| YAML 启动方案 | [配置与启动](config/launch/README.md) |
-
-实时界面通过 `analysis` 读取 Runtime 写入的实验记录，既不反向依赖执行层，也不启动模型或仿真。`cli` 启动本地 HTTP 服务；关闭 UI 不影响正在运行的实验。
-
-外层与内层的连接、持久计划及想象服务接口见[研究流程](../docs/research-workflows.md)。Campaign 是外层方法及 Runtime 上下文，继续复用现有层次，不新增 experiments 顶层包。
+固定版本的外部 HexaShell 任务包仍按历史提交路径下载和校验。接入层为其生成仅改写导入语句的临时执行副本，原始资产及哈希不变；适配来源写入方法记录，运行结束清理副本。该适配不会注册旧 Python 包别名。

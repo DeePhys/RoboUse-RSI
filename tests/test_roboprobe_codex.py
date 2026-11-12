@@ -8,8 +8,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from openrsi.components.agent.motion_planning.eef import EefAgentPolicy
-from openrsi.components.agent.motion_planning.joint import JointAgentPolicy
 from openrsi.config.motion_planning import client_config_from_env
 from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import ActionSpec, InfrastructureFailure
@@ -19,7 +17,9 @@ from openrsi.integrations.providers.tool_codex import (
     _decision_input,
     planner_client_from_env,
 )
-from openrsi.runtime.motion_planning.host import resolve_environment_paths
+from openrsi.methods.roboprobe.agents.eef import EefAgentPolicy
+from openrsi.methods.roboprobe.agents.joint import JointAgentPolicy
+from openrsi.methods.roboprobe.execution.host import resolve_environment_paths
 
 TOOLS = [
     {

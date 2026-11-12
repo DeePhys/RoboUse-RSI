@@ -9,7 +9,7 @@ from unittest.mock import patch
 import pytest
 
 from openrsi.config.acceleration import METHODS
-from openrsi.runtime import acceleration
+from openrsi.evaluation.comparison import acceleration
 
 
 def save(path, value):
@@ -193,7 +193,7 @@ def test_resuming_between_completed_and_unstarted_arms_excludes_speedup(tmp_path
         return json.loads((directory / "phase.json").read_text())
 
     monkeypatch.setattr(acceleration, "_phase", resumed_phase)
-    monkeypatch.setattr("openrsi.runtime.acceleration_preflight.check_runtime_dependencies", lambda *_: [])
+    monkeypatch.setattr("openrsi.evaluation.comparison.preflight.check_runtime_dependencies", lambda *_: [])
     monkeypatch.setattr(acceleration.importlib.metadata, "version", lambda _: acceleration.KIT_VERSION)
     acceleration.run(config, resume=True)
     result = acceleration.report(tmp_path)

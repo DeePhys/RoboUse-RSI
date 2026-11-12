@@ -11,7 +11,7 @@ REQUIRED_FILES = (
     "openrsi/runtime/launch/environment.sh",
     "openrsi/runtime/launch/children.sh",
     "openrsi/cli/serve_commands.py",
-    "openrsi/runtime/supervision/driver.sh",
+    "openrsi/orchestration/supervision/driver.sh",
     "openrsi/cli/tools_commands.py",
     "openrsi/cli/memory_commands.py",
     "openrsi/cli/scripts/service.sh",
@@ -33,7 +33,7 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
     checks = [{"path": str(root / p), "ok": (root / p).is_file()} for p in required]
     if environment.get("SCREEN", "1") == "1":
         screener = (
-            Path(environment.get("SCREENER_DIR") or root / "openrsi/components/detection")
+            Path(environment.get("SCREENER_DIR") or root / "openrsi/evaluation/detection")
             / "screener.py"
         )
         checks.append({"path": str(screener), "ok": screener.is_file()})

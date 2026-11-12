@@ -15,7 +15,7 @@ built the env. See that module's docstring.
 
 The env is built the way THIS repo builds it -- PandaMobile, the official pickled
 controller config, our three cameras, the anchor's own layout/style and object
-split -- via ``openrsi.runtime.recovery.replay.build_env_and_cfg``
+split -- via ``openrsi.orchestration.recovery.execution.replay.build_env_and_cfg``
 (``intervention/recovery/snapshot_bridge.py``). It is NOT built the way RPent's
 ``vendor/rpent/robocasa/env_server.py`` builds one (PandaOmron +
 ``load_composite_controller_config`` + RoboCasa365 splits): that path targets a
@@ -69,7 +69,6 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from openrsi.components.actions import candidates as cosmos_call
 from openrsi.config.control.robocasa import (
     AIM_MAX_STEPS,
     COSMOS_SEED_ORIGIN,
@@ -77,6 +76,8 @@ from openrsi.config.control.robocasa import (
     GRIP_NOTEMPTY_W,
     MAX_RESETS,
 )
+from openrsi.execution.actions import candidates as cosmos_call
+from openrsi.execution.actions.candidates_run import ChunkResult, run_best_of_k_closed_loop
 from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
 from openrsi.integrations.benchmarks.control.robocasa_support import (
     AimStepCap,
@@ -91,9 +92,8 @@ from openrsi.integrations.transport.http_rpc import (
     RpcFacade,
     configure_egl_device,
 )
-from openrsi.runtime.candidate_loop import ChunkResult, run_best_of_k_closed_loop
-from openrsi.runtime.recovery import anchors as snapshot_bridge
-from openrsi.runtime.recovery.robocasa import RoboCasaExecutionMixin
+from openrsi.orchestration.recovery.execution import anchors as snapshot_bridge
+from openrsi.orchestration.recovery.execution.robocasa import RoboCasaExecutionMixin
 
 # Our three cameras. This constant is only the fallback default so the
 # module imports cleanly off the simulation host).
@@ -607,7 +607,7 @@ class RecoveryEnvService(
     def _guard_frames(self, size: int, *, where: str) -> dict[str, np.ndarray]:
         """``render_camera_512`` behind the render guard: garbage frames are re-rendered after
         re-binding / rebuilding / recreating the offscreen context (see render_guard.py)."""
-        from openrsi.runtime.recovery.diagnostic import render_camera_512
+        from openrsi.orchestration.recovery.execution.diagnostic import render_camera_512
 
         env = self._require_env()
         flip = self._cfg.flip_images
@@ -802,7 +802,7 @@ class RecoveryEnvService(
         as many times as the explorer wants.
         """
         from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
-        from openrsi.runtime.recovery import failure as ff
+        from openrsi.orchestration.recovery.execution import failure as ff
 
         if self._env is not None:
             raise RuntimeError(
@@ -896,7 +896,7 @@ class RecoveryEnvService(
         The model can call it itself (on noticing it knocked something over), and the harness also calls it when the round ends with
         "not fixed, start over". Both paths use the same function and the same counter.
         """
-        from openrsi.runtime.recovery import failure as ff
+        from openrsi.orchestration.recovery.execution import failure as ff
 
         env = self._require_env()
         if self._round_budget is None or self._round_budget <= 0:
@@ -971,7 +971,7 @@ class RecoveryEnvService(
         self._window_snapshot = None
         # From here until close, every step the judge takes is a step of the episode.
         self._charge_clock = self._episode is not None
-        from openrsi.runtime.recovery import failure as ff
+        from openrsi.orchestration.recovery.execution import failure as ff
 
         ep = self._episode or {}
         try:
@@ -1091,7 +1091,7 @@ class RecoveryEnvService(
         same env, same objects, so a mismatch is a real error rather than a
         check that silently cannot apply.
         """
-        from openrsi.runtime.recovery import failure as ff
+        from openrsi.orchestration.recovery.execution import failure as ff
 
         if self._failure is None:
             raise RuntimeError("no failure state: call make_failure first")
@@ -1232,7 +1232,7 @@ class RecoveryEnvService(
         ``base..base+K-1``, ``return_future_images=True``), the highest-value
         candidate's first 16 actions are committed, and the loop re-queries --
         the ``rpc/run_remote_robocasa_value_select_deploy.py`` pattern, factored
-        into ``runtime/candidate_loop.py`` so it is testable without an env.
+        into ``execution/actions/candidates_run.py`` so it is testable without an env.
 
         The policy side is DETERMINISTIC by construction: the seeds are ours, and
         ``cosmos_call.validate_candidate_response`` refuses a response whose seeds
@@ -1255,8 +1255,8 @@ class RecoveryEnvService(
         after a ``lift``, like a robot. The harness still scores the episode with
         ``harness_oracle_grasp`` / ``resume_episode``.
         """
+        from openrsi.evaluation.runners.robocasa import _to_environment_action
         from openrsi.integrations.benchmarks.observations.robocasa import _gripper_aperture
-        from openrsi.runtime.evaluation.robocasa import _to_environment_action
 
         env = self._require_env()
         if not self._allow_cosmos:
@@ -1412,17 +1412,17 @@ class RecoveryEnvService(
         return self._task_scaled_max_steps(task)
 
     def _task_scaled_max_steps(self, task: str) -> int:
-        from openrsi.runtime.evaluation.robocasa import TASK_MAX_STEPS
+        from openrsi.evaluation.runners.robocasa import TASK_MAX_STEPS
 
         return int(round(int(TASK_MAX_STEPS[task]) * self._step_budget_scale))
 
     def _num_candidates(self) -> int:
-        from openrsi.runtime.recovery import failure as ff
+        from openrsi.orchestration.recovery.execution import failure as ff
 
         return int(ff.POLICY_FAMILY_NUM_CANDIDATES[self._policy_family])
 
     def _cosmos_config(self) -> "cosmos_call.CosmosCallConfig":
-        from openrsi.runtime.recovery import failure as ff
+        from openrsi.orchestration.recovery.execution import failure as ff
 
         return cosmos_call.CosmosCallConfig(
             chunk_size=int(self._cfg.chunk_size),
@@ -1468,7 +1468,7 @@ class RecoveryEnvService(
         what ``_attempt_evidence`` reads, so it has to be filled the same way or
         the predicate would be judging different evidence than an evaluation run.
         """
-        from openrsi.runtime.evaluation.branching import PendingExpectation
+        from openrsi.evaluation.runners.branching import PendingExpectation
 
         def number(value: Any) -> float | None:
             if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -1628,16 +1628,16 @@ class RecoveryEnvService(
         seed in the SAME process.
         """
 
-        from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
-        from openrsi.runtime.evaluation.branching import (
+        from openrsi.evaluation.runners.branching import (
             _array_sha256,
             _attempt_evidence,
             _privileged_snapshot,
             deterministic_policy_seed,
         )
-        from openrsi.runtime.evaluation.oracle import evaluate_initial_failure
-        from openrsi.runtime.evaluation.robocasa import TASK_MAX_STEPS, _to_environment_action
-        from openrsi.runtime.recovery import failure as ff
+        from openrsi.evaluation.runners.oracle import evaluate_initial_failure
+        from openrsi.evaluation.runners.robocasa import TASK_MAX_STEPS, _to_environment_action
+        from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
+        from openrsi.orchestration.recovery.execution import failure as ff
 
         if self._env is not None:
             raise RuntimeError(
@@ -1952,9 +1952,9 @@ class RecoveryEnvService(
         after which the harness advances it segment by segment with ``harness_advance``, inserting the judge in between.
         """
 
+        from openrsi.evaluation.runners.robocasa import TASK_MAX_STEPS
         from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
-        from openrsi.runtime.evaluation.robocasa import TASK_MAX_STEPS
-        from openrsi.runtime.recovery import failure as ff
+        from openrsi.orchestration.recovery.execution import failure as ff
 
         if self._env is not None:
             raise RuntimeError(
@@ -2040,6 +2040,8 @@ class RecoveryEnvService(
         and it advances the episode's ``next_query_index`` -- this really moves the episode forward,
         rather than resampling repeatedly from the same point.
         """
+        from openrsi.evaluation.runners.branching import deterministic_policy_seed
+        from openrsi.evaluation.runners.robocasa import _to_environment_action
         from openrsi.integrations.benchmarks.control.robocasa import (
             BASE_MODE_INDEX,
             GRIPPER_INDEX,
@@ -2047,8 +2049,6 @@ class RecoveryEnvService(
             OSC_ROT_SCALE,
         )
         from openrsi.integrations.benchmarks.observations.robocasa import _gripper_aperture
-        from openrsi.runtime.evaluation.branching import deterministic_policy_seed
-        from openrsi.runtime.evaluation.robocasa import _to_environment_action
 
         if self._episode is None:
             raise RuntimeError("no episode: call harness_episode_begin first")
@@ -2274,7 +2274,7 @@ class RecoveryEnvService(
             from openrsi.integrations.benchmarks.observations.robocasa import (
                 _grasped_object_names as _gon,
             )
-            from openrsi.runtime.recovery import anchors as _sb
+            from openrsi.orchestration.recovery.execution import anchors as _sb
 
             truth = {
                 "object_xyz": [float(v) for v in _sb.target_object_xyz(env)],
@@ -2346,8 +2346,8 @@ class RecoveryEnvService(
         This is the measurement that answers "did the intervention actually
         rescue the episode".
         """
-        from openrsi.runtime.evaluation.branching import deterministic_policy_seed
-        from openrsi.runtime.evaluation.robocasa import _to_environment_action
+        from openrsi.evaluation.runners.branching import deterministic_policy_seed
+        from openrsi.evaluation.runners.robocasa import _to_environment_action
 
         if self._episode is None:
             raise RuntimeError(

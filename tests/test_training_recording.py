@@ -7,11 +7,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.analysis.dataset_paths import collection_directory, dataset_directory
-from openrsi.analysis.experiments import events
-from openrsi.analysis.training import load_dialogue
-from openrsi.analysis.training_records import dataset_cell
 from openrsi.core.recording import record_evidence
+from openrsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
+from openrsi.evaluation.records.experiments import events
+from openrsi.evaluation.records.training import load_dialogue
+from openrsi.evaluation.records.training_records import dataset_cell
 from openrsi.runtime.datasets.recording import finalize_with_runtime
 from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.ui.conversations import conversations
@@ -257,7 +257,7 @@ def test_tool_feedback_remains_linked_without_fabricating_a_model_tool_call(tmp_
 
 
 def test_live_cursor_reloads_when_journal_becomes_training_data(tmp_path):
-    from openrsi.analysis.live import LiveExperiments
+    from openrsi.evaluation.records.live import LiveExperiments
 
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "training"}})
     ep = run.episode()
@@ -276,9 +276,9 @@ def test_live_cursor_reloads_when_journal_becomes_training_data(tmp_path):
 
 
 def test_dual_default_preserves_json_attachments_and_one_ui_event_stream(tmp_path):
-    from openrsi.analysis.experiments import resolve_artifact
-    from openrsi.analysis.interaction_records import interaction_paths
     from openrsi.config.recording import validate_recording
+    from openrsi.evaluation.records.experiments import resolve_artifact
+    from openrsi.evaluation.records.interaction_records import interaction_paths
 
     validate_recording({"primary": "both"})
     run = ExperimentRecorder(tmp_path / "run")
@@ -354,7 +354,7 @@ def test_dual_default_preserves_json_attachments_and_one_ui_event_stream(tmp_pat
 
 
 def test_harness_holds_stay_in_raw_logs_but_not_training_controls(tmp_path):
-    from openrsi.analysis.interaction_records import interaction_paths
+    from openrsi.evaluation.records.interaction_records import interaction_paths
 
     run = ExperimentRecorder(tmp_path / "run")
     ep = run.episode()

@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 
 import pytest
 
-from openrsi.analysis.live import LiveExperiments
+from openrsi.evaluation.records.live import LiveExperiments
 from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.ui.server import DashboardServer
 
@@ -190,7 +190,7 @@ def test_http_is_read_only_local_and_supports_video_seeking(server, recording):
 
 
 def test_bounded_pages_across_categories_and_episodes(recording, monkeypatch):
-    monkeypatch.setattr("openrsi.analysis.live.MAX_BATCH_EVENTS", 3)
+    monkeypatch.setattr("openrsi.evaluation.records.live.MAX_BATCH_EVENTS", 3)
     for name in ("a", "b"):
         episode = recording.episode(name)
         for category in ("llm", "policy", "benchmark", "runtime"):
@@ -507,7 +507,7 @@ def test_shell_progress_reaches_http_before_session_finishes(server, recording, 
     assert after["items"][0]["interaction"]["output"]["public_events"] == [first, second]
     assert after["sessions"][0]["usage"]["input_tokens"] == 50
     # The session contains observable public telemetry, not invented training rounds.
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.experiments import events
     from openrsi.runtime.datasets.dialogues import dialogue
 
     assert dialogue(events(recording.root, category="llm"), {}) is None

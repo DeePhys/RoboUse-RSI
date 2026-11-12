@@ -17,12 +17,12 @@ import types
 
 import numpy as np
 
-from openrsi.components.actions.geometry3d import angle_between
-from openrsi.components.actions.pose_control.driver import Solid, held_way
 from openrsi.config.robots.robodojo_x5 import TABLE_Z
 from openrsi.core.execution import EXECUTION_STATUS_KEY
-from openrsi.runtime.cell_kernel.host import CallFailed
-from openrsi.runtime.robot_cells.host import RobotHost
+from openrsi.execution.code.cells.host import RobotHost
+from openrsi.execution.code.kernel.host import CallFailed
+from openrsi.robotics.motion.pose_control.driver import Solid, held_way
+from openrsi.robotics.representations.geometry3d import angle_between
 
 from .test_motion import _Arms, _Floor
 from .test_stops import _goto
@@ -65,7 +65,7 @@ class _Wall(_Arms):
         return self.sign * (self.chains["left"].grasp_pose(q)[self.axis, 3] - self.at) > 1e-9
 
     def act(self, action):
-        from openrsi.components.perception.robot_state import parse_obs
+        from openrsi.robotics.perception.robot_state import parse_obs
 
         before = self.q["left"].copy()
         super().act(action)
@@ -240,7 +240,7 @@ class _Shoved(_Floor):
     """_Floor whose right arm is pushed 0.05 rad (its first joint) off its command while the left one is held up."""
 
     def act(self, action):
-        from openrsi.components.perception.robot_state import parse_obs
+        from openrsi.robotics.perception.robot_state import parse_obs
 
         obs = super().act(action)
         if abs(self.chains["left"].grasp_pose(self.q["left"])[2, 3] - self.floor) > 1e-6:

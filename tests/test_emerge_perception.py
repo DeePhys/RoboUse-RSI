@@ -5,13 +5,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.components.planning.emerge import EmergeState
-from openrsi.components.tools.capabilities import CapabilityRegistry
 from openrsi.core.decisions import ToolCall, ToolExecutionContext
 from openrsi.core.services import ServiceSpec
 from openrsi.core.types import Observation
-from openrsi.runtime.emerge_perception import register_perception
-from openrsi.runtime.perception_tools import register_segmentation
+from openrsi.execution.tools.capabilities import CapabilityRegistry
+from openrsi.execution.tools.perception import register_segmentation
+from openrsi.methods.emerge.perception_tools import register_perception
+from openrsi.methods.emerge.state import EmergeState
 
 
 def test_perception_measures_masks_and_uses_independent_context(tmp_path):

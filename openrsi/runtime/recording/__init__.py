@@ -20,8 +20,6 @@ from uuid import uuid4
 
 import numpy as np
 
-from openrsi.analysis.interaction_records import interaction_paths, read_episode_events
-from openrsi.analysis.token_usage import usage_metrics
 from openrsi.core.recording import (
     CATEGORIES,
     SCHEMA_VERSION,
@@ -30,6 +28,8 @@ from openrsi.core.recording import (
     recording_scope,
 )
 from openrsi.core.recording_format import LAYOUT, is_interaction_layout
+from openrsi.evaluation.metrics.token_usage import usage_metrics
+from openrsi.evaluation.records.interaction_records import interaction_paths, read_episode_events
 from openrsi.runtime.recording.interactions import write_interaction
 from openrsi.utils.artifact_files import (
     decode_base64_image,

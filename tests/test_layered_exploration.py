@@ -5,17 +5,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.components.actions.grasp_stop import LiftGraspStop
-from openrsi.components.memory.management.corpus import CorpusAccess, ExperienceCorpus
-from openrsi.components.memory.memory_out.recent import RecentInteractionView
-from openrsi.components.memory.protocols.layered_files import render_document
-from openrsi.components.memory.tool_memory import ToolMemory
-from openrsi.components.tools.capabilities import CapabilityRegistry
 from openrsi.core.decisions import ToolCall, ToolExecutionContext, ToolOutcome, ToolResult
 from openrsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
-from openrsi.methods.workflows.exploration import ExplorationWorkflow
-from openrsi.runtime.capability_execution import PolicyBinding, RobotCapabilities
-from openrsi.runtime.policy_skill import register_policy_skill
+from openrsi.evaluation.detection.grasp_stop import LiftGraspStop
+from openrsi.execution.actions.capabilities import PolicyBinding, RobotCapabilities
+from openrsi.execution.skills.policy import register_policy_skill
+from openrsi.execution.tools.capabilities import CapabilityRegistry
+from openrsi.memory.protocols.layered_files import render_document
+from openrsi.memory.selection.recent import RecentInteractionView
+from openrsi.memory.storage.corpus import CorpusAccess, ExperienceCorpus
+from openrsi.memory.tool_memory import ToolMemory
+from openrsi.orchestration.workflows.exploration import ExplorationWorkflow
 
 
 def note(cell, body="Observed contact before lifting", **extra):
@@ -233,9 +233,9 @@ def test_rejected_native_action_is_not_counted():
 def test_grounded_replay_relocalizes_and_uses_relative_offset():
     import numpy as np
 
-    from openrsi.components.agent.grounded_plan import GroundedPlanAgent
-    from openrsi.components.perception.mask_anchor import ANCHOR_METHOD, mask_geometry
     from openrsi.core.decisions import Capability, DecisionInput
+    from openrsi.orchestration.agents.grounded_plan import GroundedPlanAgent
+    from openrsi.robotics.perception.mask_anchor import ANCHOR_METHOD, mask_geometry
 
     plan = {
         "version": 2,
@@ -293,9 +293,9 @@ def test_grounded_replay_relocalizes_and_uses_relative_offset():
 
 
 def test_grounded_plan_rejects_absolute_waypoints_before_motion():
-    from openrsi.components.agent.grounded_plan import validate_plan
-    from openrsi.components.perception.mask_anchor import ANCHOR_METHOD
     from openrsi.core.decisions import Capability
+    from openrsi.orchestration.agents.grounded_plan import validate_plan
+    from openrsi.robotics.perception.mask_anchor import ANCHOR_METHOD
 
     plan = {
         "version": 2,
@@ -362,7 +362,7 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
 
     from openrsi.config.exploration import validate_exploration
     from openrsi.core.services import AdapterRegistry
-    from openrsi.runtime.exploration import ExplorationRunner
+    from openrsi.orchestration.campaign.exploration import ExplorationRunner
     from openrsi.runtime.services import ServiceRuntime
     from openrsi.runtime.services.objects import ObjectAdapter
 
@@ -471,7 +471,7 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
     assert "Fresh corpus" in reads[0] and "Contact" in reads[1]
     assert not (corpus / "task-specific/task_s0_a0.json").exists()
     assert (corpus / "task-specific/task_s0_a1.json").exists()
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.experiments import events
 
     saved = events(tmp_path / "run", episode_id="episode_001", category="runtime", resolve=True)
     assert any(r["event"] == "memory.appended" and r["data"]["trace"] for r in saved)
@@ -485,8 +485,8 @@ def test_reference_memory_and_projection_golden_values():
 
     import numpy as np
 
-    from openrsi.components.memory.protocols.layered_files import LayeredFileProtocol
     from openrsi.integrations.benchmarks.control.dual_arm_primitives import back_project
+    from openrsi.memory.protocols.layered_files import LayeredFileProtocol
 
     fixture = json.loads((Path(__file__).parent / "fixtures/rpent_reference.json").read_text())
     for item in fixture["merges"]:
@@ -502,7 +502,7 @@ def test_evidence_attaches_images_once_and_preserves_camera_references():
 
     import numpy as np
 
-    from openrsi.components.context.evidence import encode_evidence
+    from openrsi.memory.context.evidence import encode_evidence
 
     frame = np.zeros((4, 4, 3), dtype=np.uint8)
     observation = {

@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def finalize_media(root):
-    from openrsi.analysis.episode_video import write_recorded_video
+    from openrsi.evaluation.records.episode_video import write_recorded_video
     from openrsi.utils.io.json import atomic_json
 
     root = Path(root).resolve()

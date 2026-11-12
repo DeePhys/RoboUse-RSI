@@ -3,7 +3,7 @@
 import pytest
 from test_native_methods import Robot, context, session
 
-from openrsi.runtime.code_session import PersistentCodeSession
+from openrsi.execution.code.session import PersistentCodeSession
 
 
 @pytest.mark.parametrize("method", ["emerge", "embodied_evo"])
@@ -13,7 +13,7 @@ def test_native_preview_needs_no_simulator_and_checks_operations(method, tmp_pat
     from pathlib import Path
     from types import SimpleNamespace
 
-    from openrsi.runtime.agent_run import run_from_options
+    from openrsi.orchestration.assembly.agent import run_from_options
 
     cfg = json.loads(Path(f"openrsi/config/{method}.example.json").read_text())
     cfg["services"]["environment"] = {"adapter": "attached_benchmark", "settings": {}}
@@ -114,7 +114,7 @@ def test_every_control_before_and_after_code_error_has_video_and_action(tmp_path
     from openrsi.core.services import BaseAdapter
     from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
     from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-    from openrsi.runtime.agent_run import execute_agent
+    from openrsi.orchestration.assembly.agent import execute_agent
     from openrsi.runtime.services import ServiceRuntime, builtin_registry
 
     scene = Scene()
@@ -166,7 +166,7 @@ def test_every_control_before_and_after_code_error_has_video_and_action(tmp_path
 
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    from openrsi.analysis.dataset_paths import dataset_directory
+    from openrsi.evaluation.records.dataset_paths import dataset_directory
 
     manifest = json.loads((output / "manifest.json").read_text())
     segments = manifest["datasets"]["episode_000"]["robot"]

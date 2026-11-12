@@ -1,7 +1,7 @@
 """Validate role and capability configuration before starting any services."""
 
-from openrsi.components.agent.policies import validate_decision_policy
 from openrsi.config.services import parse_services
+from openrsi.orchestration.agents.policies import validate_decision_policy
 
 
 def policy_values(settings):
@@ -112,7 +112,7 @@ def validate_config(config):
     if mode not in ("full", "anchored", "recent"):
         raise ValueError("memory strategy must be full, anchored or recent")
     if mode == "recent":
-        from openrsi.components.memory.memory_out.recent import RecentInteractionView
+        from openrsi.memory.selection.recent import RecentInteractionView
 
         RecentInteractionView.validate_count(config["memory"].get("count", 20))
     known = {"memory.inspect"}
@@ -187,7 +187,7 @@ def validate_config(config):
     required_ops.extend(
         (p["role"], {"reset", "predict_actions"}) for p in config.get("policies", {}).values()
     )
-    from openrsi.components.tools.registry import BY_OPERATION
+    from openrsi.execution.tools.registry import BY_OPERATION
 
     for p in config.get("primitives", []):
         op = p["operation"]
@@ -215,7 +215,7 @@ def validate_config(config):
     for p in [*config.get("primitives", []), *config.get("service_tools", [])]:
         jsonschema.Draft202012Validator.check_schema(p["parameters"])
     if mode == "anchored":
-        from openrsi.components.memory.memory_out.trajectory import AnchoredTrajectoryView
+        from openrsi.memory.selection.trajectory import AnchoredTrajectoryView
 
         settings = config["memory"]
         AnchoredTrajectoryView.validate_options(settings.get("count", 25), retain_latest=True)

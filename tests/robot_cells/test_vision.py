@@ -12,21 +12,16 @@ import math
 import numpy as np
 import pytest
 
-from openrsi.components.actions.geometry3d import homogeneous
-from openrsi.components.actions.pose_control import ik
-from openrsi.components.actions.pose_control.chain import arm_chain, slide
-from openrsi.components.actions.pose_control.pose import rotation_of
-from openrsi.components.perception.multiview import hull
-from openrsi.components.perception.multiview.cameras import (
-    HEAD_FOCAL,
-    HEAD_POSE,
-    WRIST_FOCAL,
-    Camera,
-)
-from openrsi.components.perception.multiview.scene import Scene
-from openrsi.components.perception.robot_state import parse_obs
 from openrsi.config.robots.robodojo_x5 import GRASP_REACH, TABLE_Z
 from openrsi.integrations.models.sam3_candidates import Segment
+from openrsi.robotics.motion.pose_control import ik
+from openrsi.robotics.motion.pose_control.chain import arm_chain, slide
+from openrsi.robotics.motion.pose_control.pose import rotation_of
+from openrsi.robotics.perception.multiview import hull
+from openrsi.robotics.perception.multiview.cameras import HEAD_FOCAL, HEAD_POSE, WRIST_FOCAL, Camera
+from openrsi.robotics.perception.multiview.scene import Scene
+from openrsi.robotics.perception.robot_state import parse_obs
+from openrsi.robotics.representations.geometry3d import homogeneous
 
 from .fakes import Box, FakeTable
 
@@ -416,7 +411,7 @@ def test_to_world_flags_a_pixel_on_the_robot_in_the_picture_it_was_picked_from(s
     # (the host's `shown`), not the current one.
     from types import SimpleNamespace
 
-    from openrsi.components.perception.multiview.spots import to_world
+    from openrsi.robotics.perception.multiview.spots import to_world
 
     scene, table = scene_and_table
     now = scene.host.snap
@@ -527,7 +522,7 @@ def _flared_bowl(
 
 
 def test_rim_of_a_bowl_from_its_depth_points():
-    from openrsi.components.perception.multiview.rim import rim_of
+    from openrsi.robotics.perception.multiview.rim import rim_of
 
     rng = np.random.default_rng(0)
     z0, tall, outer = 0.92, 0.07, 0.136
@@ -577,7 +572,7 @@ def test_rim_of_a_bowl_with_something_joined_to_it():
     """A low tray touching the bowl, a second bowl touching it: their points join the bowl's part but fall off the
     circle of its outline, so neither the middle nor the near edge moves (taken as the part's extent, both did by
     6-8 cm)."""
-    from openrsi.components.perception.multiview.rim import rim_of
+    from openrsi.robotics.perception.multiview.rim import rim_of
 
     rng = np.random.default_rng(1)
     z0, outer = 0.92, 0.136
@@ -619,7 +614,7 @@ def test_rim_of_a_stack_takes_the_outer_rim_when_asked():
     """A smaller bowl set in a larger one stands 2.5 cm up in it, its rim 2.5 cm higher and 2 cm further in than the
     larger one's: the highest near rim is the smaller bowl's (a pinch there lifts it alone); outer=True takes the
     larger one's.  Both ways the outline is the larger bowl's."""
-    from openrsi.components.perception.multiview.rim import rim_of
+    from openrsi.robotics.perception.multiview.rim import rim_of
 
     rng = np.random.default_rng(2)
     z0 = 0.92

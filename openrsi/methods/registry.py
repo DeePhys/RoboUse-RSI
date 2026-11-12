@@ -3,12 +3,12 @@
 from collections.abc import Mapping
 from importlib.metadata import entry_points
 
-from openrsi.methods.workflows.agent import AgentWorkflow
-from openrsi.methods.workflows.episode import EpisodeWorkflow
-from openrsi.methods.workflows.exploration import ExplorationWorkflow
-from openrsi.methods.workflows.native_policy import NativePolicyWorkflow
-from openrsi.methods.workflows.shell_commands import ShellCommandWorkflow
-from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+from openrsi.orchestration.workflows.agent import AgentWorkflow
+from openrsi.orchestration.workflows.episode import EpisodeWorkflow
+from openrsi.orchestration.workflows.exploration import ExplorationWorkflow
+from openrsi.orchestration.workflows.native_policy import NativePolicyWorkflow
+from openrsi.orchestration.workflows.shell_commands import ShellCommandWorkflow
+from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
 
 class MethodRegistry:
@@ -44,17 +44,17 @@ class MethodRegistry:
 
 
 def builtin_methods():
-    from openrsi.methods.workflows.campaign import CampaignWorkflow
-    from openrsi.methods.workflows.code_dialogue import CodeDialogueWorkflow
-    from openrsi.methods.workflows.embodied_evo import EmbodiedEvoWorkflow
-    from openrsi.methods.workflows.emerge import EmergeWorkflow
-    from openrsi.methods.workflows.motion_planning import MotionPlanningWorkflow
+    from openrsi.methods.embodied_evo.workflow import EmbodiedEvoWorkflow
+    from openrsi.methods.emerge.workflow import EmergeWorkflow
+    from openrsi.orchestration.workflows.campaign import CampaignWorkflow
+    from openrsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
+    from openrsi.orchestration.workflows.motion_planning import MotionPlanningWorkflow
 
     registry = MethodRegistry()
     registry.register("code_dialogue", CodeDialogueWorkflow)
     registry.register("campaign", CampaignWorkflow)
     registry.register("motion_planning", MotionPlanningWorkflow)
-    from openrsi.methods.workflows.verified_agent import VerifiedAgentWorkflow
+    from openrsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
     registry.register("verified_agent", VerifiedAgentWorkflow)
     registry.register("emerge", EmergeWorkflow)
@@ -62,7 +62,7 @@ def builtin_methods():
     registry.register("agent", AgentWorkflow)
     registry.register("shell_commands", ShellCommandWorkflow)
     registry.register("native_policy", NativePolicyWorkflow)
-    from openrsi.methods.workflows.robot_cells import RobotCellsWorkflow
+    from openrsi.orchestration.workflows.robot_cells import RobotCellsWorkflow
 
     registry.register("robot_cells", RobotCellsWorkflow)
     registry.register("exploration", ExplorationWorkflow)

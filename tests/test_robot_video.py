@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.analysis.training_records import dataset_cell
+from openrsi.evaluation.records.training_records import dataset_cell
 from openrsi.runtime.datasets.robot import video_encoder
 
 

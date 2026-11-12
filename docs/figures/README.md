@@ -4,9 +4,9 @@
 
 ## 内容与边界
 
-- 上方：可选的 Campaign / Exploration 外循环，展示尝试、评分、经验提炼、冻结和独立测试。
-- 中间：配置、算法、执行与环境四个区域。Memory、规划、监督与工具按方法组合；运行层管理资源、调用和记录。
-- 下方：真实交互记录分别用于只读 UI / 分析和训练导出。训练导出需满足证据与格式要求。
+- 上方：Methods/预设、配置、CLI 和实验 UI。
+- 中间：Orchestration、Memory、Execution、Evaluation 四个完整子系统。
+- 下方：公共 Robotics 能力，以及 Runtime、Integrations、Core/配置设施。
 
 这是能力与数据流概览，不是 Python 导入图。图中的概念连接不承诺任意工作流可与任意环境组合，也不表示已经完成全部论文的复现。准确的模块边界见[代码架构](../../openrsi/README.md)，功能状态见[支持清单](../capabilities.md)。
 

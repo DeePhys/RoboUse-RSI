@@ -63,7 +63,7 @@ def test_c01_generic_policy_rejects_missing_weights_before_spawn(tmp_path, monke
 
 
 def test_c06_absent_and_partial_usage_are_not_fabricated():
-    from openrsi.analysis.token_usage import normalize_usage, usage_metrics
+    from openrsi.evaluation.metrics.token_usage import normalize_usage, usage_metrics
 
     assert normalize_usage({}) is None
     assert normalize_usage(None) is None
@@ -111,7 +111,7 @@ def campaign_config():
 
 
 def test_c21_unknown_executor_fails_before_creating_output(tmp_path):
-    from openrsi.runtime.campaign import CampaignRunner
+    from openrsi.orchestration.campaign.runner import CampaignRunner
 
     config = campaign_config()
     config["stages"][0]["executor"] = "audit_unknown_executor"
@@ -130,7 +130,7 @@ def test_c22_current_limit_post_freeze_sampler_is_not_a_supported_stage():
 
 
 def test_c27_failed_trial_preserves_unscored_outcome(tmp_path):
-    from openrsi.runtime.campaign import CampaignRunner
+    from openrsi.orchestration.campaign.runner import CampaignRunner
 
     config = campaign_config()
     config["stages"][0]["config"]["fail"] = True
@@ -148,7 +148,7 @@ def test_c27_failed_trial_preserves_unscored_outcome(tmp_path):
 
 
 def test_c22_current_limit_existing_campaign_cannot_resume(tmp_path):
-    from openrsi.runtime.campaign import CampaignRunner
+    from openrsi.orchestration.campaign.runner import CampaignRunner
 
     config = campaign_config()
     CampaignRunner(config, tmp_path / "run", executors={"fixture": AuditExecutor()}).run()
@@ -157,7 +157,7 @@ def test_c22_current_limit_existing_campaign_cannot_resume(tmp_path):
 
 
 def test_c30_new_trials_are_discoverable_but_parent_is_not_a_run(tmp_path):
-    from openrsi.analysis.live import LiveExperiments
+    from openrsi.evaluation.records.live import LiveExperiments
     from openrsi.runtime.recording import ExperimentRecorder
 
     parent = tmp_path / "campaign"
@@ -192,7 +192,7 @@ def test_c25_five_frames_three_cameras_and_zero_step_calls(tmp_path):
     """Exercise the real LeRobot writer with explicit synthetic sensor fixtures."""
     import pyarrow.parquet as pq
 
-    from openrsi.analysis.dataset_paths import dataset_directory
+    from openrsi.evaluation.records.dataset_paths import dataset_directory
     from openrsi.runtime.recording import ExperimentRecorder
 
     run = ExperimentRecorder(tmp_path / "run", {"recording": {"primary": "both"}})

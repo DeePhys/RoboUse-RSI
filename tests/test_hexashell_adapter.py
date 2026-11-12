@@ -20,7 +20,7 @@ if AVAILABLE:
     activate(HEXASHELL)
     import numpy as np
 
-    from openrsi.components.tools.shell_registry import Registry
+    from openrsi.execution.tools.shell_registry import Registry
     from openrsi.integrations.benchmarks.control.shell_episode import (
         EpisodeAPI,
         renderer_intrinsics,
@@ -90,7 +90,7 @@ class ExecutorContractTests(unittest.TestCase):
     def test_chain_estimate_is_read_only_and_includes_full_budget(self):
         from unittest.mock import patch
 
-        from openrsi.components.actions.shell_motion import motion
+        from openrsi.robotics.motion.shell_motion import motion
 
         arm = self.api.arm("left")
         with patch.object(self.api, "_plan", return_value=np.zeros((3, 6))):
@@ -115,7 +115,7 @@ class ExecutorContractTests(unittest.TestCase):
         self.assertEqual(self.env.take_action_cnt[0], 0)
 
     def test_executed_prefix_uses_shared_robot_recording(self):
-        from openrsi.analysis.experiments import events
+        from openrsi.evaluation.records.experiments import events
         from openrsi.runtime.recording import ExperimentRecorder
 
         self.env.control_freq = 25

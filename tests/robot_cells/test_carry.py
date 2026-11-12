@@ -11,12 +11,12 @@ import math
 
 import numpy as np
 
-from openrsi.components.actions.geometry3d import homogeneous, rot_z
-from openrsi.components.actions.pose_control.chain import slide
-from openrsi.components.perception.multiview.scene import Scene
-from openrsi.components.perception.robot_state import parse_obs
 from openrsi.config.robots.robodojo_x5 import ARMS, GRASP_REACH, TABLE_Z
-from openrsi.runtime.robot_cells.host import RobotHost
+from openrsi.execution.code.cells.host import RobotHost
+from openrsi.robotics.motion.pose_control.chain import slide
+from openrsi.robotics.perception.multiview.scene import Scene
+from openrsi.robotics.perception.robot_state import parse_obs
+from openrsi.robotics.representations.geometry3d import homogeneous, rot_z
 
 from .fakes import FakeTable
 from .test_vision import OutlinesByColour, _Host, _hover_q, on_table

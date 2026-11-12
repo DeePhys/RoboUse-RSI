@@ -92,7 +92,7 @@ run:
 - `memory_guided_robodojo.yaml`：启动通用 Agent 与经验探索外循环；内部组件配置见 `config/experiments/memory_guided_exploration.yaml`，依赖和复现边界见 [方法指南](../../../docs/memory-guided-exploration.md)。
 - `icl_anchored.yaml`：Codex、xhigh、anchor 记忆、10 步动作窗口。
 - `icl_batch.yaml`：独立 ICL 批次；前四个位置参数依次为轨迹数、推理档位、记忆策略、动作窗口。
-- `supervised_policy.yaml`：RoboCasa 的 `supervise pi05` 同步监督示例；策略和筛查服务需按原流程准备。RoboDojo 使用 [原生监督入口](../../runtime/supervision/NATIVE.md)，不是该方案。
+- `supervised_policy.yaml`：RoboCasa 的 `supervise pi05` 同步监督示例；策略和筛查服务需按原流程准备。RoboDojo 使用 [原生监督入口](../../orchestration/supervision/NATIVE.md)，不是该方案。
 - `robocasa_smoke.yaml`：通过 benchmark 入口运行 RoboCasa smoke test。
 - `policy_server.yaml`：读取现有模型定义并启动服务；先修改模型配置中的权重路径。
 

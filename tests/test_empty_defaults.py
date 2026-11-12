@@ -11,8 +11,8 @@ from openrsi.config.shell_profiles import task_prompt
 
 
 def test_generic_shell_ignores_installed_task_pack_and_runs_commands(tmp_path, monkeypatch):
-    from openrsi.components.tools.shell_protocol import base_commands
-    from openrsi.components.tools.shell_registry import Registry
+    from openrsi.execution.tools.shell_protocol import base_commands
+    from openrsi.execution.tools.shell_registry import Registry
     from openrsi.integrations.providers.codex_shell import prepare_workspace
 
     monkeypatch.setenv("OPENRSI_TASK_PACK_ROOT", str(tmp_path / "not-downloaded"))
@@ -45,7 +45,7 @@ def test_historical_text_requires_explicit_opt_in(tmp_path):
 
 def test_empty_bank_reads_without_creating_seed_memories(tmp_path, monkeypatch):
     from openrsi.cli.memory_commands import select
-    from openrsi.components.memory.memory_in.experience import load_experiences
+    from openrsi.memory.ingestion.experience import load_experiences
 
     root = tmp_path / "bank"
     monkeypatch.setenv("MEMORY_BANK", str(root))
@@ -73,7 +73,7 @@ def test_supervision_preflight_accepts_empty_default_but_checks_explicit_bank(tm
 
 def test_distributed_data_contains_no_memory_bank_or_score_records():
     root = Path(__file__).parents[1] / "openrsi"
-    assert not (root / "components/memory/banks").exists()
+    assert not (root / "memory/banks").exists()
     references = root / "config/references/roboprobe"
     assert {p.name for p in references.glob("*.json")} == {"smoke.json"}
     assert not json.loads((references / "smoke.json").read_text())["official_subset"]

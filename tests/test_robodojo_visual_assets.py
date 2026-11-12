@@ -66,7 +66,7 @@ def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
     import json
 
     from openrsi.config.paths import CONFIG
-    from openrsi.runtime.icl_run import asset_preflight
+    from openrsi.methods.roboicl.run import asset_preflight
 
     layout = tmp_path / 'Assets/Eval_Layout/RoboDojo/arx_x5/0/fold_clothes_0.json'
     layout.parent.mkdir(parents=True)

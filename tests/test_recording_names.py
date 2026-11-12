@@ -7,7 +7,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pytest
 
-from openrsi.analysis.experiments import events, resolve_artifact
+from openrsi.evaluation.records.experiments import events, resolve_artifact
 from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.runtime.recording.names_migration import organize_record_names
 
@@ -98,7 +98,7 @@ def test_rename_updates_dataset_links_without_changing_content(tmp_path):
     nested = {**run.bytes(json.dumps({"image": image}).encode(), ".json"), "encoding": "json"}
     (run.root / "extra.json").write_text(json.dumps({"nested": nested}))
     before = events(run.root, resolve=True)
-    from openrsi.analysis.live import LiveExperiments
+    from openrsi.evaluation.records.live import LiveExperiments
 
     store = LiveExperiments(run.root)
     snapshot = store.snapshot(".")

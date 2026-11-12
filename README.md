@@ -17,27 +17,28 @@ OpenRSI 将方法流程、算法组件、模型与仿真接口、实验记录分
 
 ## 架构
 
-![OpenRSI 架构：方法、运行层、算法组件、外部接口，以及记录和训练数据](docs/figures/openrsi-architecture.svg)
+![OpenRSI 架构：四个核心子系统、机器人能力和共享运行设施](docs/figures/openrsi-architecture.svg)
 
-上方是可选的经验改进流程，中间是单条任务的决策与执行闭环，下方是统一记录与数据复用。箭头表示概念数据流，不是 Python 导入依赖，也不代表所有方法和 benchmark 可任意组合。[PDF](docs/figures/openrsi-architecture.pdf) · [PNG](docs/figures/openrsi-architecture.png) · [绘图源码](docs/figures/render_architecture.py)
+一级目录按完整能力子系统组织，子系统内部保留可替换算法、接口和执行机制。图表示职责组合，不是 Python 导入图；并不承诺所有方法和 benchmark 可以任意组合。[PDF](docs/figures/openrsi-architecture.pdf) · [PNG](docs/figures/openrsi-architecture.png) · [绘图源码](docs/figures/render_architecture.py)
 
-| 层 | 决定什么 | 典型扩展 |
+| 子系统 | 职责 | 典型扩展 |
 | --- | --- | --- |
-| `methods/` | **何时调用、按什么顺序调用** | 检测频率、恢复分支、经验更新与跨场景测试流程 |
-| `components/` | **每项能力如何计算** | 记忆检索、上下文组装、规划、检测、干预和原语契约 |
-| `runtime/` | **如何实际执行和记录** | 组件装配、角色绑定、服务生命周期、预算、代码会话与记录 |
-| `integrations/` | **如何连接外部系统** | LLM API、本地模型、策略服务、benchmark 与传输协议 |
+| `orchestration/` | 工作流、Agent 协作、监督接管、探索与测试 | 调整恢复顺序、角色协作和实验阶段 |
+| `memory/` | 记忆、知识和模型上下文 | 历史采样、经验检索、提炼与版本管理 |
+| `execution/` | 动作、策略、代码和 Skill 执行 | 持久代码会话、执行预算和真实回执 |
+| `evaluation/` | 检测、验证、记录分析与实验评估 | 失败检测、配对比较和运行开销分析 |
+| `robotics/` | 公共感知与运动控制 | 多视角定位、IK 和控制算法 |
 
-`core/` 定义共同类型与执行契约；`config/` 和 `cli/` 提供配置与启动入口；`analysis/`、`ui/` 读取实验记录。方法通过契约请求 Runtime 执行，不直接持有模型连接或仿真器。
+`methods/` 保存方法组合和专用机制；`runtime/` 提供共享资源、环境宿主与记录设施；`integrations/` 接入模型和 benchmark。`core/` 定义公共契约，`config/`、`cli/`、`ui/` 提供实验入口。
 
-外层 `Campaign` 管理场景、独立尝试、知识冻结与测试；`Exploration` 管理尝试、评分、经验提炼与发布；内层工作流负责当前任务的决策与执行。它们按执行上下文组合，当前 Campaign 内置支持 Agent / Exploration。详见[代码架构](openrsi/README.md)与[研究流程](docs/research-workflows.md)。
+Campaign 管理独立尝试、知识冻结与测试；Exploration 管理尝试、评分、提炼与发布。学习功能由这些流程与知识/执行/评估子系统协作完成。详见[代码架构](openrsi/README.md)与[研究流程](docs/research-workflows.md)。
 
 ## 快速上手
 
 ### 1. 安装框架
 
 ```bash
-git clone --depth 1 -b xzx/user/openrsi_v0.3 https://github.com/MichaelGaoZT/OpenRSI.git
+git clone --depth 1 -b user/xzx/openrsi_v0.4 https://github.com/MichaelGaoZT/OpenRSI.git
 cd OpenRSI
 python3 -m venv .venv
 source .venv/bin/activate
@@ -89,7 +90,7 @@ python -m openrsi ui runs
 | 想运行什么 | 入口与准备 |
 | --- | --- |
 | LLM 规划并调用 VLA/WAM | [原生工具运行指南](docs/native-tool-setup.md)：准备策略权重与模型服务，配置感知、动作和策略工具 |
-| 策略执行 + LLM 监督和干预 | [RoboDojo 监督指南](openrsi/runtime/supervision/NATIVE.md)：分别启动策略服务与仿真，配置筛查和判定角色 |
+| 策略执行 + LLM 监督和干预 | [RoboDojo 监督指南](openrsi/orchestration/supervision/NATIVE.md)：分别启动策略服务与仿真，配置筛查和判定角色 |
 | Python cells 控制机器人 | [HexaShell](docs/hexashell.md) · [PyRUA-Lean](docs/pyrualean.md)：按方法配置感知、工具和独立运行环境 |
 | 多次尝试、经验提炼与独立测试 | [研究流程](docs/research-workflows.md)：分别选择外层流程、内层方法和知识协议 |
 | 只检查 benchmark 是否能启动 | [Benchmark 指南](openrsi/integrations/benchmarks/README.md)：先验证场景、观测与动作接口 |
@@ -141,8 +142,8 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 
 | 参考方案 | 在 OpenRSI 中关注的能力 | 指南 / 待完善范围 |
 | --- | --- | --- |
-| **RoboICL** | 示范、在线历史、时间采样与增量动作闭环 | [Memory 与具体输入案例](openrsi/components/memory/README.md)；论文的门控复用等变体另行验收 |
-| **Spotter** | 窗口监督、风险升级、修复与复核 | [监督实验](openrsi/runtime/supervision/EXPERIMENTS.md)；学习教训的完整链路仍需验收 |
+| **RoboICL** | 示范、在线历史、时间采样与增量动作闭环 | [Memory 与具体输入案例](openrsi/memory/README.md)；论文的门控复用等变体另行验收 |
+| **Spotter** | 窗口监督、风险升级、修复与复核 | [监督实验](openrsi/orchestration/supervision/EXPERIMENTS.md)；学习教训的完整链路仍需验收 |
 | **RPent / Harness VLA** | 经验指导的原语与 VLA 组合、经验发布和配方重放 | [规划与探索](docs/memory-guided-exploration.md)；候选选择、重试分支与跨任务效果待补齐 |
 | **RoboProbe** | 末端目标规划、近期图像历史、拒绝与到达反馈 | [运动规划](docs/roboprobe-integration.md)；框架的关节模式不等同论文主方法 |
 | **HexaShell** | 持久代码会话、机器人 API、感知与执行反馈 | [方法指南](docs/hexashell.md)；技能审阅链和跨环境对照待验收 |
@@ -170,9 +171,9 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 | 安装、仿真依赖与资源准备 | [环境指南](environment/README.md) |
 | YAML 配置、CLI 与启动预览 | [配置与启动](openrsi/config/launch/README.md) · [CLI](openrsi/cli/README.md) |
 | 目录职责与架构边界 | [代码架构](openrsi/README.md) · [最新调整](docs/architecture-adjustment-20261105.md) |
-| 自定义流程和可复用算法 | [Methods](openrsi/methods/README.md) · [Components](openrsi/components/README.md) |
-| Agent 原语、动作与策略委托 | [Agent 指南](openrsi/components/agent/README.md) |
-| 记忆输入、选择与完整拼接案例 | [Memory 指南](openrsi/components/memory/README.md) |
+| 自定义流程和可复用算法 | [Methods](openrsi/methods/README.md) · [子系统架构](openrsi/README.md) |
+| Agent 原语、动作与策略委托 | [Agent 指南](openrsi/orchestration/agents/README.md) |
+| 记忆输入、选择与完整拼接案例 | [Memory 指南](openrsi/memory/README.md) |
 | 跨场景尝试、经验冻结与独立测试 | [研究流程](docs/research-workflows.md) |
 | 模型、benchmark 与服务角色 | [接入层](openrsi/integrations/README.md) · [服务配置](openrsi/runtime/services/README.md) |
 | 记录、训练数据与实时界面 | [记录](openrsi/runtime/RECORDING.md) · [数据集](openrsi/runtime/DATASETS.md) · [UI](openrsi/ui/README.md) |
@@ -183,4 +184,4 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 
 ## 来源与许可证
 
-第三方模型、benchmark 以及迁入代码的许可证和来源声明保留在 [licenses/](licenses/)，文件级映射见[集成来源索引](licenses/integration-sources.json)。使用或修改相关代码时应保留原有版权、许可证及 NOTICE，并遵循对应依赖的条款；OpenRSI 的统一接口不改变第三方许可。
+第三方模型、benchmark 以及迁入代码的许可证和来源声明保留在 [licenses/](licenses)，文件级映射见[集成来源索引](licenses/integration-sources.json)。使用或修改相关代码时应保留原有版权、许可证及 NOTICE，并遵循对应依赖的条款；OpenRSI 的统一接口不改变第三方许可。

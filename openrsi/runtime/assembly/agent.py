@@ -1,8 +1,0 @@
-"""Construct agent policies from validated declarative settings."""
-
-from openrsi.components.agent.policies import DecisionPolicy
-from openrsi.config.agent import policy_values
-
-
-def decision_policy(settings):
-    return DecisionPolicy(**policy_values(settings))

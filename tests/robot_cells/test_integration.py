@@ -8,12 +8,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 import pytest
 
-from openrsi.components.memory.image_window import Conversation
 from openrsi.config.robot_cells import RobotCellsConfig
 from openrsi.core.execution import POLICY_WAIT
+from openrsi.execution.code.cells.episode import play
+from openrsi.execution.code.native.bridge import Bridge
 from openrsi.integrations.models.sam3_multi import candidates
-from openrsi.runtime.native_policy.bridge import Bridge
-from openrsi.runtime.robot_cells.episode import play
+from openrsi.memory.context.image_window import Conversation
 
 from .fakes import FakeTable
 from .test_vision import OutlinesByColour, on_table
@@ -73,7 +73,7 @@ def test_invalid_configuration_is_rejected_before_launch(values):
 
 def test_missing_geometry_fails_before_robot_host(tmp_path, monkeypatch):
     from openrsi.config import robot_geometry
-    from openrsi.runtime.robot_cells import episode
+    from openrsi.execution.code.cells import episode
 
     monkeypatch.setattr(robot_geometry, "ROBOT_MODEL_ROOT", tmp_path / "missing")
 
@@ -86,7 +86,7 @@ def test_missing_geometry_fails_before_robot_host(tmp_path, monkeypatch):
 
 
 def test_cells_bind_perception_preserve_state_and_feed_back_tool_results(tmp_path, monkeypatch):
-    from openrsi.analysis.interaction_records import read_episode_events
+    from openrsi.evaluation.records.interaction_records import read_episode_events
     from openrsi.integrations.models import sam3_multi
     from openrsi.runtime.recording import ExperimentRecorder
 

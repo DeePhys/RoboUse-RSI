@@ -13,16 +13,16 @@ import re
 import numpy as np
 import pytest
 
-from openrsi.components.actions.geometry3d import homogeneous
-from openrsi.components.actions.pose_control import ik
-from openrsi.components.actions.pose_control.chain import arm_chain
-from openrsi.components.actions.pose_control.pose import rotation_of
-from openrsi.components.perception.multiview import hull
-from openrsi.components.perception.multiview import scene as scene_module
-from openrsi.components.perception.multiview.robotmask import label_name, robot_labels, robot_mask
-from openrsi.components.perception.multiview.scene import Scene
-from openrsi.components.perception.robot_state import ArmReading, parse_obs
 from openrsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
+from openrsi.robotics.motion.pose_control import ik
+from openrsi.robotics.motion.pose_control.chain import arm_chain
+from openrsi.robotics.motion.pose_control.pose import rotation_of
+from openrsi.robotics.perception.multiview import hull
+from openrsi.robotics.perception.multiview import scene as scene_module
+from openrsi.robotics.perception.multiview.robotmask import label_name, robot_labels, robot_mask
+from openrsi.robotics.perception.multiview.scene import Scene
+from openrsi.robotics.perception.robot_state import ArmReading, parse_obs
+from openrsi.robotics.representations.geometry3d import homogeneous
 
 from .fakes import Box, FakeTable
 from .test_vision import OutlinesByColour, _Bowl, _Host, on_table

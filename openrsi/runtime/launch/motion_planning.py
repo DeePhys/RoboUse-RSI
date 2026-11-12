@@ -5,9 +5,12 @@ import os
 import shutil
 from pathlib import Path
 
+from openrsi.methods.roboprobe.execution.host import (
+    apply_reference_defaults,
+    resolve_environment_paths,
+)
 from openrsi.runtime.launch.commands import launch_environment
 from openrsi.runtime.launch.processes import run_process
-from openrsi.runtime.motion_planning.host import apply_reference_defaults, resolve_environment_paths
 from openrsi.utils.paths import PROJECT_ROOT
 
 

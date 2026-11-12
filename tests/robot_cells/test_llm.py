@@ -301,8 +301,8 @@ CLAUDE_STREAM = _events(
 
 def test_claude_reply_and_history():
     """A streamed Messages answer comes out like a chat-completions one, and its content blocks (the
-    signed thinking among them) go back unchanged in the next request."""
-    from openrsi.components.memory.image_window import Conversation
+    from openrsi.memory.context.image_window import Conversationst."""
+    from openrsi.memory.context.image_window import Conversation
 
     fake = FakeGateway()
     events = []

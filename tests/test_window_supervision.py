@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.components.intervention.window_review import validate_judgment
 from openrsi.core.types import Observation
-from openrsi.runtime.supervised_rollout import WindowSupervisor
+from openrsi.orchestration.recovery.planning.window_review import validate_judgment
+from openrsi.orchestration.supervision.runner import WindowSupervisor
 
 
 class Environment:
@@ -56,7 +56,7 @@ class Policy:
 
 def make(tmp_path, monkeypatch, *, screen_error=False, repair_steps=1):
     env, policy = Environment(), Policy()
-    import openrsi.runtime.supervised_rollout as module
+    import openrsi.orchestration.supervision.runner as module
 
     monkeypatch.setattr(
         module,
@@ -110,7 +110,7 @@ def test_confirm_fresh_judge_repair_handback_verify(tmp_path, monkeypatch):
     assert policy.resets == 2
     assert report["interventions"] == 1
     assert [x.provenance for x in loop.memory.records()].count("repair") == 1
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.experiments import events
 
     saved = events(tmp_path, category="runtime", resolve=True)
     assert any(r["event"] == "memory.finalized" for r in saved)
@@ -192,7 +192,7 @@ def test_workflow_can_disable_supervision_without_changing_executor(tmp_path, mo
 
 
 def test_no_screener_still_judges_every_window_and_verifies_repairs(tmp_path, monkeypatch):
-    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
     loop.workflow = WindowSupervisionWorkflow(screening=False, judge_without_screen=True)
@@ -201,21 +201,21 @@ def test_no_screener_still_judges_every_window_and_verifies_repairs(tmp_path, mo
     assert len(judgments) == report["windows"] == report["review_calls"]
     assert "POST-REPAIR" in judgments[1][1]["prompt"]
     assert report["interventions"] == 1 and policy.resets == 2
-    from openrsi.analysis.interaction_records import read_episode_events
     from openrsi.core.recording_format import LAYOUT
+    from openrsi.evaluation.records.interaction_records import read_episode_events
     assert not any(row["event"] == "screen" for row in read_episode_events(
         tmp_path / "episodes/episode_000", category="runtime", storage=LAYOUT))
 
 
 def test_short_and_full_use_canonical_judge_history_and_keep_first_images(tmp_path, monkeypatch):
     from openrsi.config.context import ReviewHistory
-    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
     loop.workflow = WindowSupervisionWorkflow(screening=False, judge_without_screen=True)
     loop.history_config = ReviewHistory(telemetry_chunks=3, keep_recent_turns=3)
     loop.run()
-    from openrsi.components.memory.memory_out.reviews import review_history
+    from openrsi.memory.selection.reviews import review_history
 
     records = loop.memory.records()
     short_tel, short = review_history(records, telemetry_chunks=3, keep_recent_turns=3)
@@ -248,14 +248,14 @@ def test_one_shot_attaches_images_only_to_judge_and_records_identity(tmp_path, m
 
 
 def test_no_screener_mode_rejects_contradictory_switches():
-    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     with pytest.raises(ValueError, match="requires screening=false"):
         WindowSupervisionWorkflow(judge_without_screen=True)
 
 
 def test_workflow_screen_frequency_and_verification_are_independent(tmp_path, monkeypatch):
-    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch)
     loop.workflow = WindowSupervisionWorkflow(screen_every=2, verify_repairs=False)
@@ -266,8 +266,8 @@ def test_workflow_screen_frequency_and_verification_are_independent(tmp_path, mo
 
 
 def test_custom_escalation_policy_reuses_supervision_runtime(tmp_path, monkeypatch):
-    from openrsi.methods.policies import ConsecutiveRisk
-    from openrsi.methods.workflows.window_supervision import WindowSupervisionWorkflow
+    from openrsi.orchestration.rules import ConsecutiveRisk
+    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     class ImmediateReview(WindowSupervisionWorkflow):
         def make_gate(self, context):

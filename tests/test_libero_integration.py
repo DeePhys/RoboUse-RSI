@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.components.context.evidence import encode_evidence
 from openrsi.core.types import Action, ActionChunk
 from openrsi.integrations.benchmarks.codecs.libero import LiberoCodec
 from openrsi.integrations.benchmarks.control.libero_bridge import (
@@ -14,6 +13,7 @@ from openrsi.integrations.benchmarks.control.libero_bridge import (
 )
 from openrsi.integrations.models.observation import policy_observation
 from openrsi.integrations.models.pi05_libero import decode_actions, encode_observation
+from openrsi.memory.context.evidence import encode_evidence
 
 
 def environment():
@@ -95,7 +95,7 @@ def test_native_terminal_stops_chunk_and_is_only_success_source():
 
 
 def test_prompt_file_preserves_policy_text_and_rejects_ambiguity(tmp_path):
-    from openrsi.runtime.assembly.agent import decision_policy
+    from openrsi.orchestration.assembly.decision import decision_policy
 
     path = tmp_path / "prompt.md"
     path.write_text("Read memory, inspect images, act.")
@@ -105,10 +105,10 @@ def test_prompt_file_preserves_policy_text_and_rejects_ambiguity(tmp_path):
 
 
 def test_contact_skill_stops_on_native_success_and_reports_it():
-    from openrsi.components.tools.capabilities import CapabilityRegistry
     from openrsi.core.decisions import ToolCall, ToolExecutionContext
-    from openrsi.runtime.capability_execution import PolicyBinding, RobotCapabilities
-    from openrsi.runtime.policy_skill import register_policy_skill
+    from openrsi.execution.actions.capabilities import PolicyBinding, RobotCapabilities
+    from openrsi.execution.skills.policy import register_policy_skill
+    from openrsi.execution.tools.capabilities import CapabilityRegistry
 
     env = environment()
     codec = LiberoCodec()
@@ -143,8 +143,8 @@ def test_contact_skill_stops_on_native_success_and_reports_it():
 def test_published_native_command_contract_executes_without_guessing():
     import jsonschema
 
-    from openrsi.components.actions.chunks import native_chunk
     from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+    from openrsi.robotics.representations.chunks import native_chunk
 
     for codec in (LiberoCodec(), StandardLiberoCodec()):
         env = environment()

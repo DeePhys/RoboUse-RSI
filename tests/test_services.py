@@ -4,8 +4,6 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from openrsi.components.context.strategies import ICLContextStrategy
-from openrsi.components.memory.episode import InteractionMemory
 from openrsi.config.services import parse_services
 from openrsi.core.services import BaseAdapter
 from openrsi.core.types import (
@@ -16,9 +14,11 @@ from openrsi.core.types import (
     MonitorResult,
     Observation,
 )
+from openrsi.execution.actions.episode import EpisodeRunner
 from openrsi.integrations.models.http import LocalPi05Adapter
 from openrsi.integrations.providers.judge_contracts import SessionInput
-from openrsi.runtime.episode import EpisodeRunner
+from openrsi.memory.context.strategies import ICLContextStrategy
+from openrsi.memory.episode import InteractionMemory
 from openrsi.runtime.services import (
     AdapterRegistry,
     RoleBinding,
@@ -269,7 +269,7 @@ def test_episode_runner_through_services_keeps_memory_and_monitor():
         def action_schema(self, env):
             return {"type": "delta"}
 
-    from openrsi.components.detection.pipeline import MonitorPipeline
+    from openrsi.evaluation.detection.pipeline import MonitorPipeline
 
     env = Env()
     contexts = []
@@ -317,8 +317,8 @@ def test_episode_runner_through_services_keeps_memory_and_monitor():
 
 
 def test_vlm_uses_service_and_retains_json_retry():
-    from openrsi.components.context.diagnosis import VlmDiagnosisInput
-    from openrsi.components.detection.vlm import call_vlm
+    from openrsi.evaluation.detection.vlm import call_vlm
+    from openrsi.memory.context.diagnosis import VlmDiagnosisInput
 
     def response(text):
         return {"choices": [{"message": {"content": text}}]}
@@ -429,7 +429,7 @@ def test_thread_bound_environment_rejects_worker_thread():
 
 
 def test_model_api_preserves_allowlist_when_using_services():
-    from openrsi.components.tools.api import ModelAPI
+    from openrsi.execution.tools.api import ModelAPI
 
     role = Mock()
     api = ModelAPI(service=role)

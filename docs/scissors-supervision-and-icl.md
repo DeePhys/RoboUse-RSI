@@ -236,11 +236,11 @@ MemoryUnit
 
 | 层 | 责任 | 对应实现 |
 | --- | --- | --- |
-| memory definition | 定义稳定的记忆单元、事件、执行信息、观测引用 | [definition/unit.py](../openrsi/components/memory/definition/unit.py) |
-| memory in | 根据输入协议把外部交互转换为内部单元，检查并准备写入 | [memory_in/interaction.py](../openrsi/components/memory/memory_in/interaction.py) |
-| memory management | 保存单元与观测资源，维护轨迹顺序及记录一致性 | [management/units.py](../openrsi/components/memory/management/units.py) |
-| memory out | 选择完整历史或 anchor 视图，再编码为调用方需要的上下文 | [memory_out/trajectory.py](../openrsi/components/memory/memory_out/trajectory.py)、[memory_out/units.py](../openrsi/components/memory/memory_out/units.py) |
-| 转换协议 | 定义外部交互/消息与内部数据之间如何对应 | [protocols/interaction.py](../openrsi/components/memory/protocols/interaction.py)、[protocols/tool_calls.py](../openrsi/components/memory/protocols/tool_calls.py) |
+| memory definition | 定义稳定的记忆单元、事件、执行信息、观测引用 | [definition/unit.py](../openrsi/memory/definition/unit.py) |
+| memory in | 根据输入协议把外部交互转换为内部单元，检查并准备写入 | [memory_in/interaction.py](../openrsi/memory/ingestion/interaction.py) |
+| memory management | 保存单元与观测资源，维护轨迹顺序及记录一致性 | [management/units.py](../openrsi/memory/storage/units.py) |
+| memory out | 选择完整历史或 anchor 视图，再编码为调用方需要的上下文 | [memory_out/trajectory.py](../openrsi/memory/selection/trajectory.py)、[memory_out/units.py](../openrsi/memory/retrieval/units.py) |
+| 转换协议 | 定义外部交互/消息与内部数据之间如何对应 | [protocols/interaction.py](../openrsi/memory/protocols/interaction.py)、[protocols/tool_calls.py](../openrsi/memory/protocols/tool_calls.py) |
 
 调用关系可概括为：
 

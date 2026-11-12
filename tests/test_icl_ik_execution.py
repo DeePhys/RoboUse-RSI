@@ -1,8 +1,9 @@
+# ruff: noqa: E402
 # Adapted under MIT; see licenses/RoboICL-MIT.txt.
 """Offline regression tests for the current RoboICL IK rejection path.
 
 These tests exercise the owned dispatch adapter and
-the current ``openrsi.runtime.icl_rollout`` module.  They do not import Isaac Sim, start a
+the current ``openrsi.methods.roboicl.rollout`` module.  They do not import Isaac Sim, start a
 policy server, call an API, or require benchmark assets.
 """
 
@@ -23,10 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ROBODOJO = ROOT / "third_party" / "RoboDojo"
 sys.path.insert(0, str(ROBODOJO))
 
-from openrsi.components.detection.ik_continuity import (  # noqa: E402
-    IKContinuityError,
-    IKContinuityGuard,
-)
+from openrsi.evaluation.detection.ik_continuity import IKContinuityError, IKContinuityGuard
 
 
 def _dispatch_method():
@@ -248,7 +246,7 @@ class CurrentRolloutTests(unittest.TestCase):
                 "scipy.spatial.transform": scipy_transform,
             },
         ):
-            from openrsi.runtime import icl_rollout as rollout
+            from openrsi.methods.roboicl import rollout as rollout
 
         config = SimpleNamespace(
             ik_continuity_guard=True,
@@ -331,7 +329,7 @@ class CurrentRolloutTests(unittest.TestCase):
         self.assertEqual(events[-1][0], "finalize")
 
     def test_zero_step_rejection_receipt_uses_current_model(self):
-        from openrsi.runtime.icl.policy import ICLAgent as Model
+        from openrsi.methods.roboicl.policy.policy import ICLAgent as Model
 
         row = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5]
         response = {

@@ -7,9 +7,9 @@ from pathlib import Path
 import pytest
 
 from openrsi.cli.supervision_commands import build_screen_parser
-from openrsi.components.context.screening import system_prompt
+from openrsi.evaluation.runners.screening import run_from_options
 from openrsi.integrations.providers import codex_structured
-from openrsi.runtime.screening import run_from_options
+from openrsi.memory.context.screening import system_prompt
 
 
 @pytest.fixture

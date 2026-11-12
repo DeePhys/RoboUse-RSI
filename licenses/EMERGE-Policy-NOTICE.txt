@@ -22,8 +22,8 @@ source files identified by the integration branch were excluded. No EmbodiedEvo
 source license grant is inferred from this notice or from EMERGE's license.
 See native-methods-integration.json for exact inclusion/exclusion boundaries.
 
-2026-11-05 OpenRSI refactor: verification moved to components/detection/subgoal.py;
-verification timing and recovery moved to methods/workflows/verified_agent.py.
+2026-11-05 OpenRSI refactor: verification moved to evaluation/verification/subgoal.py;
+verification timing and recovery moved to orchestration/workflows/verified_agent.py.
 Skill frontmatter uses the OpenRSI metadata namespace. Source attribution retained.
 
 2026-11-06 VLA delegation configuration:

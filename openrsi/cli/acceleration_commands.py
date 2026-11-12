@@ -20,7 +20,7 @@ def evaluate(argv=None):
     if args.report and (args.acceleration is not None or args.output is not None
                         or args.dry_run or args.resume):
         parser.error("--report cannot be combined with run options")
-    from openrsi.runtime.acceleration import load_config, report, run
+    from openrsi.evaluation.comparison.acceleration import load_config, report, run
 
     if args.report:
         print(json.dumps(report(args.report.resolve()), indent=2, ensure_ascii=False))
@@ -31,7 +31,7 @@ def evaluate(argv=None):
     if args.output is not None:
         config["output"] = str(args.output.expanduser().resolve())
     if args.dry_run:
-        from openrsi.runtime.acceleration_preflight import check_runtime_dependencies
+        from openrsi.evaluation.comparison.preflight import check_runtime_dependencies
 
         errors = check_runtime_dependencies(config["machine"], config["methods"])
         if errors:

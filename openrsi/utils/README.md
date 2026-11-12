@@ -14,6 +14,6 @@
 | `hashing.py`、`paths.py`、`random.py` | 哈希、项目路径及随机种子 |
 
 `image/dataset.py` 只保留历史/标准 RGB 图像编码协议，不遍历机器人观测结构。
-诊断图片使用通用 `image.encoding.thumbnail_url`；诊断消息和业务语义位于 `components/context` 和 `components/detection`。
+诊断图片使用通用 `image.encoding.thumbnail_url`；诊断消息和业务语义位于 `memory/context` 和 `evaluation/detection`。
 
 `atomic_write_json()` 使用同目录唯一临时文件，写完并 fsync 后替换目标；失败会清理临时文件并保留原目标。并发写入得到最后一次完整替换的文档，不提供多文档事务或更新合并。

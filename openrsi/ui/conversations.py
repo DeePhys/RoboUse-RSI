@@ -1,6 +1,6 @@
 """UI labels over the shared dialogue grouping used by saved reading files."""
 
-from openrsi.analysis.conversations import conversations as group_conversations
+from openrsi.evaluation.records.conversations import conversations as group_conversations
 from openrsi.ui.conversation_context import interaction_context
 from openrsi.ui.presentation import OPERATIONS, ROLES
 

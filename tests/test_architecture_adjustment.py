@@ -24,8 +24,8 @@ def test_action_spec_accepts_a_non_robodojo_robot():
 
 
 def test_code_dialogue_executes_and_replays_real_tool_feedback(tmp_path):
-    from openrsi.components.tools.python_cells.cells import ArmResult
-    from openrsi.runtime.code_execution.dialogue import run_openai_agent
+    from openrsi.execution.code.dialogue.dialogue import run_openai_agent
+    from openrsi.execution.code.primitives.cells import ArmResult
 
     class Toolkit:
         finish = None
@@ -97,7 +97,7 @@ def test_code_dialogue_executes_and_replays_real_tool_feedback(tmp_path):
     "mode,expected", [("timeout", "timeout"), ("malformed", "malformed"), ("nudge", "completed")]
 )
 def test_code_dialogue_flow_does_not_own_transport(mode, expected):
-    from openrsi.methods.workflows.code_dialogue import CodeDialogueWorkflow
+    from openrsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
 
     calls, nudges, warnings = [], [], []
     context = SimpleNamespace(
@@ -159,7 +159,7 @@ def test_shutdown_timeout_preserves_active_resource_then_closes_on_owner_thread(
 
 def test_generic_agent_can_use_workspace_knowledge(tmp_path):
     from openrsi.config.agent import validate_config
-    from openrsi.runtime.campaign_knowledge import CampaignKnowledge
+    from openrsi.memory.knowledge.publication import CampaignKnowledge
 
     config = json.loads(Path("openrsi/config/embodied_evo.example.json").read_text())
     config["method"] = {"name": "agent"}
@@ -174,7 +174,7 @@ def test_generic_agent_can_use_workspace_knowledge(tmp_path):
 
 def test_custom_workflow_can_configure_verification(tmp_path):
     from openrsi.config.agent import validate_config
-    from openrsi.runtime.agent_run import assemble
+    from openrsi.orchestration.assembly.agent import assemble
     from openrsi.runtime.services import ServiceRuntime, builtin_registry
 
     config = json.loads(Path("openrsi/config/emerge.example.json").read_text())
@@ -235,8 +235,8 @@ def test_sublayer_boundaries_include_relative_imports():
     from test_architecture import PACKAGE, resolved_imports
 
     paths = [
-        *(PACKAGE / "components/perception").rglob("*.py"),
-        *(PACKAGE / "methods").rglob("*.py"),
+        *(PACKAGE / "robotics/perception").rglob("*.py"),
+        *(PACKAGE / "orchestration/workflows").rglob("*.py"),
         PACKAGE / "utils/io/json.py",
         PACKAGE / "utils/redaction.py",
     ]
@@ -244,9 +244,9 @@ def test_sublayer_boundaries_include_relative_imports():
         relative = path.relative_to(PACKAGE)
         for node in ast.walk(ast.parse(path.read_text())):
             for name in resolved_imports(node, relative):
-                if relative.parts[:2] == ("components", "perception"):
-                    assert not name.startswith("openrsi.components.tools"), (relative, name)
-                if relative.parts[0] == "methods":
+                if relative.parts[:2] == ("robotics", "perception"):
+                    assert not name.startswith("openrsi.execution.tools"), (relative, name)
+                if relative.parts[:2] == ("orchestration", "workflows"):
                     assert name.split(".")[0] not in {
                         "threading",
                         "subprocess",
@@ -255,7 +255,7 @@ def test_sublayer_boundaries_include_relative_imports():
                         "socket",
                     }, (relative, name)
     node = ast.parse("from ... import runtime").body[0]
-    assert "openrsi.runtime" in resolved_imports(node, Path("components/perception/example.py"))
+    assert "openrsi.runtime" in resolved_imports(node, Path("robotics/perception/example.py"))
 
 
 def test_unsupported_training_archive_is_rejected_without_rewriting(tmp_path, monkeypatch):
@@ -276,7 +276,7 @@ def test_unsupported_training_archive_is_rejected_without_rewriting(tmp_path, mo
 
 
 def test_campaign_knowledge_provider_is_injected_without_new_content_store(tmp_path):
-    from openrsi.runtime.campaign_knowledge import CampaignKnowledge
+    from openrsi.memory.knowledge.publication import CampaignKnowledge
 
     events = []
 

@@ -8,8 +8,8 @@ import pytest
 
 from openrsi.core.errors import PrimitiveExecutionError
 from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-from openrsi.runtime.recovery.robodojo import RoboDojoExecutionMixin
-from openrsi.runtime.recovery.robotwin import RoboTwinExecutionMixin
+from openrsi.orchestration.recovery.execution.robodojo import RoboDojoExecutionMixin
+from openrsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin
 
 
 def test_session_accepts_adapter_for_new_backend_without_name_branches():
@@ -60,8 +60,8 @@ def test_robotwin_reset_uses_native_setup_and_robodojo_reads_actual_clock():
 
 def test_robocasa_serve_entry_routes_to_runtime_without_starting_a_simulator(tmp_path, monkeypatch):
     from openrsi.cli.serve_commands import robocasa as main
+    from openrsi.orchestration.recovery.execution import failure
     from openrsi.runtime.hosts import robocasa
-    from openrsi.runtime.recovery import failure
 
     launch = Mock(return_value=23)
     monkeypatch.setattr(robocasa, "run_from_options", launch)
@@ -78,8 +78,8 @@ def test_robocasa_serve_entry_routes_to_runtime_without_starting_a_simulator(tmp
 @pytest.mark.parametrize(
     "cls,module",
     [
-        (RoboDojoExecutionMixin, "openrsi.runtime.recovery.robodojo"),
-        (RoboTwinExecutionMixin, "openrsi.runtime.recovery.robotwin"),
+        (RoboDojoExecutionMixin, "openrsi.orchestration.recovery.execution.robodojo"),
+        (RoboTwinExecutionMixin, "openrsi.orchestration.recovery.execution.robotwin"),
     ],
 )
 @pytest.mark.parametrize("charge", [False, True])
@@ -199,7 +199,7 @@ def test_native_snapshot_restores_physics_and_runtime_restores_policy_history():
 
 
 def test_supervised_bridge_uses_native_images_and_real_step_budget():
-    from openrsi.runtime.recovery.robodojo_supervision import RoboDojoSupervision
+    from openrsi.orchestration.recovery.execution.robodojo_supervision import RoboDojoSupervision
 
     rgb = np.zeros((8, 8, 3), dtype=np.uint8)
     env = SimpleNamespace(take_action_cnt=[2], is_episode_end=lambda: False)

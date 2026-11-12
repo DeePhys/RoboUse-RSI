@@ -8,8 +8,8 @@ def check_dependencies():
 
     import httpx
 
-    from openrsi.components.tools.python_cells.adapters import get_adapter
-    from openrsi.runtime.code_execution.toolkit import ArmToolkit
+    from openrsi.execution.code.dialogue.toolkit import ArmToolkit
+    from openrsi.execution.code.primitives.adapters import get_adapter
 
     return {
         "source": verify_source(),

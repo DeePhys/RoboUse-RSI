@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 from test_native_methods import Robot, context
 
+from openrsi.execution.code.session import PersistentCodeSession
 from openrsi.integrations.benchmarks.codecs.robodojo_playground import RoboDojoPlaygroundCodec
-from openrsi.runtime.code_session import PersistentCodeSession
 
 
 def test_native_workspaces_and_exchange_do_not_follow_simulator_cwd(tmp_path):
@@ -38,7 +38,7 @@ def test_native_workspaces_and_exchange_do_not_follow_simulator_cwd(tmp_path):
 def test_knowledge_overwrites_preserve_executable_versions(tmp_path):
     import json
 
-    from openrsi.components.memory.workspace import WorkspaceKnowledge
+    from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
 
     store = WorkspaceKnowledge(
         tmp_path / "knowledge", access="write", frozen_root=tmp_path / "frozen"
@@ -141,7 +141,7 @@ def test_wall_limit_survives_reset_and_closes_worker(tmp_path):
 
 
 def test_test_phase_cannot_invoke_supplied_reset(tmp_path):
-    from openrsi.components.memory.workspace import WorkspaceKnowledge
+    from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
 
     WorkspaceKnowledge(
         tmp_path / "knowledge", access="write", frozen_root=tmp_path / "frozen"

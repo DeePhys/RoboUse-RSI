@@ -6,7 +6,7 @@ from copy import deepcopy
 
 import numpy as np
 
-from openrsi.components.detection.ik_continuity import IKContinuityError
+from openrsi.evaluation.detection.ik_continuity import IKContinuityError
 from openrsi.integrations.benchmarks.control.robodojo import read_joint_limits
 
 

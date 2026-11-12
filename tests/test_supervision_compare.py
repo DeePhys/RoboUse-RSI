@@ -1,6 +1,6 @@
 import json
 
-from openrsi.analysis.supervision_compare import summarize, write_dashboard
+from openrsi.evaluation.comparison.supervision import summarize, write_dashboard
 from openrsi.runtime.recording import ExperimentRecorder
 
 

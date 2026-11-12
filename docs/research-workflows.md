@@ -20,11 +20,11 @@ flowchart TD
 
 | 需求 | 位置 | 当前接口 |
 | --- | --- | --- |
-| 选择下一场景、尝试次数、何时冻结与测试 | `methods/workflows/campaign.py` | `trial / freeze / finish` |
-| 单场景尝试、反思、经验发布 | `methods/workflows/exploration.py` | `attempt / reflect / publish` |
-| 决策、原语调用与反馈 | 内层方法、`components/agent` | 现有 Agent 契约 |
+| 选择下一场景、尝试次数、何时冻结与测试 | `orchestration/workflows/campaign.py` | `trial / freeze / finish` |
+| 单场景尝试、反思、经验发布 | `orchestration/workflows/exploration.py` | `attempt / reflect / publish` |
+| 决策、原语调用与反馈 | 内层方法、`orchestration/agents` | 现有 Agent 契约 |
 | 计划分支、知识读写、候选评分 | `components` | 可复用算法和工具 |
-| 运行隔离、取消、资源释放、日志 | `runtime/campaign.py` 及各 Trial 执行器 | `core/campaign.py` |
+| 运行隔离、取消、资源释放、日志 | `orchestration/campaign/runner.py` 及各 Trial 执行器 | `core/campaign.py` |
 | 模型和环境协议 | `integrations` | 现有服务与 benchmark 适配器 |
 
 没有新增顶层 experiments、skills 或独立论文方法包。代码不会附带学习好的任务程序、历史记忆或模型资产。

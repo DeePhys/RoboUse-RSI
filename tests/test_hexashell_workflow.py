@@ -10,10 +10,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.components.tools.shell_protocol import base_commands, parse_command
 from openrsi.config.hexashell import HexaShellConfig
 from openrsi.config.shell_profiles import COMMIT, profile, task_prompt, verify_source
 from openrsi.config.task_packs import pack_root
+from openrsi.execution.tools.shell_protocol import base_commands, parse_command
 from openrsi.methods.registry import builtin_methods
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +32,7 @@ def hexa():
     from openrsi.config.shell_profiles import activate
 
     activate(SOURCE)
-    from openrsi.components.tools.shell_registry import Registry
+    from openrsi.execution.tools.shell_registry import Registry
 
     return Registry
 
@@ -228,7 +228,7 @@ class ScriptedSession:
 
 @pytest.mark.parametrize("source", [None, SOURCE])
 def test_real_shell_client_reaches_workflow_scoring_and_records(env, tmp_path, monkeypatch, source):
-    import openrsi.runtime.hexashell as runtime
+    import openrsi.methods.hexashell.runner as runtime
 
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
     monkeypatch.setattr(runtime, "check_installation", lambda config: "fixture")
@@ -259,7 +259,7 @@ def test_real_shell_client_reaches_workflow_scoring_and_records(env, tmp_path, m
 def test_model_failure_or_timeout_never_becomes_scored(
     env, tmp_path, monkeypatch, script, timeout, error
 ):
-    import openrsi.runtime.hexashell as runtime
+    import openrsi.methods.hexashell.runner as runtime
 
     monkeypatch.setattr(ScriptedSession, "script", script)
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
@@ -274,7 +274,7 @@ def test_model_failure_or_timeout_never_becomes_scored(
 
 
 def test_capture_never_starts_model_or_scores(env, tmp_path, monkeypatch):
-    import openrsi.runtime.hexashell as runtime
+    import openrsi.methods.hexashell.runner as runtime
 
     def forbidden(*args):
         raise AssertionError("Model/scorer must not be called")
@@ -289,7 +289,7 @@ def test_capture_never_starts_model_or_scores(env, tmp_path, monkeypatch):
 
 
 def test_request_replay_is_rejected(env, tmp_path):
-    from openrsi.runtime.hexashell import HexaShellContext
+    from openrsi.methods.hexashell.runner import HexaShellContext
 
     output, workspace = tmp_path / "run", tmp_path / "agent"
     output.mkdir()
@@ -315,8 +315,8 @@ def test_read_only_tools_cannot_dispatch_actions_and_partial_failure_keeps_budge
 ):
     import numpy as np
 
-    from openrsi.components.actions.shell_motion.core import BadRequest
     from openrsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
+    from openrsi.robotics.motion.shell_motion.core import BadRequest
 
     api = EpisodeAPI(env, tmp_path)
     tools = hexa(SOURCE)
@@ -360,7 +360,7 @@ def test_session_sandbox_and_config_serialization(tmp_path):
 def test_native_evaluator_owns_setup_and_report(env, tmp_path, monkeypatch, write_report):
     import hashlib
 
-    import openrsi.runtime.hexashell as runtime
+    import openrsi.methods.hexashell.runner as runtime
 
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
     monkeypatch.setattr(runtime, "check_installation", lambda config: "fixture")
@@ -470,8 +470,8 @@ def test_cli_preview_and_check_do_not_start_external_processes(tmp_path, monkeyp
 def test_planner_uses_framework_live_articulation_limits(env, tmp_path, monkeypatch):
     import numpy as np
 
-    from openrsi.components.actions.shell_motion import motion
     from openrsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
+    from openrsi.robotics.motion.shell_motion import motion
 
     manager = env.robot_manager
     manager.num_envs = 1

@@ -70,8 +70,8 @@ def test_rejects_placeholder_mismatch_or_unrepresentable_roles(tmp_path):
 
 
 def test_current_export_is_idempotent_and_preserves_raw_interactions(tmp_path):
-    from openrsi.analysis.dataset_paths import collection_directory, dataset_directory
     from openrsi.core.recording import record_evidence
+    from openrsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
 
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "interactions"}})
     ep = run.episode()

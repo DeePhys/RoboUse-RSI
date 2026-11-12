@@ -1,0 +1,23 @@
+# Execution：策略与代码执行
+
+本子系统将工具请求、程序或策略输出落实为实际动作，保留权限、预算、异常和真实执行回执。执行完成不等于任务成功；目标是否完成由评估器或 benchmark 判断。
+
+| 目录 | 职责 |
+| --- | --- |
+| `actions/` | 动作 episode、候选动作执行、能力调用和实际步数记账 |
+| `policies/` | VLA/WAM 绑定、有限预算 rollout、失败反馈 |
+| `code/kernel/` | 隔离持久 Python worker、RPC、超时、停止和资源清理 |
+| `code/session.py` | 通用持久代码会话、程序产物、知识访问与执行预算 |
+| `code/dialogue/` | 代码对话执行接口、程序执行与 sandbox |
+| `code/native/` | 原生仿真与独立代码策略进程的桥接 |
+| `code/cells/` | 机器人 cells 的装配、证据捕获与宿主 |
+| `code/primitives/` | 代码可见的机器人 API 和参数/结果契约 |
+| `code/presentation/` | 根据实际代码 API 生成模型可见说明和任务输入 |
+| `skills/` | 有界策略 Skill 调用与反馈 |
+| `tools/` | 工具注册、参数校验和注入处理函数 |
+
+理解持久代码执行可以从 `code/session.py` 或 `code/kernel/host.py` 开始。两种原生代码协议仍保留各自输入输出约定，共用的会话和能力集中在本目录；不为目录统一而改变 PyRUA-Lean 的选择性反馈或 HexaShell 的 API。
+
+模型和 benchmark 的原生连接在 Integrations，公共感知/运动算法在 Robotics。代码的局部重试属于正在执行的程序；模型何时生成下一段代码由 Orchestration 或具体 Method 决定。服务、记录和进程启动设施复用 Runtime。
+
+[整体架构](../README.md) · [机器人能力](../robotics/README.md) · [工具契约](tools/README.md) · [方法装配](../methods/README.md)

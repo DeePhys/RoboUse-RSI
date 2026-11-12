@@ -8,8 +8,9 @@ import numpy as np
 import pytest
 
 from openrsi.config.icl import DialogueConfig
-from openrsi.runtime import icl_rollout, robodojo_evaluation
-from openrsi.runtime.policy_failure import PolicyServiceError
+from openrsi.evaluation.runners import robodojo as robodojo_evaluation
+from openrsi.execution.policies.failure import PolicyServiceError
+from openrsi.methods.roboicl import rollout as icl_rollout
 
 
 def episode(tmp_path, monkeypatch, *, reward=0.0, step_limit=200, max_turns=2):

@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from openrsi.analysis.experiments import events
-from openrsi.analysis.live import LiveExperiments, llm_window
 from openrsi.core.recording import record_evidence
 from openrsi.core.recording_format import pack_interaction, unpack_interaction
+from openrsi.evaluation.records.experiments import events
+from openrsi.evaluation.records.live import LiveExperiments, llm_window
 from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.ui.conversations import conversations
 from openrsi.ui.presentation import EventPresentation

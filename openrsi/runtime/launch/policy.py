@@ -14,7 +14,7 @@ def load_policy(name, settings=None, *, benchmark=None):
         raise ValueError(f"Policy {name} supports {entry.benchmarks}, not {benchmark!r}")
     if entry.kind == "model":
         return load_model(name, settings, benchmark=benchmark)
-    from openrsi.runtime.icl.policy import ICLAgent
+    from openrsi.methods.roboicl.policy.policy import ICLAgent
 
     return ICLAgent(dict(settings or {}))
 

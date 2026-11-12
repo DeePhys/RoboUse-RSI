@@ -8,8 +8,8 @@ from openrsi.config.documents import load_mapping
 from openrsi.config.exploration import validate_exploration
 from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from openrsi.integrations.benchmarks.control.dual_arm_bridge import DualArmPrimitiveBridge
-from openrsi.runtime.agent_run import execute_agent
-from openrsi.runtime.exploration import ExplorationRunner
+from openrsi.orchestration.assembly.agent import execute_agent
+from openrsi.orchestration.campaign.exploration import ExplorationRunner
 from openrsi.runtime.services import ServiceRuntime, builtin_registry
 from openrsi.runtime.services.objects import EnvironmentAdapter
 from openrsi.utils.paths import PROJECT_ROOT

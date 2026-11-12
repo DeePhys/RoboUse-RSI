@@ -4,7 +4,7 @@
 
 | 旧补丁 | 现有实现 |
 | --- | --- |
-| `robodojo-openrsi-services.patch` | `openrsi/integrations/benchmarks/robodojo_adapter.py` 注入客户端、设置资源和结果路径；`control/robodojo_execution.py` / `observations/robodojo_capture.py` 处理动作和观测；`openrsi/runtime/robodojo_evaluation.py` 绑定执行流程与失败记录 |
+| `robodojo-openrsi-services.patch` | `openrsi/integrations/benchmarks/robodojo_adapter.py` 注入客户端、设置资源和结果路径；`control/robodojo_execution.py` / `observations/robodojo_capture.py` 处理动作和观测；`openrsi/evaluation/runners/robodojo.py` 绑定执行流程与失败记录 |
 | `isaaclab-disable-hang-dialog.patch` | `openrsi/runtime/hosts/kit_args.py` 提供默认启动参数并尊重用户显式设置 |
 
 | `isaaclab-sim6.patch` / `robodojo-sim6.patch` | 使用匹配的 Python 3.11 / Sim 5.1 独立环境；Sim 6 暂不支持 |

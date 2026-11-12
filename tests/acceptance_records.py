@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 
 import numpy as np
 
-from openrsi.analysis.dataset_paths import collection_directory, dataset_directory
+from openrsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
 from openrsi.ui.server import DashboardServer
 
 

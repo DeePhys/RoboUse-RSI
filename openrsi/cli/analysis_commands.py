@@ -10,7 +10,7 @@ from openrsi.config.cli_defaults import command_default
 
 
 def paired(argv=None):
-    from openrsi.analysis.paired import summarize
+    from openrsi.evaluation.comparison.paired import summarize
     from openrsi.utils.paths import PROJECT_ROOT
 
     parser = argparse.ArgumentParser(
@@ -33,7 +33,7 @@ def build_replay_parser():
 def replay(argv=None):
     parser = build_replay_parser()
     options = parser.parse_args(argv)
-    from openrsi.runtime.replay_icl import run_from_options
+    from openrsi.methods.roboicl.replay import run_from_options
 
     return run_from_options(options)
 
@@ -49,7 +49,7 @@ def report(argv=None):
         parser.add_argument("--manifest", type=Path, required=True)
         parser.add_argument("--output", type=Path)
         options = parser.parse_args(arguments[1:])
-        from openrsi.analysis.supervision_compare import write_dashboard
+        from openrsi.evaluation.comparison.supervision import write_dashboard
 
         print(write_dashboard(options.manifest, options.output))
         return 0
@@ -88,16 +88,16 @@ def report(argv=None):
     if args.reviewer_config and not args.audit:
         parser.error("--reviewer-config requires --audit")
     if args.operation == "paired":
-        from openrsi.analysis.paired import summarize
+        from openrsi.evaluation.comparison.paired import summarize
 
         print("\n".join(summarize(PROJECT_ROOT / "runs", str(args.batch or "*"))))
         return 0
     batch = args.batch or Path(
         (PROJECT_ROOT / "runs/icl-codex/latest-batch.txt").read_text().strip()
     )
-    module = import_module("openrsi.analysis." + args.operation)
+    module = import_module("openrsi.evaluation.records." + args.operation)
     if args.audit:
-        from openrsi.runtime.evaluation.audit import audit
+        from openrsi.evaluation.runners.audit import audit
 
         audit(batch, model=args.review_model, reviewer_config=args.reviewer_config)
     return module.run(batch)

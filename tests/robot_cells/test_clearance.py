@@ -13,12 +13,12 @@ import types
 import numpy as np
 
 import openrsi.core.robot_results as R
-from openrsi.components.actions.geometry3d import homogeneous
-from openrsi.components.actions.pose_control import ik
-from openrsi.components.actions.pose_control.driver import Solid, current, first_hit, path_points
-from openrsi.components.actions.pose_control.pose import rotation_of
 from openrsi.config.robots.robodojo_x5 import TABLE_Z
-from openrsi.runtime.robot_cells.host import RobotHost
+from openrsi.execution.code.cells.host import RobotHost
+from openrsi.robotics.motion.pose_control import ik
+from openrsi.robotics.motion.pose_control.driver import Solid, current, first_hit, path_points
+from openrsi.robotics.motion.pose_control.pose import rotation_of
+from openrsi.robotics.representations.geometry3d import homogeneous
 
 from .test_motion import _Arms
 

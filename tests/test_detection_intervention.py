@@ -8,22 +8,25 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.components.context.strategies import ICLContextStrategy
-from openrsi.components.detection.pipeline import (
+from openrsi.config.intervention import PlanRules
+from openrsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
+from openrsi.evaluation.detection.pipeline import (
     DetectorMonitor,
     MonitorPipeline,
     monitor_result,
     risk_finding,
 )
-from openrsi.components.detection.types import DetectionInput, DetectionOutput
-from openrsi.components.detection.vlm import detect as diagnose
-from openrsi.components.intervention.pipeline import InterventionDecision, InterventionPipeline
-from openrsi.components.memory.episode import InteractionMemory
-from openrsi.config.intervention import PlanRules
-from openrsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
-from openrsi.runtime.episode import EpisodeRunner
-from openrsi.runtime.recovery.robodojo import RoboDojoExecutionMixin
-from openrsi.runtime.recovery.robotwin import RoboTwinExecutionMixin
+from openrsi.evaluation.detection.types import DetectionInput, DetectionOutput
+from openrsi.evaluation.detection.vlm import detect as diagnose
+from openrsi.execution.actions.episode import EpisodeRunner
+from openrsi.memory.context.strategies import ICLContextStrategy
+from openrsi.memory.episode import InteractionMemory
+from openrsi.orchestration.recovery.execution.robodojo import RoboDojoExecutionMixin
+from openrsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin
+from openrsi.orchestration.recovery.planning.pipeline import (
+    InterventionDecision,
+    InterventionPipeline,
+)
 
 
 class Codec:
@@ -186,7 +189,10 @@ def test_generic_plan_rules_allow_policy_or_direct_grasp_and_keep_fault_guards(c
 
 
 def test_robocasa_rules_are_explicit_and_keep_motion_limits():
-    from openrsi.components.intervention.robocasa_rules import RoboCasaPlanRules, _repair_gate_check
+    from openrsi.orchestration.recovery.planning.robocasa_rules import (
+        RoboCasaPlanRules,
+        _repair_gate_check,
+    )
 
     host = RoboCasaPlanRules()
     assert host._policy_step_gate([{"op": "policy"}]) is None
@@ -240,11 +246,12 @@ def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
         "openrsi.integrations.benchmarks",
         "openrsi.integrations",
         "openrsi.methods",
-        "openrsi.components.memory",
+        "openrsi.memory.storage",
+        "openrsi.memory.knowledge",
     )
-    for package in ("detection", "intervention"):
-        assert (root / "components" / package).is_dir()
-        for path in (root / "components" / package).rglob("*.py"):
+    for package in ("evaluation/detection", "evaluation/verification", "orchestration/recovery/planning"):
+        assert (root / package).is_dir()
+        for path in (root / package).rglob("*.py"):
             for node in ast.walk(ast.parse(path.read_text())):
                 imports = (
                     [node.module or ""]

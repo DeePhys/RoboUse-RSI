@@ -6,12 +6,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.components.agent.planning import PlanningAgent
-from openrsi.components.planning.state import PlanStack
-from openrsi.components.tools.capabilities import CapabilityRegistry
-from openrsi.components.tools.planning import register_planning
 from openrsi.core.decisions import Decision, DecisionInput, ToolCall, ToolExecutionContext
 from openrsi.core.types import Observation
+from openrsi.execution.tools.capabilities import CapabilityRegistry
+from openrsi.execution.tools.planning import register_planning
+from openrsi.orchestration.agents.planning import PlanningAgent
+from openrsi.orchestration.planning.state import PlanStack
 
 
 def test_nested_recovery_returns_to_parent_and_roundtrips():
@@ -111,7 +111,7 @@ def test_imagination_cancellation_and_invalid_scores():
 
 def test_assembly_exposes_plans_to_emerge_and_persists_them(tmp_path):
     from openrsi.config.agent import validate_config
-    from openrsi.runtime.agent_run import assemble
+    from openrsi.orchestration.assembly.agent import assemble
     from openrsi.runtime.services import ServiceRuntime, builtin_registry
 
     cfg = json.loads(Path("openrsi/config/emerge.example.json").read_text())

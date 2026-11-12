@@ -10,11 +10,11 @@ from pathlib import Path
 
 from memory_fixtures import sample_memory
 
-from openrsi.components.memory.definition import schema
-from openrsi.components.memory.definition.interaction import Interaction
-from openrsi.components.memory.management.store import BANK_ROOT, MemoryBank
-from openrsi.components.memory.memory_out import fewshot_select
 from openrsi.core.types import Interaction as RuntimeInteraction
+from openrsi.memory.definition import schema
+from openrsi.memory.definition.interaction import Interaction
+from openrsi.memory.selection import fewshot_select
+from openrsi.memory.storage.store import BANK_ROOT, MemoryBank
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -104,7 +104,7 @@ class MemoryArchitectureTests(unittest.TestCase):
                 (folder / "notes.json").write_text(json.dumps({"approved": approved}))
                 (folder / "raw.json").write_text(json.dumps({"kind": "repair"}))
                 (folder / "exemplar.txt").write_text("Example")
-            from openrsi.components.memory.memory_in.examples import load_examples
+            from openrsi.memory.ingestion.examples import load_examples
 
             selected = fewshot_select.pick(
                 "robotwin", "handover_block", 2, examples=load_examples(directory)

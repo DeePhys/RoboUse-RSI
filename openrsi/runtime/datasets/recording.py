@@ -12,7 +12,7 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
-from openrsi.analysis.interaction_records import (
+from openrsi.evaluation.records.interaction_records import (
     interaction_paths,
     read_episode_events,
     read_interaction,

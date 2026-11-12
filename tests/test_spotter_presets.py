@@ -12,7 +12,7 @@ import pytest
 from openrsi.cli.run_commands import supervise
 from openrsi.config.runtime import Settings
 from openrsi.config.supervision import SPOTTER_PRESETS, SupervisionConfig, spotter_preset
-from openrsi.runtime.supervisor import SupervisorLoop
+from openrsi.orchestration.supervision.supervisor import SupervisorLoop
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = ("pi05", "cosmos", "robotwin")
@@ -95,7 +95,7 @@ def captured_loop(monkeypatch):
         def preflight(self):
             return {"ok": True, "checks": []}
 
-    monkeypatch.setattr("openrsi.runtime.supervisor.SupervisorLoop", CapturedLoop)
+    monkeypatch.setattr("openrsi.orchestration.supervision.supervisor.SupervisorLoop", CapturedLoop)
     return captured
 
 

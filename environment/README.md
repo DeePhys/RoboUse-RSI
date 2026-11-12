@@ -2,7 +2,7 @@
 
 本目录维护共享 `.venv` 和存在原生依赖冲突的 benchmark 环境的安装、依赖清单、环境适配和安装验证。
 模型与 benchmark 的加载接口在 [`integrations/models`](../openrsi/integrations/models/README.md) 和 [`integrations/benchmarks`](../openrsi/integrations/benchmarks/README.md)；
-资源下载在 `openrsi/assets`，运行入口在 `openrsi/runtime`，记录分析在 `openrsi/analysis`。
+资源下载在 `openrsi/assets`，运行入口在 `openrsi/runtime`，记录分析在 `openrsi/evaluation/records`。
 
 ## 文件职责
 
@@ -86,7 +86,7 @@ bash environment/install-robodojo-cloth.sh
   --reasoning-effort xhigh --action-horizon 10 --seed 0 --layout 0 --dry-run
 ```
 
-监督运行使用 `.venvs/robodojo-cloth/bin/python -m openrsi serve robodojo`，参数见[监督指南](../openrsi/runtime/supervision/NATIVE.md)，任务改为 `fold_clothes`。策略服务继续使用 `.venvs/pi05`。运行仿真前需接受 NVIDIA 许可；`--dry-run` 不启动仿真。
+监督运行使用 `.venvs/robodojo-cloth/bin/python -m openrsi serve robodojo`，参数见[监督指南](../openrsi/orchestration/supervision/NATIVE.md)，任务改为 `fold_clothes`。策略服务继续使用 `.venvs/pi05`。运行仿真前需接受 NVIDIA 许可；`--dry-run` 不启动仿真。
 
 `robodojo-cloth-requirements.in`、`robodojo-cloth-overrides.txt`、`robodojo-cloth-resolved.txt` 分别保存输入、版本覆盖和依赖快照。IsaacLab 的较新 Starlette 固定版本与 Sim 5.1 自带 FastAPI 冲突，本环境保留 Sim 5.1 兼容版本，不验证直播服务。安装脚本通过 NVIDIA 官方源直连下载，并复用本机缓存。
 

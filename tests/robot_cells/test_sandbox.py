@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROBODOJO = os.environ.get("ROBODOJO_ROOT", "")
 sys.path.insert(0, str(ROOT))
 
-from openrsi.runtime.cell_kernel.host import Kernel  # noqa: E402
+from openrsi.execution.code.kernel.host import Kernel  # noqa: E402
 
 ESCAPES = {
     # each prints "BLOCKED" when the sandbox holds

@@ -12,8 +12,6 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.components.agent.motion_planning.images import encode_jpeg_data_uri
-from openrsi.components.agent.motion_planning.joint import JointAgentPolicy
 from openrsi.config.motion_planning import client_config_from_env
 from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import (
@@ -27,6 +25,8 @@ from openrsi.integrations.providers.tool_client import (
     _retry_delay_seconds,
     classify_openai_error,
 )
+from openrsi.methods.roboprobe.agents.images import encode_jpeg_data_uri
+from openrsi.methods.roboprobe.agents.joint import JointAgentPolicy
 from openrsi.utils.redaction import redact
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1"

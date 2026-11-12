@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from openrsi.analysis.experiments import resolve_artifact
+from openrsi.evaluation.records.experiments import resolve_artifact
 
 ROBOT_FORMAT = "lerobot-v3-video-v1"
 

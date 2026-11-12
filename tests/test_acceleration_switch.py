@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 
 from openrsi.cli.acceleration_commands import evaluate
-from openrsi.runtime import acceleration
+from openrsi.evaluation.comparison import acceleration
 
 
 def _save(path, value):
@@ -101,7 +101,7 @@ def test_config_rejects_nonstring_or_unknown_switch(tmp_path, selection):
 def test_cli_dry_run_prints_effective_switch_and_output_without_running(tmp_path, monkeypatch, capsys):
     path = _configuration(tmp_path, acceleration="off")
     preflight_calls = []
-    monkeypatch.setattr("openrsi.runtime.acceleration_preflight.check_runtime_dependencies",
+    monkeypatch.setattr("openrsi.evaluation.comparison.preflight.check_runtime_dependencies",
                         lambda machine, methods: preflight_calls.append((machine, methods)) or [])
     monkeypatch.setattr(acceleration, "run", lambda *_a, **_kw: pytest.fail("Dry run launched evaluation"))
     output = tmp_path / "dry-output"
@@ -124,7 +124,7 @@ def fake_native_runtime(monkeypatch):
         policies=[], preparations=[], process_count=0, active=0, max_active=0,
         error=False, barrier=None, guard=threading.Lock(),
     )
-    monkeypatch.setattr("openrsi.runtime.acceleration_preflight.check_runtime_dependencies", lambda *_: [])
+    monkeypatch.setattr("openrsi.evaluation.comparison.preflight.check_runtime_dependencies", lambda *_: [])
     monkeypatch.setattr(acceleration.importlib.metadata, "version", lambda _: acceleration.KIT_VERSION)
 
     @contextmanager

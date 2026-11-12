@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.analysis.dataset_paths import dataset_directory
-from openrsi.analysis.interaction_records import read_episode_events
 from openrsi.core.recording import record_evidence
+from openrsi.evaluation.records.dataset_paths import dataset_directory
+from openrsi.evaluation.records.interaction_records import read_episode_events
 from openrsi.runtime.datasets.instructions import _tool_calls, align_instructions
 from openrsi.runtime.datasets.recording import finalize_training
 from openrsi.runtime.datasets.robot import split_segments, training_frames, transitions

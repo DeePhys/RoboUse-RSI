@@ -173,7 +173,7 @@ GRIP_CMD_SHUT = float(os.environ.get("RT_GRIP_CMD_SHUT", "0.5"))
 
 # Treatment arm: another agent's module. Imported here, after the constants,
 # for the same reason as RoboDojo (the mixin may read FRAME_SIZE from us).
-from openrsi.runtime.recovery.robotwin import RoboTwinExecutionMixin  # noqa: E402
+from openrsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin  # noqa: E402
 
 #: Every treatment verb the RoboDojo mixin registers. Whatever the RoboTwin
 #: mixin does not provide is registered as a NotImplementedError stub, so an

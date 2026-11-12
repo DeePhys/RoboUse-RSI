@@ -53,7 +53,7 @@ For the same-Playground distilled-vs-full-history control, export the ordered
 programs and public feedback, including cell-boundary camera observations:
 
 ```python
-from openrsi.analysis.embodied_evo_history import export_public_history
+from openrsi.evaluation.records.embodied_evo_history import export_public_history
 receipt = export_public_history('/absolute/finished/playground/run',
                                 '/absolute/frozen/history.json')
 ```

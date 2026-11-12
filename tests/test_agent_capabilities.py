@@ -5,18 +5,24 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.components.agent import Decision, DecisionInput, DecisionPolicy, ModelAgent, ToolCall
-from openrsi.components.memory.memory_out.trajectory import AnchoredTrajectoryView
-from openrsi.components.memory.tool_memory import ToolMemory
-from openrsi.components.tools.capabilities import CapabilityRegistry
 from openrsi.core.decisions import Capability, ToolOutcome
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Observation
-from openrsi.runtime.agent_loop import AgentRunner
-from openrsi.runtime.capability_execution import (
+from openrsi.execution.actions.capabilities import (
     PolicyBinding,
     RobotCapabilities,
     register_primitive,
 )
+from openrsi.execution.tools.capabilities import CapabilityRegistry
+from openrsi.memory.selection.trajectory import AnchoredTrajectoryView
+from openrsi.memory.tool_memory import ToolMemory
+from openrsi.orchestration.agents import (
+    Decision,
+    DecisionInput,
+    DecisionPolicy,
+    ModelAgent,
+    ToolCall,
+)
+from openrsi.orchestration.agents.runner import AgentRunner
 from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
 from openrsi.runtime.services.objects import ObjectAdapter
 
@@ -364,7 +370,7 @@ def test_runner_requires_owner_thread():
 @pytest.mark.parametrize("empty_experience", [False, True])
 def test_configured_services_execute_vla_and_keep_instruction_local(tmp_path, empty_experience):
     from openrsi.config.agent import validate_config
-    from openrsi.runtime.agent_run import assemble
+    from openrsi.orchestration.assembly.agent import assemble
 
     world = World()
     inputs, resets = [], []
@@ -477,8 +483,8 @@ def test_bad_receipt_is_recorded_then_stops_execution():
 def test_model_images_are_attachments_and_environment_truth_is_omitted():
     import numpy as np
 
-    from openrsi.components.context.decision import decision_payload
     from openrsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
+    from openrsi.memory.context.decision import decision_payload
 
     obs = RoboCasaCodec().observation(
         {
@@ -515,8 +521,8 @@ def test_structured_qwen_service_preserves_multiple_images_and_validates_result(
 ):
     import requests
 
-    from openrsi.components.detection.window_review import SCREEN_SCHEMA
     from openrsi.core.services import CallContext
+    from openrsi.evaluation.detection.window_review import SCREEN_SCHEMA
     from openrsi.integrations.providers.structured_chat import StructuredChatAdapter
 
     recorded = []

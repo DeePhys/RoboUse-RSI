@@ -6,10 +6,10 @@ import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from openrsi.components.context.annotation import annotation_prompt
-from openrsi.components.memory.memory_in.annotations import prepare_annotation
 from openrsi.config.memory import defaults, fewshot_root
 from openrsi.integrations.providers.judge_contracts import SessionInput
+from openrsi.memory.context.annotation import annotation_prompt
+from openrsi.memory.ingestion.annotations import prepare_annotation
 from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 
 

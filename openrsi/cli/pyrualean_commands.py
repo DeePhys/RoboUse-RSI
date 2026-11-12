@@ -57,6 +57,6 @@ def worker(argv=None):
         return 0
     if args.fd is None or args.output is None:
         parser.error("--fd and --output are required for an episode")
-    from openrsi.runtime.native_policy.worker import serve
+    from openrsi.execution.code.native.worker import serve
 
     return serve(args.config, args.fd, args.output, capture_only=args.capture_only)

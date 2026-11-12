@@ -2,8 +2,8 @@
 
 from copy import deepcopy
 
-from openrsi.components.memory.protocols.layered_files import safe_name
 from openrsi.config.agent import validate_config
+from openrsi.memory.protocols.layered_files import safe_name
 
 
 def validate_exploration(config):

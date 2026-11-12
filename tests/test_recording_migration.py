@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from openrsi.analysis.experiments import resolve_artifact
+from openrsi.evaluation.records.experiments import resolve_artifact
 from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.runtime.recording_migration import organize_artifacts
 
@@ -182,7 +182,7 @@ def test_migration_fixes_base64_text_in_typed_layout_with_nested_references(tmp_
     episode.event("llm", "response.received", data={"body": recorder.blob(message)})
     episode.finish("completed")
     recorder.finish("completed")
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.experiments import events
 
     before = events(recorder.root, resolve=True)
     report = organize_artifacts(recorder.root)

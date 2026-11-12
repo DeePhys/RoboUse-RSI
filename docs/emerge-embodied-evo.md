@@ -64,7 +64,7 @@ python -m openrsi launch --config openrsi/config/launch/emerge_policy_robodojo.y
 
 单次 agent 命令仍按上述配置连接；也可用 `openrsi campaign` 自动执行声明的多场景探索、冻结与 Test，见[研究流程](research-workflows.md)。原版使用固定 Playground，并在知识冻结后才采样 Test 场景；当前按配置跨场景运行的 Campaign 是通用扩展，尚未覆盖该完整协议。快照只冻结可转移知识，不包含模型上下文、Python 内存或仿真状态。
 
-代码执行复用现有 `runtime/cell_kernel`，支持 NumPy、math 和既有允许模块。它不复制 EmbodiedEvo 原来的 NumPy facade/AST 检查器，因此不声称执行语法、内建函数或隔离方式与原项目完全一致。超时、取消或 worker 丢失会关闭该会话，不能默默丢弃状态后继续。
+代码执行复用现有 `execution/code/kernel`，支持 NumPy、math 和既有允许模块。它不复制 EmbodiedEvo 原来的 NumPy facade/AST 检查器，因此不声称执行语法、内建函数或隔离方式与原项目完全一致。超时、取消或 worker 丢失会关闭该会话，不能默默丢弃状态后继续。
 
 ## 模型角色与文件中转
 
@@ -126,12 +126,12 @@ UI、ShareGPT 和 LeRobot v3 数据均完成核对。EMERGE 启动会话在评�
 
 | 职责 | 位置 |
 | --- | --- |
-| 动作后验证与恢复流程 | `methods/workflows/verified_agent.py`；判断组件为 `components/detection/subgoal.py` |
-| Skill 文档读取、需求过滤与 workspace 覆盖 | `components/memory/memory_in/skill_documents.py` |
+| 动作后验证与恢复流程 | `orchestration/workflows/verified_agent.py`；判断组件为 `evaluation/verification/subgoal.py` |
+| Skill 文档读取、需求过滤与 workspace 覆盖 | `memory/knowledge/documents.py` |
 | 通用操作说明 | `config/prompts/emerge/`，不包含任务轨迹或学习好的操作代码 |
-| Skills/Lessons 冻结与校验 | `components/memory/workspace.py` |
-| 方法预设注册 | `methods/workflows/{emerge,embodied_evo}.py`，复用 AgentWorkflow |
-| 代码会话与生命周期 | `runtime/code_session.py`，复用 `runtime/cell_kernel` |
+| Skills/Lessons 冻结与校验 | `memory/knowledge/workspace.py` |
+| 方法预设注册 | `orchestration/workflows/{emerge,embodied_evo}.py`，复用 AgentWorkflow |
+| 代码会话与生命周期 | `execution/code/session.py`，复用 `execution/code/kernel` |
 | 模型文件接口与 worker | `integrations/providers/file_relay.py`、`runtime/file_relay.py` |
 | 标准 LIBERO | `integrations/benchmarks/libero_standard.py`，复用 benchmark codec 记录机制 |
 
@@ -145,4 +145,4 @@ EMERGE 示例已增加 `planning`：模型可显式维护任务/恢复分支，�
 
 逐项功能、原版协议差异、公开源码依据与最小验证设计见[八方案功能验收矩阵](rsi-feature-validation-matrix.md)。
 
-组件已按能力拆分：`SubgoalVerifier` 负责判断，`VerifiedAgentWorkflow` 负责验证时机与恢复规则，`WorkspaceKnowledge` 负责知识快照，`PersistentCodeSession` 负责代码执行；Playground/Test 权限配置位于通用 `code_session` 区块，装配映射位于 `runtime/assembly/code_session.py`。配置中的参考方案名保留，旧Python入口不再提供。
+组件已按能力拆分：`SubgoalVerifier` 负责判断，`VerifiedAgentWorkflow` 负责验证时机与恢复规则，`WorkspaceKnowledge` 负责知识快照，`PersistentCodeSession` 负责代码执行；Playground/Test 权限配置位于通用 `code_session` 区块，装配映射位于 `execution/code/configuration.py`。配置中的参考方案名保留，旧Python入口不再提供。

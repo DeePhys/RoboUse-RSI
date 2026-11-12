@@ -6,7 +6,7 @@ from dataclasses import asdict
 import pytest
 
 from openrsi.core.decisions import Capability
-from openrsi.runtime.memory_corpus import freeze_plan
+from openrsi.memory.knowledge.corpus import freeze_plan
 
 
 @pytest.mark.parametrize(

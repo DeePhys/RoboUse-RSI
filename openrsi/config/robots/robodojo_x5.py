@@ -96,3 +96,6 @@ JOINT_CHANNELS: tuple[tuple[str, int], ...] = (
     ("right_arm_joint_state", 6),
     ("right_ee_joint_state", 1),
 )
+
+# Tool-center offset from link6 in the packaged X5 primitive geometry, in metres.
+TCP_OFFSET = 0.145

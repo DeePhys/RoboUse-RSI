@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 import pytest
 
-from openrsi.runtime.service_rollout import run_episode
+from openrsi.execution.policies.service_rollout import run_episode
 from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 
 

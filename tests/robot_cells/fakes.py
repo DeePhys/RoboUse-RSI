@@ -17,18 +17,18 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from openrsi.components.actions.geometry3d import homogeneous, rot_z
-from openrsi.components.actions.pose_control.chain import arm_chain
-from openrsi.components.perception.multiview.cameras import (
+from openrsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
+from openrsi.core.execution import EXECUTION_STATUS_KEY
+from openrsi.integrations.providers.cell_gateway import Reply
+from openrsi.robotics.motion.pose_control.chain import arm_chain
+from openrsi.robotics.perception.multiview.cameras import (
     HEAD_FOCAL,
     HEAD_POSE,
     WRIST_FOCAL,
     Camera,
     wrist_pose,
 )
-from openrsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
-from openrsi.core.execution import EXECUTION_STATUS_KEY
-from openrsi.integrations.providers.cell_gateway import Reply
+from openrsi.robotics.representations.geometry3d import homogeneous, rot_z
 
 
 @dataclass

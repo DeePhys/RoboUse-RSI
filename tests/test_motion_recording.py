@@ -7,12 +7,12 @@ import pytest
 from test_roboprobe_joint import _move, _spec
 from test_roboprobe_runtime import FakeEnvironment, FakePolicy
 
-from openrsi.analysis.interaction_records import read_episode_events
 from openrsi.core.motion import InfrastructureFailure, MotionPlan
 from openrsi.core.recording import record_evidence
 from openrsi.core.recording_format import LAYOUT
 from openrsi.core.types import Action
-from openrsi.runtime.motion_planning import joint
+from openrsi.evaluation.records.interaction_records import read_episode_events
+from openrsi.methods.roboprobe.execution import joint
 from openrsi.runtime.recording import ExperimentRecorder
 
 

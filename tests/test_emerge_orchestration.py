@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.components.planning.emerge import EmergeState
+from openrsi.methods.emerge.state import EmergeState
 
 
 def step(goal):
@@ -65,8 +65,8 @@ def test_mode_requires_tool_detail_and_new_facts_reject_old_values():
 def test_specialist_context_has_no_main_history_or_tools():
     from test_native_methods import Service
 
-    from openrsi.components.detection.emerge import EmergeVerifier
     from openrsi.core.types import Observation
+    from openrsi.methods.emerge.verification import EmergeVerifier
 
     service = Service(passed())
     verifier = EmergeVerifier(service)
@@ -100,7 +100,7 @@ def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(tmp_p
     from openrsi.core.services import BaseAdapter
     from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
     from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-    from openrsi.runtime.agent_run import execute_agent
+    from openrsi.orchestration.assembly.agent import execute_agent
     from openrsi.runtime.services import ServiceRuntime, builtin_registry
 
     scene = Scene()
@@ -192,10 +192,10 @@ def test_failed_precondition_blocks_execution_and_monitor_stops_remaining_contro
     from test_native_methods import context
     from test_native_methods_recording import Scene
 
-    from openrsi.components.actions.chunks import native_chunk
+    from openrsi.execution.actions.capabilities import RobotCapabilities
     from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-    from openrsi.methods.workflows.emerge import EmergeWorkflow
-    from openrsi.runtime.capability_execution import RobotCapabilities
+    from openrsi.methods.emerge.workflow import EmergeWorkflow
+    from openrsi.robotics.representations.chunks import native_chunk
 
     scene = Scene()
     scene.reset()

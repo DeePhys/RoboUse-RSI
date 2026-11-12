@@ -69,7 +69,7 @@
 
 参考：框架契约。
 
-当前代码定位：[decisions.py](../openrsi/core/decisions.py)、[types.py](../openrsi/core/types.py)、[core.py](../openrsi/runtime/services/core.py)、[recording.py](../openrsi/runtime/recording/__init__.py)、[campaign.py](../openrsi/runtime/campaign.py)、[campaign_knowledge.py](../openrsi/runtime/campaign_knowledge.py)。
+当前代码定位：[decisions.py](../openrsi/core/decisions.py)、[types.py](../openrsi/core/types.py)、[core.py](../openrsi/runtime/services/core.py)、[recording.py](../openrsi/runtime/recording/__init__.py)、[campaign.py](../openrsi/orchestration/campaign/runner.py)、[campaign_knowledge.py](../openrsi/memory/knowledge/publication.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_services.py](../tests/test_services.py)、[test_architecture.py](../tests/test_architecture.py)、[test_experiment_recording.py](../tests/test_experiment_recording.py)、[test_training_recording.py](../tests/test_training_recording.py)、[test_campaign.py](../tests/test_campaign.py)。
 
@@ -113,7 +113,7 @@
 
 参考：RoboICL 17b379a；MIT。
 
-当前代码定位：[trajectory.py](../openrsi/components/memory/memory_out/trajectory.py)、[icl](../openrsi/runtime/icl)、[icl](../openrsi/config/icl)、[robodojo_execution.py](../openrsi/integrations/benchmarks/control/robodojo_execution.py)。
+当前代码定位：[trajectory.py](../openrsi/memory/selection/trajectory.py)、[icl](../openrsi/methods/roboicl/policy)、[icl](../openrsi/config/icl)、[robodojo_execution.py](../openrsi/integrations/benchmarks/control/robodojo_execution.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_icl_memory_strategies.py](../tests/test_icl_memory_strategies.py)、[test_trajectory_memory.py](../tests/test_trajectory_memory.py)、[test_owned_icl.py](../tests/test_owned_icl.py)、[test_icl_ik_execution.py](../tests/test_icl_ik_execution.py)、[test_icl_reference_setting.py](../tests/test_icl_reference_setting.py)。
 
@@ -145,7 +145,7 @@
 
 参考：Spotter e90090c；MIT。
 
-当前代码定位：[window_supervision.py](../openrsi/methods/workflows/window_supervision.py)、[supervised_rollout.py](../openrsi/runtime/supervised_rollout.py)、[reviews.py](../openrsi/components/memory/memory_out/reviews.py)、[supervision.py](../openrsi/config/supervision.py)。
+当前代码定位：[window_supervision.py](../openrsi/orchestration/workflows/window_supervision.py)、[supervised_rollout.py](../openrsi/orchestration/supervision/runner.py)、[reviews.py](../openrsi/memory/selection/reviews.py)、[supervision.py](../openrsi/config/supervision.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_window_supervision.py](../tests/test_window_supervision.py)、[test_spotter_presets.py](../tests/test_spotter_presets.py)、[test_supervision_examples.py](../tests/test_supervision_examples.py)、[test_structured_providers.py](../tests/test_structured_providers.py)。
 
@@ -177,7 +177,7 @@
 
 参考：RPent 0e406bb；Apache-2.0。
 
-当前代码定位：[policy_skill.py](../openrsi/runtime/policy_skill.py)、[grasp_stop.py](../openrsi/components/actions/grasp_stop.py)、[corpus.py](../openrsi/components/memory/management/corpus.py)、[distillation.py](../openrsi/components/memory/memory_in/distillation.py)、[grounded_plan.py](../openrsi/components/agent/grounded_plan.py)、[exploration.py](../openrsi/runtime/exploration.py)。
+当前代码定位：[policy_skill.py](../openrsi/execution/skills/policy.py)、[grasp_stop.py](../openrsi/evaluation/detection/grasp_stop.py)、[corpus.py](../openrsi/memory/storage/corpus.py)、[distillation.py](../openrsi/memory/distillation/experience.py)、[grounded_plan.py](../openrsi/orchestration/agents/grounded_plan.py)、[exploration.py](../openrsi/orchestration/campaign/exploration.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_layered_exploration.py](../tests/test_layered_exploration.py)、[test_native_planner.py](../tests/test_native_planner.py)、[test_frozen_terminal.py](../tests/test_frozen_terminal.py)、[test_memory_protocols.py](../tests/test_memory_protocols.py)。
 
@@ -214,7 +214,7 @@
 
 参考：RoboProbe 3c0bc68；Apache-2.0。
 
-当前代码定位：[motion_planning](../openrsi/components/agent/motion_planning)、[joint_targets.py](../openrsi/components/actions/joint_targets.py)、[cartesian.py](../openrsi/components/actions/cartesian.py)、[motion](../openrsi/integrations/benchmarks/motion)、[motion_planning](../openrsi/runtime/motion_planning)。
+当前代码定位：[motion_planning](../openrsi/methods/roboprobe/agents)、[joint_targets.py](../openrsi/robotics/motion/joint_targets.py)、[cartesian.py](../openrsi/robotics/motion/cartesian.py)、[motion](../openrsi/integrations/benchmarks/motion)、[motion_planning](../openrsi/methods/roboprobe/execution)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_roboprobe_joint.py](../tests/test_roboprobe_joint.py)、[test_roboprobe_eef.py](../tests/test_roboprobe_eef.py)、[test_roboprobe_embodiment.py](../tests/test_roboprobe_embodiment.py)、[test_motion_recording.py](../tests/test_motion_recording.py)。
 
@@ -244,7 +244,7 @@
 
 参考：新版e0190dd；旧版d1a2a24；Apache-2.0。
 
-当前代码定位：[robot_cells.py](../openrsi/components/tools/robot_cells.py)、[multiview](../openrsi/components/perception/multiview)、[pose_control](../openrsi/components/actions/pose_control)、[image_window.py](../openrsi/components/memory/image_window.py)、[robot_cells.py](../openrsi/methods/workflows/robot_cells.py)、[cell_kernel](../openrsi/runtime/cell_kernel)。
+当前代码定位：[robot_cells.py](../openrsi/execution/tools/robot_cells.py)、[multiview](../openrsi/robotics/perception/multiview)、[pose_control](../openrsi/robotics/motion/pose_control)、[image_window.py](../openrsi/memory/context/image_window.py)、[robot_cells.py](../openrsi/orchestration/workflows/robot_cells.py)、[cell_kernel](../openrsi/execution/code/kernel)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_integration.py](../tests/robot_cells/test_integration.py)、[test_vision.py](../tests/robot_cells/test_vision.py)、[test_motion.py](../tests/robot_cells/test_motion.py)、[test_stops.py](../tests/robot_cells/test_stops.py)、[test_llm.py](../tests/robot_cells/test_llm.py)、[test_hexashell_workflow.py](../tests/test_hexashell_workflow.py)。
 
@@ -289,7 +289,7 @@
 
 参考：PyRUA-Lean a8ed9fa；Apache-2.0。
 
-当前代码定位：[python_cells](../openrsi/components/tools/python_cells)、[x5_kinematics.py](../openrsi/components/actions/x5_kinematics.py)、[rgb_geometry.py](../openrsi/components/perception/rgb_geometry.py)、[code_dialogue.py](../openrsi/methods/workflows/code_dialogue.py)、[native_policy](../openrsi/runtime/native_policy)、[code_chat.py](../openrsi/integrations/providers/code_chat.py)。
+当前代码定位：[python_cells](../openrsi/execution/code/primitives)、[x5_kinematics.py](../openrsi/robotics/motion/x5_kinematics.py)、[rgb_geometry.py](../openrsi/robotics/perception/rgb_geometry.py)、[code_dialogue.py](../openrsi/orchestration/workflows/code_dialogue.py)、[native_policy](../openrsi/execution/code/native)、[code_chat.py](../openrsi/integrations/providers/code_chat.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_pyrualean.py](../tests/test_pyrualean.py)、[test_empty_defaults.py](../tests/test_empty_defaults.py)、[test_execution_layers.py](../tests/test_execution_layers.py)。
 
@@ -324,7 +324,7 @@
 
 参考：EMERGE d6d0a2e；已记录Apache文本与元数据冲突。
 
-当前代码定位：[subgoal.py](../openrsi/components/detection/subgoal.py)、[plan_stack.py](../openrsi/components/planning/state.py)、[planning.py](../openrsi/components/tools/planning.py)、[planning.py](../openrsi/runtime/planning.py)、[candidates.py](../openrsi/components/actions/candidates.py)、[candidate_loop.py](../openrsi/runtime/candidate_loop.py)、[emerge.py](../openrsi/methods/workflows/emerge.py)。
+当前代码定位：[subgoal.py](../openrsi/evaluation/verification/subgoal.py)、[plan_stack.py](../openrsi/orchestration/planning/state.py)、[planning.py](../openrsi/execution/tools/planning.py)、[planning.py](../openrsi/orchestration/planning/tools.py)、[candidates.py](../openrsi/execution/actions/candidates.py)、[candidate_loop.py](../openrsi/execution/actions/candidates_run.py)、[emerge.py](../openrsi/methods/emerge/workflow.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_native_methods.py](../tests/test_native_methods.py)、[test_planning.py](../tests/test_planning.py)、[test_execution_layers.py](../tests/test_execution_layers.py)、[test_native_methods_recording.py](../tests/test_native_methods_recording.py)。
 
@@ -363,7 +363,7 @@
 
 参考：EmbodiedEvo 689a09b；源码可见但项目级许可未选定。
 
-当前代码定位：[code_session.py](../openrsi/runtime/code_session.py)、[workspace.py](../openrsi/components/memory/workspace.py)、[campaign.py](../openrsi/runtime/campaign.py)、[campaign_knowledge.py](../openrsi/runtime/campaign_knowledge.py)、[embodied_evo.campaign.yaml](../openrsi/config/embodied_evo.campaign.yaml)。
+当前代码定位：[code_session.py](../openrsi/execution/code/session.py)、[workspace.py](../openrsi/memory/knowledge/workspace.py)、[campaign.py](../openrsi/orchestration/campaign/runner.py)、[campaign_knowledge.py](../openrsi/memory/knowledge/publication.py)、[embodied_evo.campaign.yaml](../openrsi/config/embodied_evo.campaign.yaml)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_native_methods.py](../tests/test_native_methods.py)、[test_native_methods_recording.py](../tests/test_native_methods_recording.py)、[test_campaign.py](../tests/test_campaign.py)。
 

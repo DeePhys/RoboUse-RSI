@@ -15,11 +15,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.components.detection import screener
-from openrsi.components.detection.types import DetectionInput
 from openrsi.config.runtime import Settings
 from openrsi.config.supervision import SupervisionConfig
-from openrsi.runtime.supervisor import SupervisorLoop
+from openrsi.evaluation.detection import screener
+from openrsi.evaluation.detection.types import DetectionInput
+from openrsi.orchestration.supervision.supervisor import SupervisorLoop
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -95,7 +95,7 @@ def test_supervisor_resource_preflight_and_actual_driver_startup(family, tmp_pat
         "FAMILY_OVERRIDE": family,
     }
     completed = subprocess.run(
-        ["bash", str(ROOT / "openrsi/runtime/supervision/driver.sh"), "0"],
+        ["bash", str(ROOT / "openrsi/orchestration/supervision/driver.sh"), "0"],
         env=env,
         text=True,
         capture_output=True,
@@ -333,7 +333,7 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
         "ACT_DEADLINE": "20",
     }
     completed = subprocess.run(
-        ["bash", str(ROOT / "openrsi/runtime/supervision/driver.sh"), str(lane)],
+        ["bash", str(ROOT / "openrsi/orchestration/supervision/driver.sh"), str(lane)],
         env=env,
         cwd=tmp_path,
         capture_output=True,
@@ -399,7 +399,7 @@ def test_result_summary_counts_model_call_duration_once(tmp_path):
         for suffix in (".json", ".call.json"):
             path.with_suffix(suffix).write_text(json.dumps({"duration_ms": duration}))
     (tmp_path / "screen_w1.json").write_text('{"dt": 0.5}')
-    script = (ROOT / "openrsi/runtime/supervision/driver.sh").read_text()
+    script = (ROOT / "openrsi/orchestration/supervision/driver.sh").read_text()
     writer = script.rsplit("<< 'PY' >> $RESULTS\n", 1)[1].split("\nPY", 1)[0]
     arguments = [
         "cell",

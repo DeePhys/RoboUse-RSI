@@ -12,8 +12,8 @@ from openrsi.core.recording import record_evidence
 
 
 def test_hexashell_cells_products(tmp_path, monkeypatch):
-    import openrsi.runtime.native_policy.controller as runtime
-    from openrsi.runtime.robot_cells.controller import run_native
+    import openrsi.execution.code.native.controller as runtime
+    from openrsi.execution.code.cells.controller import run_native
 
     original = runtime.owned_process
     bootstrap = """
@@ -64,8 +64,8 @@ raise SystemExit(worker(sys.argv[1:]))
 
 
 def test_spotter_products(tmp_path):
-    from openrsi.runtime.recovery.robodojo_supervision import RoboDojoSupervision
-    from openrsi.runtime.supervised_rollout import WindowSupervisor
+    from openrsi.orchestration.recovery.execution.robodojo_supervision import RoboDojoSupervision
+    from openrsi.orchestration.supervision.runner import WindowSupervisor
 
     env = FakeEnv(limit=12)
     env.end_flag = [False]
@@ -129,7 +129,7 @@ def test_supervision_image_is_never_truncated_during_review(tmp_path, monkeypatc
     from PIL import Image
 
     from openrsi.core.types import Observation
-    from openrsi.runtime.supervised_rollout import save_observation
+    from openrsi.orchestration.supervision.runner import save_observation
 
     observation = Observation(
         "fixture", 3, {"overview": np.full((8, 8, 3), 80, dtype=np.uint8)}, {}

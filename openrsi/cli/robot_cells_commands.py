@@ -16,15 +16,15 @@ def worker(argv=None):
     from openrsi.config.robot_cells import RobotCellsConfig
 
     if args.check:
-        from openrsi.runtime.robot_cells.episode import check_dependencies
+        from openrsi.execution.code.cells.episode import check_dependencies
 
         RobotCellsConfig.load(args.config)
         print(json.dumps(check_dependencies()))
         return 0
     if args.fd is None or args.output is None:
         parser.error("--fd and --output are required")
-    from openrsi.runtime.native_policy.worker import serve
-    from openrsi.runtime.robot_cells.episode import play
+    from openrsi.execution.code.cells.episode import play
+    from openrsi.execution.code.native.worker import serve
 
     return serve(
         args.config,

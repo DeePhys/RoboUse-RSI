@@ -108,7 +108,7 @@ class FakeEnv:
         self.eval_one_episode = lambda: None
 
     def get_obs(self):
-        import openrsi.components.actions.x5_kinematics as kin
+        import openrsi.robotics.motion.x5_kinematics as kin
 
         state = dict(self.state)
         for arm in ("left", "right"):
@@ -203,7 +203,7 @@ def configuration(tmp_path, **settings):
 
 
 def test_real_worker_capture_has_no_actions_or_score(upstream, tmp_path):
-    from openrsi.runtime.pyrualean import run
+    from openrsi.methods.pyrualean.runner import run
 
     env, output = FakeEnv(), tmp_path / "capture"
     result = run(
@@ -288,7 +288,7 @@ def scripted_endpoint(calls, *, error=False):
 @pytest.fixture
 def fake_sam3_worker(upstream, monkeypatch):
     """Only replace SAM3 in a test subprocess; actual bridge, cells, HTTP agent and IK run."""
-    import openrsi.runtime.native_policy.controller as runtime
+    import openrsi.execution.code.native.controller as runtime
 
     original = runtime.owned_process
     bootstrap = """
@@ -318,7 +318,7 @@ raise SystemExit(worker(sys.argv[1:]))
 
 
 def test_cells_http_motion_and_native_reporting(fake_sam3_worker, tmp_path):
-    from openrsi.runtime.pyrualean import run_native
+    from openrsi.methods.pyrualean.runner import run_native
 
     checkpoint = tmp_path / "fake-sam3.pt"
     checkpoint.touch()
@@ -345,7 +345,7 @@ def test_cells_http_motion_and_native_reporting(fake_sam3_worker, tmp_path):
     assert result["completed"] and result["scored"] and result["success"] is False
     assert result["native_score"] == 25
     assert env.setup == ["native_setup", "native_report"]
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.experiments import events
 
     rows = list(events(output, resolve=True))
     actions = [
@@ -383,7 +383,7 @@ def test_cells_http_motion_and_native_reporting(fake_sam3_worker, tmp_path):
     assert len(tool_events) == 4
     assert tool_events[-1]["tool"] == "finish"
     assert tool_events[0]["returned_images"]
-    from openrsi.analysis.dataset_paths import dataset_directory
+    from openrsi.evaluation.records.dataset_paths import dataset_directory
 
     manifest = json.loads((output / "manifest.json").read_text())
     assert manifest["recording"]["primary"] == "dual-v1"
@@ -410,7 +410,7 @@ def test_cells_http_motion_and_native_reporting(fake_sam3_worker, tmp_path):
 
 
 def test_provider_failure_is_unscored_with_no_native_report(fake_sam3_worker, tmp_path):
-    from openrsi.runtime.pyrualean import run_native
+    from openrsi.methods.pyrualean.runner import run_native
 
     checkpoint = tmp_path / "fake-sam3.pt"
     checkpoint.touch()
@@ -426,7 +426,7 @@ def test_provider_failure_is_unscored_with_no_native_report(fake_sam3_worker, tm
     assert result["task"]["success"] is None
     assert env.take_action_cnt[0] == 0
     assert not (env.save_dir / "_result.json").exists()
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.experiments import events
 
     rows = list(events(output, resolve=True))
     assert not any(row["event"] == "robot.transition" for row in rows)
@@ -443,7 +443,7 @@ def test_provider_failure_is_unscored_with_no_native_report(fake_sam3_worker, tm
 def test_native_and_cell_budgets_preserve_last_step(
     fake_sam3_worker, tmp_path, limit, max_turns, expected_steps, expected_status
 ):
-    from openrsi.runtime.pyrualean import run_native
+    from openrsi.methods.pyrualean.runner import run_native
 
     checkpoint = tmp_path / "fake-sam3.pt"
     checkpoint.touch()
@@ -458,7 +458,7 @@ def test_native_and_cell_budgets_preserve_last_step(
         result = run_native(env, config, output, task="fold_clothes")
     assert result["steps"] == expected_steps and result["status"] == expected_status
     assert result["completed"] and result["scored"] and result["success"] is False
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.experiments import events
 
     rows = list(events(output, resolve=True))
     policy = next(row["data"] for row in rows if row["event"] == "code_policy.result")
@@ -467,7 +467,7 @@ def test_native_and_cell_budgets_preserve_last_step(
 
 
 def test_noncooperative_cell_is_bounded_and_worker_reaped(fake_sam3_worker, tmp_path):
-    from openrsi.runtime.pyrualean import run
+    from openrsi.methods.pyrualean.runner import run
 
     checkpoint = tmp_path / "fake-sam3.pt"
     checkpoint.touch()
@@ -488,7 +488,7 @@ def test_noncooperative_cell_is_bounded_and_worker_reaped(fake_sam3_worker, tmp_
 
 
 def test_dispatch_cannot_replay_an_action(upstream, tmp_path):
-    from openrsi.runtime.pyrualean import PyRUALeanContext
+    from openrsi.methods.pyrualean.runner import PyRUALeanContext
 
     context = PyRUALeanContext(FakeEnv(), configuration(tmp_path), tmp_path, "fold_clothes")
     action = {key: [0] * size for key, size in ACTION.items()}
@@ -501,7 +501,7 @@ def test_dispatch_cannot_replay_an_action(upstream, tmp_path):
 
 
 def test_deadline_prevents_dispatch(upstream, tmp_path):
-    from openrsi.runtime.pyrualean import PyRUALeanContext
+    from openrsi.methods.pyrualean.runner import PyRUALeanContext
 
     context = PyRUALeanContext(FakeEnv(), configuration(tmp_path), tmp_path, "fold_clothes")
     context.deadline = time.monotonic() - 1
@@ -540,9 +540,9 @@ def test_cli_dry_run_uses_requested_seed_variant_and_joint_workflow(upstream, ca
 
 
 def test_failed_http_exchange_preserves_provider_body_without_a_training_target(tmp_path):
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.experiments import events
+    from openrsi.execution.code.native.model import recorded_transport
     from openrsi.runtime.datasets.dialogues import dialogue
-    from openrsi.runtime.native_policy.model import recorded_transport
     from openrsi.runtime.recording import ExperimentRecorder
 
     recorder = ExperimentRecorder(tmp_path / "provider-error", {"recording": {"primary": "logs"}})
@@ -591,7 +591,7 @@ def test_codex_transport_preserves_logical_history_and_tool_contracts(tmp_path, 
 
 
 def test_codex_recording_uses_provider_events_not_a_second_http_exchange(monkeypatch):
-    from openrsi.runtime.native_policy import model
+    from openrsi.execution.code.native import model
 
     events = []
     monkeypatch.setattr(model, "current_sink", lambda: None)
@@ -617,11 +617,11 @@ def test_explicit_model_transports_reject_unsupported_variants():
 def test_cells_delegate_policy_across_process_and_export_instructions(
     fake_sam3_worker, tmp_path, limit, expected
 ):
-    from openrsi.analysis.dataset_paths import dataset_directory
-    from openrsi.analysis.experiments import events
+    from openrsi.evaluation.records.dataset_paths import dataset_directory
+    from openrsi.evaluation.records.experiments import events
     from openrsi.integrations.transport.http_rpc import HttpRpcServer
     from openrsi.integrations.transport.policy import dispatch_for
-    from openrsi.runtime.pyrualean import run_native
+    from openrsi.methods.pyrualean.runner import run_native
 
     env = FakeEnv(limit=limit)
     env.save_dir = tmp_path / "native"

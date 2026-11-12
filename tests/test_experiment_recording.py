@@ -10,9 +10,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from openrsi.analysis.experiments import events, resolve_artifact
 from openrsi.core.recording import record_evidence
 from openrsi.core.services import RoleBinding, ServiceSpec
+from openrsi.evaluation.records.experiments import events, resolve_artifact
 from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.runtime.services import AdapterRegistry, ServiceRuntime
 from openrsi.runtime.services.objects import ObjectAdapter
@@ -104,7 +104,7 @@ def test_process_and_thread_events_have_unique_monotonic_sequence(tmp_path):
     assert len(rows) == 36
     assert len({r["event_id"] for r in rows}) == 36
     assert [r["sequence"] for r in rows] == list(range(1, 37))
-    from openrsi.analysis.interaction_records import read_interaction
+    from openrsi.evaluation.records.interaction_records import read_interaction
 
     for category in ("runtime", "llm"):
         saved = [
@@ -160,7 +160,7 @@ def test_default_workspace_is_temporary_and_debug_is_retained(tmp_path):
 
 
 def test_native_evaluation_adapter_keeps_products_and_uses_real_scores(tmp_path):
-    from openrsi.runtime.evaluation.recording import run_recorded_evaluation
+    from openrsi.evaluation.runners.recording import run_recorded_evaluation
 
     @dataclass
     class Config:
@@ -218,7 +218,7 @@ def test_canonical_video_preserves_sparse_steps_without_execution_trace(tmp_path
 
     import imageio_ffmpeg
 
-    from openrsi.runtime.agent_run import save_environment_artifacts
+    from openrsi.orchestration.assembly.agent import save_environment_artifacts
 
     recording = ExperimentRecorder(tmp_path / "run")
     episode = recording.episode()

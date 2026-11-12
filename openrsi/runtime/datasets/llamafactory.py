@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from openrsi.analysis.experiments import resolve_artifact
+from openrsi.evaluation.records.experiments import resolve_artifact
 
 FORMAT = "llamafactory-sharegpt-v1"
 

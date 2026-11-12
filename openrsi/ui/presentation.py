@@ -5,7 +5,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-from openrsi.analysis.live import contained
+from openrsi.evaluation.records.live import contained
 
 OPERATIONS = {
     "python": "执行 Python cell",
@@ -132,7 +132,7 @@ class EventPresentation:
         if isinstance(ref, dict) and "robot_ref" in ref:
             if ref.get("feature", "").startswith("observation.images."):
                 return ref
-            from openrsi.analysis.training_records import dataset_cell
+            from openrsi.evaluation.records.training_records import dataset_cell
 
             return dataset_cell(self.root, ref)
         if isinstance(ref, dict) and any(

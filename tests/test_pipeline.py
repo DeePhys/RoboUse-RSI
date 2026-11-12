@@ -2,10 +2,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from openrsi.components.context.strategies import ICLContextStrategy
-from openrsi.components.detection.pipeline import MonitorInput, MonitorPipeline
-from openrsi.components.memory.episode import EpisodeInteractionMemory
-from openrsi.components.memory.memory_out.interaction import UniformInteractionSelector
 from openrsi.config.pipeline import PipelineConfig
 from openrsi.core.types import (
     Action,
@@ -16,9 +12,13 @@ from openrsi.core.types import (
     MonitorResult,
     Observation,
 )
+from openrsi.evaluation.detection.pipeline import MonitorInput, MonitorPipeline
+from openrsi.execution.actions.episode import EpisodeRunner
 from openrsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
-from openrsi.runtime.assembly.pipeline import build_context, build_memory
-from openrsi.runtime.episode import EpisodeRunner
+from openrsi.memory.context.strategies import ICLContextStrategy
+from openrsi.memory.episode import EpisodeInteractionMemory
+from openrsi.memory.selection.interaction import UniformInteractionSelector
+from openrsi.orchestration.assembly.pipeline import build_context, build_memory
 
 
 def interaction(step: int) -> Interaction:

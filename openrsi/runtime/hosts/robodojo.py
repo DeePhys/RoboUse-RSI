@@ -103,7 +103,7 @@ def run_from_options(args) -> int:
     os.environ["OPENRSI_DATA_ROOT"] = str(data_root)
     os.environ["OPENRSI_RESULTS_ROOT"] = str(results_root)
     if roboprobe:
-        from openrsi.runtime.motion_planning.host import prepare_environment_paths
+        from openrsi.methods.roboprobe.execution.host import prepare_environment_paths
 
         prepare_environment_paths(ROBODOJO, results_root, os.environ)
     os.chdir(results_root)
@@ -243,9 +243,9 @@ def run_from_options(args) -> int:
 
         if args.rollout in ("pyrualean", "robot_cells"):
             if args.rollout == "robot_cells":
-                from openrsi.runtime.robot_cells.controller import run_native
+                from openrsi.execution.code.cells.controller import run_native
             else:
-                from openrsi.runtime.pyrualean import run_native
+                from openrsi.methods.pyrualean.runner import run_native
 
             if args.max_steps is not None:
                 if args.max_steps <= 0:
@@ -258,7 +258,7 @@ def run_from_options(args) -> int:
             return 0
 
         if args.rollout == "hexashell":
-            from openrsi.runtime.hexashell import run_native
+            from openrsi.methods.hexashell.runner import run_native
 
             if args.max_steps is not None:
                 if args.max_steps <= 0:
@@ -277,10 +277,10 @@ def run_from_options(args) -> int:
             run(env)
             return 0
 
-        from openrsi.runtime import policy_rollout
-        from openrsi.runtime.icl_rollout import eval_one_episode
-        from openrsi.runtime.robodojo_evaluation import bind_evaluation
-        from openrsi.runtime.service_rollout import run_episode
+        from openrsi.evaluation.runners.robodojo import bind_evaluation
+        from openrsi.execution.policies import rollout as policy_rollout
+        from openrsi.execution.policies.service_rollout import run_episode
+        from openrsi.methods.roboicl.rollout import eval_one_episode
 
         def owned_rollout(instance, client):
             return run_episode(instance, client, eval_one_episode)
@@ -318,14 +318,16 @@ def run_from_options(args) -> int:
             experiment_output = run_directory(experiment_identity(naming_config), results_root)
             print(f"Experiment output: {experiment_output}", flush=True)
         if roboprobe:
-            from openrsi.runtime.motion_planning.host import bind_rollout
+            from openrsi.methods.roboprobe.execution.host import bind_rollout
 
             env._openrsi_motion_directory = experiment_output
             env._openrsi_experiment = experiment_spec
             bind_rollout(env, args.rollout)
         if args.rollout == "supervised":
-            from openrsi.runtime.recovery.robodojo_supervision import RoboDojoSupervision
-            from openrsi.runtime.supervised_rollout import run_episode as supervised_episode
+            from openrsi.orchestration.recovery.execution.robodojo_supervision import (
+                RoboDojoSupervision,
+            )
+            from openrsi.orchestration.supervision.runner import run_episode as supervised_episode
 
             def supervised(instance, client):
                 bridge = RoboDojoSupervision(instance)

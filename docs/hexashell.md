@@ -69,14 +69,14 @@ LLM 只有两个顶层工具：`python` 和 `finish`。`finish` 停止尝试，�
 
 | 层 | 实现 |
 | --- | --- |
-| 流程算法 | `methods/workflows/robot_cells.py`；`cell_method` 选择流程，默认 `robot_cells` |
-| 通用工具接口与结果 | `components/tools/robot_cells.py`、`core/robot_results.py` |
-| 运动算法 | `components/actions/pose_control/` |
-| 多视角感知 | `components/perception/multiview/` |
-| 图像窗口记忆 | `components/memory/image_window.py` |
+| 流程算法 | `orchestration/workflows/robot_cells.py`；`cell_method` 选择流程，默认 `robot_cells` |
+| 通用工具接口与结果 | `execution/tools/robot_cells.py`、`core/robot_results.py` |
+| 运动算法 | `robotics/motion/pose_control/` |
+| 多视角感知 | `robotics/perception/multiview/` |
+| 图像窗口记忆 | `memory/context/image_window.py` |
 | 模型与隔离接口 | `integrations/models/sam3_multi.py`、`providers/cell_gateway.py`、`isolation/python_cells.py` |
-| 执行装配 | `runtime/robot_cells/`、`runtime/cell_kernel/` |
-| 共享仿真进程生命周期 | `runtime/native_policy/controller.py`；外层 `method: native_policy` |
+| 执行装配 | `execution/code/cells/`、`execution/code/kernel/` |
+| 共享仿真进程生命周期 | `execution/code/native/controller.py`；外层 `method: native_policy` |
 
 新增流程可注册自己的 `cell_method`，复用模型、工具、仿真和记录接口；替换分割服务不需要改流程。当前此预设的物理标定和端到端适配针对 **RoboDojo ARX X5**。OpenRSI 支持其他 benchmark，并不代表此预设已在它们上验收；上游 RoboCasa、LIBERO、RoboTwin、URAI 专用适配尚未迁入。
 

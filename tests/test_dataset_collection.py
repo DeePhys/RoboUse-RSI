@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.analysis.dataset_paths import collection_directory, dataset_directory
 from openrsi.core.recording import record_evidence
+from openrsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
 from openrsi.runtime.datasets.collection import publish_collection
 from openrsi.runtime.datasets.recording import _finalize_local, finalize_training
 from openrsi.runtime.recording import ExperimentRecorder
@@ -241,7 +241,7 @@ def test_finalize_cli_reports_skipped_without_dataset_store(tmp_path, capsys):
 def test_failed_run_recovers_chunk_and_completed_llm_without_rewriting_outcome(tmp_path, primary):
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    from openrsi.analysis.interaction_records import read_episode_events
+    from openrsi.evaluation.records.interaction_records import read_episode_events
 
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "interactions"}})
     episode = run.episode()

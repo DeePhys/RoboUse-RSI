@@ -85,11 +85,11 @@ def fewshot(argv=None):
     import glob
     import os
 
-    from openrsi.components.context.examples import examples_text
-    from openrsi.components.memory.memory_in.examples import load_examples
-    from openrsi.components.memory.memory_out.fewshot_select import pick
-    from openrsi.components.memory.supervision_examples import load_supervision_examples
     from openrsi.config.memory import defaults, fewshot_root
+    from openrsi.memory.context.examples import examples_text
+    from openrsi.memory.ingestion.examples import load_examples
+    from openrsi.memory.selection.fewshot_select import pick
+    from openrsi.memory.supervision_examples import load_supervision_examples
 
     bank = fewshot_root(os.environ)
     examples = load_examples(bank)
@@ -170,7 +170,7 @@ def ledger(argv=None):
     parser.add_argument("window", type=int)
     parser.add_argument("attempt", type=int)
     args = parser.parse_args(argv)
-    from openrsi.runtime.recovery.attempts import ledger
+    from openrsi.orchestration.recovery.execution.attempts import ledger
 
     print(ledger(args.directory, args.window, args.attempt))
     return 0
@@ -246,11 +246,11 @@ def select(argv=None):
     options = parser.parse_args(argv)
     import os
 
-    from openrsi.components.context.experience import experience_text
-    from openrsi.components.memory.definition.query import MemoryQuery, MemoryScope
-    from openrsi.components.memory.memory_in.experience import load_experiences
-    from openrsi.components.memory.memory_out.experience import retrieve, visible_entries
     from openrsi.config.memory import bank_root
+    from openrsi.memory.context.experience import experience_text
+    from openrsi.memory.definition.query import MemoryQuery, MemoryScope
+    from openrsi.memory.ingestion.experience import load_experiences
+    from openrsi.memory.retrieval.experience import retrieve, visible_entries
 
     scopes = [MemoryScope()]
     if options.task:
@@ -288,8 +288,8 @@ def corpus(argv=None):
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    from openrsi.components.memory.management.corpus import ExperienceCorpus
-    from openrsi.runtime.memory_corpus import import_corpus
+    from openrsi.memory.knowledge.corpus import import_corpus
+    from openrsi.memory.storage.corpus import ExperienceCorpus
 
     if args.operation == "import":
         if args.output is None:
@@ -315,7 +315,7 @@ def freeze(argv=None):
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--refine-camera", choices=("cam_left_wrist", "cam_right_wrist"))
     args = parser.parse_args(argv)
-    from openrsi.runtime.memory_corpus import freeze_plan
+    from openrsi.memory.knowledge.corpus import freeze_plan
 
     print(
         json.dumps(

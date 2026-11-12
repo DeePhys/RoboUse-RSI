@@ -31,11 +31,11 @@ ActionPolicy.predict_actions(context) → ActionChunk → ExecutionReceipt
 
 ## 流程接口与模型上下文
 
-`Workflow` 约定 `context_kind` 和 `run(context)`。`context_kind` 用于方法注册时检查运行接口是否匹配；实际的 `context` 由 Runtime 实现，例如 `AgentContext` 提供 `decide / execute / finish`，`ExplorationContext` 提供 `attempt / reflect / publish / finish` 及取消检查。
+`Workflow` 约定 `context_kind` 和 `run(context)`。`context_kind` 用于方法注册时检查运行接口是否匹配；实际的 `context` 由对应子系统的运行器实现，例如 `AgentContext` 提供 `decide / execute / finish`，`ExplorationContext` 提供 `attempt / reflect / publish / finish` 及取消检查。
 
-这些对象表达可执行操作。`components/context` 中的 `ModelContext`、模型请求使用的 `GenerationInput` 表达输入数据；服务调用的 `CallContext` 表达角色、会话和请求身份。三者不可互换。
+这些对象表达可执行操作。`memory/context` 中的 `ModelContext`、模型请求使用的 `GenerationInput` 表达输入数据；服务调用的 `CallContext` 表达角色、会话和请求身份。三者不可互换。
 
-新增流程如果需要新的执行能力，应在这里声明契约，在 Runtime 实现，再由 Methods 调用；仅注册新方法名称不会扩展接口。详见 [流程设计](../methods/README.md)。
+新增流程如果需要新的执行能力，应在这里声明契约，在所属子系统实现，再由工作流调用；仅注册新方法名称不会扩展接口。详见 [流程设计](../methods/README.md)。
 
 ## 环境边界
 

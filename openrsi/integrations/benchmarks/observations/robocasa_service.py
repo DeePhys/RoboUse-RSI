@@ -271,7 +271,7 @@ class RoboCasaObservationMixin:
     def render(self) -> dict[str, Any]:
         """All three cameras' RGB at the FIXED render size + depth + params.
 
-        RGB comes from ``openrsi.runtime.recovery.diagnostic.render_camera_512``
+        RGB comes from ``openrsi.orchestration.recovery.execution.diagnostic.render_camera_512``
         (imported, not copied): an independent high-res offscreen render, decoupled
         from the env's configured 224x224 observation cameras -- ``env.sim.render``
         accepts any width/height regardless of how the observation cameras were set

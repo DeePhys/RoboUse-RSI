@@ -3,7 +3,6 @@
 import json
 
 import numpy as np
-
 from test_ui_browser import browser as browser
 
 

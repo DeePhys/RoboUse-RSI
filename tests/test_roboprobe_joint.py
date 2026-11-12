@@ -13,8 +13,6 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.components.agent.motion_planning.images import encode_jpeg_data_uri
-from openrsi.components.agent.motion_planning.joint import JointAgentPolicy
 from openrsi.config.motion_planning import client_config_from_env
 from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import (
@@ -26,6 +24,8 @@ from openrsi.core.motion import (
     Observation,
     Policy,
 )
+from openrsi.methods.roboprobe.agents.images import encode_jpeg_data_uri
+from openrsi.methods.roboprobe.agents.joint import JointAgentPolicy
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1"
 
@@ -313,7 +313,7 @@ class _HTTPError(Exception):
 def test_joint_policy_satisfies_the_harness_contract():
     policy = _policy([])
     assert isinstance(policy, Policy)
-    assert policy.__class__.__module__ == "openrsi.components.agent.motion_planning.joint"
+    assert policy.__class__.__module__ == "openrsi.methods.roboprobe.agents.joint"
 
 
 def test_the_env_step_budget_is_reported_with_every_observation():
@@ -380,7 +380,7 @@ def test_keep_all_images_is_the_default_and_does_not_rewrite_history():
     policy.act(_observation(0))
     policy.act(_observation(1))
 
-    from openrsi.components.memory.memory_out.recent_images import recent_image_messages
+    from openrsi.memory.selection.recent_images import recent_image_messages
 
     original = list(policy._messages)
     observation_messages = [
@@ -404,7 +404,7 @@ def test_image_horizon_stubs_older_camera_images_when_keep_all_images_is_off():
     policy.act(_observation(0))
     policy.act(_observation(1))
 
-    from openrsi.components.memory.memory_out.recent_images import recent_image_messages
+    from openrsi.memory.selection.recent_images import recent_image_messages
 
     original = list(policy._messages)
     observation_messages = [
@@ -1704,7 +1704,7 @@ class _Tensor:
 
 
 def test_invalid_mount_metadata_is_omitted_instead_of_breaking_policy_startup():
-    from openrsi.components.agent.motion_planning.embodiment_docs import (
+    from openrsi.robotics.representations.x5_notes import (
         ARX_X5_JOINT_DOCS,
         build_arx_x5_docs,
     )
@@ -1715,9 +1715,7 @@ def test_invalid_mount_metadata_is_omitted_instead_of_breaking_policy_startup():
 
 
 def test_joint_docs_anchor_the_forward_axis_and_describe_the_folded_zero_pose():
-    from openrsi.components.agent.motion_planning.embodiment_docs import (
-        ARX_X5_JOINT_DOCS,
-    )
+    from openrsi.robotics.representations.x5_notes import ARX_X5_JOINT_DOCS
 
     text = " ".join(ARX_X5_JOINT_DOCS.split())
 

@@ -9,7 +9,11 @@ import time
 
 import pytest
 
-from openrsi.runtime.acceleration import _ensure_port_free, _process, _process_identity
+from openrsi.evaluation.comparison.acceleration import (
+    _ensure_port_free,
+    _process,
+    _process_identity,
+)
 
 
 def test_port_probe_rejects_live_service_but_allows_previous_connection_time_wait():

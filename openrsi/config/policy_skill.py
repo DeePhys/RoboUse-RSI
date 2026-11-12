@@ -1,6 +1,6 @@
 """Validate policy-backed skill settings before service startup."""
 
-from openrsi.components.actions.grasp_stop import LiftGraspStop
+from openrsi.evaluation.detection.grasp_stop import LiftGraspStop
 
 
 def validate_skill(definition, policies):

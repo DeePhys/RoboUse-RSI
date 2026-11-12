@@ -9,8 +9,8 @@ from openrsi.config.cli_defaults import command_default
 
 
 def build_branching_parser() -> argparse.ArgumentParser:
-    from openrsi.runtime.evaluation.branching import DEFAULT_TEST_LAYOUTS
-    from openrsi.runtime.evaluation.robocasa import CONTROLLER_CONFIGS_PATH
+    from openrsi.evaluation.runners.branching import DEFAULT_TEST_LAYOUTS
+    from openrsi.evaluation.runners.robocasa import CONTROLLER_CONFIGS_PATH
 
     parser = argparse.ArgumentParser(description="Command-line arguments for evaluate branching.")
     parser.add_argument("--task", required=True, dest="task_name")
@@ -108,7 +108,7 @@ def build_branching_parser() -> argparse.ArgumentParser:
 def branching(argv=None):
     parser = build_branching_parser()
     options = parser.parse_args(argv)
-    from openrsi.runtime.evaluation.branching import run_from_options
+    from openrsi.evaluation.runners.branching import run_from_options
 
     return run_from_options(options)
 
@@ -126,13 +126,13 @@ def build_policy_parser():
 def policy(argv=None):
     parser = build_policy_parser()
     options = parser.parse_args(argv)
-    from openrsi.runtime.evaluation.policy import run_from_options
+    from openrsi.evaluation.runners.policy import run_from_options
 
     return run_from_options(options)
 
 
 def build_robocasa_parser() -> argparse.ArgumentParser:
-    from openrsi.runtime.evaluation.robocasa import CONTROLLER_CONFIGS_PATH
+    from openrsi.evaluation.runners.robocasa import CONTROLLER_CONFIGS_PATH
 
     parser = argparse.ArgumentParser(description="Command-line arguments for evaluate robocasa.")
     parser.add_argument("--task", required=True, dest="task_name")
@@ -193,7 +193,7 @@ def build_robocasa_parser() -> argparse.ArgumentParser:
 def robocasa(argv=None):
     parser = build_robocasa_parser()
     options = parser.parse_args(argv)
-    from openrsi.runtime.evaluation.robocasa import run_from_options
+    from openrsi.evaluation.runners.robocasa import run_from_options
 
     return run_from_options(options)
 
@@ -217,7 +217,7 @@ def smoke(argv=None):
 
 
 def build_targeted_parser() -> argparse.ArgumentParser:
-    from openrsi.runtime.evaluation.targeted import CONTROLLER_CONFIGS_PATH
+    from openrsi.evaluation.runners.targeted import CONTROLLER_CONFIGS_PATH
 
     parser = argparse.ArgumentParser(description="Command-line arguments for evaluate targeted.")
     parser.add_argument("--task", required=True, dest="task_name")
@@ -313,13 +313,13 @@ def build_targeted_parser() -> argparse.ArgumentParser:
 def targeted(argv=None):
     parser = build_targeted_parser()
     options = parser.parse_args(argv)
-    from openrsi.runtime.evaluation.targeted import run_from_options
+    from openrsi.evaluation.runners.targeted import run_from_options
 
     return run_from_options(options)
 
 
 def build_tracked_parser() -> argparse.ArgumentParser:
-    from openrsi.runtime.evaluation.robocasa_tracked import CONTROLLER_CONFIGS_PATH
+    from openrsi.evaluation.runners.robocasa_tracked import CONTROLLER_CONFIGS_PATH
 
     parser = argparse.ArgumentParser(description="Command-line arguments for evaluate tracked.")
     parser.add_argument("--task", required=True, dest="task_name")
@@ -380,6 +380,6 @@ def build_tracked_parser() -> argparse.ArgumentParser:
 def tracked(argv=None):
     parser = build_tracked_parser()
     options = parser.parse_args(argv)
-    from openrsi.runtime.evaluation.robocasa_tracked import run_from_options
+    from openrsi.evaluation.runners.robocasa_tracked import run_from_options
 
     return run_from_options(options)

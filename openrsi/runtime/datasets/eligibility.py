@@ -12,7 +12,7 @@ def execution_skip_reason(result, directory=None):
     if status in {"completed", "budget_exhausted"}:
         return None
     if directory is not None:
-        from openrsi.analysis.interaction_records import read_episode_events
+        from openrsi.evaluation.records.interaction_records import read_episode_events
         from openrsi.runtime.datasets.chunks import completed_chunks
         from openrsi.runtime.datasets.robot import training_frames, transitions
 

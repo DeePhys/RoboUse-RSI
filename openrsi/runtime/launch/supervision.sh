@@ -257,13 +257,13 @@ cmd_run() {
     fi
     local l; for l in $(seq 0 $((lanes - 1))); do
       echo; echo "# lane $l (simulation port $((${SIM_PORT_BASE:-8450} + l)), GPU $((l % simgpus)))"
-      printf '%q ' env "${envs[@]}" "TARGET=$n" bash openrsi/runtime/supervision/driver.sh "$l"
+      printf '%q ' env "${envs[@]}" "TARGET=$n" bash openrsi/orchestration/supervision/driver.sh "$l"
       printf '\n'
     done
     return 0
   fi
 
-  env "${envs[@]}" OPENRSI_SUPERVISION_PREFLIGHT=1 bash openrsi/runtime/supervision/driver.sh 0 || die "supervision resource preflight failed"
+  env "${envs[@]}" OPENRSI_SUPERVISION_PREFLIGHT=1 bash openrsi/orchestration/supervision/driver.sh 0 || die "supervision resource preflight failed"
   local purl="${POLICY_URL:-http://127.0.0.1:$port}"
   policy_ready "$fam" "$purl" || die "no policy server at $purl -- start it first: python3 -m openrsi.cli.main policy $fam"
   if [ "$ctrl_only" != 1 ] && { [ "$judge_engine" = qwen ] || { [ "${SCREEN:-1}" = 1 ] && [ "${SCREENER_ENGINE:-qwen}" = qwen ]; }; }; then
@@ -297,7 +297,7 @@ cmd_run() {
   local l
   for l in $(seq 0 $((lanes - 1))); do
     mkdir -p "$out"
-    env "${envs[@]}" TARGET="$n" bash openrsi/runtime/supervision/driver.sh "$l" > "$out/lane$l.out" 2>&1 &
+    env "${envs[@]}" TARGET="$n" bash openrsi/orchestration/supervision/driver.sh "$l" > "$out/lane$l.out" 2>&1 &
     pids+=($!)
     echo "  lane $l started (log: $out/lane$l.out, progress: $out/lane$l/driver.log)"
     sleep 5

@@ -1,6 +1,6 @@
 """Run-owned experience configuration, independent of filesystem mutation."""
 
-from openrsi.components.memory.protocols.layered_files import safe_name
+from openrsi.memory.protocols.layered_files import safe_name
 
 
 def validate_experience(settings):

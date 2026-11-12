@@ -51,7 +51,7 @@ def test_method_validation_happens_before_service_construction(tmp_path, monkeyp
     import json
     from pathlib import Path
 
-    from openrsi.runtime.agent_run import run_from_options
+    from openrsi.orchestration.assembly.agent import run_from_options
 
     path = Path(__file__).parents[1] / "openrsi/config/agent.example.json"
     config = json.loads(path.read_text())
@@ -62,13 +62,13 @@ def test_method_validation_happens_before_service_construction(tmp_path, monkeyp
     def forbidden(*args, **kwargs):
         raise AssertionError("Service constructed before method validation")
 
-    monkeypatch.setattr("openrsi.runtime.agent_run.ServiceRuntime", forbidden)
+    monkeypatch.setattr("openrsi.orchestration.assembly.agent.ServiceRuntime", forbidden)
     with pytest.raises(ValueError, match="different runtime"):
         run_from_options(SimpleNamespace(config=source, dry_run=True))
 
 
 def test_escalation_gate_resets_on_low_risk_and_validates_detector_contract():
-    from openrsi.methods.policies import ConsecutiveRisk
+    from openrsi.orchestration.rules import ConsecutiveRisk
 
     gate = ConsecutiveRisk(threshold=7, confirmations=2)
     assert not gate.update({"risk": 8, "reason": "missed"})

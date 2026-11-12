@@ -11,13 +11,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from openrsi.components.actions.conversion import convert_action_tensor
 from openrsi.config.icl import DialogueConfig
+from openrsi.execution.policies.service_rollout import run_episode
 from openrsi.integrations.transport.http_rpc import HttpRpcClient, HttpRpcServer, RpcError
 from openrsi.integrations.transport.policy import PolicyClient, dispatch_for
-from openrsi.runtime.icl.policy import ICLAgent
-from openrsi.runtime.icl_rollout import eval_one_episode
-from openrsi.runtime.service_rollout import run_episode
+from openrsi.methods.roboicl.policy.policy import ICLAgent
+from openrsi.methods.roboicl.rollout import eval_one_episode
+from openrsi.robotics.representations.conversion import convert_action_tensor
 from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
 from openrsi.runtime.services.objects import ObjectAdapter
 
@@ -54,8 +54,8 @@ class Deny:
         if fullname.split('.')[0] in ('roboicl', 'XPolicyLab'):
             raise AssertionError('External framework imported: ' + fullname)
 sys.meta_path.insert(0, Deny())
-from openrsi.runtime.icl.policy import ICLAgent
-from openrsi.runtime import icl_run, icl_rollout
+from openrsi.methods.roboicl.policy.policy import ICLAgent
+from openrsi.methods.roboicl import run as icl_run, rollout as icl_rollout
 from openrsi.cli.serve_commands import icl as main
 main(['--help'])
 """
@@ -190,7 +190,7 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
             assert environment.step == 5 and len(requests) == 2
             assert agent.live_memory.stats["captured_chunks"] == 2
             assert agent.live_memory.stats["omitted_chunks"] == 0
-            from openrsi.analysis.experiments import events
+            from openrsi.evaluation.records.experiments import events
 
             receipts = [
                 r["data"]["record"]
@@ -206,7 +206,7 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
             thread.join()
             agent.close()
 
-    from openrsi.runtime.replay_icl import replay
+    from openrsi.methods.roboicl.replay import replay
 
     monkeypatch.delenv("OPENRSI_RECORDING_ROOT")
     replay_result = replay(tmp_path / "agent", tmp_path / "replayed", strategy="full")

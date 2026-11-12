@@ -1,8 +1,8 @@
 """HexaShell preset validation; shared process launch and records."""
 
-from openrsi.components.tools.shell_registry import Registry
 from openrsi.config.hexashell import HexaShellConfig
 from openrsi.config.shell_profiles import profile, verify_source
+from openrsi.execution.tools.shell_registry import Registry
 from openrsi.runtime.launch.code_policy import run
 
 

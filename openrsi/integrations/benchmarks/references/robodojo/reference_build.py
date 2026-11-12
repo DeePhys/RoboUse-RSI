@@ -10,7 +10,6 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from openrsi.components.actions.conversion import validate_actions
 from openrsi.config.icl_tasks import load_task
 from openrsi.config.image_profiles import image_encoding
 from openrsi.config.robots.robodojo_observation import CAMERAS
@@ -26,6 +25,7 @@ from openrsi.integrations.benchmarks.references.robodojo.reference_checks import
     training_summary,
 )
 from openrsi.integrations.benchmarks.references.robodojo.reference_data import state_at, tensor_at
+from openrsi.robotics.representations.conversion import validate_actions
 from openrsi.utils.hashing import file_sha256
 from openrsi.utils.image.dataset import decode_image_bit
 from openrsi.utils.image.processing import encode_camera_rgb
