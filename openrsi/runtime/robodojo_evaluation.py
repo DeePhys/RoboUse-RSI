@@ -42,6 +42,7 @@ def bind_evaluation(environment, rollout, batch_rollout=None):
     def run(instance):
         instance._policy_failure = None
         instance._scored_policy_failure = None
+        instance._rollout_termination = None
         previous_details = set(instance.eval_result["details"])
         result = native_run()
         failure = instance._scored_policy_failure
@@ -67,6 +68,14 @@ def bind_evaluation(environment, rollout, batch_rollout=None):
                     "score_kind": "interrupted_current_state",
                 },
             )
+            instance.persist_resume_manifest()
+        elif instance._rollout_termination:
+            # A configured rollout budget is a valid evaluation endpoint. The
+            # native evaluator has computed success/score and saved its video;
+            # retain why it stopped and the number of actions actually executed.
+            for key in set(instance.eval_result["details"]) - previous_details:
+                instance.eval_result["details"][key].update(instance._rollout_termination)
+            atomic_json(Path(instance.save_dir) / "_result.json", instance.eval_result)
             instance.persist_resume_manifest()
         return result
 

@@ -33,7 +33,7 @@ def screen_call(tmp_path, monkeypatch):
         )
         return subprocess.CompletedProcess(command, 0)
 
-    monkeypatch.setattr(codex_structured.subprocess, "run", run)
+    monkeypatch.setattr(codex_structured, "_run_process", run)
     picture = tmp_path / "montage.png"
     picture.write_bytes(b"\x89PNG\r\n\x1a\nevidence")
     telemetry = tmp_path / "telemetry.txt"

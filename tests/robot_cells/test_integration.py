@@ -71,6 +71,20 @@ def test_invalid_configuration_is_rejected_before_launch(values):
         RobotCellsConfig(**values)
 
 
+def test_missing_geometry_fails_before_robot_host(tmp_path, monkeypatch):
+    from openrsi.config import robot_geometry
+    from openrsi.runtime.robot_cells import episode
+
+    monkeypatch.setattr(robot_geometry, "ROBOT_MODEL_ROOT", tmp_path / "missing")
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Robot host must not start with missing geometry")
+
+    monkeypatch.setattr(episode, "CellContext", forbidden)
+    with pytest.raises(FileNotFoundError, match="HexaShell robot geometry is incomplete"):
+        play(RobotCellsConfig(), None, tmp_path)
+
+
 def test_cells_bind_perception_preserve_state_and_feed_back_tool_results(tmp_path, monkeypatch):
     from openrsi.analysis.interaction_records import read_episode_events
     from openrsi.integrations.models import sam3_multi

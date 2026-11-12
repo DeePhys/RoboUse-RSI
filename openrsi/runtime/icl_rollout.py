@@ -48,6 +48,32 @@ def _ready_observation(env):
     raise PolicyServiceError("Camera capture remained blank after 30 render-only retries")
 
 
+def _finish_dialogue_budget(env, turns: int, limit: int) -> dict:
+    """End a configured decision budget using the evaluator's actual state.
+
+    A chunk can be shortened by tracking/IK guards, so exhausting the dialogue
+    budget does not imply that the simulator step budget was reached. Do not
+    pad the trajectory, change its step limit, or treat a normal budget as an
+    infrastructure failure. The native evaluator still writes the score/video.
+    """
+    if env.num_envs != 1:
+        raise ValueError("ICL dialogue budgets require one environment per session")
+    rewards = env.reward_manager.get_reward(final_check=True)
+    reward = float(rewards[0])
+    if not np.isfinite(reward):
+        raise ValueError("Cannot score a non-finite reward at the dialogue budget")
+    env.success[0] = bool(reward > 1 - 1e-3)
+    env.end_flag[0] = True
+    env.get_obs_batch(env_idx_list=[0], last_frame=True)
+    return {
+        "execution_status": "budget_exhausted",
+        "termination_reason": "max_dialogue_turns",
+        "executed_steps": int(env.take_action_cnt[0]),
+        "dialogue_turns": turns,
+        "max_dialogue_turns": limit,
+    }
+
+
 def eval_one_episode(env, model_client) -> None:
     """Execute only policy-selected actions and return observations after each step."""
     config = load_config(os.environ.get("ASTRA_HARNESS_CONFIG"))
@@ -81,9 +107,11 @@ def eval_one_episode(env, model_client) -> None:
         )
     policy_call(env, model_client, "update_obs", obs=observation)
 
+    termination = None
     while not env.is_episode_end():
         if config.max_turns is not None and turns >= config.max_turns:
-            raise PolicyServiceError("Harness action dialogue reached max_turns")
+            termination = _finish_dialogue_budget(env, turns, config.max_turns)
+            break
         actions = policy_call(env, model_client, "get_action")
         turns += 1
         tracking = TrackingGuard() if os.environ.get("ASTRA_TRACKING_GUARD", "1") == "1" else None
@@ -132,3 +160,7 @@ def eval_one_episode(env, model_client) -> None:
             if interrupted:
                 break
     policy_call(env, model_client, "finalize")
+    # Publish the normal termination only after policy receipts were finalized;
+    # failed finalization remains a policy service failure.
+    if termination is not None:
+        env._rollout_termination = termination

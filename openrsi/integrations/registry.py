@@ -16,6 +16,7 @@ def builtin_registry():
     from openrsi.integrations.providers.native_session import NativeSessionAdapter
     from openrsi.integrations.providers.structured_chat import StructuredChatAdapter
     from openrsi.integrations.providers.structured_responses import StructuredResponsesAdapter
+    from openrsi.integrations.roboscope.service import RoboScopePolicyAdapter
     from openrsi.integrations.transport.local_adapter import LocalAdapter
 
     registry = AdapterRegistry()
@@ -35,6 +36,7 @@ def builtin_registry():
         "local_pi05": LocalPi05Adapter,
         "policy_rpc": PolicyAdapter,
         "local_policy": LocalPolicyAdapter,
+        "roboscope_policy": RoboScopePolicyAdapter,
         "benchmark": BenchmarkAdapter,
         "http_rpc": RPCAdapter,
     }.items():
