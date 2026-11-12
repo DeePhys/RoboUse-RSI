@@ -1,6 +1,6 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by OpenRSI.
-"""Load and validate a paper reference-setting manifest."""
+"""Load and validate paper or explicitly custom reference-setting manifests."""
 
 from __future__ import annotations
 
@@ -15,7 +15,11 @@ def load_reference_setting(path: str | Path) -> dict:
     if not manifest_path.is_absolute():
         manifest_path = CONFIG / manifest_path
     value = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if value.get("schema") != "openrsi.reference_setting.v1":
+    schema = value.get("schema")
+    if schema not in (
+        "openrsi.reference_setting.v1",
+        "openrsi.reference_setting.custom.v1",
+    ):
         raise ValueError(f"Unsupported reference-setting schema: {manifest_path}")
     zero = value.get("zero_shot_tasks")
     refs = value.get("one_shot_references")
@@ -23,10 +27,19 @@ def load_reference_setting(path: str | Path) -> dict:
         raise ValueError("Reference setting must declare zero_shot_tasks and one_shot_references")
     zero_names = [row["task"] for row in zero]
     ref_names = [row["task"] for row in refs]
-    if len(zero_names) != 8 or len(ref_names) != 22 or len(set(zero_names + ref_names)) != 30:
+    names = zero_names + ref_names
+    if schema == "openrsi.reference_setting.v1" and (
+        len(zero_names) != 8 or len(ref_names) != 22 or len(set(names)) != 30
+    ):
         raise ValueError(
             "Paper setting must contain 8 unique zero-shot and 22 unique one-shot tasks"
         )
+    if schema == "openrsi.reference_setting.custom.v1" and (
+        not ref_names
+        or any(not isinstance(name, str) or not name.strip() for name in names)
+        or len(set(names)) != len(names)
+    ):
+        raise ValueError("Custom setting must contain unique tasks and at least one reference")
     chunks = value.get("train", {}).get("blocks_per_demonstration")
     anchors = value.get("live", {}).get("retained_blocks")
     if chunks != 12 or anchors != 12:
@@ -86,8 +99,15 @@ def load_reference_setting(path: str | Path) -> dict:
             or starts != sorted(set(starts))
         ):
             raise ValueError(f"Invalid locked TRAIN starts for {row.get('task')}")
-        if type(horizon) is not int or type(total) is not int:
+        if (
+            type(horizon) is not int
+            or type(total) is not int
+            or horizon <= 0
+            or total <= 0
+        ):
             raise ValueError(f"Invalid horizon/source length for {row.get('task')}")
+        if starts[0] < 0:
+            raise ValueError(f"Negative TRAIN start for {row.get('task')}")
         if any(right - left < horizon for left, right in zip(starts, starts[1:])):
             raise ValueError(f"Overlapping TRAIN windows for {row['task']}")
         if starts[-1] + horizon >= total:

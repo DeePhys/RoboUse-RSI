@@ -41,6 +41,7 @@ from openrsi.integrations.benchmarks.dependencies import verify_submodules
 from openrsi.integrations.providers.responses_protocol import validate_api_mode, validate_endpoint
 from openrsi.runtime.hosts.robodojo_imports import python_paths
 from openrsi.utils.hashing import file_sha256 as sha
+from openrsi.utils.redaction import redact
 
 GPU_SLOTS = 2
 
@@ -619,7 +620,7 @@ def run_from_options(args):
         server = []
     record = {
         "experiment": experiment,
-        "arguments": vars(args),
+        "arguments": redact(vars(args)),
         "memory_strategy": args.memory_strategy,
         "memory_backend": "openrsi.components.memory.trajectory."
         + ("TrajectoryMemory" if args.memory_strategy == "full" else "AnchoredTrajectoryMemory"),

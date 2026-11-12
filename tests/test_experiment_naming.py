@@ -132,6 +132,72 @@ def test_icl_preview_uses_anchor_interval_not_memory_capacity(monkeypatch, tmp_p
     assert record["harness"]["execute_horizon"] == 10
 
 
+def test_icl_dry_run_serializes_explicit_reference_without_launching(monkeypatch, tmp_path, capsys):
+    from pathlib import Path
+    from unittest.mock import patch
+
+    from openrsi.cli.run_commands import icl
+    from openrsi.runtime import icl_run
+
+    profile, layout = tmp_path / "profile.json", tmp_path / "layout.json"
+    profile.write_text("{}")
+    layout.write_text("{}")
+    reference = tmp_path / "expert reference"
+    reference.mkdir()
+    config = {"predict_horizon": 10, "execute_horizon": 10, "live_anchor_interval": 25}
+
+    def check(*args, **kwargs):
+        # Exercise argparse's actual Path contract, not a pre-normalized fixture.
+        assert isinstance(kwargs["reference"], Path)
+        assert kwargs["reference"] == reference
+        return {}, "align_blocks", config, reference, layout
+
+    monkeypatch.setattr(icl_run, "load_profile", lambda _: {})
+    monkeypatch.setattr(icl_run, "check", check)
+    monkeypatch.setattr(icl_run, "asset_preflight", lambda *a: {})
+    monkeypatch.setattr(icl_run, "verify_submodules", lambda: {})
+    with (
+        patch.object(icl_run.socket, "socket") as socket_factory,
+        patch.object(icl_run.subprocess, "Popen") as child,
+        patch.object(icl_run, "acquire_gpu_slot") as gpu,
+    ):
+        socket_factory.return_value.__enter__.return_value.getsockname.return_value = (
+            "127.0.0.1",
+            19000,
+        )
+        assert (
+            icl(
+                [
+                    "align_blocks",
+                    "--shots",
+                    "1",
+                    "--provider",
+                    "codex",
+                    "--harness-profile",
+                    str(profile),
+                    "--reference",
+                    str(reference),
+                    "--sim-python",
+                    sys.executable,
+                    "--policy-python",
+                    sys.executable,
+                    "--results-root",
+                    str(tmp_path / "runs"),
+                    "--dry-run",
+                ]
+            )
+            == 0
+        )
+        child.assert_not_called()
+        gpu.assert_not_called()
+    record = json.loads(capsys.readouterr().out)
+    assert record["arguments"]["reference"] == str(reference)
+    assert record["demo_manifest"] == str(reference / "train_reference_bundle.json")
+    assert record["arguments"]["shots"] == 1
+    assert record["harness"]["execute_horizon"] == 10
+    assert not (tmp_path / "runs").exists()
+
+
 def test_paired_summary_only_reads_current_run_directories(tmp_path):
     from openrsi.analysis.paired import summarize
 

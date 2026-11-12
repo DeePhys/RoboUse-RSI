@@ -119,4 +119,4 @@ else:
         sys.stderr.flush()
         raise
     finally:
-        app.close(skip_cleanup=False, exit_code=exit_code)
+        app.close(skip_cleanup=False)

@@ -1,7 +1,42 @@
 'use strict';
 // Reading view for model messages. Protocol structure remains in developer details.
-function renderLLMContent(value, run, label='消息') {
+function renderLLMContent(value, run, label='消息', options={}) {
   const root=node('div','llm-content');
+  const imageContexts=new Map(), boundImages=new WeakMap(), annotateImages=Array.isArray(options.imageContext);
+  const imageIdentity=ref=>typeof ref?.artifact_ref==='string' ? JSON.stringify([ref.artifact_ref,ref.sha256 ?? null]) : null;
+  for(const context of annotateImages ? options.imageContext : []) {
+    const key=imageIdentity(context?.reference);
+    if(key===null) continue;
+    if(!imageContexts.has(key)) imageContexts.set(key,[]);
+    imageContexts.get(key).push(context);
+  }
+  function bindImage(ref) {
+    const context=imageContexts.get(imageIdentity(ref))?.shift() ?? null;
+    if(boundImages.has(ref)) {
+      const provenance=value=>JSON.stringify([value?.source,value?.step,value?.current,value?.episode_id]);
+      // Parsed JSON has distinct reference objects per occurrence. For in-memory
+      // aliases with conflicting provenance, neither occurrence can be identified.
+      if(provenance(boundImages.get(ref))!==provenance(context)) boundImages.set(ref,null);
+    } else boundImages.set(ref,context);
+  }
+  function bindImages(item) {
+    if(!item || typeof item!=='object') return;
+    if(Array.isArray(item)) {item.forEach(bindImages);return;}
+    if(Object.hasOwn(item,'artifact_ref')) {if(imageRef(item)) bindImage(item);return;}
+    if(item.type==='image' && item.data?.artifact_ref) {bindImage(item.data);return;}
+    for(const [key,child] of Object.entries(item)) if(!['settings','schema','tools'].includes(key)) bindImages(child);
+  }
+  // Follow public attachment order before the reading view rearranges wrappers.
+  // Lazy-loaded attachments were not part of this evidence and stay unlabelled.
+  if(annotateImages) bindImages(value);
+  function imageLabel(ref,title) {
+    if(!annotateImages) return title;
+    const context=boundImages.get(ref);
+    const source=context?.source;
+    if(source!=='TRAIN' && source!=='LIVE') return '来源未标注';
+    const name=source==='TRAIN' ? '专家示范' : context.current===true ? '当前观测' : '本回合历史';
+    return name+(Number.isInteger(context.step) && context.step>=0 ? ' · step '+context.step : '');
+  }
   const roles={system:'系统指令',developer:'开发者指令',user:'用户',assistant:'模型',tool:'工具反馈'};
   const labels={instruction:'任务',trigger:'触发信息',step:'控制步',status:'状态',executed_steps:'执行步数',
     task_success:'任务成功',success:'成功',stop_reason:'停止原因',content:'内容',text:'文本',
@@ -23,7 +58,7 @@ function renderLLMContent(value, run, label='消息') {
   }
   function imageRef(ref) {return /\.(png|jpe?g|webp)$/i.test(ref.artifact_ref || '') || /^data:image\/(png|jpeg|webp);/.test(ref.header || '');}
   function attachment(parent,ref,title) {
-    if(imageRef(ref)) {parent.append(imageTile({reference:ref,label:title,encoding:'raster'},run));return;}
+    if(imageRef(ref)) {parent.append(imageTile({reference:ref,label:imageLabel(ref,title),encoding:'raster'},run));return;}
     if(!['json','text'].includes(ref.encoding) && !/\.(json|txt)$/.test(ref.artifact_ref)) {
       const link=node('a','message-download',`${title} · 下载附件${ref.shape?' ('+ref.shape.join(' × ')+')':''}`);link.href=fileURL(run,ref.artifact_ref);parent.append(link);return;
     }
@@ -129,7 +164,7 @@ function renderLLMContent(value, run, label='消息') {
       return;
     }
     if(item.kind==='call' || item.type==='function_call' || item.type==='tool_use' || (item.type==='function' && item.function)) {tool(parent,item);return;}
-    if(item.type==='image' && item.data?.artifact_ref) {parent.append(imageTile({reference:item.data,label:title,encoding:item.data.encoding==='base64'?'raster':'base64'},run));return;}
+    if(item.type==='image' && item.data?.artifact_ref) {parent.append(imageTile({reference:item.data,label:imageLabel(item.data,title),encoding:item.data.encoding==='base64'?'raster':'base64'},run));return;}
     if((item.type==='image_url' || item.type==='input_image') && (item.image_url?.url || item.image_url)) {append(parent,item.image_url.url || item.image_url,'图像');return;}
     if(item.role || item.type==='message') {
       const body=card(parent,roles[item.role] || item.role || '模型');

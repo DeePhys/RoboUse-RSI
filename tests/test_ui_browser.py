@@ -109,6 +109,42 @@ def browser(tmp_path):
         recording.close()
 
 
+def test_llm_call_number_survives_window_truncation_and_filtering(browser, monkeypatch):
+    client, episode = browser
+    monkeypatch.setattr("openrsi.analysis.live.MAX_BATCH_EVENTS", 3)
+
+    def call(turn):
+        operation = f"model-{turn}"
+        episode.event(
+            "llm", "call.started", operation_id=operation, role="planner",
+            data={
+                "operation": "generate",
+                "adapter": "codex_actions",
+                "options": {"directory": f"/tmp/episode_000/request-{turn:04d}-fixture"},
+                "input_ref": {"prompt": f"request {turn}"},
+            },
+        )
+        episode.event(
+            "llm", "call.completed", operation_id=operation, role="planner",
+            data={"operation": "generate", "output_ref": {"text": "returned"}},
+        )
+
+    call(45)
+    client.wait("llmState.items.length === 1 && llmState.items[0].interaction.turn === 45")
+    client.evaluate("showDialogue(llmState.items[0])")
+    assert client.evaluate("$('detail-title').textContent") == "第 45 次调用 · 模型交互"
+    client.evaluate("$('detail-dialog').close()")
+    call(46)
+    client.wait("llmState.truncated && llmState.items.length === 1 && llmState.items[0].interaction.turn === 46")
+    assert "第 46 次调用" in client.evaluate("$('llm-events').textContent")
+    assert "当前窗口" in client.evaluate("$('llm-count').textContent")
+    assert "首条不一定是第 1 次调用" in client.evaluate("$('llm-usage').textContent")
+    client.evaluate("state.search='request 46'; drawDialogues(); showDialogue(llmState.items[0])")
+    assert client.evaluate("$('detail-title').textContent") == "第 46 次调用 · 模型交互"
+    # Missing recorded turn information must never become a fabricated window ordinal.
+    assert client.evaluate("dialogueTitle({interaction:{title:'模型交互',turn:null}})") == "模型交互"
+
+
 @pytest.mark.parametrize(
     "payload,expected",
     [

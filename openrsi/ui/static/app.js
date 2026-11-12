@@ -161,6 +161,10 @@ function tokenText(usage) {
   if (!usage) return '本次用量未提供';
   return [['input_tokens','输入'],['output_tokens','输出'],['cached_input_tokens','缓存命中']].filter(([key])=>typeof usage[key]==='number').map(([key,label])=>`${label} ${usage[key].toLocaleString()}`).join(' · ') + ' tokens';
 }
+function dialogueTitle(event) {
+  const view=event.interaction;
+  return Number.isInteger(view.turn) && view.turn>0 ? `第 ${view.turn} 次调用 · ${view.title}` : view.title;
+}
 function dialoguePreview(value, input=false) {
   if (value === null || value === undefined) return input ? '未保存输入' : '等待模型返回';
   if (typeof value === 'string') return value.slice(0,160);
@@ -180,7 +184,7 @@ function dialoguePreview(value, input=false) {
 }
 function drawDialogues() {
   const box=$('llm-events'), scroll=box.scrollTop, rows=llmState.items.filter(matches);
-  $('llm-count').textContent=`${rows.length} 次交互`;
+  $('llm-count').textContent=`${llmState.truncated ? '当前窗口 · ' : ''}${rows.length} 次交互`;
   $('llm-count').title=`已读取 ${state.counts.llm || 0} 条底层事件`;
   const usage=$('llm-usage'); usage.replaceChildren();
   for (const [index,session] of llmState.sessions.entries()) {
@@ -189,21 +193,26 @@ function drawDialogues() {
     usage.append(node('p','',text));
   }
   if (llmState.sessions.some(s=>s.usage)) usage.append(node('small','','SDK 提供会话累计用量，不按工具决策分摊。'));
-  if (llmState.truncated) usage.append(node('small','','仅聚合最近 600 条 LLM 事件；较早的输入可能不在当前窗口。'));
+  if (llmState.truncated) {
+    const notice=node('small','history-window-notice','当前仅显示近期部分交互，较早交互未加载；首条不一定是第 1 次调用。');
+    notice.title='加载上限为 600 条底层事件或 8 MiB；调用轮次沿用原始记录。';
+    usage.append(notice);
+  }
   usage.hidden=!usage.childNodes.length;
   box.replaceChildren();
   if (!rows.length) box.append(node('div','empty',state.search || state.role ? '没有匹配的交互' : '等待模型交互'));
   for (const event of rows) {
-    const view=event.interaction, index=llmState.items.indexOf(event)+1;
+    const view=event.interaction;
     const button=node('button','event dialogue' + (state.selected?.event_id===event.event_id ? ' selected' : ''));
     const top=node('div','event-top');
-    top.append(node('time','',time(event.timestamp)), node('span','event-name',`交互 ${index} · ${view.title}`),node('span','event-type'+(view.status==='失败' ? ' failed':''),view.status));
+    top.append(node('time','',time(event.timestamp)), node('span','event-name',dialogueTitle(event)),node('span','event-type'+(view.status==='失败' ? ' failed':''),view.status));
     button.append(top);
     for (const [label,value] of [['模型输入',dialoguePreview(view.input,true)],['模型输出',dialoguePreview(view.output)]]) {
       const line=node('div','dialogue-preview'); line.append(node('span','',label),node('span','',value)); button.append(line);
     }
     const bottom=node('div','event-bottom');
     if (view.role) bottom.append(node('span','role-tag',view.role));
+    if (Number.isInteger(view.step)) bottom.append(node('span','role-tag',`step ${view.step}`));
     bottom.append(node('span','event-preview',[view.model,view.native ? '用量见会话累计' : tokenText(view.usage)].filter(Boolean).join(' · ')));
     if (typeof view.duration_ms==='number') bottom.append(node('span','',(view.duration_ms/1000).toFixed(2)+'s'));
     button.append(bottom); button.addEventListener('click',()=>showDialogue(event)); box.append(button);
@@ -215,15 +224,15 @@ function showDialogue(event, refresh=false) {
   state.selected=event;
   const view=event.interaction, run=state.key;
   $('detail-category').textContent='LLM · 完整交互';
-  $('detail-title').textContent=`交互 ${llmState.items.indexOf(event)+1} · ${view.title}`;
+  $('detail-title').textContent=dialogueTitle(event);
   const meta=$('detail-meta'); meta.replaceChildren();
-  for (const [label,value] of [['时间',date(event.timestamp)],['角色',view.role],['模型',view.model],['状态',view.status],['耗时',typeof view.duration_ms==='number' ? (view.duration_ms/1000).toFixed(2)+'s':null],['Token',view.native ? '会话级统计，无法准确归属到本轮' : tokenText(view.usage)]]) if(value!=null) meta.append(node('dt','',label),node('dd','',value));
+  for (const [label,value] of [['时间',date(event.timestamp)],['轨迹',event.episode_id],['控制步',view.step],['角色',view.role],['模型',view.model],['状态',view.status],['耗时',typeof view.duration_ms==='number' ? (view.duration_ms/1000).toFixed(2)+'s':null],['Token',view.native ? '会话级统计，无法准确归属到本轮' : tokenText(view.usage)]]) if(value!=null) meta.append(node('dt','',label),node('dd','',value));
   const body=$('detail-body'); body.replaceChildren();
   if (view.note) body.append(node('p','event-explanation',view.note));
   const outputLabel=view.output?.kind==='call' || view.output?.type==='function_call' || view.output?.type==='tool_use' || view.output?.tool_calls?.length ? '模型输出：工具调用' : '模型输出';
   for (const [label,value] of [['模型输入',view.input],[outputLabel,view.output]]) {
     const section=node('section','dialogue-section'); section.append(node('h3','',label));
-    section.append(value==null ? node('p','muted',label==='模型输入' ? '当前记录中没有保存输入。' : view.status==='等待响应' ? '正在等待模型响应，本条记录将在返回后更新。' : '未记录模型返回。') : renderLLMContent(value,run,label));
+    section.append(value==null ? node('p','muted',label==='模型输入' ? '当前记录中没有保存输入。' : view.status==='等待响应' ? '正在等待模型响应，本条记录将在返回后更新。' : '未记录模型返回。') : renderLLMContent(value,run,label,label==='模型输入' ? {imageContext:view.input_image_context || []} : {}));
     body.append(section);
   }
   if (view.messages.length) {const section=node('section','dialogue-section');section.append(node('h3','','模型说明'),renderLLMContent(view.messages,run,'模型说明'));body.append(section);}
