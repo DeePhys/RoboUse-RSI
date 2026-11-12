@@ -74,4 +74,4 @@ Good to know:
   With `pair=(cam2, (x2, y2))` - the same point seen in a second camera - it triangulates and
   reports how far apart the two rays pass: more than about 5 mm means the two pixels are not the
   same point.
-- `robot.image(cam)` gives the raw picture for your own evaluation.records (colours, cv2).
+- `robot.image(cam)` gives the raw picture for your own analysis (colours, cv2).

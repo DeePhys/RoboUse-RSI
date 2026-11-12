@@ -4,9 +4,27 @@ import importlib.util
 import json
 from pathlib import Path
 
+import pytest
+
 from openrsi.config.policies import POLICIES
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize(('command', 'module_name'), [
+    ('status', 'openrsi.evaluation.records.status'),
+    ('summarize', 'openrsi.evaluation.metrics.summarize'),
+    ('visualize', 'openrsi.evaluation.visualization'),
+    ('supervision', 'openrsi.evaluation.records.supervision'),
+])
+def test_public_analysis_commands_reach_relocated_handlers(command, module_name, monkeypatch, tmp_path):
+    from openrsi.cli.main import main
+
+    module = importlib.import_module(module_name)
+    calls = []
+    monkeypatch.setattr(module, 'run', lambda batch: calls.append(batch))
+    assert main(['analysis', command, str(tmp_path)]) == 0
+    assert calls == [tmp_path]
 
 
 def test_every_relocated_python_module_has_a_discoverable_destination():

@@ -81,8 +81,8 @@ gpt:
 建立 JSON 清单：`{"runs": ["run-a", "run-b"]}`，路径相对于清单。
 
 ```bash
-python -m openrsi evaluation.records supervision-compare --manifest comparison.json
-python -m openrsi evaluation.records ui runs
+python -m openrsi analysis supervision-compare --manifest comparison.json
+python -m openrsi ui runs
 ```
 
 前者生成清单同名 HTML，比较结束状态、成功判定和各角色调用数；后者查看每轮交互、图像和控制数据。旧 transcript / shell 日志专用查看器不再移植。

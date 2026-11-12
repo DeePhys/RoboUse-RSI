@@ -130,9 +130,9 @@ Agent 自己宣称完成不能代替 benchmark 评分。整个实验的 `task.su
 
 ```bash
 python -m openrsi ui runs/<run_id>
-python -m openrsi evaluation.records status runs/<run_id>
-python -m openrsi evaluation.records summarize runs/<run_id>
-python -m openrsi evaluation.records visualize runs/<run_id>
+python -m openrsi analysis status runs/<run_id>
+python -m openrsi analysis summarize runs/<run_id>
+python -m openrsi analysis visualize runs/<run_id>
 ```
 
 `ui` 启动[实时实验界面](../ui/README.md)，自动增量读取四类日志，支持角色筛选、输入输出展开、图片和已保存视频查看。它直接读取原始记录，无需先运行 `visualize`。
@@ -153,7 +153,7 @@ UI 默认播放同一轨迹的拼接预览；LeRobot v3 训练数据仍保存独
 
 读取器检查附件路径和摘要。`events(..., resolve=True)` 可展开附件，但大图像/数组会占用内存；界面应按需加载。
 
-事件与文件契约在 `core/recording.py` 和 `core/recording_format.py`；写入在 `runtime/recording/__init__.py` / `runtime/recording/interactions.py`；统一读取在 `evaluation.records/interaction_records.py`，离线分析与实时界面均复用它。历史附件整理在 `runtime/recording_migration.py`。接入层用 `core.recording.record_evidence()` 报告公开请求和响应，不直接创建实验目录。新增算法继续通过运行层记录，不需要各自再设计日志格式。
+事件与文件契约在 `core/recording.py` 和 `core/recording_format.py`；写入在 `runtime/recording/__init__.py` / `runtime/recording/interactions.py`；统一读取在 `evaluation/records/interaction_records.py`，离线分析与实时界面均复用它。历史附件整理在 `runtime/recording_migration.py`。接入层用 `core.recording.record_evidence()` 报告公开请求和响应，不直接创建实验目录。新增算法继续通过运行层记录，不需要各自再设计日志格式。
 
 日志写入与后处理已拆分：`runtime/recording/__init__.py` 管写入生命周期，`artifacts.py` 管附件，`interactions.py` 管单轮交互，`finalize.py` 在结束后协调媒体与训练导出。纯原子 JSON 写入和敏感字段脱敏位于 `utils/io/json.py`、`utils/redaction.py`，媒体与数据集模块无需反向依赖记录器。
 

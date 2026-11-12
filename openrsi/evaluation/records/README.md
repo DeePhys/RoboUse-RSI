@@ -19,10 +19,10 @@
 | `supervision.py` | 展示监督实验的在线筛查结果、关键帧和视频；未知阈值不补默认值 |
 
 ```bash
-python -m openrsi evaluation.records status /path/to/batch
-python -m openrsi evaluation.records summarize /path/to/batch
-python -m openrsi evaluation.records visualize /path/to/batch
-python -m openrsi evaluation.records supervision /path/to/supervised-run
+python -m openrsi analysis status /path/to/batch
+python -m openrsi analysis summarize /path/to/batch
+python -m openrsi analysis visualize /path/to/batch
+python -m openrsi analysis supervision /path/to/supervised-run
 ```
 
 `status` 和 `summarize` 接受含 `run.json` 的运行目录，或其上一级批次目录。当前读者适配 ICL 日志与原生监督日志，并非任意 benchmark 的统一日志协议；可视化仍要求保存头部、左右腕三个视角，以及 ICL 的双臂末端状态。缺少模型或任务元信息时保留未知，不用历史实验的固定名称替代。关键帧编号表示保存的视频帧索引，不代表实际执行步数或墙钟时间。
@@ -32,8 +32,8 @@ python -m openrsi evaluation.records supervision /path/to/supervised-run
 事后模型复审由 `evaluation/runners/audit.py` 编排，使用 `memory/context/posthoc.py` 构造输入，经 `orchestration.agents.StructuredAgent`、`runtime.services` 和 `integrations.providers` 调用模型。保留原 CLI 用法，但只有显式 `--audit` 才调用模型：
 
 ```bash
-python -m openrsi evaluation.records supervision /path/to/run --audit
-python -m openrsi evaluation.records supervision /path/to/run --audit --reviewer-config /path/to/services.json
+python -m openrsi analysis supervision /path/to/run --audit
+python -m openrsi analysis supervision /path/to/run --audit --reviewer-config /path/to/services.json
 ```
 
 自定义配置需要支持 `generate` 的 `judge` 角色；未指定时沿用 Codex 默认服务。复审输出独立保存在 `posthoc-judge/output.json`，不覆盖在线判断或 benchmark 分数。

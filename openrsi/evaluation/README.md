@@ -18,6 +18,6 @@
 
 失败诊断的模型输入使用 `memory/context/diagnosis.py`，模型检测在 `detection/vlm.py`；将诊断转换为修复行动的流程在 `orchestration/recovery`。目前不新增空的 `diagnosis/` 目录。
 
-原 `openrsi evaluation.records ...` CLI 保持可用；对应 Python 模块已迁入本子系统。
+原 `openrsi analysis ...` CLI 保持可用；对应 Python 模块已迁入本子系统。
 
 [记录读取](records/README.md) · [加速评测](../../docs/inference-acceleration.md) · [记录格式](../runtime/RECORDING.md)

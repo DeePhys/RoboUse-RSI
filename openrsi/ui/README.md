@@ -67,7 +67,7 @@ Policy 将同一实验、轨迹和调用的开始与完成记录合为一张交�
 | `ui/conversations.py` | 为共享对话投影添加界面标题与角色名称 |
 | `ui/presentation.py` | 根据事件内容生成可读标题、摘要及图像引用，保留原始记录 |
 | `ui/static/` | 四栏日志、筛选、详情和媒体界面 |
-| `cli/evaluation.records_commands.py` | `openrsi ui` 参数与启动入口 |
+| `cli/analysis_commands.py` | `openrsi ui` 参数与启动入口 |
 
 UI 通过 Analysis 读取记录；CLI 可选装配 Runtime 的实验启动器并注入服务器，UI 模块不直接导入执行代码。界面本身仅依赖 Python 标准库，HTML、CSS 和 JavaScript 随 Python 包发布。
 

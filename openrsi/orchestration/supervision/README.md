@@ -79,7 +79,7 @@ export QWEN_PORTS=8301
 
 `runs/<experiment-name>/<时间-seed>/` 保存 results.jsonl、逐窗口帧和遥测、筛查结果、判定输入与输出、动作计划及执行日志；`_truth/` 单独保存评估真值。异步运行额外保存窗口推进、等待与接管时序。
 
-多条件统计使用 `python -m openrsi evaluation.records supervision-compare --manifest comparison.json`，清单为 `{"runs": ["run-a", "run-b"]}`。逐轮交互、图片和动作统一通过 `python -m openrsi evaluation.records ui runs` 查看，详见 [实验条件](EXPERIMENTS.md)。
+多条件统计使用 `python -m openrsi analysis supervision-compare --manifest comparison.json`，清单为 `{"runs": ["run-a", "run-b"]}`。逐轮交互、图片和动作统一通过 `python -m openrsi ui runs` 查看，详见 [实验条件](EXPERIMENTS.md)。
 
 ## 验证范围
 

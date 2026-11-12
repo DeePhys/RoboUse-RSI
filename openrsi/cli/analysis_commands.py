@@ -95,7 +95,12 @@ def report(argv=None):
     batch = args.batch or Path(
         (PROJECT_ROOT / "runs/icl-codex/latest-batch.txt").read_text().strip()
     )
-    module = import_module("openrsi.evaluation.records." + args.operation)
+    module = import_module({
+        "status": "openrsi.evaluation.records.status",
+        "summarize": "openrsi.evaluation.metrics.summarize",
+        "visualize": "openrsi.evaluation.visualization",
+        "supervision": "openrsi.evaluation.records.supervision",
+    }[args.operation])
     if args.audit:
         from openrsi.evaluation.runners.audit import audit
 

@@ -173,7 +173,7 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 生成本地视频、关键帧和筛查曲线：
 
 ```bash
-.venv/bin/python -m openrsi.cli.main evaluation.records supervision runs/my-supervised-trial
+.venv/bin/python -m openrsi.cli.main analysis supervision runs/my-supervised-trial
 ```
 
 参数是包含 `trajectory/` 的父目录。输出位于 `visualization/`，包括 `three-cameras.mp4`、`keyframes.jpg`、`screening.png`，并生成 `summary.json`。视频由已记录观测帧合成，不代表实际运行的墙钟时间。加 `--audit` 会额外调用模型做事后审查；它不属于在线筛查，也不会修改原来的动作或分数。

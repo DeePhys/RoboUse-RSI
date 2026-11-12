@@ -71,7 +71,7 @@ CLI / config / methods
 
 新增算法放在所属子系统；新增通用调用顺序放在 `orchestration/workflows`；方法专用协议和装配放在 `methods`；外部模型或环境接入放在 `integrations`。需要新的执行操作时，先定义接口和实际预算/回执行为，再让工作流调用。
 
-本次迁移不保留旧 `components.*`、`evaluation.records.*` 或已搬迁 `runtime.*` 的 Python 转发包。仓库内导入、动态加载、worker 启动、配置和许可索引同步迁移。CLI 命令、运行记录格式及现有预设名称保持不变，包括 `openrsi evaluation.records`。
+本次迁移不保留旧 `components.*`、`analysis.*` 或已搬迁 `runtime.*` 的 Python 转发包。仓库内导入、动态加载、worker 启动、配置和许可索引同步迁移。CLI 命令、运行记录格式及现有预设名称保持不变，包括 `openrsi analysis`。
 
 [逐文件迁移映射](../docs/subsystem-migration-20261112.json) · [方法指南](methods/README.md) · [共享运行设施](runtime/README.md) · [外部接入](integrations/README.md) · [记录格式](runtime/RECORDING.md) · [配置与启动](config/launch/README.md)
 

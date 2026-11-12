@@ -12,7 +12,7 @@ cli/
 ├── evaluate_commands.py     # 评估、跟踪、定向/分支评估、smoke test
 ├── memory_commands.py       # 记忆构建、标注、检索、示范、记账入口
 ├── assets_commands.py       # 模型下载、benchmark 数据准备入口
-├── evaluation.records_commands.py     # 报告、回放、对照统计、实时界面与记录整理入口
+├── analysis_commands.py     # 报告、回放、对照统计、实时界面与记录整理入口
 ├── tools_commands.py        # 模型工具及操作者工具入口
 ├── supervision_commands.py  # 筛查、筛查服务检查、判定 API 入口
 └── scripts/                 # 配置启动与兼容 shell 入口
@@ -31,7 +31,7 @@ openrsi memory select --help
 openrsi serve robocasa --help
 openrsi benchmark robotwin --smoke-test --output runs/smoke/robotwin
 openrsi icl-batch --help
-openrsi evaluation.records paired RUN_NAME
+openrsi analysis paired RUN_NAME
 openrsi ui runs --port 8765
 openrsi organize-artifacts runs/<run_id>
 ```
@@ -40,7 +40,7 @@ openrsi organize-artifacts runs/<run_id>
 
 原来的 `openrsi.cli.memory.select` 等内部模块入口已删除，调用方应使用统一入口。CLI 内部文件位置不再是运行时启动协议的一部分。`serve robodojo` 供 RoboDojo 工作进程使用，`quota` 供脚本检查模型响应中的配额错误。
 
-旧 `run`、`policy`、`judge` 保留配置/部署语义；`summary` 使用与 `evaluation.records paired` 相同的统计模块。`scripts/` 仅转发，部署流程仍由 `runtime/launch/` 承载。
+旧 `run`、`policy`、`judge` 保留配置/部署语义；`summary` 使用与 `analysis paired` 相同的统计模块。`scripts/` 仅转发，部署流程仍由 `runtime/launch/` 承载。
 
 ## 功能归属
 
@@ -51,7 +51,7 @@ openrsi organize-artifacts runs/<run_id>
 | 遥测上下文格式 | `memory/context/` |
 | 测量偏差判断 | `evaluation/detection/telemetry.py` |
 | HTTP 健康检查 | `integrations/transport/health.py` |
-| 实时实验界面 | `ui/server.py`；读取来自 `evaluation.records/live.py` |
+| 实时实验界面 | `ui/server.py`；读取来自 `evaluation/records/live.py` |
 | 已结束实验的附件分类与格式化 | `runtime/recording_migration.py`，保留原目录备份 |
 | 已保存结果的对照统计 | `evaluation/comparison/paired.py` |
 | 图像编码与拼图 | `utils/image/` |

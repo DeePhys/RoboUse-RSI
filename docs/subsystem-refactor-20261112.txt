@@ -59,7 +59,7 @@ Validation
    real local Kit/HTTP RPC, worker isolation, recording and actual browser UI.
 3. Two additional architecture guards passed in a five-test subsystem check:
    record readers/metrics cannot import running experiments, and external
-   adapters cannot import running code sessions. Total distinct tests: 1391.
+   adapters cannot import running code sessions. Together with the final four CLI regression cases, total distinct tests: 1395.
 4. After whitespace-only cleanup, migration/architecture and RoboProbe provenance
    checks were rerun. Ruff, Git whitespace, changed shell syntax, active Markdown
    links and license location checks passed.
@@ -69,6 +69,10 @@ Validation
    started an isolated persistent worker from the installed wheel, verified two
    cells shared state, and verified shutdown released the worker.
 6. Agent, anchored ICL launch and EmbodiedEvo Campaign CLI dry-runs passed.
+7. Post-integration review found and fixed dynamic dispatch for analysis summarize
+   and visualize, restored CLI examples and the unchanged robot-image prompt.
+   Added four public-command regression cases. The final targeted suite passed
+   all 44 tests (including architecture, analysis, CLI and robot-cell LLM tests).
 
 Limits and migration
 Python import paths changed. External extensions should follow the migration
