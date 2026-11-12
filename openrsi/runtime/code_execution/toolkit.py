@@ -46,6 +46,7 @@ from openrsi.components.tools.python_cells.cells import (
     ArmResult,
 )
 from openrsi.components.tools.python_cells.robot import RobotBase
+from openrsi.core.recording import record_evidence
 from openrsi.runtime.code_execution.program import PolicyLoadError, load_policy, run_policy
 from openrsi.runtime.code_execution.sandbox import audit_source, blocked_names, make_builtins
 
@@ -293,6 +294,13 @@ class ArmToolkit:
         moved = any(r.stateful for r in records)
         steps_after = self.robo._backend.env_steps()
         result: dict[str, Any] = dict(extra)
+        # Audit evidence is separate from the model's selective feedback contract.
+        if "cell" in extra:
+            record_evidence(
+                "runtime", "code_policy.primitives", cell=extra["cell"],
+                step_before=steps_before, step_after=steps_after,
+                calls=[r.to_dict() for r in records],
+            )
         if self.feedback == "pure":
             return self._attach_images(result, moved, {})
         result["primitive_calls"] = [

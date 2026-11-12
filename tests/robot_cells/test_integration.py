@@ -199,6 +199,14 @@ def test_cells_bind_perception_preserve_state_and_feed_back_tool_results(tmp_pat
         assert len([r for r in rows if r["event"] == "request.submitted"]) == 3
         receipts = [r for r in rows if r["event"] == "tool_results"]
         assert len(receipts) == 3 and receipts[-1]["data"]["record"]["call_id"] == "tool_3"
+        cells = [r for r in rows if r["event"] == "code_policy.cell"]
+        assert len(cells[0]["data"]["requested_images"]) == 1
+        assert cells[1]["data"]["requested_images"] == []
+        assert receipts[0]["data"]["record"]["cell"] == 1
+        from openrsi.ui.presentation import EventPresentation
+
+        view = EventPresentation(recorder.root).describe(cells[0])
+        assert view["cell"]["images_known"] and len(view["cell"]["images"]) == 1
     finally:
         bridge.abandon()
         thread.join(10)
