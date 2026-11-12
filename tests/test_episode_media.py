@@ -46,6 +46,8 @@ def test_methods_share_camera_order_control_frequency_and_terminal_frame(tmp_pat
         mappings.append(mapping)
         files = LiveExperiments(run.root).media(".")
         assert len(files) == 1 and files[0]["cameras"] == mapping["cameras"]
+        assert files[0]["episode"] == "episode_000"
+        assert files[0]["frame_map"] == "media/episode_000/frames.json"
         reader = imageio_ffmpeg.read_frames(str(run.root / files[0]["path"]), pix_fmt="rgb24")
         try:
             metadata = next(reader)
@@ -85,3 +87,19 @@ def test_montage_is_default_while_training_stream_remains_accessible(tmp_path, m
     store = LiveExperiments(run.root)
     assert [f["path"] for f in store.media(".")] == ["media/episode_000/trajectory.mp4"]
     assert store.attachment(".", "datasets/" + relative).read_bytes() == b"original-camera-stream"
+
+
+def test_legacy_video_keeps_episode_without_camera_or_frame_metadata(tmp_path):
+    run = ExperimentRecorder(tmp_path / "run", {"task": "legacy_video"})
+    try:
+        episode = run.episode()
+        video = run.root / "media" / episode.episode_id / "trajectory.mp4"
+        video.parent.mkdir(parents=True)
+        video.write_bytes(b"legacy-video")
+        files = LiveExperiments(run.root).media(".")
+        assert files == [{
+            "path": "media/episode_000/trajectory.mp4",
+            "bytes": len(b"legacy-video"), "episode": "episode_000",
+        }]
+    finally:
+        run.close()

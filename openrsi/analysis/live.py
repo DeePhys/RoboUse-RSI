@@ -227,7 +227,7 @@ class LiveExperiments:
         from openrsi.analysis.dataset_paths import dataset_directory
 
         dataset = dataset_directory(root)
-        for episode in manifest.get("datasets", {}).values():
+        for episode_id, episode in manifest.get("datasets", {}).items():
             for segment in episode.get("robot", []):
                 relative = Path(segment["path"]) / "videos"
                 directory = contained(dataset, relative)
@@ -240,6 +240,7 @@ class LiveExperiments:
                     yield {
                         "path": "datasets/" + path.relative_to(dataset).as_posix(),
                         "bytes": resolved.stat().st_size,
+                        "episode": episode_id,
                     }, resolved
 
     def media(self, key):
@@ -265,8 +266,15 @@ class LiveExperiments:
             if episode in previews and item["path"] != previews[episode]:
                 continue
             details = manifest.get("media", {}).get(episode, {})
-            selected.append({**item, **({"episode": episode, "cameras": details["cameras"]}
-                                      if details.get("cameras") else {})})
+            metadata = {"episode": episode} if episode is not None else {}
+            if details.get("cameras"):
+                metadata["cameras"] = details["cameras"]
+            frames = details.get("frames")
+            if isinstance(frames, str) and frames.startswith("media/"):
+                frame_path = contained(root, frames)
+                if frame_path.is_relative_to(directory) and frame_path.is_file():
+                    metadata["frame_map"] = frames
+            selected.append({**item, **metadata})
         for item, _ in self._dataset_media(root, manifest):
             # Independent camera streams remain the training source. A shared
             # benchmark preview is the default presentation for that episode.

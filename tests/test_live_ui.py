@@ -142,7 +142,7 @@ def request(server, path, *, method="GET", headers=None):
 
 
 def test_http_live_calls_artifacts_and_static_assets(server, recording):
-    for path in ["/", "/app.js", "/llm-content.js", "/policy-content.js", "/style.css"]:
+    for path in ["/", "/app.js", "/llm-content.js", "/policy-content.js", "/cell-content.js", "/style.css"]:
         status, headers, body = request(server, path)
         assert status == 200 and body
         assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
@@ -366,6 +366,61 @@ def test_icl_observations_use_recorded_step_not_unlabelled_rpc(recording):
     assert view["observation"] and view["step"] == 10 and len(view["images"]) == 1
 
 
+def test_live_robot_transition_shows_only_post_action_observation(recording):
+    from openrsi.ui.presentation import EventPresentation
+
+    episode = recording.episode()
+    before = recording.bytes(b"before", ".png")
+    after = recording.bytes(b"after", ".png")
+    episode.event(
+        "benchmark",
+        "robot.transition",
+        data={
+            "observation": {"step": 9, "images": {"head": before}},
+            "action": [0.25],
+            "next_observation": {"step": 10, "images": {"head": after}},
+        },
+    )
+    rows = LiveExperiments(recording.root).snapshot(".")["events"]
+    transition = next(row for row in rows if row["event"] == "robot.transition")
+    view = EventPresentation(recording.root).describe(transition)
+    assert view["observation"] and view["step"] == 10
+    assert len(view["images"]) == 1
+    assert view["images"][0]["reference"]["artifact_ref"] == after["artifact_ref"]
+    assert [v["step"] for v in view["observations"]] == [9, 10]
+    assert view["observations"][0]["images"][0]["reference"] == before
+
+
+def test_cell_projection_preserves_exception_and_unknown_image_count(recording):
+    from openrsi.ui.presentation import EventPresentation
+
+    episode = recording.episode()
+    episode.event("runtime", "code_policy.cell", data={
+        "number": 1, "code": "robot.look('head')", "output": "", "error": None,
+        "step_before": 0, "step_after": 0, "calls": [{"name": "look"}],
+    })
+    episode.event("runtime", "tool_results", data={"record": {
+        "tool": "python", "call_id": "p2", "ok": True,
+        "input": {"code": "unknown\nprint('never')"},
+        "output": {"cell": 2, "exception": "NameError: unknown", "stdout": ""},
+        "returned_images": [],
+    }})
+    picture = recording.bytes(b"image", ".png")
+    episode.event("runtime", "code_policy.cell", data={
+        "number": 3, "code": "robot.look('head')", "requested_images": [picture] * 13,
+    })
+    rows = LiveExperiments(recording.root).snapshot(".")["events"]
+    views = [EventPresentation(recording.root).describe(row) for row in rows]
+    cells = [v["cell"] for v in views if "cell" in v]
+    assert len(cells) == 3
+    assert cells[0]["images_known"] is False
+    assert cells[1]["images_known"] is True and cells[1]["images"] == []
+    assert cells[1]["image_count"] == 0
+    assert cells[1]["error"] == "NameError: unknown"  # transport ok is not cell success
+    assert cells[1]["call_id"] == "p2"
+    assert cells[2]["image_count"] == 13 and len(cells[2]["images"]) == 1
+
+
 def test_http_lists_shared_robot_videos_without_copying_them(server, recording, tmp_path):
     source = tmp_path / "collection/sources/test-run"
     segment = "robot/episode_000/segment_000"
@@ -379,7 +434,7 @@ def test_http_lists_shared_robot_videos_without_copying_them(server, recording, 
     manifest["datasets"] = {"episode_000": {"robot": [{"path": segment}]}}
     manifest_path.write_text(json.dumps(manifest))
     files = json.loads(request(server, "/api/media?run=run")[2])["files"]
-    assert files == [{"path": "datasets/" + relative, "bytes": 10}]
+    assert files == [{"path": "datasets/" + relative, "bytes": 10, "episode": "episode_000"}]
     url = "/api/file?" + urlencode({"run": "run", "path": files[0]["path"]})
     status, headers, body = request(server, url, headers={"Range": "bytes=2-5"})
     assert status == 206 and body == b"2345"

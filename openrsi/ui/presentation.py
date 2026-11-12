@@ -8,6 +8,7 @@ from pathlib import Path
 from openrsi.analysis.live import contained
 
 OPERATIONS = {
+    "python": "执行 Python cell",
     "python.execute": "执行 Python 控制代码",
     "knowledge.read": "读取 Skills / Lessons",
     "knowledge.write": "保存 Skills / Lessons",
@@ -45,6 +46,14 @@ OPERATIONS = {
     "execute_plan": "执行干预计划",
 }
 EVENTS = {
+    "code_policy.cell": "Python cell 执行记录",
+    "code_policy.primitives": "Cell 原语调用明细",
+    "tool_results": "返回模型的执行反馈",
+    "code_dialogue.assistant": "模型生成控制代码",
+    "robot.transition": "机器人实际控制步",
+    "robot_cells.measure": "图像几何测量",
+    "robot_cells.goto": "通用位姿运动",
+    "memory.images_trimmed": "裁剪模型图片窗口",
     "shell.session.started": "开始 Shell 模型会话",
     "shell.session.completed": "Shell 模型会话结束",
     "method.configured": "记录流程配置",
@@ -196,6 +205,8 @@ class EventPresentation:
         incoming = self.value(d.get("input_ref"))
         model = d.get("model") or d.get("settings", {}).get("model")
         content = None
+        if event == "code_policy.primitives":
+            content = {**d, "calls": self.value(d.get("calls"))}
         if op == "reset":
             title = "策略状态重置" if category == "policy" else "重置仿真场景"
             summary = (
@@ -291,16 +302,58 @@ class EventPresentation:
             if isinstance(record, dict):
                 step = record.get("step")
                 image_value = record
+        if category == "benchmark" and event == "robot.transition":
+            record = self.value(d.get("next_observation"))
+            if isinstance(record, dict):
+                step = record.get("step")
+                image_value = record
         images = self.images(image_value)
         observation = (
             category == "benchmark"
             and (
                 (op == "observe" and event == "call.completed" and step is not None)
-                or event in {"observation.received", "robot.frame"}
+                or event in {"observation.received", "robot.frame", "robot.transition"}
             )
             and bool(images)
         )
+        extra = {}
+        if category == "benchmark" and event == "robot.transition":
+            extra["observations"] = []
+            for key in ("observation", "next_observation"):
+                record = self.value(d.get(key))
+                if isinstance(record, dict) and record.get("step") is not None:
+                    extra["observations"].append({"step": record["step"], "images": self.images(record)})
+        if event == "code_policy.cell":
+            requested = self.value(d.get("requested_images"))
+            extra["cell"] = {
+                "number": d.get("number"), "code": self.value(d.get("code")),
+                "before": d.get("step_before"), "after": d.get("step_after"),
+                "stdout": self.value(d.get("output")), "error": self.value(d.get("error")),
+                "stopped": d.get("stopped"), "restarted": d.get("restarted"),
+                "calls": self.value(d.get("calls")),
+                "images": self.images(requested),
+                "image_count": len(requested) if isinstance(requested, list) else None,
+                "images_known": "requested_images" in d, "image_kind": "requested",
+            }
+        if event == "tool_results":
+            receipt = self.value(d.get("record"))
+            if isinstance(receipt, dict):
+                extra["cell_receipt"] = {"call_id": receipt.get("call_id"), "number": receipt.get("cell")}
+                result = self.value(receipt.get("output"))
+                source = self.value(receipt.get("input"))
+                if receipt.get("tool") == "python" and isinstance(result, dict) and isinstance(source, dict):
+                    returned = self.value(receipt.get("returned_images"))
+                    extra["cell"] = {
+                        "number": result.get("cell"), "code": self.value(source.get("code")),
+                        "stdout": self.value(result.get("stdout")), "stderr": self.value(result.get("stderr")),
+                        "error": self.value(result.get("exception")), "value": self.value(result.get("value")),
+                        "stopped": result.get("episode_finished"), "call_id": receipt.get("call_id"),
+                        "images": self.images(returned),
+                        "image_count": len(returned) if isinstance(returned, list) else None,
+                        "images_known": "returned_images" in receipt, "image_kind": "returned",
+                    }
         return {
+            **extra,
             "title": title,
             "summary": summary,
             "status": status,

@@ -10,6 +10,7 @@ const state = {runs: [], key: null, episode: '', cursor: '', events: {}, counts:
   generation: 0, selected: null, lastSequence: -1, timer: null, search: '', role: '', error: '', listError: '', more: false};
 const statusLabels = {running: '运行中', completed: '已结束', error: '运行出错', budget_exhausted: '预算耗尽', interrupted: '已中断', incomplete: '未完成', not_started: '尚未开始'};
 const llmState = {cursor:'', items:[], sessions:[], truncated:false};
+const cellState = {selected:null, signature:''};
 const viewState = {presentations: new Map(), models: new Map(), observations: new Map(), frame: null, latest: true};
 const roleNames = {operator:'规划',planner:'规划',screen:'筛查',judge:'判定',expert:'专家',vla:'VLA',policy:'策略',environment:'环境',executor:'执行',primitives:'原语'};
 const typeLabels = {'call.started': '调用开始', 'call.completed': '调用完成', 'call.failed': '调用失败'};
@@ -18,7 +19,7 @@ function time(value) { const date = new Date(value); return Number.isNaN(date.ge
 function date(value) { const d = new Date(value); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('zh-CN', {hour12: false}); }
 function fileURL(run, path) { return '/api/file?' + new URLSearchParams({run, path}); }
 async function api(path, params = {}) { const response = await fetch(path + '?' + new URLSearchParams(params), {signal: AbortSignal.timeout(12000)}); const value = await response.json(); if (!response.ok) throw new Error(value.error || `HTTP ${response.status}`); return value; }
-function connection(ok) { $('connection').className = 'connection ' + (ok ? 'online' : 'offline'); $('connection').textContent = ok ? (state.paused ? '已暂停 · 实验仍在运行' : '日志连接正常') : '连接中断 · 自动重试'; }
+function connection(ok) { $('connection').className = 'connection ' + (ok ? 'online' : 'offline'); $('connection').textContent = ok ? (state.paused ? '界面更新已暂停 · 不影响实验' : '日志连接正常') : '连接中断 · 自动重试'; }
 function notices() { const values = [state.listError, state.error].filter(Boolean); $('notice').hidden = !values.length; $('notice').textContent = values.join(' · '); }
 for (const [key, spec] of Object.entries(categories)) {
   state.events[key] = [];
@@ -64,6 +65,7 @@ async function refreshRuns() {
   } catch (error) { state.listError = error.message; notices(); connection(false); }
 }
 function resetStream() {
+  cellState.selected=null; cellState.signature=''; $('cells').hidden=true;
   llmState.cursor=''; llmState.items=[]; llmState.sessions=[]; llmState.truncated=false;
   viewState.presentations.clear(); viewState.models.clear(); viewState.observations.clear(); viewState.frame = null; viewState.latest = true; drawScene();
   state.generation++; state.cursor = ''; state.lastSequence = -1; state.counts = {}; state.more = false;
@@ -126,9 +128,10 @@ async function poll() {
     for (const event of data.events) {
       const view = getView(event);
       if (view.model && event.operation_id) viewState.models.set(event.operation_id, view.model);
-      if (view.observation) {
-        const identity = event.episode_id + ':' + view.step;
-        viewState.observations.set(identity, {identity, event, view});
+      for (const observation of view.observations || (view.observation ? [view] : [])) {
+        if (!observation.images?.length) continue;
+        const identity = event.episode_id + ':' + observation.step;
+        viewState.observations.set(identity, {identity, event, view:observation});
         if (viewState.observations.size > 500) viewState.observations.delete(viewState.observations.keys().next().value);
       }
       if (!state.events[event.category]) continue;
@@ -147,7 +150,7 @@ async function poll() {
     }
     const roles = [...new Set(Object.values(state.events).flat().map(e => e.role).filter(Boolean))].sort();
     for (const role of roles) if (![...$('role').options].some(o => o.value === role)) $('role').add(new Option(roleNames[role] || role, role));
-    updateOverview(data); if (data.events.length || data.resets.length || !dialogues.unchanged) { drawPanels(); drawScene(); }
+    updateOverview(data); if (data.events.length || data.resets.length || !dialogues.unchanged) { drawPanels(); drawScene(); drawCells(); }
     const retained = new Set(Object.values(state.events).flatMap(events=>events.flatMap(e=>(e.policyCall?.sources || [e]).map(source=>source.event_id))));
     for (const id of viewState.presentations.keys()) if (!retained.has(id)) viewState.presentations.delete(id);
     if (viewState.models.size > 5000) viewState.models.delete(viewState.models.keys().next().value);
@@ -288,7 +291,7 @@ function drawScene() {
   $('scene-note').textContent = `${viewState.latest ? '跟随最新记录' : '正在回看历史观测'} · ${time(selected.event.timestamp)} · 点击图片放大`;
   $('latest-frame').setAttribute('aria-pressed', String(viewState.latest));
   $('previous-frame').disabled = index === 0; $('next-frame').disabled = index === frames.length-1;
-  const signature = state.key + ':' + selected.event.event_id;
+  const signature = state.key + ':' + selected.identity + ':' + selected.event.event_id;
   if ($('scene-images').dataset.frame !== signature) {
     $('scene-images').replaceChildren(...selected.view.images.map(image => imageTile(image, state.key)));
     $('scene-images').dataset.frame = signature;
@@ -312,8 +315,9 @@ function drawPanels() {
     $(key + '-count').textContent = key==='policy' ? `${rows.length} 次交互` : (state.search || state.role ? `${rows.length} / ` : '') + (state.counts[key] || 0).toLocaleString();
     box.replaceChildren();
     if (!rows.length) {
-      const empty = node('div', 'empty'); empty.append(node('strong', '', state.search || state.role ? '没有匹配的事件' : '等待 ' + categories[key].name + ' 日志'));
-      empty.append(node('span', '', state.key ? '该类事件产生后会自动显示' : '选择实验，或启动一个使用新版记录格式的任务'));
+      const finished = state.runs.find(r=>r.key===state.key)?.result?.execution?.status === 'completed';
+      const empty = node('div', 'empty'); empty.append(node('strong', '', state.search || state.role ? '没有匹配的事件' : finished && key==='policy' ? '本次未记录底层策略调用' : '等待 ' + categories[key].name + ' 日志'));
+      empty.append(node('span', '', finished && key==='policy' ? '直接 Python / 几何运动可在 Runtime 与 Benchmark 查看' : state.key ? '该类事件产生后会自动显示' : '选择实验，或启动一个使用新版记录格式的任务'));
       box.append(empty);
     }
     for (const event of rows) {
@@ -438,12 +442,96 @@ $('pause').addEventListener('click', () => {state.paused = !state.paused; $('pau
 for (const button of document.querySelectorAll('.close-dialog')) button.addEventListener('click', () => button.closest('dialog').close());
 for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('click', event => {if (event.target === dialog) {const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close();}});
 $('media-dialog').addEventListener('close', () => { for (const video of $('media-body').querySelectorAll('video')) video.pause(); });
-$('media-button').addEventListener('click', async () => {
+$('media-button').addEventListener('click', () => showMedia());
+async function showMedia(cell=null) {
   const run = state.key; $('media-body').replaceChildren(node('p', 'muted', '正在读取视频列表…')); $('media-dialog').showModal();
   try {
     const data = await api('/api/media', {run}); $('media-body').replaceChildren();
-    if (!data.files.length) $('media-body').append(node('p', 'muted', '暂时没有已保存的视频。实验录制结束后可重新打开此窗口。'));
-    for (const file of data.files) {const card = node('div', 'media-card'); const video = node('video'); video.controls = true; video.preload = 'metadata'; video.src = fileURL(run, file.path); card.append(node('p', '', file.cameras?.length ? `${file.episode} · ${file.cameras.map(camera => cameraNames[camera] || camera).join(' / ')} · 同步回放` : file.path), video); $('media-body').append(card);}
+    const files=cell ? data.files.filter(file=>file.episode===cell.episode) : data.files;
+    if (!files.length) $('media-body').append(node('p', 'muted', '暂时没有本轨迹已保存的视频。实验录制结束后可重新打开此窗口。'));
+    for (const file of files) {
+      const card = node('div', 'media-card'), video = node('video'); video.controls = true; video.preload = 'metadata'; video.src = fileURL(run, file.path);
+      card.append(node('p', '', file.cameras?.length ? `${file.episode} · ${file.cameras.map(camera => cameraNames[camera] || camera).join(' / ')} · 同步回放` : file.path));
+      let clip=null;
+      if (cell && file.frame_map) {
+        try {const response=await fetch(fileURL(run,file.frame_map));if(response.ok) clip=cellMediaWindow(await response.json(),cell.before,cell.after);} catch { /* Keep full video accessible when mapping is unavailable. */ }
+      }
+      if (cell) card.append(node('p','muted',clip ? `Cell ${cell.number} · 原生步 ${cell.before} → ${cell.after} · 按记录帧定位，视频时间不代表模型思考耗时`:'缺少可验证的帧映射，显示整段视频。'));
+      const controls=node('div','cell-actions'), rate=node('select');rate.setAttribute('aria-label','视频播放速度');
+      for(const value of [0.25,0.5,1]) rate.add(new Option(`${value}×`,String(value)));
+      rate.value=cell?'0.25':'1';video.defaultPlaybackRate=Number(rate.value);video.playbackRate=Number(rate.value);
+      rate.addEventListener('change',()=>video.playbackRate=Number(rate.value));controls.append(rate);
+      if (clip) {
+        video.addEventListener('loadedmetadata',()=>{video.currentTime=clip.start;video.playbackRate=Number(rate.value);},{once:true});
+        video.addEventListener('timeupdate',()=>{if(!video.paused && video.currentTime>=clip.end){video.pause();video.currentTime=clip.end-0.001;}});
+        const play=node('button','secondary','播放本 cell 片段');
+        play.addEventListener('click',()=>{video.currentTime=clip.start;video.play().catch(()=>{});});controls.append(play);
+      }
+      card.append(controls,video); $('media-body').append(card);
+    }
   } catch (error) { $('media-body').replaceChildren(node('p', 'muted', error.message)); }
-});
+}
+function drawCells() {
+  const cells=collectCellExecutions(state.events.runtime,state.events.benchmark,llmState.items,getView);
+  $('cells').hidden=!cells.length;
+  if (!cells.length) return;
+  if (!cells.some(c=>c.id===cellState.selected)) cellState.selected=cells[0].id;
+  const cell=cells.find(c=>c.id===cellState.selected);
+  const signature=JSON.stringify([state.key,cells]);
+  if (signature===cellState.signature && $('cell-tabs').dataset.selected===cell.id) return;
+  cellState.signature=signature;
+  $('cell-count').textContent=`${cells.length} 个已执行 cell`;
+  $('cell-tabs').dataset.selected=cell.id; $('cell-tabs').replaceChildren();
+  const episodes=[...new Set(cells.map(c=>c.episode))];
+  for (const entry of cells) {
+    const title=(episodes.length>1 ? `轨迹 ${episodes.indexOf(entry.episode)+1} · ` : '')+`Cell ${entry.number} · ${entry.status}`;
+    const button=node('button','secondary',title); button.setAttribute('aria-pressed',String(entry.id===cell.id));
+    button.addEventListener('click',()=>{cellState.selected=entry.id;drawCells();}); $('cell-tabs').append(button);
+  }
+  $('cell-code').textContent=cell.code;
+  const asText=value=>typeof value==='string' ? value : JSON.stringify(value,null,2);
+  $('cell-output').textContent=[cell.stdout,cell.stderr,cell.value!=null ? '末表达式：'+asText(cell.value):null,cell.error ? asText(cell.error):null].filter(v=>v!==null&&v!==undefined&&v!=='').join('\n') || '（没有显式文本输出）';
+  $('cell-status').textContent=cell.status;
+  $('cell-status').className=cell.status==='代码异常' ? 'negative' : '';
+  const metrics=[cell.interaction ? `关联模型交互 · ${dialogueTitle(cell.interaction)}`:'当前窗口未匹配模型交互',
+    cell.controls==null ? '控制步区间未记录':`实际控制 ${cell.controls} 步`,
+    cell.before!=null ? `原生步数 ${cell.before} → ${cell.after}`:null,
+    cell.llm_inside!=null ? `cell 内新增规划请求 ${cell.llm_inside}`:null];
+  $('cell-meta').replaceChildren(...metrics.filter(Boolean).map(m=>node('span','',m)));
+  $('cell-actions').replaceChildren();
+  for (const [label,step] of [['执行前画面',cell.before],['执行后画面',cell.after]]) {
+    const key=cell.episode+':'+step, button=node('button','secondary',label);
+    button.disabled=step==null || !viewState.observations.has(key);
+    button.addEventListener('click',()=>{viewState.frame=key;viewState.latest=false;drawScene();$('scene').scrollIntoView({behavior:'smooth',block:'start'});});
+    $('cell-actions').append(button);
+  }
+  if (cell.interaction) {const button=node('button','secondary','查看完整模型交互');button.addEventListener('click',()=>showDialogue(cell.interaction));$('cell-actions').append(button);}
+  const movie=node('button','secondary','回放本 cell 视频');movie.addEventListener('click',()=>showMedia(cell));$('cell-actions').append(movie);
+  const evidence=node('button','secondary','查看原始执行事件');evidence.addEventListener('click',()=>showEvent(cell.event));$('cell-actions').append(evidence);
+  $('cell-call-body').replaceChildren();
+  if (!Array.isArray(cell.calls)) $('cell-call-body').append(node('p','muted','这份旧记录未单独保存原语明细；不能把代码中的调用当作实际执行次数。'));
+  else {
+    if (!cell.calls.length) $('cell-call-body').append(node('p','muted','本 cell 未调用机器人 API。'));
+    const list=node('ol','cell-call-list');
+    for (const call of cell.calls) {
+      const item=node('li'); item.append(node('strong','',call.name || call.tool || '调用'));
+      item.append(node('pre','',JSON.stringify(call.args ?? call.kwargs ?? {},null,2)));
+      if (call.t!=null) item.append(node('span','muted',`cell 开始后 ${call.t}s · `));
+      if (call.s!=null || call.elapsed_s!=null) item.append(node('span','muted',`耗时 ${call.s ?? call.elapsed_s}s`));
+      if (call.ok!=null) item.append(node('span','muted',call.ok ? ' · 正常返回' : ' · 调用异常'));
+      if (call.error) item.append(node('pre','',asText(call.error)));
+      if (call.summary) item.append(node('pre','',asText(call.summary)));
+      list.append(item);
+    }
+    $('cell-call-body').append(list);
+  }
+  $('cell-calls').open=cell.image_kind==='requested';
+  const imageLabel=cell.image_kind==='requested' ? '本 cell 请求的图片（模型窗口另见完整交互）' : '本 cell 显式返回模型的图片';
+  const imageCount=cell.image_count ?? cell.images.length;
+  $('cell-image-note').textContent=cell.images_known ? `${imageLabel}：${imageCount} 张${imageCount!==cell.images.length ? `（下方预览 ${cell.images.length} 张，原始记录保留全部引用）`:''}` : '旧记录未按 cell 关联 look 图片；下一轮模型输入可查到保留图像，不能据此认定本 cell 返回 0 张。';
+  $('cell-images').replaceChildren(...cell.images.map((img,index)=>imageTile({...img,label:`${cell.image_kind==='requested'?'请求':'反馈'}图片 ${index+1}`},state.key)));
+  $('cell-note').textContent=[cell.link,cell.restarted ? 'Python worker 曾重启，状态可能丢失。':null,
+    '控制步取自环境执行记录，不等同于原语调用次数。相机原始帧与模型收到的图片分别展示。'].filter(Boolean).join(' · ');
+}
+
 drawPanels(); refreshRuns(); setInterval(refreshRuns, 5000);

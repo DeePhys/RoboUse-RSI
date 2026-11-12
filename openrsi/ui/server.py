@@ -168,7 +168,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
         elif url.path == "/api/file":
             self.send_file(store.attachment(get("run", "."), get("path", "")))
-        elif url.path in {"/", "/app.js", "/llm-content.js", "/policy-content.js", "/style.css"}:
+        elif url.path in {"/", "/app.js", "/llm-content.js", "/policy-content.js", "/cell-content.js", "/style.css"}:
             self.send_file(STATIC / ("index.html" if url.path == "/" else url.path[1:]))
         else:
             self.json_response({"error": "Not found"}, 404)

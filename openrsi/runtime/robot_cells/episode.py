@@ -274,6 +274,7 @@ class CellContext:
     def execute_cell(self, code):
         self.cells += 1
         before = self.host.snap.step
+        picture_start = len(self.pictures)
         result = self.kernel.run(code)
         record_evidence(
             "runtime",
@@ -282,6 +283,11 @@ class CellContext:
             code=code,
             step_before=before,
             step_after=self.host.snap.step,
+            requested_images=[
+                {"type": "image_url", "image_url": {"url": pic.url},
+                 "caption": pic.caption, "number": pic.number}
+                for pic in self.pictures[picture_start:]
+            ],
             **asdict(result),
         )
         text = result.output.strip()
@@ -304,7 +310,8 @@ class CellContext:
         record_evidence(
             "runtime",
             "tool_results",
-            record={"call_id": call["id"], "name": call["function"]["name"], "content": text},
+            record={"call_id": call["id"], "name": call["function"]["name"],
+                    "cell": self.cells, "content": text},
         )
 
     def end_tools(self):

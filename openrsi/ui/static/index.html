@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/llm-content.js" defer></script>
   <script src="/policy-content.js" defer></script>
+  <script src="/cell-content.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -30,6 +31,14 @@
     <section id="scene" class="scene-panel" aria-label="场景观测">
       <div class="scene-header"><div><h2>场景观测 <span id="scene-step">等待图像</span></h2><p id="scene-note">收到记录中的观测后自动显示，可点击图片放大。</p></div><div class="scene-controls"><button id="previous-frame" class="icon-button" aria-label="上一观测帧">‹</button><select id="frame-select" aria-label="选择观测步"><option value="">暂无观测</option></select><button id="next-frame" class="icon-button" aria-label="下一观测帧">›</button><button id="latest-frame" class="secondary" aria-pressed="true">跟随最新</button></div></div>
       <div id="scene-images" class="image-gallery"><p class="muted">本次实验的相机画面会显示在这里。</p></div>
+    </section>
+    <section id="cells" class="cell-panel" aria-label="Python cell 执行" hidden>
+      <div class="cell-heading"><div><div class="eyebrow">MODEL → PYTHON CELL → ROBOT → FEEDBACK</div><h2>Python cells · 代码与执行证据</h2></div><span id="cell-count" class="panel-count"></span></div>
+      <p class="muted">按 cell 对照模型代码、实际控制步与反馈。原始记录保留在下方四类日志；此处仅显示当前已读取窗口。</p>
+      <div id="cell-tabs" class="cell-tabs" aria-label="选择 Python cell"></div>
+      <div id="cell-meta" class="cell-meta"></div>
+      <div class="cell-columns"><section><h3>模型生成的 Python</h3><pre id="cell-code"></pre><div id="cell-actions" class="cell-actions"></div><details id="cell-calls"><summary>实际 API / 原语调用</summary><div id="cell-call-body"></div></details></section><section><h3>执行反馈 <span id="cell-status"></span></h3><pre id="cell-output"></pre><p id="cell-image-note" class="muted"></p><div id="cell-images" class="image-gallery"></div></section></div>
+      <p id="cell-note" class="cell-note"></p>
     </section>
     <section class="toolbar" aria-label="日志筛选">
       <label>轨迹 <select id="episode" aria-label="选择轨迹"><option value="">全部轨迹</option></select></label>
