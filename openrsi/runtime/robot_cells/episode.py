@@ -12,6 +12,7 @@ from openrsi.components.memory.image_window import Conversation
 from openrsi.components.perception.robot_state import parse_obs
 from openrsi.components.tools.robot_cell_schema import TOOLS
 from openrsi.config.robot_cells import source_record
+from openrsi.config.robot_geometry import check_robot_geometry
 from openrsi.core.recording import current_sink, record_evidence
 from openrsi.integrations.providers.cell_gateway import AnthropicGateway, Gateway, Reply, read_usage
 from openrsi.runtime.cell_kernel.host import Kernel
@@ -20,25 +21,12 @@ from openrsi.utils.paths import PROJECT_ROOT
 
 
 def check_dependencies():
-    from openrsi.components.actions.pose_control.rig import ROBODOJO
-    from openrsi.components.perception.multiview.robotmask import MODEL_PATH
     from openrsi.integrations.isolation import python_cells  # noqa: F401
 
-    manifest = json.loads(
-        (PROJECT_ROOT / "openrsi/config/assets/robodojo_robot_geometry.json").read_text()
-    )
-    digests = {item["path"]: item["sha256"] for item in manifest}
-    for path in (ROBODOJO.urdf, MODEL_PATH):
-        if not path.is_file():
-            raise FileNotFoundError(
-                f"Download robot geometry with the manifest in openrsi/config/assets: {path}"
-            )
-        if hashlib.sha256(path.read_bytes()).hexdigest() != digests[path.name]:
-            raise ValueError(f"Robot geometry digest mismatch: {path}")
     return {
         **source_record(),
+        **check_robot_geometry(),
         "sam3_installed": importlib.util.find_spec("sam3") is not None,
-        "geometry_ready": True,
     }
 
 
@@ -323,6 +311,10 @@ class CellContext:
 def play(config, bridge, output, *, capture_only=False):
     from openrsi.methods.registry import builtin_methods
 
+    # Native and batch launchers can bypass the standalone CLI's --check path.
+    # Check both assets before receiving observations or constructing motion/perception.
+    geometry = check_robot_geometry()
+    record_evidence("runtime", "code_policy.geometry", **geometry)
     context = CellContext(config, bridge, output)
     try:
         if capture_only:

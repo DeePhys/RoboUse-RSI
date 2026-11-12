@@ -67,6 +67,15 @@ python -m openrsi launch \
 
 ### 3. 查看过程与结果
 
+推理服务复用与八方法成对吞吐评估可选用 [RoboScope-Kit 加速接入](docs/inference-acceleration.md)：
+`openrsi evaluate acceleration --config <config.json> --dry-run` 检查配置，去掉
+`--dry-run` 启动串行独立服务与共享服务/并发仿真的对照。报告同时保留任务评分、执行错误、
+模型加载和推理耗时；这是运行层加速，不改变模型精度或各方法的决策流程。
+可追加 `--acceleration on` 仅运行加速组，或 `--acceleration off` 仅运行串行独立服务组；
+配置文件也支持顶层 `"acceleration": "on"` / `"off"`，命令行优先。
+不指定时保持 `compare` 双组对照。使用 `--output <新目录>` 保存不同模式的结果；
+单组运行不计算加速倍率，关闭加速仍使用该评测入口的 Kit 依赖。
+
 在另一个终端启动界面：
 
 ```bash

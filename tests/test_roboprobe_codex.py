@@ -81,7 +81,7 @@ def invocation(monkeypatch, tmp_path):
         )
         return subprocess.CompletedProcess(command, 0)
 
-    monkeypatch.setattr(codex_structured.subprocess, "run", run)
+    monkeypatch.setattr(codex_structured, "_run_process", run)
     seen["env"] = {"L3_INSPECT_TRANSPORT": "codex", "L3_INSPECT_CODEX_DIR": str(tmp_path)}
     return seen
 

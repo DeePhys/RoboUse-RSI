@@ -4,6 +4,25 @@ import sys
 from contextlib import contextmanager
 
 
+def normalize_native_arguments(arguments, parser):
+    """Accept launch-recipe hyphens for IsaacLab's underscore-only flags.
+
+    Preserve registered spellings and values; only map a complete option name
+    (including the name before ``=``) when the parser has no hyphen alias.
+    """
+    registered = parser._option_string_actions
+    aliases = {
+        name.replace("_", "-"): name
+        for name in registered
+        if name.startswith("--") and "_" in name and name.replace("_", "-") not in registered
+    }
+    normalized = []
+    for argument in arguments:
+        name, separator, value = argument.partition("=")
+        normalized.append(aliases.get(name, name) + separator + value)
+    return normalized
+
+
 def disable_hang_dialog(arguments):
     """Pass the watchdog setting through the benchmark Kit argument parser."""
     setting = "--/app/hangDetector/enabled=false"

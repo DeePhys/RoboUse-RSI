@@ -257,7 +257,7 @@ def build_robodojo_parser() -> argparse.ArgumentParser:
 
 
 def robodojo(argv=None):
-    from openrsi.runtime.hosts.kit_args import disable_hang_dialog
+    from openrsi.runtime.hosts.kit_args import disable_hang_dialog, normalize_native_arguments
 
     parser = build_robodojo_parser()
     arguments = sys.argv[1:] if argv is None else argv
@@ -271,7 +271,7 @@ def robodojo(argv=None):
     from isaaclab.app import AppLauncher
 
     AppLauncher.add_app_launcher_args(parser)
-    args = parser.parse_args(disable_hang_dialog(arguments))
+    args = parser.parse_args(disable_hang_dialog(normalize_native_arguments(arguments, parser)))
     from openrsi.runtime.hosts.robodojo import run_from_options
 
     return run_from_options(args)

@@ -101,6 +101,15 @@ def run_reported_episode(
             if not capture_only:
                 collect_native_video(episode, environment.save_dir)
         reason = "capture_only" if capture_only else "completed"
+        if (
+            not capture_only
+            and result.get("completed") is True
+            and result.get("scored") is True
+            and result.get("status") == "call_budget"
+        ):
+            # A clean policy turn limit is a scored native termination. Preserve
+            # its reason in the canonical record instead of losing it as completed.
+            reason = "call_budget"
         return result
     except BaseException as exc:
         reason = "interrupted" if isinstance(exc, KeyboardInterrupt) else "infrastructure_error"
@@ -111,7 +120,7 @@ def run_reported_episode(
     finally:
         verdict = (
             result.get("benchmark")
-            if result and result.get("scored") and reason == "completed"
+            if result and result.get("scored") and reason in {"completed", "call_budget"}
             else None
         )
         episode.finish(reason, verdict=verdict, source="benchmark.result" if verdict else None)

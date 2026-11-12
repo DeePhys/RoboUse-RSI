@@ -84,7 +84,7 @@ def structured_call(monkeypatch, tmp_path, records):
         kwargs["stdout"].write("\n".join(json.dumps(record) for record in records) + "\n")
         return subprocess.CompletedProcess(command, 0)
 
-    monkeypatch.setattr(codex_structured.subprocess, "run", run)
+    monkeypatch.setattr(codex_structured, "_run_process", run)
     client = codex_structured.CodexStructuredAdapter(
         ServiceSpec("codex_structured", {"model": "gpt-6-astra"})
     )

@@ -63,6 +63,7 @@ GROUPS = {
         "robodojo": "run_commands:robodojo",
     },
     "evaluate": {
+        "acceleration": "acceleration_commands:evaluate",
         "motion": "motion_commands:evaluate",
         "policy": "evaluate_commands:policy",
         "robocasa": "evaluate_commands:robocasa",
