@@ -1,4 +1,5 @@
 """In-process service adapters for owned runtime resources."""
+
 import threading
 from copy import deepcopy
 

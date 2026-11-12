@@ -268,7 +268,9 @@ class JointAgentPolicy:
                 self._append_tool_repair(call, content, repair)
                 repair_attempts += 1
                 if repair_attempts >= 3:
-                    raise CapabilityFailure("Model kept failing to produce a valid tool call")
+                    raise CapabilityFailure(
+                        "Model kept failing to produce a valid tool call"
+                    ) from error
                 continue
             turn_record["arguments"] = arguments
             self._messages.append(

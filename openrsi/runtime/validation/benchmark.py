@@ -43,21 +43,21 @@ def run(name, output, *, task=None, steps=3, seed=0):
             from robosuite.controllers import load_composite_controller_config
 
             task = task or "OpenSingleDoor"
-            settings = dict(
-                env_name=task,
-                robots="PandaOmron",
-                controller_configs=load_composite_controller_config(robot="PandaOmron"),
-                has_renderer=False,
-                has_offscreen_renderer=True,
-                use_camera_obs=True,
-                camera_names=["robot0_agentview_left"],
-                camera_heights=128,
-                camera_widths=128,
-                seed=seed,
-                layout_and_style_ids=[(0, 0)],
-                generative_textures=None,
-                randomize_cameras=False,
-            )
+            settings = {
+                "env_name": task,
+                "robots": "PandaOmron",
+                "controller_configs": load_composite_controller_config(robot="PandaOmron"),
+                "has_renderer": False,
+                "has_offscreen_renderer": True,
+                "use_camera_obs": True,
+                "camera_names": ["robot0_agentview_left"],
+                "camera_heights": 128,
+                "camera_widths": 128,
+                "seed": seed,
+                "layout_and_style_ids": [(0, 0)],
+                "generative_textures": None,
+                "randomize_cameras": False,
+            }
             reset = {}
         else:
             raise ValueError("Use the RoboDojo capture-only entry for Isaac Sim")

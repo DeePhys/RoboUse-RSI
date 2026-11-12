@@ -183,25 +183,25 @@ class EpisodeAPI:
         return result
 
     def state(self):
-        value = dict(
-            step=self.step,
-            sim_time_s=self.step / motion.CONTROL_HZ,
-            sim_time_left_s=self.sim_time_left(),
-            budget_left=60 - self.commands_used,
-            episode_over=self.over,
-            cameras=self.observe()["cameras"],
-        )
+        value = {
+            "step": self.step,
+            "sim_time_s": self.step / motion.CONTROL_HZ,
+            "sim_time_left_s": self.sim_time_left(),
+            "budget_left": 60 - self.commands_used,
+            "episode_over": self.over,
+            "cameras": self.observe()["cameras"],
+        }
         for tag, arm in self.arms.items():
             pose = arm.tcp()
-            value[tag] = dict(
-                tcp_pos=pose[:3, 3].tolist(),
-                tcp_quat=geometry.matrix_to_pose(pose)[3:],
-                tcp_rpy=geometry.rpy_deg(pose[:3, :3]),
-                approach_dir=pose[:3, 0].tolist(),
-                open_dir=pose[:3, 1].tolist(),
-                gripper=arm.gripper(),
-                joints=arm.joints().tolist(),
-            )
+            value[tag] = {
+                "tcp_pos": pose[:3, 3].tolist(),
+                "tcp_quat": geometry.matrix_to_pose(pose)[3:],
+                "tcp_rpy": geometry.rpy_deg(pose[:3, :3]),
+                "approach_dir": pose[:3, 0].tolist(),
+                "open_dir": pose[:3, 1].tolist(),
+                "gripper": arm.gripper(),
+                "joints": arm.joints().tolist(),
+            }
         return value
 
     def save_observation(self, directory):
@@ -321,11 +321,11 @@ class EpisodeAPI:
             settle_steps=settle,
             error_m=float(np.linalg.norm(reached[:3, 3] - target[:3, 3])),
             error_deg=geometry.angle_between_deg(reached[:3, :3], target[:3, :3]),
-            reached_tcp=dict(
-                pos=reached[:3, 3].tolist(),
-                quat=geometry.matrix_to_pose(reached)[3:],
-                rpy=geometry.rpy_deg(reached[:3, :3]),
-            ),
+            reached_tcp={
+                "pos": reached[:3, 3].tolist(),
+                "quat": geometry.matrix_to_pose(reached)[3:],
+                "rpy": geometry.rpy_deg(reached[:3, :3]),
+            },
         )
         return 0 if alive else 3
 
@@ -336,12 +336,12 @@ class EpisodeAPI:
             for label, target in stages:
                 seq = self._plan(arm, target, joints, ee)
                 costs.append(
-                    dict(
-                        stage=label,
-                        action_steps=len(seq) + self.motion_settings.settle_max_steps,
-                        motion_steps=len(seq),
-                        settle_allowance=self.motion_settings.settle_max_steps,
-                    )
+                    {
+                        "stage": label,
+                        "action_steps": len(seq) + self.motion_settings.settle_max_steps,
+                        "motion_steps": len(seq),
+                        "settle_allowance": self.motion_settings.settle_max_steps,
+                    }
                 )
                 joints, ee = seq[-1], target @ arm.tcp_to_ee
             motion_steps = sum(row["action_steps"] for row in costs)
@@ -354,23 +354,23 @@ class EpisodeAPI:
                 + self.motion_settings.settle_max_steps
             )
             transfer_steps = motion_steps + 2 * self.motion_settings.gripper_steps
-            return dict(
-                estimate_ok=True,
-                motion_action_steps=motion_steps,
-                gripper_action_steps=2 * self.motion_settings.gripper_steps,
-                transfer_action_steps=transfer_steps,
-                home_action_steps=home_steps,
-                total_action_steps=transfer_steps + home_steps,
-                estimate_kind="conservative_upper_bound",
-                stage_costs=costs,
-                remaining_action_steps=int(self._env.step_lim) - self.step,
-            )
+            return {
+                "estimate_ok": True,
+                "motion_action_steps": motion_steps,
+                "gripper_action_steps": 2 * self.motion_settings.gripper_steps,
+                "transfer_action_steps": transfer_steps,
+                "home_action_steps": home_steps,
+                "total_action_steps": transfer_steps + home_steps,
+                "estimate_kind": "conservative_upper_bound",
+                "stage_costs": costs,
+                "remaining_action_steps": int(self._env.step_lim) - self.step,
+            }
         except motion.PlanFailure as exc:
-            return dict(
-                estimate_ok=False,
-                stage_costs=costs,
-                plan_fail_reason=exc.reason,
-                reason=exc.reason,
-                failed_stage=label,
-                remaining_action_steps=int(self._env.step_lim) - self.step,
-            )
+            return {
+                "estimate_ok": False,
+                "stage_costs": costs,
+                "plan_fail_reason": exc.reason,
+                "reason": exc.reason,
+                "failed_stage": label,
+                "remaining_action_steps": int(self._env.step_lim) - self.step,
+            }

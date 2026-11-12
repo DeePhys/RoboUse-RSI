@@ -14,10 +14,14 @@ def geometry(tmp_path, monkeypatch):
     root.mkdir()
     contents = {"X5A.urdf": b"<robot/>", "robot_model.npz": b"fixture mesh data"}
     manifest = tmp_path / "manifest.json"
-    manifest.write_text(json.dumps([
-        {"path": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-        for name, data in contents.items()
-    ]))
+    manifest.write_text(
+        json.dumps(
+            [
+                {"path": name, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+                for name, data in contents.items()
+            ]
+        )
+    )
     monkeypatch.setattr(robot_geometry, "ASSET_MANIFEST", manifest)
     monkeypatch.setattr(robot_geometry, "ROBOT_MODEL_ROOT", root)
     return root, contents

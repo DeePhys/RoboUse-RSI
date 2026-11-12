@@ -1,6 +1,7 @@
 """Interaction memory contract; runtime owns the shared observation/action types."""
 
-from typing import Protocol, Sequence
+from collections.abc import Sequence
+from typing import Protocol
 
 from openrsi.core.types import Interaction
 

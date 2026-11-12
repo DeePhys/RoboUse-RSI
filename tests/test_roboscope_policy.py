@@ -29,15 +29,23 @@ def observation(value=0):
     return {
         "instruction": "pick up the block",
         "state": {
-            **{f"{side}_arm_joint_state": np.arange(6, dtype=np.float32) + value
-               for side in ("left", "right")},
-            **{f"{side}_ee_joint_state": np.asarray([value], dtype=np.float32)
-               for side in ("left", "right")},
-            **{f"{side}_ee_pose": np.array([0, 0, 0, 1, 0, 0, 0], dtype=np.float32)
-               for side in ("left", "right")},
+            **{
+                f"{side}_arm_joint_state": np.arange(6, dtype=np.float32) + value
+                for side in ("left", "right")
+            },
+            **{
+                f"{side}_ee_joint_state": np.asarray([value], dtype=np.float32)
+                for side in ("left", "right")
+            },
+            **{
+                f"{side}_ee_pose": np.array([0, 0, 0, 1, 0, 0, 0], dtype=np.float32)
+                for side in ("left", "right")
+            },
         },
-        "vision": {name: {"color": np.full((8, 8, 3), value, dtype=np.uint8)}
-                   for name in ("cam_head", "cam_left_wrist", "cam_right_wrist")},
+        "vision": {
+            name: {"color": np.full((8, 8, 3), value, dtype=np.uint8)}
+            for name in ("cam_head", "cam_left_wrist", "cam_right_wrist")
+        },
     }
 
 
@@ -58,10 +66,15 @@ class StochasticReferenceModel:
         if torch.cuda.is_available():
             noise += float(torch.rand((), device="cuda").cpu())
         row = np.arange(14, dtype=np.float32) + value + noise
-        return [{
-            "left_arm_joint_state": row[:6], "left_ee_joint_state": row[6:7],
-            "right_arm_joint_state": row[7:13], "right_ee_joint_state": row[13:14],
-        } for _ in range(3)]
+        return [
+            {
+                "left_arm_joint_state": row[:6],
+                "left_ee_joint_state": row[6:7],
+                "right_arm_joint_state": row[7:13],
+                "right_ee_joint_state": row[13:14],
+            }
+            for _ in range(3)
+        ]
 
     def close(self):
         self.closed = True
@@ -87,8 +100,9 @@ def kit_server(tmp_path, monkeypatch):
     client = PolicyClient(path, timeout_s=10, encoding="msgpack")
     try:
         assert client.wait_until_ready(10)["state"] == "created"
-        client.load(SessionContext("socket-test", "/test/weights",
-                                   get_benchmark_spec("robodojo", "arx_x5")))
+        client.load(
+            SessionContext("socket-test", "/test/weights", get_benchmark_spec("robodojo", "arx_x5"))
+        )
         assert client.encoding == "msgpack"
         yield path, policy, model, loads
     finally:
@@ -131,9 +145,15 @@ def test_http_bridge_matches_direct_msgpack_adapter(kit_server):
     server = HttpRpcServer(("127.0.0.1", 0), dispatch_for(model))
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
-    adapter = RoboScopePolicyAdapter(ServiceSpec("roboscope_policy", {
-        "socket_path": str(path), "seed": 42,
-    }))
+    adapter = RoboScopePolicyAdapter(
+        ServiceSpec(
+            "roboscope_policy",
+            {
+                "socket_path": str(path),
+                "seed": 42,
+            },
+        )
+    )
     try:
         remote = HttpPolicyClient(f"http://127.0.0.1:{server.server_port}")
         assert remote.health()["ready"]
@@ -146,8 +166,10 @@ def test_http_bridge_matches_direct_msgpack_adapter(kit_server):
         np.testing.assert_array_equal(actual, expected)
         remote.update_obs(observation(4))
         adapter.call("update_obs", observation(4), {}, None)
-        np.testing.assert_array_equal(encode_actions(remote.get_action()),
-                                      encode_actions(adapter.call("get_action", {}, {}, None)))
+        np.testing.assert_array_equal(
+            encode_actions(remote.get_action()),
+            encode_actions(adapter.call("get_action", {}, {}, None)),
+        )
     finally:
         server.shutdown()
         server.server_close()

@@ -150,9 +150,14 @@ def export_episode(root, episode_id, samples):
             exported.append(value)
         index.append(entry)
     atomic_json(directory / "samples.json", exported)
-    atomic_json(directory / "index.json", {
-        "format": FORMAT, "purpose": "model_distillation", "samples": index,
-    })
+    atomic_json(
+        directory / "index.json",
+        {
+            "format": FORMAT,
+            "purpose": "model_distillation",
+            "samples": index,
+        },
+    )
     # Replace old derived samples only; source interactions and images stay intact.
     for path in directory.glob("round-*.json"):
         path.unlink()

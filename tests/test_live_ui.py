@@ -142,7 +142,14 @@ def request(server, path, *, method="GET", headers=None):
 
 
 def test_http_live_calls_artifacts_and_static_assets(server, recording):
-    for path in ["/", "/app.js", "/llm-content.js", "/policy-content.js", "/cell-content.js", "/style.css"]:
+    for path in [
+        "/",
+        "/app.js",
+        "/llm-content.js",
+        "/policy-content.js",
+        "/cell-content.js",
+        "/style.css",
+    ]:
         status, headers, body = request(server, path)
         assert status == 200 and body
         assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
@@ -395,20 +402,43 @@ def test_cell_projection_preserves_exception_and_unknown_image_count(recording):
     from openrsi.ui.presentation import EventPresentation
 
     episode = recording.episode()
-    episode.event("runtime", "code_policy.cell", data={
-        "number": 1, "code": "robot.look('head')", "output": "", "error": None,
-        "step_before": 0, "step_after": 0, "calls": [{"name": "look"}],
-    })
-    episode.event("runtime", "tool_results", data={"record": {
-        "tool": "python", "call_id": "p2", "ok": True,
-        "input": {"code": "unknown\nprint('never')"},
-        "output": {"cell": 2, "exception": "NameError: unknown", "stdout": ""},
-        "returned_images": [],
-    }})
+    episode.event(
+        "runtime",
+        "code_policy.cell",
+        data={
+            "number": 1,
+            "code": "robot.look('head')",
+            "output": "",
+            "error": None,
+            "step_before": 0,
+            "step_after": 0,
+            "calls": [{"name": "look"}],
+        },
+    )
+    episode.event(
+        "runtime",
+        "tool_results",
+        data={
+            "record": {
+                "tool": "python",
+                "call_id": "p2",
+                "ok": True,
+                "input": {"code": "unknown\nprint('never')"},
+                "output": {"cell": 2, "exception": "NameError: unknown", "stdout": ""},
+                "returned_images": [],
+            }
+        },
+    )
     picture = recording.bytes(b"image", ".png")
-    episode.event("runtime", "code_policy.cell", data={
-        "number": 3, "code": "robot.look('head')", "requested_images": [picture] * 13,
-    })
+    episode.event(
+        "runtime",
+        "code_policy.cell",
+        data={
+            "number": 3,
+            "code": "robot.look('head')",
+            "requested_images": [picture] * 13,
+        },
+    )
     rows = LiveExperiments(recording.root).snapshot(".")["events"]
     views = [EventPresentation(recording.root).describe(row) for row in rows]
     cells = [v["cell"] for v in views if "cell" in v]

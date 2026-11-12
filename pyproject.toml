@@ -13,9 +13,10 @@ license-files = ["licenses/*.txt", "licenses/*THIRD-PARTY.md", "licenses/integra
 openrsi = "openrsi.cli.main:main"
 
 [tool.setuptools.package-data]
-openrsi = ["ui/static/*.html", "ui/static/*.css", "ui/static/*.js", "**/*.sh", "config/prompts/*.md", "config/prompts/roboprobe/*.md", "config/references/roboprobe/*.json", "config/profiles/*.json", "config/*.json", "config/*.yaml", "config/references/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "config/prompts/python_cells/*.md", "config/prompts/robot_cells/*.md", "config/prompts/emerge/*/*.md"]
+openrsi = ["methods/*/*.json", "methods/*/README.md", "ui/static/*.html", "ui/static/*.css", "ui/static/*.js", "**/*.sh", "config/prompts/*.md", "config/prompts/roboprobe/*.md", "config/references/roboprobe/*.json", "config/profiles/*.json", "config/*.json", "config/*.yaml", "config/references/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "config/prompts/python_cells/*.md", "config/prompts/robot_cells/*.md", "config/prompts/emerge/*/*.md"]
 
 [project.optional-dependencies]
+dev = ["ruff==0.17.3", "pytest>=8", "jsbeautifier==1.15.4", "cssbeautifier==1.15.4"]
 acceleration = ["roboscope-kit==0.8.0b33; python_version >= '3.11'"]
 
 runtime = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "requests>=2.28", "PyYAML>=6", "jsonschema>=4", "imageio-ffmpeg>=0.4"]
@@ -31,7 +32,11 @@ line-length = 100
 extend-exclude = ["third_party"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I"]
+select = ["E4", "E7", "E9", "F", "I", "UP", "C4", "B006", "B012", "B018", "B019", "B904"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
 
 [tool.setuptools.packages.find]
 include = ["openrsi*"]

@@ -441,8 +441,7 @@ def finalize_with_runtime(root, *, dataset_root=None):
         [python, "-m", "openrsi.cli.main", "datasets", "finalize", str(root), "--worker"]
         + (["--output", str(dataset_root)] if dataset_root else []),
         env={**os.environ, "PYTHONPATH": str(CODE) + os.pathsep + os.environ.get("PYTHONPATH", "")},
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
+        capture_output=True,
         text=True,
     )
     if result.returncode:

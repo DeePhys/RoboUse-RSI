@@ -10,10 +10,12 @@ def encode_observation(raw, episode_id, step):
     joints = []
     poses = []
     for side in ("left", "right"):
-        joints.extend((
-            np.asarray(state[f"{side}_arm_joint_state"], dtype=np.float32).reshape(6),
-            np.asarray(state[f"{side}_ee_joint_state"], dtype=np.float32).reshape(1),
-        ))
+        joints.extend(
+            (
+                np.asarray(state[f"{side}_arm_joint_state"], dtype=np.float32).reshape(6),
+                np.asarray(state[f"{side}_ee_joint_state"], dtype=np.float32).reshape(1),
+            )
+        )
         poses.append(np.asarray(state[f"{side}_ee_pose"], dtype=np.float32).reshape(7))
     instruction = raw.get("instruction") or ""
     if isinstance(instruction, (list, tuple)):
@@ -23,8 +25,11 @@ def encode_observation(raw, episode_id, step):
         "state.ee_pose": np.concatenate(poses),
         "language.instruction": str(instruction),
     }
-    for name, camera in (("head", "cam_head"), ("left_wrist", "cam_left_wrist"),
-                         ("right_wrist", "cam_right_wrist")):
+    for name, camera in (
+        ("head", "cam_head"),
+        ("left_wrist", "cam_left_wrist"),
+        ("right_wrist", "cam_right_wrist"),
+    ):
         frame = np.asarray(vision[camera]["color"])
         if frame.dtype != np.uint8 or frame.ndim != 3 or frame.shape[-1] != 3:
             raise ValueError(f"Expected uint8 RGB camera {camera}")
@@ -38,9 +43,12 @@ def decode_observation(observation):
     return {
         "instruction": features["language.instruction"],
         "state": {
-            "left_arm_joint_state": joints[:6], "left_ee_joint_state": joints[6:7],
-            "right_arm_joint_state": joints[7:13], "right_ee_joint_state": joints[13:14],
-            "left_ee_pose": poses[:7], "right_ee_pose": poses[7:14],
+            "left_arm_joint_state": joints[:6],
+            "left_ee_joint_state": joints[6:7],
+            "right_arm_joint_state": joints[7:13],
+            "right_ee_joint_state": joints[13:14],
+            "left_ee_pose": poses[:7],
+            "right_ee_pose": poses[7:14],
         },
         "vision": {
             "cam_head": {"color": features["images.head"]},
@@ -51,13 +59,20 @@ def decode_observation(observation):
 
 
 def encode_actions(actions):
-    rows = [np.concatenate([
-        np.asarray(action[name], dtype=np.float32).reshape(size)
-        for name, size in (
-            ("left_arm_joint_state", 6), ("left_ee_joint_state", 1),
-            ("right_arm_joint_state", 6), ("right_ee_joint_state", 1),
+    rows = [
+        np.concatenate(
+            [
+                np.asarray(action[name], dtype=np.float32).reshape(size)
+                for name, size in (
+                    ("left_arm_joint_state", 6),
+                    ("left_ee_joint_state", 1),
+                    ("right_arm_joint_state", 6),
+                    ("right_ee_joint_state", 1),
+                )
+            ]
         )
-    ]) for action in actions]
+        for action in actions
+    ]
     if not rows:
         raise ValueError("Policy returned an empty action chunk")
     return np.stack(rows)
@@ -69,7 +84,12 @@ def decode_actions(rows):
         rows = rows[None]
     if rows.ndim != 2 or not len(rows) or rows.shape[1] != 14 or not np.isfinite(rows).all():
         raise ValueError("RoboScope policy must return finite nonempty [T, 14] actions")
-    return [{
-        "left_arm_joint_state": row[:6], "left_ee_joint_state": row[6:7],
-        "right_arm_joint_state": row[7:13], "right_ee_joint_state": row[13:14],
-    } for row in rows]
+    return [
+        {
+            "left_arm_joint_state": row[:6],
+            "left_ee_joint_state": row[6:7],
+            "right_arm_joint_state": row[7:13],
+            "right_ee_joint_state": row[13:14],
+        }
+        for row in rows
+    ]

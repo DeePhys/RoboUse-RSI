@@ -49,14 +49,14 @@ def event_accounting(events, malformed=0):
         and not malformed
         and not any(event.get("type") == "turn.failed" for event in events)
     )
-    return dict(
-        reported_usage=totals,
-        known_token_lower_bounds=known,
-        usage_reported_turns=len(usages),
-        completed_native_turns=len(turns),
-        terminal_usage_available=complete,
-        malformed_event_lines=malformed,
-        model_request_count=None,
-        model_request_count_note="Native CLI turn totals aggregate multiple model/tool round trips; a turn is not one API request.",
-        token_note="Cached input is part of input; reasoning output is retained as a breakdown, not added again to output.",
-    )
+    return {
+        "reported_usage": totals,
+        "known_token_lower_bounds": known,
+        "usage_reported_turns": len(usages),
+        "completed_native_turns": len(turns),
+        "terminal_usage_available": complete,
+        "malformed_event_lines": malformed,
+        "model_request_count": None,
+        "model_request_count_note": "Native CLI turn totals aggregate multiple model/tool round trips; a turn is not one API request.",
+        "token_note": "Cached input is part of input; reasoning output is retained as a breakdown, not added again to output.",
+    }

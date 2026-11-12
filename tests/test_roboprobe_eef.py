@@ -258,9 +258,7 @@ def test_imitate_sorting_watch_frames_reach_the_eef_observation_path():
     assert "World-frame grasp-point state" in watch[0]["content"][0]["text"]
 
 
-# --------------------------------------------------------------------------- #
 # Rotation parameterization
-# --------------------------------------------------------------------------- #
 
 
 def test_the_straight_down_reference_is_the_zero_of_the_angle_triple():
@@ -336,9 +334,7 @@ def test_position_bounds_are_the_measured_reach_box_around_each_base():
     assert low < pose.TABLE_SURFACE_Z < high
 
 
-# --------------------------------------------------------------------------- #
 # Tool surface
-# --------------------------------------------------------------------------- #
 
 
 def test_the_tool_advertises_named_dimensions_and_their_bounds():
@@ -380,9 +376,7 @@ def test_the_model_is_never_offered_a_way_to_declare_the_task_finished():
     assert "done" not in names
 
 
-# --------------------------------------------------------------------------- #
 # Partial naming
-# --------------------------------------------------------------------------- #
 
 
 def test_naming_one_dimension_holds_every_other_axis():
@@ -541,9 +535,7 @@ def test_two_parallel_calls_merge_into_one_bimanual_move():
     )
 
 
-# --------------------------------------------------------------------------- #
 # Correctable errors
-# --------------------------------------------------------------------------- #
 
 
 def tool_result_for(client, call_id: str) -> str:
@@ -765,9 +757,7 @@ def test_unreachable_pose_is_a_tool_result_not_a_repair_failure():
     assert [call["repair_attempt"] for call in policy.decisions()] == [0, 0]
 
 
-# --------------------------------------------------------------------------- #
 # Feedback
-# --------------------------------------------------------------------------- #
 
 
 def test_the_accepted_result_reports_waypoints_and_playout_time():
@@ -972,9 +962,7 @@ def test_a_missing_flange_pose_is_infrastructure_not_a_model_error():
         policy.act(broken)
 
 
-# --------------------------------------------------------------------------- #
 # Audit and docs
-# --------------------------------------------------------------------------- #
 
 
 def test_the_audit_config_records_this_surface_prompt_and_both_adapters():

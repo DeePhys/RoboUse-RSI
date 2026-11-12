@@ -60,15 +60,15 @@ import io
 import json
 import math
 import pickle
-import socket
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections import deque
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping, Protocol, TextIO
+from typing import Any, Protocol, TextIO
 
 import numpy as np
 from PIL import Image
@@ -132,7 +132,7 @@ class Verifier(Protocol):
         actual_t0: Mapping[str, np.ndarray],
         actual_t8: Mapping[str, np.ndarray],
         actual_t16: Mapping[str, np.ndarray],
-    ) -> "VerifierResult": ...
+    ) -> VerifierResult: ...
 
 
 @dataclass(frozen=True)
@@ -714,7 +714,7 @@ class VisualVerifierClient:
                 if exc.code not in {429, 502, 503, 504} or attempt >= self.retries:
                     body = exc.read(MAX_VERIFIER_RESPONSE_BYTES).decode("utf-8", errors="replace")
                     raise RuntimeError(f"verifier returned HTTP {exc.code}: {body}") from exc
-            except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
+            except (urllib.error.URLError, TimeoutError) as exc:
                 last_error = exc
                 if attempt >= self.retries:
                     break
@@ -1762,7 +1762,7 @@ def run_recovery_branches(
     action_plan_differences = action_plan_collisions = 0
     branch_state_restores = original_terminal_restores = 0
     original_terminal_restore_hash_matches = simulated_branch_steps = 0
-    recovery_counts = {ordinal: 0 for ordinal in range(1, K + 1)}
+    recovery_counts = dict.fromkeys(range(1, K + 1), 0)
     unrecovered_anchors = censored_oracle_checks = 0
     committed_timestep = 0
     success = False

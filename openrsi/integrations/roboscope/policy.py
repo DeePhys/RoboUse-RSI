@@ -22,7 +22,9 @@ class EpisodeRandomState:
 
     def capture(self):
         return (
-            random.getstate(), np.random.get_state(), self.torch.get_rng_state(),
+            random.getstate(),
+            np.random.get_state(),
+            self.torch.get_rng_state(),
             self.torch.cuda.get_rng_state_all() if self.torch.cuda.is_available() else [],
         )
 
@@ -97,13 +99,23 @@ class OpenRSIPolicy(Policy):
         started = time.perf_counter()
         self.model = load_model("pi05_rlinf", settings, benchmark="robodojo")
         self.random = EpisodeRandomState(torch)
-        self._metric("model_load", elapsed_s=time.perf_counter() - started,
-                     checkpoint=settings["weights"], seed=self.seed)
+        self._metric(
+            "model_load",
+            elapsed_s=time.perf_counter() - started,
+            checkpoint=settings["weights"],
+            seed=self.seed,
+        )
         return PolicyCapabilities(
             supported_benchmarks=("robodojo",),
             supported_suites={"robodojo": ("arx_x5", "arx_x5_randomized")},
-            required_features=("images.head", "images.left_wrist", "images.right_wrist",
-                               "state.joints", "state.ee_pose", "language.instruction"),
+            required_features=(
+                "images.head",
+                "images.left_wrist",
+                "images.right_wrist",
+                "state.joints",
+                "state.ee_pose",
+                "language.instruction",
+            ),
             supported_action_chunk_sizes=tuple(range(1, 257)),
             action_representations={"robodojo": "robodojo.x5-joint-v1"},
             step_observation_updates=("robodojo",),
@@ -114,8 +126,10 @@ class OpenRSIPolicy(Policy):
         if type(seed) is not int or seed < 0:
             raise ValueError("Episode seed must be a nonnegative integer")
         self.episodes[context.episode_id] = {
-            "random_state": self.random.seeded(seed), "observation": None,
-            "seed": seed, "task": context.task_id,
+            "random_state": self.random.seeded(seed),
+            "observation": None,
+            "seed": seed,
+            "task": context.task_id,
         }
         self._metric("reset", episode_id=context.episode_id, seed=seed, task=context.task_id)
 
@@ -138,8 +152,13 @@ class OpenRSIPolicy(Policy):
             finally:
                 # No observations from a completed request remain in shared model state.
                 self.model.reset()
-        self._metric("inference", episode_id=observation.episode_id, step=observation.step,
-                     elapsed_s=time.perf_counter() - started, actions=len(actions))
+        self._metric(
+            "inference",
+            episode_id=observation.episode_id,
+            step=observation.step,
+            elapsed_s=time.perf_counter() - started,
+            actions=len(actions),
+        )
         return ActionChunk(actions)
 
     def end_episode(self, episode_id):
@@ -163,7 +182,8 @@ def serve_policy(config, socket_path, *, preload=False):
     thread = None
     if preload:
         context = SessionContext(
-            session_id="openrsi-shared-pi05", checkpoint_path=config["settings"]["weights"],
+            session_id="openrsi-shared-pi05",
+            checkpoint_path=config["settings"]["weights"],
             benchmark=get_benchmark_spec("robodojo", "arx_x5"),
         )
         # Use the same public protocol for load in standalone and managed modes.

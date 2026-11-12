@@ -47,7 +47,9 @@ def _configuration(tmp_path, **overrides):
 def test_cli_explicit_switch_and_output_override_configuration(tmp_path, monkeypatch):
     path = _configuration(tmp_path, acceleration="off")
     received = []
-    monkeypatch.setattr(acceleration, "run", lambda config, **kw: received.append((config, kw)) or 0)
+    monkeypatch.setattr(
+        acceleration, "run", lambda config, **kw: received.append((config, kw)) or 0
+    )
     output = tmp_path / "new-output"
 
     assert evaluate(["--config", str(path), "--acceleration", "on", "--output", str(output)]) == 0
@@ -75,11 +77,17 @@ def test_old_configuration_defaults_to_compare(tmp_path):
     assert config["acceleration"] == "compare"
 
 
-@pytest.mark.parametrize("option", [
-    ["--acceleration", "on"], ["--acceleration", "off"],
-    ["--acceleration", "compare"], ["--output", "other-output"],
-    ["--dry-run"], ["--resume"],
-])
+@pytest.mark.parametrize(
+    "option",
+    [
+        ["--acceleration", "on"],
+        ["--acceleration", "off"],
+        ["--acceleration", "compare"],
+        ["--output", "other-output"],
+        ["--dry-run"],
+        ["--resume"],
+    ],
+)
 def test_report_rejects_run_options_before_reading_or_writing(tmp_path, monkeypatch, option):
     def unexpected(*args, **kwargs):
         pytest.fail("Conflicting --report options must fail before loading a report or run")
@@ -98,16 +106,26 @@ def test_config_rejects_nonstring_or_unknown_switch(tmp_path, selection):
         acceleration.load_config(_configuration(tmp_path, acceleration=selection))
 
 
-def test_cli_dry_run_prints_effective_switch_and_output_without_running(tmp_path, monkeypatch, capsys):
+def test_cli_dry_run_prints_effective_switch_and_output_without_running(
+    tmp_path, monkeypatch, capsys
+):
     path = _configuration(tmp_path, acceleration="off")
     preflight_calls = []
-    monkeypatch.setattr("openrsi.evaluation.comparison.preflight.check_runtime_dependencies",
-                        lambda machine, methods: preflight_calls.append((machine, methods)) or [])
-    monkeypatch.setattr(acceleration, "run", lambda *_a, **_kw: pytest.fail("Dry run launched evaluation"))
+    monkeypatch.setattr(
+        "openrsi.evaluation.comparison.preflight.check_runtime_dependencies",
+        lambda machine, methods: preflight_calls.append((machine, methods)) or [],
+    )
+    monkeypatch.setattr(
+        acceleration, "run", lambda *_a, **_kw: pytest.fail("Dry run launched evaluation")
+    )
     output = tmp_path / "dry-output"
 
-    assert evaluate(["--config", str(path), "--dry-run", "--acceleration", "on",
-                     "--output", str(output)]) == 0
+    assert (
+        evaluate(
+            ["--config", str(path), "--dry-run", "--acceleration", "on", "--output", str(output)]
+        )
+        == 0
+    )
 
     config = json.loads(capsys.readouterr().out)
     assert config["acceleration"] == "on"
@@ -121,18 +139,30 @@ def fake_native_runtime(monkeypatch):
     """Use the actual Kit queue, case runner and result collector with inert services."""
     pytest.importorskip("roboscope_kit")
     observed = SimpleNamespace(
-        policies=[], preparations=[], process_count=0, active=0, max_active=0,
-        error=False, barrier=None, guard=threading.Lock(),
+        policies=[],
+        preparations=[],
+        process_count=0,
+        active=0,
+        max_active=0,
+        error=False,
+        barrier=None,
+        guard=threading.Lock(),
     )
-    monkeypatch.setattr("openrsi.evaluation.comparison.preflight.check_runtime_dependencies", lambda *_: [])
-    monkeypatch.setattr(acceleration.importlib.metadata, "version", lambda _: acceleration.KIT_VERSION)
+    monkeypatch.setattr(
+        "openrsi.evaluation.comparison.preflight.check_runtime_dependencies", lambda *_: []
+    )
+    monkeypatch.setattr(
+        acceleration.importlib.metadata, "version", lambda _: acceleration.KIT_VERSION
+    )
 
     @contextmanager
     def fake_policy(config, directory, stop):
         with observed.guard:
             observed.policies.append(directory)
         directory.mkdir(parents=True, exist_ok=True)
-        (directory / "metrics.jsonl").write_text(json.dumps({"event": "model_load", "elapsed_s": .1}) + "\n")
+        (directory / "metrics.jsonl").write_text(
+            json.dumps({"event": "model_load", "elapsed_s": 0.1}) + "\n"
+        )
         yield str(directory / "mock-policy.sock")
 
     def fake_prepare(method, **options):
@@ -142,14 +172,20 @@ def fake_native_runtime(monkeypatch):
         directory.mkdir(parents=True)
         result = directory / "results"
         # A valid task failure is still a completed episode. A native error is not.
-        _save(result / "_result.json", {
-            "eval_time": 1,
-            "details": {"0": {
-                "layout_id": options["layout"], "success": False,
-                "execution_status": "error" if observed.error else "completed",
-                "executed_steps": 7,
-            }},
-        })
+        _save(
+            result / "_result.json",
+            {
+                "eval_time": 1,
+                "details": {
+                    "0": {
+                        "layout_id": options["layout"],
+                        "success": False,
+                        "execution_status": "error" if observed.error else "completed",
+                        "executed_steps": 7,
+                    }
+                },
+            },
+        )
         return {"command": ["mock-episode"], "results_root": str(result), "services": []}
 
     @contextmanager
@@ -181,11 +217,19 @@ def _runtime_configuration(tmp_path, selection="compare", method="spotter", **op
     return config
 
 
-@pytest.mark.parametrize("selection,mode,model_loads", [
-    ("on", "accelerated", 1), ("off", "baseline", 3),
-])
+@pytest.mark.parametrize(
+    "selection,mode,model_loads",
+    [
+        ("on", "accelerated", 1),
+        ("off", "baseline", 3),
+    ],
+)
 def test_single_mode_runs_only_selected_arm_and_preserves_model_lifetime(
-    tmp_path, fake_native_runtime, selection, mode, model_loads,
+    tmp_path,
+    fake_native_runtime,
+    selection,
+    mode,
+    model_loads,
 ):
     config = _runtime_configuration(tmp_path, selection)
     if selection == "on":
@@ -235,19 +279,34 @@ def test_single_mode_execution_error_returns_failure(tmp_path, fake_native_runti
     assert "execution_errors" in result["comparisons"][0]["comparison_notes"]
 
 
-@pytest.mark.parametrize("method,workers,policy_workers,sam3_workers,expected", [
-    ("spotter", 3, 1, 3, 1),
-    ("spotter", 3, 2, 3, 2),
-    ("rpent", 3, 3, 1, 1),
-    ("rpent", 3, 1, 2, 1),
-    ("hexashell", 3, 3, 1, 1),
-    ("roboprobe", 10, 1, 1, 3),
-])
+@pytest.mark.parametrize(
+    "method,workers,policy_workers,sam3_workers,expected",
+    [
+        ("spotter", 3, 1, 3, 1),
+        ("spotter", 3, 2, 3, 2),
+        ("rpent", 3, 3, 1, 1),
+        ("rpent", 3, 1, 2, 1),
+        ("hexashell", 3, 3, 1, 1),
+        ("roboprobe", 10, 1, 1, 3),
+    ],
+)
 def test_accelerated_worker_count_respects_gpu_limits_and_available_cases(
-    tmp_path, fake_native_runtime, method, workers, policy_workers, sam3_workers, expected,
+    tmp_path,
+    fake_native_runtime,
+    method,
+    workers,
+    policy_workers,
+    sam3_workers,
+    expected,
 ):
-    config = _runtime_configuration(tmp_path, "on", method, workers=workers,
-                                    policy_workers=policy_workers, sam3_workers=sam3_workers)
+    config = _runtime_configuration(
+        tmp_path,
+        "on",
+        method,
+        workers=workers,
+        policy_workers=policy_workers,
+        sam3_workers=sam3_workers,
+    )
     if expected > 1:
         fake_native_runtime.barrier = threading.Barrier(expected)
 
@@ -259,7 +318,9 @@ def test_accelerated_worker_count_respects_gpu_limits_and_available_cases(
     assert fake_native_runtime.process_count == 3
 
 
-def test_resume_legacy_snapshot_defaults_to_compare_and_keeps_speedup_disabled(tmp_path, fake_native_runtime):
+def test_resume_legacy_snapshot_defaults_to_compare_and_keeps_speedup_disabled(
+    tmp_path, fake_native_runtime
+):
     config = _runtime_configuration(tmp_path)
     legacy = {key: value for key, value in config.items() if key != "acceleration"}
     output = Path(config["output"])
@@ -276,10 +337,18 @@ def test_resume_legacy_snapshot_defaults_to_compare_and_keeps_speedup_disabled(t
     assert result["comparisons"][0]["comparable"] is False
 
 
-@pytest.mark.parametrize("old,new", [
-    ("on", "off"), ("off", "on"), ("compare", "on"), ("off", "compare"),
-])
-def test_resume_rejects_changed_acceleration_before_starting_cases(tmp_path, fake_native_runtime, old, new):
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ("on", "off"),
+        ("off", "on"),
+        ("compare", "on"),
+        ("off", "compare"),
+    ],
+)
+def test_resume_rejects_changed_acceleration_before_starting_cases(
+    tmp_path, fake_native_runtime, old, new
+):
     config = _runtime_configuration(tmp_path, new)
     output = Path(config["output"])
     _save(output / "config.json", {**config, "acceleration": old})

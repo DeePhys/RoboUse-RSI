@@ -30,7 +30,7 @@ def take_action_batch(self, actions_list, env_idx_list=None):
         if self.take_action_cnt[env_idx] >= self.step_lim or self.end_flag[env_idx]:
             continue
 
-        control_info = dict()
+        control_info = {}
         ik_guard = getattr(self, "ik_continuity_guard", None)
         ik_candidates = {}
         direct_joint_targets = {}

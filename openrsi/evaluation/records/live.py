@@ -237,11 +237,14 @@ class LiveExperiments:
                     if path.suffix.lower() not in {".mp4", ".webm"} or not path.is_file():
                         continue
                     resolved = contained(directory, path.relative_to(directory))
-                    yield {
-                        "path": "datasets/" + path.relative_to(dataset).as_posix(),
-                        "bytes": resolved.stat().st_size,
-                        "episode": episode_id,
-                    }, resolved
+                    yield (
+                        {
+                            "path": "datasets/" + path.relative_to(dataset).as_posix(),
+                            "bytes": resolved.stat().st_size,
+                            "episode": episode_id,
+                        },
+                        resolved,
+                    )
 
     def media(self, key):
         root, manifest = self.run(key)

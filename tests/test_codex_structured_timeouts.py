@@ -34,8 +34,13 @@ def test_timeout_retries_same_input_within_total_deadline(monkeypatch, tmp_path)
 
     monkeypatch.setattr(adapter, "_run_process", run)
     result, attempts = adapter._run_inference(
-        ["codex", "exec", "-"], prompt="unchanged evidence", env={}, directory=tmp_path,
-        timeout=360, attempt_timeout=180, retries=1,
+        ["codex", "exec", "-"],
+        prompt="unchanged evidence",
+        env={},
+        directory=tmp_path,
+        timeout=360,
+        attempt_timeout=180,
+        retries=1,
     )
     assert result.returncode == 0
     assert calls == [
@@ -65,8 +70,13 @@ def test_exhausted_retry_stays_timeout_not_success(monkeypatch, tmp_path):
     monkeypatch.setattr(adapter, "_run_process", run)
     with pytest.raises(subprocess.TimeoutExpired):
         adapter._run_inference(
-            ["codex"], prompt="evidence", env={}, directory=tmp_path,
-            timeout=360, attempt_timeout=180, retries=1,
+            ["codex"],
+            prompt="evidence",
+            env={},
+            directory=tmp_path,
+            timeout=360,
+            attempt_timeout=180,
+            retries=1,
         )
     assert calls == [180, 180]
     attempts = json.loads((tmp_path / "attempts.json").read_text())
@@ -83,17 +93,30 @@ def test_nonzero_exit_is_not_retried(monkeypatch, tmp_path):
 
     monkeypatch.setattr(adapter, "_run_process", run)
     result, attempts = adapter._run_inference(
-        ["codex"], prompt="evidence", env={}, directory=tmp_path,
-        timeout=360, attempt_timeout=180, retries=1,
+        ["codex"],
+        prompt="evidence",
+        env={},
+        directory=tmp_path,
+        timeout=360,
+        attempt_timeout=180,
+        retries=1,
     )
     assert result.returncode == 1 and len(calls) == len(attempts) == 1
 
 
-@pytest.mark.parametrize("options", [
-    {"timeout": 0}, {"timeout": float("inf")}, {"attempt_timeout": float("nan")},
-    {"attempt_timeout": -1}, {"timeout_retries": True}, {"timeout_retries": -1},
-    {"timeout_retries": 4}, {"timeout_retries": 1.5},
-])
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"timeout": 0},
+        {"timeout": float("inf")},
+        {"attempt_timeout": float("nan")},
+        {"attempt_timeout": -1},
+        {"timeout_retries": True},
+        {"timeout_retries": -1},
+        {"timeout_retries": 4},
+        {"timeout_retries": 1.5},
+    ],
+)
 def test_invalid_retry_settings_rejected(options):
     with pytest.raises(ValueError):
         adapter._timeout_settings(options)
@@ -113,22 +136,43 @@ def test_structured_retry_disables_catalog_and_reports_incomplete_usage(monkeypa
         if len(calls) == 1:
             raise subprocess.TimeoutExpired(command, kwargs["timeout"])
         (directory / "output.json").write_text('{"text":"observed evidence"}')
-        kwargs["stdout"].write(json.dumps({
-            "type": "turn.completed", "usage": {"input_tokens": 120, "output_tokens": 8},
-        }) + "\n")
+        kwargs["stdout"].write(
+            json.dumps(
+                {
+                    "type": "turn.completed",
+                    "usage": {"input_tokens": 120, "output_tokens": 8},
+                }
+            )
+            + "\n"
+        )
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(adapter, "_run_process", run)
-    client = adapter.CodexStructuredAdapter(ServiceSpec("codex_structured", {"model": "gpt-6-astra"}))
+    client = adapter.CodexStructuredAdapter(
+        ServiceSpec("codex_structured", {"model": "gpt-6-astra"})
+    )
     client.start()
-    output = client.call("generate", {
-        "prompt": "Verify supplied evidence", "images": [],
-        "schema": {"type": "object", "properties": {"text": {"type": "string"}},
-                   "required": ["text"], "additionalProperties": False},
-    }, {
-        "directory": str(tmp_path / "call"), "effort": "medium", "timeout": 360,
-        "attempt_timeout": 180, "timeout_retries": 1,
-    }, CallContext("verifier", "session", "request"))
+    output = client.call(
+        "generate",
+        {
+            "prompt": "Verify supplied evidence",
+            "images": [],
+            "schema": {
+                "type": "object",
+                "properties": {"text": {"type": "string"}},
+                "required": ["text"],
+                "additionalProperties": False,
+            },
+        },
+        {
+            "directory": str(tmp_path / "call"),
+            "effort": "medium",
+            "timeout": 360,
+            "attempt_timeout": 180,
+            "timeout_retries": 1,
+        },
+        CallContext("verifier", "session", "request"),
+    )
     assert output == {"text": "observed evidence"}
     assert calls[0] == calls[1]
     disabled = {calls[0][i + 1] for i, value in enumerate(calls[0]) if value == "--disable"}
@@ -161,8 +205,13 @@ else:
     (root / 'output.json').write_text('{"text":"completed after cleanup"}')
 """
     result, attempts = adapter._run_inference(
-        [sys.executable, "-c", script, str(tmp_path)], prompt="unchanged evidence",
-        env=os.environ.copy(), directory=tmp_path, timeout=4, attempt_timeout=.5, retries=1,
+        [sys.executable, "-c", script, str(tmp_path)],
+        prompt="unchanged evidence",
+        env=os.environ.copy(),
+        directory=tmp_path,
+        timeout=4,
+        attempt_timeout=0.5,
+        retries=1,
     )
     assert result.returncode == 0
     assert [attempt["status"] for attempt in attempts] == ["timeout", "exited"]

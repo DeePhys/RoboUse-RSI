@@ -19,7 +19,7 @@ from openrsi.robotics.motion.pose_control.driver import RAISE_LAG_M, SETTLE_ACTI
 
 from .test_motion import _Arms, _Floor
 
-DOWN = dict(pitch=90, yaw=0, roll=0)
+DOWN = {"pitch": 90, "yaw": 0, "roll": 0}
 
 
 def _host(driver):
@@ -164,7 +164,7 @@ def test_a_slip_while_carrying_stops_the_motion_and_raises():
     actions, then 1,144 more in their cells)."""
     arms = _Arms()
     driver = _holding(arms)
-    carry = dict(xyz=(-0.05, -0.25, TABLE_Z + 0.20))
+    carry = {"xyz": (-0.05, -0.25, TABLE_Z + 0.20)}
     planned = driver.goto("left", **carry, dry_run=True).steps - 2
     arms.later = {arms.seq + 3: 0.0}  # it slips out 3 actions in
     before = arms.seq
@@ -270,9 +270,10 @@ def test_a_slip_stop_that_recovers_still_stops_the_cell():
     196 slips came back): the motion was cut short, so the cell stops, saying it may still hold it."""
     arms = _Arms()
     driver = _holding(arms)
-    carry = dict(
-        xyz=(-0.05, -0.25, TABLE_Z + 0.20), grip="close"
-    )  # the gripper settles after the stop
+    carry = {
+        "xyz": (-0.05, -0.25, TABLE_Z + 0.20),
+        "grip": "close",
+    }  # the gripper settles after the stop
     planned = driver.goto("left", **carry, dry_run=True).steps - 2
     before = arms.seq
     arms.later = {
@@ -291,7 +292,7 @@ def test_a_slip_on_the_last_action_is_not_a_stop():
     """Nothing is left to stop on the last action: the move ends where it was going and says it slipped."""
     arms = _Arms()
     driver = _holding(arms)
-    carry = dict(xyz=(-0.05, -0.25, TABLE_Z + 0.20))
+    carry = {"xyz": (-0.05, -0.25, TABLE_Z + 0.20)}
     planned = driver.goto("left", **carry, dry_run=True).steps - 2
     arms.later = {arms.seq + planned - 1: 0.0}  # closed fully on the last action
     moved, error = _goto(driver, "left", **carry)

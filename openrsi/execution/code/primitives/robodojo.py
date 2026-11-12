@@ -65,9 +65,7 @@ HOME_MAX_ACTIONS = 25
 HOME_TOL_RAD = 0.01
 
 
-# ---------------------------------------------------------------------------
 # Result types (returned to the policy; all fields are plain Python values)
-# ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -499,9 +497,7 @@ def _pick_arm(raw: Any) -> dict[str, float]:
     return {key: float(raw.get(key, math.nan)) for key in _PICK_ARM_KEYS}
 
 
-# ---------------------------------------------------------------------------
 # The robot
-# ---------------------------------------------------------------------------
 
 
 class RobodojoRobot(RobotBase):

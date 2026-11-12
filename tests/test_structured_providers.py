@@ -110,13 +110,19 @@ def test_native_qwen_screen_and_responses_judge_use_existing_role_contract(monke
         assert not chat_calls and not response_calls
         screen = StructuredAgent(runtime.role("screen"))
         judge = StructuredAgent(runtime.role("judge"))
-        assert screen.decide({"prompt": "screen", "images": images, "schema": SCREEN_SCHEMA}).result[
-            "risk"
-        ] == 8
-        assert judge.decide(
-            {"prompt": "judge", "images": images, "schema": JUDGE_SCHEMA},
-            directory=tmp_path / "call",
-        ).result == verdict
+        assert (
+            screen.decide({"prompt": "screen", "images": images, "schema": SCREEN_SCHEMA}).result[
+                "risk"
+            ]
+            == 8
+        )
+        assert (
+            judge.decide(
+                {"prompt": "judge", "images": images, "schema": JUDGE_SCHEMA},
+                directory=tmp_path / "call",
+            ).result
+            == verdict
+        )
     assert chat_calls[0]["chat_template_kwargs"] == {"enable_thinking": False}
     assert chat_calls[0]["max_tokens"] == 3000
     request, connection = response_calls[0]

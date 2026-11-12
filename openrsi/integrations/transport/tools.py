@@ -1,4 +1,5 @@
 """JSON-RPC binding for the transport-independent primitive API."""
+
 from openrsi.execution.tools.api import ModelAPI
 from openrsi.integrations.transport import json_rpc
 

@@ -1,7 +1,9 @@
-"""EmbodiedEvo phase policy and the inner code/feedback loop."""
+"""EmbodiedEVO uses the shared agent loop with code and knowledge capabilities.
+
+Phase permissions and knowledge publication are configured by settings.json and
+Campaign. This method does not introduce a different inner decision loop.
+"""
 
 from openrsi.orchestration.workflows.agent import AgentWorkflow
 
-
-class EmbodiedEvoWorkflow(AgentWorkflow):
-    """Agent workflow preset; runtime configures the persistent code session."""
+EmbodiedEvoWorkflow = AgentWorkflow

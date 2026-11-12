@@ -51,8 +51,9 @@ import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 import numpy as np
 
@@ -62,9 +63,7 @@ _DIRECT_HOSTS = frozenset({"127.0.0.1", "localhost"})
 logger = logging.getLogger("recovery_explore.rpc")
 
 
-# ---------------------------------------------------------------------------
 #  Local reimplementations of the rpent.utils helpers that were not vendored
-# ---------------------------------------------------------------------------
 
 
 def watch_parent_death(on_death: Callable[[], None]) -> None:
@@ -98,9 +97,7 @@ def configure_egl_device(device_id: int) -> None:
     os.environ["MUJOCO_EGL_DEVICE_ID"] = str(int(device_id))
 
 
-# ---------------------------------------------------------------------------
 #  Client protocol (vendor/rpent/utils/rpc/rpc_client.py)
-# ---------------------------------------------------------------------------
 
 
 class RpcError(RuntimeError):
@@ -134,9 +131,7 @@ def make_error_response(exc: BaseException) -> dict:
     }
 
 
-# ---------------------------------------------------------------------------
 #  JSON <-> ndarray (vendor/rpent/utils/rpc/http_rpc.py)
-# ---------------------------------------------------------------------------
 
 
 def _from_json(obj: Any) -> Any:
@@ -272,9 +267,7 @@ class HttpRpcServer(ThreadingHTTPServer):
         self.dispatch = dispatch
 
 
-# ---------------------------------------------------------------------------
 #  Server facade (vendor/rpent/utils/rpc/rpc_facade.py, sessionless)
-# ---------------------------------------------------------------------------
 
 
 class RpcFacade:
@@ -396,7 +389,7 @@ class MainThreadServeMixin:
         parent_watch: bool = False,
     ) -> None:
         """Serve RPC, dispatching every call on the calling (main) thread."""
-        self._main_thread_queue: "queue.Queue[tuple[threading.Event, dict] | None]" = queue.Queue()
+        self._main_thread_queue: queue.Queue[tuple[threading.Event, dict] | None] = queue.Queue()
         server = self._bind_and_announce(  # type: ignore[attr-defined]
             transport, host, port, self._dispatch_main_thread
         )
@@ -427,9 +420,7 @@ class MainThreadServeMixin:
             self.close()  # type: ignore[attr-defined]
 
 
-# ---------------------------------------------------------------------------
 #  Client helpers (vendor/rpent/utils/rpc/client_utils.py)
-# ---------------------------------------------------------------------------
 
 
 def parse_endpoint(endpoint: str) -> tuple[str, str, int]:

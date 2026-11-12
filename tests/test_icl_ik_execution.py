@@ -81,9 +81,12 @@ def _dispatch_env(targets, current=None, guard=True):
         process_name=lambda name: f"{name}_joint_state",
         get_joint=get_joint,
         num_envs=1,
-        robot_key=[SimpleNamespace(data=SimpleNamespace(
-            joint_pos_limits=np.asarray([[[-10.0, 10.0]] * 6])
-        )) for _ in robots],
+        robot_key=[
+            SimpleNamespace(
+                data=SimpleNamespace(joint_pos_limits=np.asarray([[[-10.0, 10.0]] * 6]))
+            )
+            for _ in robots
+        ],
         solve_ik=Mock(side_effect=solve_ik),
         control_manager=SimpleNamespace(push=Mock()),
     )

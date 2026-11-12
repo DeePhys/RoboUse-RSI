@@ -21,7 +21,7 @@ from openrsi.robotics.representations.geometry3d import homogeneous, rot_z
 from .fakes import FakeTable
 from .test_vision import OutlinesByColour, _Host, _hover_q, on_table
 
-DOWN = dict(pitch=90, yaw=0, roll=0)
+DOWN = {"pitch": 90, "yaw": 0, "roll": 0}
 A_XY = (-0.15, -0.15)  # in the left arm's reach
 
 
@@ -31,7 +31,7 @@ class _GripTable(FakeTable):
 
     def __init__(self, boxes, **kw):
         super().__init__(boxes, **kw)
-        self.held: dict[str, tuple[int, np.ndarray] | None] = {arm: None for arm in ARMS}
+        self.held: dict[str, tuple[int, np.ndarray] | None] = dict.fromkeys(ARMS)
 
     def apply(self, action: dict) -> None:
         super().apply(action)

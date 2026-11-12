@@ -9,16 +9,22 @@ def evaluate(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--config", type=Path)
-    source.add_argument("--report", type=Path, help="Refresh a running or finished evaluation report")
-    parser.add_argument("--acceleration", choices=("on", "off", "compare"),
-                        help="Override config: on shares policy weights and allows parallel cases; "
-                             "off runs serial private services; compare runs both (default)")
+    source.add_argument(
+        "--report", type=Path, help="Refresh a running or finished evaluation report"
+    )
+    parser.add_argument(
+        "--acceleration",
+        choices=("on", "off", "compare"),
+        help="Override config: on shares policy weights and allows parallel cases; "
+        "off runs serial private services; compare runs both (default)",
+    )
     parser.add_argument("--output", type=Path, help="Override the run output directory")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args(argv)
-    if args.report and (args.acceleration is not None or args.output is not None
-                        or args.dry_run or args.resume):
+    if args.report and (
+        args.acceleration is not None or args.output is not None or args.dry_run or args.resume
+    ):
         parser.error("--report cannot be combined with run options")
     from openrsi.evaluation.comparison.acceleration import load_config, report, run
 

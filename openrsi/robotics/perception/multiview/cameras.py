@@ -70,7 +70,7 @@ class Camera:
             self.k = np.asarray(self.k, float)
 
     @classmethod
-    def from_cv(cls, name: str, k, t_world_camera, width: int, height: int) -> "Camera":
+    def from_cv(cls, name: str, k, t_world_camera, width: int, height: int) -> Camera:
         """A camera given the OpenCV way: intrinsics ``k`` and camera-to-world ``t_world_camera`` with the
         camera's x right, y down and z forward."""
         k = np.asarray(k, float)

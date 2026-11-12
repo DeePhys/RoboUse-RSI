@@ -244,7 +244,10 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
             return SimpleNamespace(BENCHMARK="RoboDojo")
         raise RuntimeError("simulator import failed")
 
-    with patch("openrsi.config.benchmark_runtime.validate_runtime"), patch.object(module.importlib, "import_module", side_effect=importing):
+    with (
+        patch("openrsi.config.benchmark_runtime.validate_runtime"),
+        patch.object(module.importlib, "import_module", side_effect=importing),
+    ):
         with pytest.raises(SystemExit) as stopped:
             module.run_from_options(args)
     assert stopped.value.code == 1

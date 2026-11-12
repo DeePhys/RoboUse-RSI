@@ -322,35 +322,54 @@ class EventPresentation:
             for key in ("observation", "next_observation"):
                 record = self.value(d.get(key))
                 if isinstance(record, dict) and record.get("step") is not None:
-                    extra["observations"].append({"step": record["step"], "images": self.images(record)})
+                    extra["observations"].append(
+                        {"step": record["step"], "images": self.images(record)}
+                    )
         if event == "code_policy.cell":
             requested = self.value(d.get("requested_images"))
             extra["cell"] = {
-                "number": d.get("number"), "code": self.value(d.get("code")),
-                "before": d.get("step_before"), "after": d.get("step_after"),
-                "stdout": self.value(d.get("output")), "error": self.value(d.get("error")),
-                "stopped": d.get("stopped"), "restarted": d.get("restarted"),
+                "number": d.get("number"),
+                "code": self.value(d.get("code")),
+                "before": d.get("step_before"),
+                "after": d.get("step_after"),
+                "stdout": self.value(d.get("output")),
+                "error": self.value(d.get("error")),
+                "stopped": d.get("stopped"),
+                "restarted": d.get("restarted"),
                 "calls": self.value(d.get("calls")),
                 "images": self.images(requested),
                 "image_count": len(requested) if isinstance(requested, list) else None,
-                "images_known": "requested_images" in d, "image_kind": "requested",
+                "images_known": "requested_images" in d,
+                "image_kind": "requested",
             }
         if event == "tool_results":
             receipt = self.value(d.get("record"))
             if isinstance(receipt, dict):
-                extra["cell_receipt"] = {"call_id": receipt.get("call_id"), "number": receipt.get("cell")}
+                extra["cell_receipt"] = {
+                    "call_id": receipt.get("call_id"),
+                    "number": receipt.get("cell"),
+                }
                 result = self.value(receipt.get("output"))
                 source = self.value(receipt.get("input"))
-                if receipt.get("tool") == "python" and isinstance(result, dict) and isinstance(source, dict):
+                if (
+                    receipt.get("tool") == "python"
+                    and isinstance(result, dict)
+                    and isinstance(source, dict)
+                ):
                     returned = self.value(receipt.get("returned_images"))
                     extra["cell"] = {
-                        "number": result.get("cell"), "code": self.value(source.get("code")),
-                        "stdout": self.value(result.get("stdout")), "stderr": self.value(result.get("stderr")),
-                        "error": self.value(result.get("exception")), "value": self.value(result.get("value")),
-                        "stopped": result.get("episode_finished"), "call_id": receipt.get("call_id"),
+                        "number": result.get("cell"),
+                        "code": self.value(source.get("code")),
+                        "stdout": self.value(result.get("stdout")),
+                        "stderr": self.value(result.get("stderr")),
+                        "error": self.value(result.get("exception")),
+                        "value": self.value(result.get("value")),
+                        "stopped": result.get("episode_finished"),
+                        "call_id": receipt.get("call_id"),
                         "images": self.images(returned),
                         "image_count": len(returned) if isinstance(returned, list) else None,
-                        "images_known": "returned_images" in receipt, "image_kind": "returned",
+                        "images_known": "returned_images" in receipt,
+                        "image_kind": "returned",
                     }
         return {
             **extra,

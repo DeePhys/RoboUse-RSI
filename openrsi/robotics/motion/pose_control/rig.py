@@ -13,9 +13,9 @@ a rig whose table height is measured at the start of an episode is made per epis
 from __future__ import annotations
 
 import dataclasses
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 import openrsi.config.robots.robodojo_x5 as W
 
@@ -62,7 +62,7 @@ class Rig:
     step_s: float
     arms: tuple = ("left", "right")
 
-    def on_table(self, z: float, x: tuple | None = None, y: tuple | None = None) -> "Rig":
+    def on_table(self, z: float, x: tuple | None = None, y: tuple | None = None) -> Rig:
         """The same rig with the table top at height ``z`` (and, given, another extent)."""
         return dataclasses.replace(
             self,

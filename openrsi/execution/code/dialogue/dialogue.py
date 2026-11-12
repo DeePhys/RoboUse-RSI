@@ -393,7 +393,7 @@ def run_openai_agent(
                 result = ArmResult({"error": problem})
             else:
 
-                def invoke():
+                def invoke(name=name, arguments=arguments):
                     return _execute_with_deadline(
                         arm_toolkit, name, arguments or {}, remaining(), stop_once
                     )

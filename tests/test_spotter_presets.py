@@ -31,19 +31,24 @@ def clean_algorithm_environment(monkeypatch):
 def test_preset_reaches_actual_shell_launcher(name, family):
     preset = spotter_preset(name, family)
     settings = Settings(
-        family=family, engine=preset.engine, model=preset.model,
-        one_shot=preset.one_shot, environment=preset.environment(),
+        family=family,
+        engine=preset.engine,
+        model=preset.model,
+        one_shot=preset.one_shot,
+        environment=preset.environment(),
     )
     loop = SupervisorLoop(settings, supervision=preset.supervision)
     result = subprocess.run(
-        loop.command(dry_run=True), env=loop.environment(), cwd=ROOT,
-        capture_output=True, text=True, timeout=10,
+        loop.command(dry_run=True),
+        env=loop.environment(),
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=10,
     )
     assert result.returncode == 0, result.stderr
     command = next(line for line in result.stdout.splitlines() if line.startswith("env "))
-    emitted = dict(
-        item.split("=", 1) for item in shlex.split(command)[1:] if "=" in item
-    )
+    emitted = dict(item.split("=", 1) for item in shlex.split(command)[1:] if "=" in item)
     effective = {**loop.environment(), **emitted}
     assert effective["ASYNC_SCREEN"] == "0"
     assert effective["ALLOW_RESET"] == effective["MAX_RESETS"] == "0"
@@ -71,9 +76,19 @@ def test_preset_reaches_actual_shell_launcher(name, family):
             "cosmos": ("2", "40", "20", "110000", "8"),
             "robotwin": ("2", "10", "10", "40000", "5"),
         }[family]
-        assert tuple(effective[key] for key in (
-            "WINDOW", "TEL_CHUNKS", "QWEN_KEEP_TURNS", "COMPACT_AT", "MAX_INTERVENTIONS"
-        )) == expected
+        assert (
+            tuple(
+                effective[key]
+                for key in (
+                    "WINDOW",
+                    "TEL_CHUNKS",
+                    "QWEN_KEEP_TURNS",
+                    "COMPACT_AT",
+                    "MAX_INTERVENTIONS",
+                )
+            )
+            == expected
+        )
         assert effective["SCREEN_CONFIRM2"] == "1"
     if preset.one_shot:
         assert effective["FEWSHOT_STRICT"] == "1"
@@ -119,11 +134,19 @@ def test_cli_without_preset_keeps_existing_defaults(captured_loop):
     assert not captured_loop["settings"].one_shot
 
 
-@pytest.mark.parametrize("options", [
-    ["--execution", "bounded"], ["--engine", "codex"], ["--no-screen"],
-    ["--model", "different-model"], ["--one-shot"], ["--confirm-windows", "2"],
-    ["--max-interventions", "8"], ["--learn"],
-])
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--execution", "bounded"],
+        ["--engine", "codex"],
+        ["--no-screen"],
+        ["--model", "different-model"],
+        ["--one-shot"],
+        ["--confirm-windows", "2"],
+        ["--max-interventions", "8"],
+        ["--learn"],
+    ],
+)
 def test_explicit_conflicting_cli_options_fail_before_launch(options, captured_loop, capsys):
     with pytest.raises(SystemExit) as error:
         supervise(["pi05", "--preset", "qwen-short", *options])
@@ -133,10 +156,24 @@ def test_explicit_conflicting_cli_options_fail_before_launch(options, captured_l
 
 
 def test_matching_cli_overrides_are_accepted(captured_loop):
-    assert supervise([
-        "pi05", "--preset", "gpt-no-screen", "--engine", "api", "--no-screen",
-        "--execution", "sync", "--experiment-name", "explicit_name", "--dry-run",
-    ]) == 0
+    assert (
+        supervise(
+            [
+                "pi05",
+                "--preset",
+                "gpt-no-screen",
+                "--engine",
+                "api",
+                "--no-screen",
+                "--execution",
+                "sync",
+                "--experiment-name",
+                "explicit_name",
+                "--dry-run",
+            ]
+        )
+        == 0
+    )
     assert captured_loop["settings"].experiment_name == "explicit_name"
 
 
@@ -171,7 +208,10 @@ def test_machine_config_cannot_silently_change_preset(config, tmp_path):
     }
     result = subprocess.run(
         ["bash", str(launch / "supervision.sh"), "run", "pi05", "smoke"],
-        env=environment, capture_output=True, text=True, timeout=10,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=10,
     )
     assert result.returncode != 0
     assert "Spotter preset changed by environment configuration" in result.stderr

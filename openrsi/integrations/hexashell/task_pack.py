@@ -26,7 +26,7 @@ def rewrite_imports(source):
             continue
         if node.module != LEGACY_MOTION and not node.module.startswith(LEGACY_MOTION + "."):
             continue
-        module = CURRENT_MOTION + node.module[len(LEGACY_MOTION):]
+        module = CURRENT_MOTION + node.module[len(LEGACY_MOTION) :]
         names = ", ".join(a.name + (" as " + a.asname if a.asname else "") for a in node.names)
         start = offsets[node.lineno - 1] + node.col_offset
         end = offsets[node.end_lineno - 1] + node.end_col_offset

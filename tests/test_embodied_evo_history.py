@@ -81,12 +81,12 @@ def test_test_context_checks_hash_before_starting_kernel(tmp_path):
     source.freeze()
     path = tmp_path / "history.json"
     path.write_text(json.dumps({"protocol": "embodied-evo-public-history-v1", "submissions": []}))
-    options = dict(
-        knowledge_access="read",
-        knowledge_root=tmp_path / "fresh",
-        frozen_root=tmp_path / "frozen",
-        context_file=path,
-    )
+    options = {
+        "knowledge_access": "read",
+        "knowledge_root": tmp_path / "fresh",
+        "frozen_root": tmp_path / "frozen",
+        "context_file": path,
+    }
     with pytest.raises(ValueError, match="checksum"):
         PersistentCodeSession(Robot(), tmp_path / "session", **options, context_sha256="0" * 64)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()

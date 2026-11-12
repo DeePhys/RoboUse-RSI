@@ -28,15 +28,17 @@ def review_history(records, *, telemetry_chunks, keep_recent_turns):
         for index, interaction in enumerate(turns):
             evidence = deepcopy(dict(interaction.monitor_events[0].evidence))
             full = index == 0 or index >= len(turns) - keep_recent_turns
-            reviews.append({
-                "step": interaction.observation.step,
-                "evidence": evidence["snapshot"] if full else json.dumps(
-                    evidence["snapshot"], ensure_ascii=False
-                )[:1500],
-                "decision": evidence["decision"] if full else json.dumps(
-                    evidence["decision"], ensure_ascii=False
-                )[:1200],
-                "images": list(interaction.observation.images.values()) if full else [],
-                "abbreviated": not full,
-            })
+            reviews.append(
+                {
+                    "step": interaction.observation.step,
+                    "evidence": evidence["snapshot"]
+                    if full
+                    else json.dumps(evidence["snapshot"], ensure_ascii=False)[:1500],
+                    "decision": evidence["decision"]
+                    if full
+                    else json.dumps(evidence["decision"], ensure_ascii=False)[:1200],
+                    "images": list(interaction.observation.images.values()) if full else [],
+                    "abbreviated": not full,
+                }
+            )
     return telemetry, reviews

@@ -1,7 +1,8 @@
 """Functional roles translate domain requests; adapters handle connectivity."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from openrsi.core.types import ActionChunk, MonitorResult
 from openrsi.runtime.services.core import RoleClient

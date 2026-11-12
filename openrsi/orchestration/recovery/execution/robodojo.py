@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import os
 import time
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 import numpy as np
 
@@ -401,8 +402,8 @@ class RoboDojoExecutionMixin(
             raise PrimitiveExecutionError("target needs either 'xyz' or 'pixel'")
         try:
             row, col = (int(v) for v in target["pixel"])
-        except Exception:
-            raise PrimitiveExecutionError("target.pixel must be [row, col]")
+        except Exception as exc:
+            raise PrimitiveExecutionError("target.pixel must be [row, col]") from exc
         camera = str(target.get("camera") or "primary")
         hit = self.unproject(row=row, col=col, camera=camera)
         # unproject returns ``world_xyz``, not ``xyz``. Reading the wrong key

@@ -23,10 +23,11 @@ import subprocess
 import sys
 import time
 import traceback
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from multiprocessing.connection import Connection
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import openrsi.integrations.transport.cell_kernel as wire
 from openrsi.utils.paths import PROJECT_ROOT
@@ -90,7 +91,9 @@ class Kernel:
         if not (
             (
                 proxy == "openrsi.execution.code.proxy"
-                or proxy.startswith(("openrsi.execution.tools.", "openrsi.execution.code.primitives."))
+                or proxy.startswith(
+                    ("openrsi.execution.tools.", "openrsi.execution.code.primitives.")
+                )
             )
             and all(part.isidentifier() for part in proxy.split("."))
         ):

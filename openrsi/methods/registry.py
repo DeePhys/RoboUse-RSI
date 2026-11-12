@@ -1,8 +1,11 @@
-"""Explicit workflow registration and selected installed entry points."""
+"""Build workflows from registered names, Python factories or installed plugins."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from importlib import import_module
 from importlib.metadata import entry_points
+from typing import Any
 
+from openrsi.core.workflows import Workflow
 from openrsi.orchestration.workflows.agent import AgentWorkflow
 from openrsi.orchestration.workflows.episode import EpisodeWorkflow
 from openrsi.orchestration.workflows.exploration import ExplorationWorkflow
@@ -12,27 +15,26 @@ from openrsi.orchestration.workflows.window_supervision import WindowSupervision
 
 
 class MethodRegistry:
-    def __init__(self):
-        self._factories = {}
+    def __init__(self) -> None:
+        self._factories: dict[str, Callable[..., Workflow]] = {}
 
-    def register(self, name, factory):
+    def register(self, name: str, factory: Callable[..., Workflow]) -> None:
         if not isinstance(name, str) or not name or name in self._factories:
             raise ValueError(f"Invalid or duplicate method: {name}")
+        if not callable(factory):
+            raise TypeError(f"Method factory must be callable: {name}")
         self._factories[name] = factory
 
-    def build(self, specification=None, *, context_kind):
+    def build(
+        self, specification: Mapping[str, Any] | None = None, *, context_kind: str
+    ) -> Workflow:
         spec = specification if specification is not None else {"name": context_kind}
         if not isinstance(spec, Mapping) or set(spec) - {"name", "settings"}:
             raise ValueError("method requires name and optional settings")
         name, settings = spec.get("name"), spec.get("settings", {})
-        if not isinstance(name, str) or not isinstance(settings, Mapping):
+        if not isinstance(name, str) or not name or not isinstance(settings, Mapping):
             raise ValueError("method name must be a string and settings must be an object")
-        factory = self._factories.get(name)
-        if factory is None:
-            matches = list(entry_points(group="openrsi.methods", name=name))
-            if len(matches) != 1:
-                raise ValueError(f"Unknown or ambiguous method: {name}")
-            factory = matches[0].load()
+        factory = self._resolve(name)
         method = factory(**dict(settings))
         if getattr(method, "context_kind", None) != context_kind or not callable(
             getattr(method, "run", None)
@@ -41,6 +43,30 @@ class MethodRegistry:
                 f"Method {name} requires a different runtime context than {context_kind}"
             )
         return method
+
+    def _resolve(self, name: str) -> Callable[..., Workflow]:
+        if name in self._factories:
+            return self._factories[name]
+        if ":" in name:
+            module_name, separator, attribute = name.partition(":")
+            if (
+                not separator
+                or not attribute.isidentifier()
+                or not all(part.isidentifier() for part in module_name.split("."))
+            ):
+                raise ValueError("Method factory must have the form package.module:factory")
+            module = import_module(module_name)
+            factory = getattr(module, attribute, None)
+            if not callable(factory):
+                raise ValueError(f"Method factory is not callable: {name}")
+            return factory
+        matches = list(entry_points(group="openrsi.methods", name=name))
+        if len(matches) != 1:
+            raise ValueError(f"Unknown or ambiguous method: {name}")
+        factory = matches[0].load()
+        if not callable(factory):
+            raise ValueError(f"Method factory is not callable: {name}")
+        return factory
 
 
 def builtin_methods():

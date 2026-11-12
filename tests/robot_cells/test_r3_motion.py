@@ -16,7 +16,7 @@ from openrsi.robotics.motion.pose_control.pose import rotation_of
 from .test_motion import _Arms
 from .test_stops import _goto, _host
 
-DOWN = dict(pitch=90, yaw=0, roll=0)
+DOWN = {"pitch": 90, "yaw": 0, "roll": 0}
 CAUGHT = "under 2 cm wider than what it held"
 
 

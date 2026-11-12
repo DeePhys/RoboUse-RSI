@@ -4,10 +4,11 @@ No storage or runtime dependency: integrations can report the exact public
 request they submit without owning experiment files.
 """
 
+from collections.abc import Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
 
 SCHEMA_VERSION = "1.0"
 CATEGORIES = frozenset({"llm", "policy", "benchmark", "runtime"})

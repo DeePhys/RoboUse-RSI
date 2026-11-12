@@ -16,11 +16,24 @@ from openrsi.config.acceleration import METHODS, POLICY_METHODS, SAM3_METHODS, r
 from openrsi.utils.paths import PROJECT_ROOT
 
 _COMMON = ("numpy", "scipy.spatial.transform", "PIL", "yaml", "requests", "jsonschema")
-_SIMULATOR = ("cv2", "h5py", "omegaconf", "hydra", "transforms3d", "msgpack_numpy", "imageio_ffmpeg")
+_SIMULATOR = (
+    "cv2",
+    "h5py",
+    "omegaconf",
+    "hydra",
+    "transforms3d",
+    "msgpack_numpy",
+    "imageio_ffmpeg",
+)
 _POLICY_METHOD = {
     "roboicl": ("h5py", "cv2", "openrsi.methods.roboicl.policy.policy"),
-    "hexashell": ("httpx", "cv2", "transforms3d", "openrsi.execution.code.cells.episode",
-                  "openrsi.robotics.perception.multiview.scene"),
+    "hexashell": (
+        "httpx",
+        "cv2",
+        "transforms3d",
+        "openrsi.execution.code.cells.episode",
+        "openrsi.robotics.perception.multiview.scene",
+    ),
     "pyrualean": ("httpx", "cv2", "transforms3d", "openrsi.execution.code.native.episode"),
 }
 _SIM_METHOD = {
@@ -34,7 +47,7 @@ _SIM_METHOD = {
     "embodied_evo": ("openrsi.runtime.hosts.robodojo_agent",),
 }
 
-_PROBE = r'''
+_PROBE = r"""
 import importlib
 import importlib.util
 import json
@@ -69,7 +82,7 @@ if torch is not None and torch.cuda.is_initialized():
     errors.append({"module": "torch.cuda", "error_type": "UnexpectedInitialization",
                    "error": "Import-only preflight unexpectedly initialized CUDA"})
 print("OPENRSI_IMPORT_PREFLIGHT=" + json.dumps(errors))
-'''
+"""
 
 
 def _absolute(value):
@@ -87,17 +100,36 @@ def check_runtime_dependencies(machine, methods):
     methods = tuple(methods)
     if not methods or set(methods) - set(METHODS):
         raise ValueError("Dependency preflight requires known RSI methods")
-    root = _absolute(machine.get("benchmark_root", machine.get("data_root", PROJECT_ROOT / "data/robodojo")))
+    root = _absolute(
+        machine.get("benchmark_root", machine.get("data_root", PROJECT_ROOT / "data/robodojo"))
+    )
     errors = []
-    for relative, is_directory in (("env/global_configs.py", False), ("third_party/IsaacLab/source", True)):
+    for relative, is_directory in (
+        ("env/global_configs.py", False),
+        ("third_party/IsaacLab/source", True),
+    ):
         path = root / relative
         exists = path.is_dir() if is_directory else path.is_file()
         if not exists:
-            errors.append({"role": "sim_python", "methods": list(methods), "path": str(path),
-                           "error_type": "FileNotFoundError", "error": "RoboDojo source tree is incomplete"})
+            errors.append(
+                {
+                    "role": "sim_python",
+                    "methods": list(methods),
+                    "path": str(path),
+                    "error_type": "FileNotFoundError",
+                    "error": "RoboDojo source tree is incomplete",
+                }
+            )
     if shutil.which("ffmpeg", path=runtime_search_path(machine)) is None:
-        errors.append({"role": "sim_python", "methods": list(methods), "executable": "ffmpeg",
-                       "error_type": "FileNotFoundError", "error": "ffmpeg is absent from the episode PATH"})
+        errors.append(
+            {
+                "role": "sim_python",
+                "methods": list(methods),
+                "executable": "ffmpeg",
+                "error_type": "FileNotFoundError",
+                "error": "ffmpeg is absent from the episode PATH",
+            }
+        )
     if errors:
         return errors
     probes = {"sim_python": set(_COMMON + _SIMULATOR)}
@@ -109,36 +141,87 @@ def check_runtime_dependencies(machine, methods):
         for method in policy_methods:
             probes["policy_python"].update(_POLICY_METHOD.get(method, ()))
         if set(methods) & POLICY_METHODS:
-            probes["policy_python"].update(("roboscope_kit.client", "omegaconf",
-                                            "safetensors", "rlinf.models.embodiment.openpi"))
+            probes["policy_python"].update(
+                (
+                    "roboscope_kit.client",
+                    "omegaconf",
+                    "safetensors",
+                    "rlinf.models.embodiment.openpi",
+                )
+            )
         if set(methods) & SAM3_METHODS:
             probes["policy_python"].update(("sam3.model_builder", "pycocotools.mask", "decord"))
     for role, modules in probes.items():
-        interpreter = _absolute(machine.get(role, PROJECT_ROOT / (
-            ".venvs/robodojo/bin/python" if role == "sim_python" else ".venvs/reference-policy/bin/python")))
-        context = {"role": role, "python": str(interpreter),
-                   "methods": list(methods) if role == "sim_python" else sorted(policy_methods)}
+        interpreter = _absolute(
+            machine.get(
+                role,
+                PROJECT_ROOT
+                / (
+                    ".venvs/robodojo/bin/python"
+                    if role == "sim_python"
+                    else ".venvs/reference-policy/bin/python"
+                ),
+            )
+        )
+        context = {
+            "role": role,
+            "python": str(interpreter),
+            "methods": list(methods) if role == "sim_python" else sorted(policy_methods),
+        }
         if not interpreter.is_file():
-            errors.append({**context, "error_type": "FileNotFoundError", "error": "Python interpreter is absent"})
+            errors.append(
+                {
+                    **context,
+                    "error_type": "FileNotFoundError",
+                    "error": "Python interpreter is absent",
+                }
+            )
             continue
         python_paths = [PROJECT_ROOT]
         if role == "sim_python":
             python_paths.extend((root, root / "XPolicyLab", root / "third_party/curobo"))
-            python_paths.extend(path for path in sorted((root / "third_party/IsaacLab/source").iterdir()) if path.is_dir())
-        environment = {**os.environ, "PYTHONPATH": os.pathsep.join(map(str, python_paths)), "PYTHONNOUSERSITE": "1",
-                       "PATH": runtime_search_path(machine),
-                       "ROBODOJO_ROOT": str(root), "CUDA_VISIBLE_DEVICES": "", "JAX_PLATFORMS": "cpu"}
-        request = {"imports": sorted(modules), "discover": ["isaaclab", "isaacsim"] if role == "sim_python" else [],
-                   "check_robot_geometry": role == "policy_python" and "hexashell" in methods}
+            python_paths.extend(
+                path
+                for path in sorted((root / "third_party/IsaacLab/source").iterdir())
+                if path.is_dir()
+            )
+        environment = {
+            **os.environ,
+            "PYTHONPATH": os.pathsep.join(map(str, python_paths)),
+            "PYTHONNOUSERSITE": "1",
+            "PATH": runtime_search_path(machine),
+            "ROBODOJO_ROOT": str(root),
+            "CUDA_VISIBLE_DEVICES": "",
+            "JAX_PLATFORMS": "cpu",
+        }
+        request = {
+            "imports": sorted(modules),
+            "discover": ["isaaclab", "isaacsim"] if role == "sim_python" else [],
+            "check_robot_geometry": role == "policy_python" and "hexashell" in methods,
+        }
         try:
-            completed = subprocess.run([str(interpreter), "-c", _PROBE], input=json.dumps(request),
-                                       text=True, capture_output=True, cwd=PROJECT_ROOT,
-                                       env=environment, timeout=45)
-            reports = [line.split("=", 1)[1] for line in completed.stdout.splitlines()
-                       if line.startswith("OPENRSI_IMPORT_PREFLIGHT=")]
+            completed = subprocess.run(
+                [str(interpreter), "-c", _PROBE],
+                input=json.dumps(request),
+                text=True,
+                capture_output=True,
+                cwd=PROJECT_ROOT,
+                env=environment,
+                timeout=45,
+            )
+            reports = [
+                line.split("=", 1)[1]
+                for line in completed.stdout.splitlines()
+                if line.startswith("OPENRSI_IMPORT_PREFLIGHT=")
+            ]
             if completed.returncode or len(reports) != 1:
-                errors.append({**context, "error_type": "PreflightProcessError",
-                               "error": completed.stderr[-2000:] or "Dependency probe returned no report"})
+                errors.append(
+                    {
+                        **context,
+                        "error_type": "PreflightProcessError",
+                        "error": completed.stderr[-2000:] or "Dependency probe returned no report",
+                    }
+                )
             else:
                 errors.extend({**context, **item} for item in json.loads(reports[0]))
         except (OSError, subprocess.TimeoutExpired, ValueError) as exc:

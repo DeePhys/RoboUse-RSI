@@ -159,6 +159,7 @@ def test_legacy_codex_output_is_not_silently_labelled_verbatim(tmp_path):
         return {"id": "codex-old", "output": [{"arguments": '{"actions": [1]}'}]}
 
     ep.call("llm", "generate", invoke, {})
+
     # Keep one valid interaction so the run is nonempty; the reconstructed
     # response itself must still be excluded from training.
     def valid():

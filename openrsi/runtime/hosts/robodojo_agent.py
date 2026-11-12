@@ -24,8 +24,8 @@ def preview_adapter(spec):
         raise RuntimeError("Preview only: launch through the RoboDojo simulator host")
 
     adapter = EnvironmentAdapter(None, None)
-    adapter.handlers = {name: unavailable for name in adapter.handlers}
-    adapter.handlers.update({name: unavailable for name in DualArmPrimitiveBridge.operations})
+    adapter.handlers = dict.fromkeys(adapter.handlers, unavailable)
+    adapter.handlers.update(dict.fromkeys(DualArmPrimitiveBridge.operations, unavailable))
     adapter.operations = frozenset(adapter.handlers)
     return adapter
 

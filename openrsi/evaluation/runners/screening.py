@@ -66,7 +66,7 @@ class _Lease:
             LEASE_DIR / f"{socket.gethostname()}-{os.getpid()}-{tag}" if LEASE_DIR else None
         )
 
-    def __enter__(self) -> "_Lease":
+    def __enter__(self) -> _Lease:
         if LEASE_DIR is None:
             return self
         try:

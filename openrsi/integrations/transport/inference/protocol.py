@@ -5,8 +5,9 @@ from __future__ import annotations
 import io
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 
@@ -58,7 +59,7 @@ class InferenceRequest:
         return encode_packet(metadata, self.observation)
 
     @classmethod
-    def from_bytes(cls, payload: bytes) -> "InferenceRequest":
+    def from_bytes(cls, payload: bytes) -> InferenceRequest:
         packet = decode_packet(payload, expected_kind="inference_request")
         metadata = packet.metadata
         request = cls(
@@ -113,7 +114,7 @@ class InferenceResponse:
         return encode_packet(metadata, arrays)
 
     @classmethod
-    def from_bytes(cls, payload: bytes) -> "InferenceResponse":
+    def from_bytes(cls, payload: bytes) -> InferenceResponse:
         packet = decode_packet(payload, expected_kind="inference_response")
         arrays = dict(packet.arrays)
         try:

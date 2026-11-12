@@ -218,7 +218,9 @@ def test_campaign_uses_actual_agent_runtime_and_dialogue_recorder(tmp_path, monk
     )
     from importlib import import_module
 
-    import_module("openrsi.orchestration.assembly.agent")  # Load normal registry before the test override.
+    import_module(
+        "openrsi.orchestration.assembly.agent"
+    )  # Load normal registry before the test override.
 
     monkeypatch.setattr("openrsi.runtime.services.builtin_registry", lambda: registry)
     cfg = example()

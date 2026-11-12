@@ -50,11 +50,7 @@ def test_typed_llm_image_captions_use_metadata_only_when_supplied(browser):
     reference = {"artifact_ref": "artifacts/encoded.txt", "sha256": "a" * 64}
     payload = json.dumps({"type": "image", "data": reference})
     options = json.dumps(
-        {
-            "imageContext": [
-                {"reference": reference, "source": "LIVE", "step": 0, "current": True}
-            ]
-        }
+        {"imageContext": [{"reference": reference, "source": "LIVE", "step": 0, "current": True}]}
     )
     result = client.evaluate(
         f"[renderLLMContent({payload}, 'run', '初始观测', {options}),"

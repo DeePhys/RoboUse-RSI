@@ -7,30 +7,14 @@ from openrsi.config.context import TelemetryPresentation
 
 
 def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> list:
-    """Format dual-arm window telemetry for the judge (RoboDojo and RoboTwin).
+    """Render travel in cm, joint error in radians and gripper opening in [0, 1].
 
-    Deliberately the same SHAPE as the RoboCasa one -- a short table of the
-    last few chunks, then the current pose, then the step clock -- so a judge
-    that has learned to read one reads the other. The columns differ because
-    the robot differs:
-
-    * two arms, so travel and opening are reported per arm;
-    * the policy commands JOINT positions, so the stall signal is the tracking
-      error (commanded joint target vs the joint state that came back), not
-      "commanded 5 cm, moved 0 cm";
-    * the gripper reports a normalised opening in 0..1, NOT a width in mm.
-      There is no finger-gap measurement on this robot and no force sensor,
-      so "closed on nothing" is the only identifiable closed state, exactly as
-      on RoboCasa but derived from the opening instead of a width.
-
-    The "End-effector is now at [...]" line is load-bearing: judge_driver_v7.sh
-    greps it to build the intervention re-stage point. The ACTIVE arm is
-    printed last because the driver takes the last match.
+    Tracking error compares joint targets with measured joints; it is not a
+    force or finger-gap measurement. Emit the active arm last because the
+    recovery driver uses the last end-effector position as its staging point.
     """
     allc = tel.get("chunks", []) or []
-    # RoboTwin: the judge gets the last 20 chunks of action history (user, 2026-09-19), one line per
-    # chunk written as CHANGES: per-hand displacement in cm and the policy's gripper command only
-    # when it changed. Absolute poses are given once, below. RT_TEL_CHUNKS overrides the 20.
+    # RoboTwin windows describe displacement; absolute poses are listed once below.
     rt = str(tel.get("schema") or "") == "robotwin" or any("cmd_end" in c for c in allc)
     presentation = presentation or TelemetryPresentation.defaults("robotwin" if rt else "robodojo")
     nkeep = presentation.chunks
@@ -46,10 +30,6 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
             else ""
         )
         + ". Travel is in cm, opening is 0 (shut) to 1 (open):",
-        # Explicit per-arm column names. The first version wrote one
-        # "L/R" column per quantity; the judge read the pair correctly
-        # but then had to keep re-deriving which side was which, and the
-        # phrase "L/R" gives no clue that the LEFT number comes first.
         "chunk  steps        left cm  right cm   left open  right open   joint err L/R (rad)",
     ]
     if rt:
@@ -64,16 +44,6 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
         )
         prev_cmd = None
         for c in shown:
-
-            def _d(side):
-                a = c.get(f"{side}_ee_start")
-                b = c.get(f"{side}_ee_pose")
-                if a and b:
-                    return "({:+.1f},{:+.1f},{:+.1f})".format(
-                        *[(float(b[i]) - float(a[i])) * 100 for i in range(3)]
-                    )
-                return "(?)"
-
             g = c.get("grip") or [None, None]
             cg = c.get("cmd_grip_range")
             cmd = (
@@ -90,8 +60,8 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
                 "{:<5} {:<9} {:<30} {:<31} {:<13} {:<24} {}".format(
                     c.get("chunk"),
                     f"{c['t'][0]}-{c['t'][1]}",
-                    _d("left"),
-                    _d("right"),
+                    _displacement(c, "left"),
+                    _displacement(c, "right"),
                     f"{g[0]} / {g[1]}",
                     cmd_s,
                     ("{} / {}".format(*err) if err else c.get("track_err_rad")),
@@ -206,3 +176,13 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
             "Budget accounting follows the executor configuration."
         )
     return lines
+
+
+def _displacement(chunk, side):
+    a = chunk.get(f"{side}_ee_start")
+    b = chunk.get(f"{side}_ee_pose")
+    if a and b:
+        return "({:+.1f},{:+.1f},{:+.1f})".format(
+            *[(float(b[i]) - float(a[i])) * 100 for i in range(3)]
+        )
+    return "(?)"

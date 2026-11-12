@@ -17,51 +17,7 @@ def policy_values(settings):
 
 
 def validate_config(config):
-    allowed = {
-        "recording",
-        "experiment",
-        "method",
-        "services",
-        "bindings",
-        "agent",
-        "environment_role",
-        "policies",
-        "primitives",
-        "actions",
-        "memory",
-        "max_policy_steps",
-        "max_decisions",
-        "max_tool_calls",
-        "experience",
-        "skills",
-        "service_tools",
-        "replay",
-        "perception",
-        "planning",
-        "emerge",
-        "verification",
-        "code_session",
-    }
-    if set(config) - allowed:
-        raise ValueError(f"Unknown agent configuration fields: {sorted(set(config) - allowed)}")
-    from openrsi.config.recording import validate_recording
-
-    validate_recording(config.get("recording", {}))
-    from openrsi.config.experiment import validate_experiment
-
-    validate_experiment(config.get("experiment", {}))
-    for key in ("max_policy_steps", "max_decisions", "max_tool_calls"):
-        value = config.get(key, 100)
-        if type(value) is not int or value < 1:
-            raise ValueError(f"{key} must be positive")
-    if "replay" in config:
-        settings = config["replay"]
-        if set(settings) != {"plan", "task"} or not isinstance(settings["plan"], dict):
-            raise ValueError("Replay requires an inline plan and task identity")
-        if settings["plan"].get("task") != settings["task"]:
-            raise ValueError("Plan task identity mismatch")
-        if config.get("experience", {}).get("mode") == "explore":
-            raise ValueError("Frozen-plan replay is evaluation-only")
+    _validate_run_options(config)
     from openrsi.config.execution_features import validate_execution_features
 
     validate_execution_features(config)
@@ -115,6 +71,72 @@ def validate_config(config):
         from openrsi.memory.selection.recent import RecentInteractionView
 
         RecentInteractionView.validate_count(config["memory"].get("count", 20))
+    _validate_capability_names(config)
+    _validate_service_operations(config, bindings, perception_role)
+    import jsonschema
+
+    if "actions" in config:
+        jsonschema.Draft202012Validator.check_schema(config["actions"]["parameters"])
+    for p in [*config.get("primitives", []), *config.get("service_tools", [])]:
+        jsonschema.Draft202012Validator.check_schema(p["parameters"])
+    if mode == "anchored":
+        from openrsi.memory.selection.trajectory import AnchoredTrajectoryView
+
+        settings = config["memory"]
+        AnchoredTrajectoryView.validate_options(settings.get("count", 25), retain_latest=True)
+        AnchoredTrajectoryView.validate_maximum(settings.get("maximum"))
+    return definitions, bindings
+
+
+def _validate_run_options(config):
+    allowed = {
+        "recording",
+        "experiment",
+        "method",
+        "services",
+        "bindings",
+        "agent",
+        "environment_role",
+        "policies",
+        "primitives",
+        "actions",
+        "memory",
+        "max_policy_steps",
+        "max_decisions",
+        "max_tool_calls",
+        "experience",
+        "skills",
+        "service_tools",
+        "replay",
+        "perception",
+        "planning",
+        "emerge",
+        "verification",
+        "code_session",
+    }
+    if set(config) - allowed:
+        raise ValueError(f"Unknown agent configuration fields: {sorted(set(config) - allowed)}")
+    from openrsi.config.recording import validate_recording
+
+    validate_recording(config.get("recording", {}))
+    from openrsi.config.experiment import validate_experiment
+
+    validate_experiment(config.get("experiment", {}))
+    for key in ("max_policy_steps", "max_decisions", "max_tool_calls"):
+        value = config.get(key, 100)
+        if type(value) is not int or value < 1:
+            raise ValueError(f"{key} must be positive")
+    if "replay" in config:
+        settings = config["replay"]
+        if set(settings) != {"plan", "task"} or not isinstance(settings["plan"], dict):
+            raise ValueError("Replay requires an inline plan and task identity")
+        if settings["plan"].get("task") != settings["task"]:
+            raise ValueError("Plan task identity mismatch")
+        if config.get("experience", {}).get("mode") == "explore":
+            raise ValueError("Frozen-plan replay is evaluation-only")
+
+
+def _validate_capability_names(config):
     known = {"memory.inspect"}
     if "orchestration" in config.get("emerge", {}):
         known.update(
@@ -169,6 +191,10 @@ def validate_config(config):
         known.add(skill["name"])
     if set(config["agent"]["policy"].get("allowed_tools", ())) - known:
         raise ValueError("Agent names a capability not configured for this run")
+
+
+def _validate_service_operations(config, bindings, perception_role):
+    agent_kind = config["agent"].get("kind", "structured")
     required_ops = [
         (
             config["agent"]["role"],
@@ -208,16 +234,3 @@ def validate_config(config):
             raise ValueError(
                 f"{role} is missing operations {sorted(operations - set(bindings[role].operations))}"
             )
-    import jsonschema
-
-    if "actions" in config:
-        jsonschema.Draft202012Validator.check_schema(config["actions"]["parameters"])
-    for p in [*config.get("primitives", []), *config.get("service_tools", [])]:
-        jsonschema.Draft202012Validator.check_schema(p["parameters"])
-    if mode == "anchored":
-        from openrsi.memory.selection.trajectory import AnchoredTrajectoryView
-
-        settings = config["memory"]
-        AnchoredTrajectoryView.validate_options(settings.get("count", 25), retain_latest=True)
-        AnchoredTrajectoryView.validate_maximum(settings.get("maximum"))
-    return definitions, bindings

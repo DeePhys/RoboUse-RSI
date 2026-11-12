@@ -11,7 +11,8 @@ table top is at z = 0.765.  Pixels are (x, y) = (column, row) from the top-left 
 
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 
 class RobotError(Exception):
@@ -80,17 +81,17 @@ class Robot:
         return self._call(
             "goto",
             (arm, xyz),
-            dict(
-                by=by,
-                pitch=pitch,
-                yaw=yaw,
-                roll=roll,
-                grip=grip,
-                path=path,
-                dry_run=dry_run,
-                contact=contact,
-                gentle=gentle,
-            ),
+            {
+                "by": by,
+                "pitch": pitch,
+                "yaw": yaw,
+                "roll": roll,
+                "grip": grip,
+                "path": path,
+                "dry_run": dry_run,
+                "contact": contact,
+                "gentle": gentle,
+            },
         )
 
     def gripper(self, arm, opening):
@@ -117,7 +118,9 @@ class Robot:
         at=(x, y): the object under that pixel.  points=[(x, y), ...] with labels=[1, 0, ...]
         (1 = on the object, 0 = not on it).  box=(x0, y0, x1, y1).  Returns a list of Mask.
         """
-        return self._call("find", (cam, text), dict(at=at, points=points, labels=labels, box=box))
+        return self._call(
+            "find", (cam, text), {"at": at, "points": points, "labels": labels, "box": box}
+        )
 
     def measure(self, target, *, cams="auto"):
         """Measure an object in 3-D from the cameras that see it.
@@ -127,7 +130,7 @@ class Robot:
         cams: 'auto' (all cameras that see it) or a list of camera names.  Returns a Thing
         (.center, .top, .size, .grip_yaw, .on_z, .views).
         """
-        return self._call("measure", (target,), dict(cams=cams))
+        return self._call("measure", (target,), {"cams": cams})
 
     def to_world(self, cam, xy, *, z=None, pair=None):
         """The world point seen at pixel ``xy`` of camera ``cam``.
@@ -138,7 +141,7 @@ class Robot:
         pair=(cam2, (x2, y2)): triangulate with the same point seen in a second camera.
         Returns a Spot (.xyz, .source, .warning).
         """
-        return self._call("to_world", (cam, xy), dict(z=z, pair=pair))
+        return self._call("to_world", (cam, xy), {"z": z, "pair": pair})
 
     def to_pixel(self, xyz, cam="head"):
         """Pixel (x, y) where world point ``xyz`` appears in ``cam``, or None if out of view."""
@@ -183,7 +186,15 @@ class Robot:
         return self._call(
             "look",
             (cams,),
-            dict(grid=grid, marks=marks, masks=masks, crop=crop, zoom=zoom, tile=tile, note=note),
+            {
+                "grid": grid,
+                "marks": marks,
+                "masks": masks,
+                "crop": crop,
+                "zoom": zoom,
+                "tile": tile,
+                "note": note,
+            },
         )
 
     def camera(self, cam="head"):

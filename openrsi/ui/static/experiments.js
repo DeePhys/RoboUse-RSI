@@ -28,20 +28,29 @@
       choice.disabled = !!active;
       cancel.disabled = !job || job.status !== "running";
       status.textContent = job ? `${job.id} · ${job.status} · 已用 ${Math.round(((job.finished_at || Date.now()/1000)-job.started_at))} 秒 / ${job.timeout_seconds} 秒` : "就绪。启动后可在实验列表查看过程与保存的数据。";
-    } catch (_) { /* The main dashboard reports connection failures. */ }
+    } catch (_) {
+      /* The main dashboard reports connection failures. */
+    }
   }
   async function send(action, body) {
     try {
       const response = await fetch(`/api/experiments/${action}`, {
-        method: "POST", headers: {"Content-Type": "application/json"},
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify(body)
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "启动失败");
       await refresh();
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) {
+      status.textContent = error.message;
+    }
   }
-  start.addEventListener("click", () => send("start", {id: choice.value}));
+  start.addEventListener("click", () => send("start", {
+    id: choice.value
+  }));
   cancel.addEventListener("click", () => send("cancel", {}));
   refresh();
   setInterval(refresh, 1000);

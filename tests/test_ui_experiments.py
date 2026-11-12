@@ -99,10 +99,14 @@ def test_cancel_reaps_owned_group_when_leader_exits_before_child(tmp_path):
         "signal.signal(signal.SIGINT, signal.SIG_IGN); "
         "Path('child.pid').write_text(str(os.getpid())); time.sleep(60)"
     )
-    launch = launcher(tmp_path, (
-        "import subprocess, sys, time; "
-        f"subprocess.Popen([sys.executable, '-c', {child_source!r}]); time.sleep(60)"
-    ), timeout=60)
+    launch = launcher(
+        tmp_path,
+        (
+            "import subprocess, sys, time; "
+            f"subprocess.Popen([sys.executable, '-c', {child_source!r}]); time.sleep(60)"
+        ),
+        timeout=60,
+    )
     child = None
     try:
         launch.start("probe")

@@ -185,3 +185,15 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 ## 来源与许可证
 
 第三方模型、benchmark 以及迁入代码的许可证和来源声明保留在 [licenses/](licenses)，文件级映射见[集成来源索引](licenses/integration-sources.json)。使用或修改相关代码时应保留原有版权、许可证及 NOTICE，并遵循对应依赖的条款；OpenRSI 的统一接口不改变第三方许可。
+
+## 开发自己的方法
+
+每个参考方法的设置、入口和模块组合说明位于 [methods/](openrsi/methods/README.md)。
+
+```bash
+python -m openrsi methods list
+python -m openrsi methods create my_method
+python -m openrsi agent --config openrsi/methods/my_method/settings.json --dry-run
+```
+
+修改 `my_method/workflow.py` 定义自己的流程，修改 `settings.json` 选择模型、工具、记忆和验证能力。代码写法与检查命令见 [开发规范](CONTRIBUTING.md)。

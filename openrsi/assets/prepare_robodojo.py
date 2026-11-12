@@ -1,6 +1,5 @@
 """Prepare only the assets referenced by a pinned RoboDojo evaluation layout."""
 
-
 from pathlib import Path, PurePosixPath
 
 
@@ -22,7 +21,7 @@ def layout_visual_assets(scene):
                     marker = "$Robodojo_ASSETS/"
                     if not isinstance(item, str) or not item.startswith(marker):
                         raise ValueError(f"Expected pinned RoboDojo asset reference: {item!r}")
-                    relative = PurePosixPath(item[len(marker):])
+                    relative = PurePosixPath(item[len(marker) :])
                     if relative.is_absolute() or ".." in relative.parts or len(relative.parts) < 2:
                         raise ValueError(f"Invalid visual asset reference: {item!r}")
                     path = PurePosixPath("Assets") / relative
@@ -55,19 +54,22 @@ def validate_layout_visual_assets(data_root, scene):
 
 def layout_assets(scene):
     """Map native layout instances to source-tree prefixes (including clutter)."""
-    prefixes = ["Assets/Robots/x5/", "Assets/Sensor/",
-                f"Assets/Room/{scene['Room']['default']}/",
-                f"Assets/Material/{scene['Table']['default']}/",
-                f"Assets/Material/{scene['Ground']['materials']['default']}/"]
+    prefixes = [
+        "Assets/Robots/x5/",
+        "Assets/Sensor/",
+        f"Assets/Room/{scene['Room']['default']}/",
+        f"Assets/Material/{scene['Table']['default']}/",
+        f"Assets/Material/{scene['Ground']['materials']['default']}/",
+    ]
     exact = [f"Assets/Background/{scene['Background']['category_name']}"]
     for kind in ("Rigid", "Dynamic", "Geometry", "Articulation", "Garment", "Fluid"):
         for category, instances in scene.get(kind, {}).items():
             for instance in instances:
                 family = "Clutter" if instance.get("type") == "cluttered" else kind
-                index = int(instance['category_idx'])
+                index = int(instance["category_idx"])
                 prefixes.append(f"Assets/Object/RoboDojo/{family}/{category}/{index:05d}/")
-                if instance.get('yaml_path'):
-                    exact.append('Assets/Object/RoboDojo/' + instance['yaml_path'])
+                if instance.get("yaml_path"):
+                    exact.append("Assets/Object/RoboDojo/" + instance["yaml_path"])
     visual_prefixes, visual_exact = layout_visual_assets(scene)
     return sorted(set(prefixes + visual_prefixes)), sorted(set(exact + visual_exact))
 
@@ -103,9 +105,7 @@ def prepare(task="align_blocks", seed=0, layout=0):
 
     class Handler(urllib.request.HTTPSHandler):
         def https_open(self, req):
-            return self.do_open(
-                Conn, req, context=self._context
-            )
+            return self.do_open(Conn, req, context=self._context)
 
     def digest(p):
         return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -192,8 +192,11 @@ def prepare(task="align_blocks", seed=0, layout=0):
     for prefix in prefixes:
         if not any(p.startswith(prefix) for p in all_paths):
             raise FileNotFoundError(f"Pinned asset tree has no {prefix}")
-    paths = [p for p in all_paths
-             if (p in exact or any(p.startswith(x) for x in prefixes)) and "/.thumbs/" not in p]
+    paths = [
+        p
+        for p in all_paths
+        if (p in exact or any(p.startswith(x) for x in prefixes)) and "/.thumbs/" not in p
+    ]
     print(
         "Selected",
         len(paths),
@@ -214,7 +217,9 @@ def prepare(task="align_blocks", seed=0, layout=0):
         "revision": REV,
         "scope": "explicit-files",
         "files": rows,
-        "task": task, "seed": seed, "layout": layout,
+        "task": task,
+        "seed": seed,
+        "layout": layout,
         "note": "Official layout subset including its selected objects and clutter; not complete-tree",
     }
     manifests = DEST / "manifests"
@@ -226,6 +231,14 @@ def prepare(task="align_blocks", seed=0, layout=0):
         raise ValueError("Existing asset manifest uses a different revision")
     merged = {r["path"]: r for r in previous.get("files", [])}
     merged.update({r["path"]: r for r in rows})
-    index_path.write_text(json.dumps({**manifest, "files": list(merged.values()),
-        "note": "Union of prepared layout asset subsets; see manifests/"}, indent=2))
+    index_path.write_text(
+        json.dumps(
+            {
+                **manifest,
+                "files": list(merged.values()),
+                "note": "Union of prepared layout asset subsets; see manifests/",
+            },
+            indent=2,
+        )
+    )
     print("PREPARED", str(DEST), "bytes", sum(r["size"] for r in rows), flush=True)

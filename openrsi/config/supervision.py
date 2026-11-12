@@ -1,7 +1,7 @@
 """Algorithm settings for policy-led, screened VLM intervention."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping
 
 
 @dataclass(frozen=True)
@@ -140,7 +140,9 @@ class SpotterPreset:
 def spotter_preset(name: str, family: str) -> SpotterPreset:
     """Resolve a condition without importing models or changing runtime structure."""
     if name not in SPOTTER_PRESETS:
-        raise ValueError(f"unknown Spotter preset {name!r}; choose from {', '.join(SPOTTER_PRESETS)}")
+        raise ValueError(
+            f"unknown Spotter preset {name!r}; choose from {', '.join(SPOTTER_PRESETS)}"
+        )
     if family not in ("pi05", "cosmos", "robotwin"):
         raise ValueError("Spotter paper presets require pi05, cosmos or robotwin")
     short = name == "qwen-short"

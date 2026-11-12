@@ -161,5 +161,5 @@ def plan(planner, robot, start_joints, start_ee, target_ee, sim_dt, limits=None,
         ), "line"
     except PlanFailure as failure:
         if failure.reason == "ik_jump":
-            raise PlanFailure("ik_unreachable", failure.detail)
+            raise PlanFailure("ik_unreachable", failure.detail) from failure
         raise

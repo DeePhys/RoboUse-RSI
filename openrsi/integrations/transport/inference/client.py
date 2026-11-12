@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import json
-import socket
 import time
 import urllib.error
 import urllib.request
 import uuid
-from typing import Mapping
+from collections.abc import Mapping
 
 import numpy as np
 
@@ -47,7 +46,7 @@ class CosmosPolicyClient:
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                 return json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, socket.timeout, json.JSONDecodeError) as exc:
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
             raise RemoteInferenceError(f"health request failed: {exc}") from exc
 
     def infer(
@@ -106,7 +105,7 @@ class CosmosPolicyClient:
                 if exc.code not in {429, 502, 503, 504} or attempt >= self.retries:
                     raise RemoteInferenceError(f"server returned HTTP {exc.code}: {body}") from exc
                 last_error = exc
-            except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
+            except (urllib.error.URLError, TimeoutError) as exc:
                 last_error = exc
                 if attempt >= self.retries:
                     break

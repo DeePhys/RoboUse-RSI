@@ -12,7 +12,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--socket", default=os.environ.get("ROBOSCOPE_INFERENCE_SOCKET"))
-    parser.add_argument("--load", action="store_true", help="Initialize the model without a Kit controller")
+    parser.add_argument(
+        "--load", action="store_true", help="Initialize the model without a Kit controller"
+    )
     args = parser.parse_args()
     if not args.socket:
         parser.error("--socket or ROBOSCOPE_INFERENCE_SOCKET is required")

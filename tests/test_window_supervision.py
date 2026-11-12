@@ -203,8 +203,13 @@ def test_no_screener_still_judges_every_window_and_verifies_repairs(tmp_path, mo
     assert report["interventions"] == 1 and policy.resets == 2
     from openrsi.core.recording_format import LAYOUT
     from openrsi.evaluation.records.interaction_records import read_episode_events
-    assert not any(row["event"] == "screen" for row in read_episode_events(
-        tmp_path / "episodes/episode_000", category="runtime", storage=LAYOUT))
+
+    assert not any(
+        row["event"] == "screen"
+        for row in read_episode_events(
+            tmp_path / "episodes/episode_000", category="runtime", storage=LAYOUT
+        )
+    )
 
 
 def test_short_and_full_use_canonical_judge_history_and_keep_first_images(tmp_path, monkeypatch):

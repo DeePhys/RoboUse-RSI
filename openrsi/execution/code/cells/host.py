@@ -12,7 +12,8 @@ sandbox: they are checked here, and errors the model should see come back as
 from __future__ import annotations
 
 import math
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 from typing import Any as Bridge
 
 import numpy as np

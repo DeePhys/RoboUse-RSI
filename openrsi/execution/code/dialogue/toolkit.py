@@ -292,8 +292,11 @@ class ArmToolkit:
         # Audit evidence is separate from the model's selective feedback contract.
         if "cell" in extra:
             record_evidence(
-                "runtime", "code_policy.primitives", cell=extra["cell"],
-                step_before=steps_before, step_after=steps_after,
+                "runtime",
+                "code_policy.primitives",
+                cell=extra["cell"],
+                step_before=steps_before,
+                step_after=steps_after,
                 calls=[r.to_dict() for r in records],
             )
         if self.feedback == "pure":

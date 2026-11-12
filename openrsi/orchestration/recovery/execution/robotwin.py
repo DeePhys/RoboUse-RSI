@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import os
 import time
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -430,8 +431,8 @@ class RoboTwinExecutionMixin(
             raise PrimitiveExecutionError("target needs 'xyz', 'pixel' or 'bbox'")
         try:
             row, col = (int(v) for v in target["pixel"])
-        except Exception:
-            raise PrimitiveExecutionError("target.pixel must be [row, col]")
+        except Exception as exc:
+            raise PrimitiveExecutionError("target.pixel must be [row, col]") from exc
         camera = str(target.get("camera") or "primary")
         # The judge reads pixels off the FRAME_SIZE x FRAME_SIZE copies it is shown (256 x 256),
         # unproject needs the camera's native grid (D435: 320 x 240): rescale each axis.

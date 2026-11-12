@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Callable, Mapping
+from typing import Any
 
 import numpy as np
 
@@ -24,7 +25,7 @@ def run_best_of_k_closed_loop(
     num_chunks: int,
     num_candidates: int,
     base_seed: int,
-    step_chunk: Callable[[np.ndarray], "ChunkResult"],
+    step_chunk: Callable[[np.ndarray], ChunkResult],
     request_prefix: str,
     config: CosmosCallConfig = CosmosCallConfig(),
     return_future_images: bool = True,

@@ -1,7 +1,8 @@
 """Contracts between replaceable workflows and execution runtimes."""
 
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Callable, Mapping, Protocol
+from typing import Any, Protocol
 
 from openrsi.core.decisions import Decision, DecisionInput
 

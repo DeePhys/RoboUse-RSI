@@ -41,9 +41,7 @@ from typing import Any
 
 from openrsi.utils.io import yaml as _yamlish
 
-# --------------------------------------------------------------------------- #
 # vocabularies
-# --------------------------------------------------------------------------- #
 
 SCOPES = {"global", "task", "task_class"}
 KINDS = {"primitive", "perception", "strategy", "failure", "infra"}
@@ -92,9 +90,7 @@ class SchemaError(ValueError):
     """A memory leaf or task record violates the contract."""
 
 
-# --------------------------------------------------------------------------- #
 # frontmatter IO  (adapted from RPent `_split_frontmatter` / `_render`)
-# --------------------------------------------------------------------------- #
 
 
 def split_frontmatter(path: Path) -> tuple[dict[str, Any], str]:
@@ -161,9 +157,7 @@ def normalize_related(value: Any) -> list[str]:
     return out
 
 
-# --------------------------------------------------------------------------- #
 # validation
-# --------------------------------------------------------------------------- #
 
 
 def validate_metadata(metadata: dict[str, Any]) -> None:

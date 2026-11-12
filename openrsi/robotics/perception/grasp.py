@@ -30,8 +30,9 @@ Units are metres and radians. Rows/cols are top-down image coordinates (row 0 = 
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 from scipy import ndimage
@@ -348,6 +349,7 @@ def choose_blob(
         return best, ("hint" if bd is not None and bd <= 2 * stride else "hint_nearest")
     if ref_xyz is not None:
         ref = np.asarray(ref_xyz, dtype=float).reshape(3)
+
         def dist(x):
             return float(np.hypot(*(x.centre[:2] - ref[:2])))
 

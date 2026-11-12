@@ -46,18 +46,25 @@ from __future__ import annotations
 
 import json
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 
-CONTROLLER_CONFIGS_ABS = Path(
-    os.environ.get(
-        "COSMOS_POLICY_SRC",
-        str(Path(os.environ.get("COSMOS_POLICY_ROOT", "/workspace/cosmos_policy")) / "src/cosmos-policy"),
+CONTROLLER_CONFIGS_ABS = (
+    Path(
+        os.environ.get(
+            "COSMOS_POLICY_SRC",
+            str(
+                Path(os.environ.get("COSMOS_POLICY_ROOT", "/workspace/cosmos_policy"))
+                / "src/cosmos-policy"
+            ),
+        )
     )
-) / "cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl"
+    / "cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl"
+)
 
 # Default layout/style. We generate failure states ourselves and do not need to match any
 # collected anchor, so any fixed valid combination will do (fixed for reproducibility).

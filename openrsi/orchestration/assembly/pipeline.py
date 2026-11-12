@@ -1,6 +1,6 @@
 """Construct pipeline algorithms from validated declarative configuration."""
 
-from typing import Mapping
+from collections.abc import Mapping
 
 from openrsi.evaluation.detection.pipeline import MonitorPipeline, MonitorStrategy
 from openrsi.memory.context.strategies import DirectContextStrategy, ICLContextStrategy

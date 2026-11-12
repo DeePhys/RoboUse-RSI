@@ -444,7 +444,7 @@ class EpisodeRecorder:
     ):
         identifier = operation_id or uuid4().hex
         parent = current_operation()
-        common = dict(role=role, operation_id=identifier, parent_operation_id=parent)
+        common = {"role": role, "operation_id": identifier, "parent_operation_id": parent}
         start = time.monotonic()
         self.event(
             category,

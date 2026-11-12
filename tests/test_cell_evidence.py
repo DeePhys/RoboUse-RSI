@@ -30,13 +30,16 @@ def test_audit_does_not_leak_unprinted_results_or_rollback_actions(tmp_path):
             self.rows.append((event, values["data"]))
 
     backend, sink = Backend(), Sink()
-    toolkit = ArmToolkit(Robot(backend), arm="cells", workspace=tmp_path,
-                         feedback="pure", images="on-demand")
+    toolkit = ArmToolkit(
+        Robot(backend), arm="cells", workspace=tmp_path, feedback="pure", images="on-demand"
+    )
     with recording_scope(sink):
-        first = toolkit.execute_tool("python", {"code":
-            "token = 41\nresult = robo.move()\nunknown\nrobo.move()"})
-        second = toolkit.execute_tool("python", {"code":
-            "if result['reached']:\n    print(token + 1)"})
+        first = toolkit.execute_tool(
+            "python", {"code": "token = 41\nresult = robo.move()\nunknown\nrobo.move()"}
+        )
+        second = toolkit.execute_tool(
+            "python", {"code": "if result['reached']:\n    print(token + 1)"}
+        )
     assert backend.steps == 1
     assert "NameError" in first.result["exception"]
     assert second.result["stdout"] == "42\n"

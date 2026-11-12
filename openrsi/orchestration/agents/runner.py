@@ -1,8 +1,8 @@
 """Bounded decision/tool loop. One owner executes, cancellation is cooperative."""
 
+from collections.abc import Mapping
 from copy import deepcopy
 from threading import Event, get_ident
-from typing import Mapping
 
 from openrsi.core.decisions import (
     Decision,
@@ -183,90 +183,91 @@ class AgentRunner:
         for call, (spec, handler) in zip(decision.calls, resolved):
             if self.cancel.is_set() or self.episode_done():
                 break
-            before = self.observe()
-            trace = []
-
-            def record(entry):
-                trace.append(
-                    {
-                        **deepcopy(dict(entry)),
-                        "parent_call_id": call.id,
-                        "id": f"{call.id}:{len(trace)}",
-                    }
-                )
-
-            execution = ToolExecutionContext(call.id, before, self.cancel.is_set, record)
-            self._count += 1
-            try:
-                if self.recorder is None:
-                    outcome = handler(deepcopy(dict(call.arguments)), execution)
-                else:
-                    with self.recorder.scope(self._decision_id):
-                        outcome = self.recorder.call(
-                            "runtime",
-                            call.name,
-                            lambda: handler(deepcopy(dict(call.arguments)), execution),
-                            dict(call.arguments),
-                            operation_id=call.id,
-                        )
-                if not isinstance(outcome, ToolOutcome):
-                    raise TypeError("Tool must return ToolOutcome")
-            except Exception as exc:
-                after = self.observe()
-                outcome = ToolOutcome(
-                    "error",
-                    after.step - before.step,
-                    {"error_type": type(exc).__name__, "error": str(exc)},
-                    tuple(trace),
-                )
-            else:
-                after = self.observe()
-            violation = None
-            if (
-                type(outcome.executed_steps) is not int
-                or outcome.executed_steps != after.step - before.step
-                or outcome.executed_steps < 0
-            ):
-                violation = "Tool receipt disagrees with observed execution"
-            if spec.effect == "read" and after.step != before.step:
-                violation = "Read capability advanced the environment"
-            if outcome.status not in ("completed", "interrupted", "error", "cancelled"):
-                violation = "Invalid tool outcome status"
-            if violation:
-                outcome = ToolOutcome(
-                    "error",
-                    after.step - before.step,
-                    {"contract_error": violation, "reported": outcome.data},
-                )
-            outcome = ToolOutcome(
-                outcome.status, outcome.executed_steps, outcome.data, tuple(trace)
-            )
-            result = ToolResult(call, outcome, before, after)
-            self.memory.append(result)
-            if self.recorder is not None:
-                self.recorder.event(
-                    "runtime",
-                    "memory.appended",
-                    operation_id=call.id,
-                    parent_operation_id=self._decision_id,
-                    data={"interaction": result, "unit": self.memory.units()[-1], "trace": trace},
-                )
-            if violation:
-                raise ValueError(violation)
-            # Send summaries, not every child control step, to the next decision.
-            completed.append(
-                ToolResult(
-                    call,
-                    ToolOutcome(
-                        outcome.status,
-                        outcome.executed_steps,
-                        {**outcome.data, "trace_ids": [e["id"] for e in trace]},
-                    ),
-                    before,
-                    after,
-                )
-            )
-            if outcome.status in ("error", "interrupted", "cancelled"):
+            result = self._execute_call(call, spec, handler)
+            completed.append(result)
+            if result.outcome.status in ("error", "interrupted", "cancelled"):
                 break
         self._feedback = tuple(completed)
         return None
+
+    def _execute_call(self, call, spec, handler):
+        """Execute once, validate the receipt and save full evidence before returning a summary."""
+        before = self.observe()
+        trace = []
+
+        def record(entry):
+            trace.append(
+                {
+                    **deepcopy(dict(entry)),
+                    "parent_call_id": call.id,
+                    "id": f"{call.id}:{len(trace)}",
+                }
+            )
+
+        execution = ToolExecutionContext(call.id, before, self.cancel.is_set, record)
+        self._count += 1
+        try:
+            if self.recorder is None:
+                outcome = handler(deepcopy(dict(call.arguments)), execution)
+            else:
+                with self.recorder.scope(self._decision_id):
+                    outcome = self.recorder.call(
+                        "runtime",
+                        call.name,
+                        lambda: handler(deepcopy(dict(call.arguments)), execution),
+                        dict(call.arguments),
+                        operation_id=call.id,
+                    )
+            if not isinstance(outcome, ToolOutcome):
+                raise TypeError("Tool must return ToolOutcome")
+        except Exception as exc:
+            after = self.observe()
+            outcome = ToolOutcome(
+                "error",
+                after.step - before.step,
+                {"error_type": type(exc).__name__, "error": str(exc)},
+                tuple(trace),
+            )
+        else:
+            after = self.observe()
+        violation = None
+        if (
+            type(outcome.executed_steps) is not int
+            or outcome.executed_steps != after.step - before.step
+            or outcome.executed_steps < 0
+        ):
+            violation = "Tool receipt disagrees with observed execution"
+        if spec.effect == "read" and after.step != before.step:
+            violation = "Read capability advanced the environment"
+        if outcome.status not in ("completed", "interrupted", "error", "cancelled"):
+            violation = "Invalid tool outcome status"
+        if violation:
+            outcome = ToolOutcome(
+                "error",
+                after.step - before.step,
+                {"contract_error": violation, "reported": outcome.data},
+            )
+        outcome = ToolOutcome(outcome.status, outcome.executed_steps, outcome.data, tuple(trace))
+        result = ToolResult(call, outcome, before, after)
+        self.memory.append(result)
+        if self.recorder is not None:
+            self.recorder.event(
+                "runtime",
+                "memory.appended",
+                operation_id=call.id,
+                parent_operation_id=self._decision_id,
+                data={"interaction": result, "unit": self.memory.units()[-1], "trace": trace},
+            )
+        if violation:
+            raise ValueError(violation)
+        # Send summaries, not every child control step, to the next decision.
+        return ToolResult(
+            call,
+            ToolOutcome(
+                outcome.status,
+                outcome.executed_steps,
+                {**outcome.data, "trace_ids": [e["id"] for e in trace]},
+            ),
+            before,
+            after,
+        )

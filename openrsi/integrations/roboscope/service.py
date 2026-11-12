@@ -73,8 +73,9 @@ class RoboScopePolicyAdapter(BaseAdapter):
     exclusive = True
 
     def __init__(self, spec):
-        self.config = settings(spec, {"socket_path", "seed", "task", "timeout", "client_id"},
-                               {"socket_path"})
+        self.config = settings(
+            spec, {"socket_path", "seed", "task", "timeout", "client_id"}, {"socket_path"}
+        )
         self.model = None
 
     def start(self):

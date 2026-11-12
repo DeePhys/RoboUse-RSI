@@ -68,7 +68,8 @@ def review_payload(
     }
     images.extend(snapshot["images"])
     return {
-        "prompt": prompt + "\nImage attachment numbers below are 1-based.\n"
+        "prompt": prompt
+        + "\nImage attachment numbers below are 1-based.\n"
         + json.dumps(evidence, ensure_ascii=False),
         "images": images,
         "schema": SCREEN_SCHEMA if role == "screen" else judgment_schema(verification=verification),

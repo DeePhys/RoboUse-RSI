@@ -16,6 +16,7 @@ def evaluate(argv=None):
     parser.add_argument("--mode", choices=("eef", "joint"), default="eef")
     parser.add_argument("--seed", type=int, default=0)
     from openrsi.config.benchmark_runtime import simulator_python
+
     parser.add_argument("--sim-python", default=simulator_python())
     parser.add_argument("--data-root", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)

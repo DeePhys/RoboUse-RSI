@@ -90,7 +90,7 @@ class ArmChain:
         self.high = np.array([hi for _, hi in rig.joint_ranges])
 
     @classmethod
-    def for_arm(cls, name: str, rig: Rig = ROBODOJO) -> "ArmChain":
+    def for_arm(cls, name: str, rig: Rig = ROBODOJO) -> ArmChain:
         xyz, heading = rig.bases[name]
         return cls(
             name, homogeneous(rot_z(heading), xyz), _revolute_chain(rig.tips[name], rig.urdf), rig

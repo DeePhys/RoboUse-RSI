@@ -67,7 +67,9 @@ class FakePolicy:
         if self.error is not None:
             raise self.error
         meta = {"request_stop": True, "stop_reason": "give_up"} if self.stop else {}
-        return MotionPlan([Action("robot", "joint", observation.robot_state, metadata=meta) for _ in range(4)])
+        return MotionPlan(
+            [Action("robot", "joint", observation.robot_state, metadata=meta) for _ in range(4)]
+        )
 
     def confirm_executed(self, played):
         self.confirmed.append(played)
@@ -101,9 +103,14 @@ def test_host_binds_selected_episode_without_policy_server(monkeypatch, name):
 def test_native_host_keeps_reference_eval_image_history_defaults(tmp_path, value):
     from openrsi.methods.roboprobe.execution.host import prepare_environment_paths
 
-    env = {} if value is None else {
-        "L3_INSPECT_KEEP_ALL_IMAGES": value, "L3_INSPECT_IMAGE_HORIZON": value,
-    }
+    env = (
+        {}
+        if value is None
+        else {
+            "L3_INSPECT_KEEP_ALL_IMAGES": value,
+            "L3_INSPECT_IMAGE_HORIZON": value,
+        }
+    )
     prepare_environment_paths(tmp_path, tmp_path / "runs", env)
     assert env["L3_INSPECT_KEEP_ALL_IMAGES"] == "0"
     assert env["L3_INSPECT_IMAGE_HORIZON"] == "2"
@@ -117,9 +124,12 @@ def test_reference_defaults_preserve_explicit_experiment_overrides():
     from openrsi.methods.roboprobe.execution.host import apply_reference_defaults
 
     env = {
-        "L3_INSPECT_KEEP_ALL_IMAGES": "1", "L3_INSPECT_IMAGE_HORIZON": "5",
-        "L3_INSPECT_MAX_LLM_CALLS": "23", "L3_INSPECT_ENV_STEP_LIMIT": "50",
-        "L3_INSPECT_REASONING_EFFORT": "high", "L3_INSPECT_HARD_TIMEOUT_S": "0",
+        "L3_INSPECT_KEEP_ALL_IMAGES": "1",
+        "L3_INSPECT_IMAGE_HORIZON": "5",
+        "L3_INSPECT_MAX_LLM_CALLS": "23",
+        "L3_INSPECT_ENV_STEP_LIMIT": "50",
+        "L3_INSPECT_REASONING_EFFORT": "high",
+        "L3_INSPECT_HARD_TIMEOUT_S": "0",
     }
     assert apply_reference_defaults(dict(env)) == env
 
@@ -132,16 +142,33 @@ def test_reference_deadline_keeps_kimi_profile():
     assert env["L3_INSPECT_HARD_TIMEOUT_S"] == "240"
 
 
-def test_cli_accepts_rollout_and_rejects_unsupported_backend_before_importing_simulator(monkeypatch):
+def test_cli_accepts_rollout_and_rejects_unsupported_backend_before_importing_simulator(
+    monkeypatch,
+):
     monkeypatch.setattr("openrsi.config.benchmark_runtime.validate_runtime", lambda: None)
     from openrsi.cli.run_commands import build_robodojo_parser
     from openrsi.runtime.hosts.robodojo import run_from_options
 
-    args = build_robodojo_parser().parse_args([
-        "--task", "align_blocks", "--seed", "0", "--layout", "0",
-        "--data-root", "data", "--results-root", "runs", "--port", "19000",
-        "--rollout", "motion_eef", "--runtime-backend", "steppable",
-    ])
+    args = build_robodojo_parser().parse_args(
+        [
+            "--task",
+            "align_blocks",
+            "--seed",
+            "0",
+            "--layout",
+            "0",
+            "--data-root",
+            "data",
+            "--results-root",
+            "runs",
+            "--port",
+            "19000",
+            "--rollout",
+            "motion_eef",
+            "--runtime-backend",
+            "steppable",
+        ]
+    )
     with pytest.raises(ValueError, match="runtime-backend eval"):
         run_from_options(args)
 
@@ -150,6 +177,7 @@ def test_eef_planner_uses_live_robot_and_isolates_mount_pose():
     from openrsi.integrations.benchmarks.motion.planner import _planner
 
     robot = SimpleNamespace(robot_name="x5", entity_origin_pose=[1, 2, 3])
+
     def plan(current, target, real_robot_pose):
         real_robot_pose[0] = 99
         return current, target

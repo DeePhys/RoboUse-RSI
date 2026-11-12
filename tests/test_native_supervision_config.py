@@ -45,7 +45,8 @@ class Reviewer(BaseAdapter):
         if "POST-REPAIR" in payload["prompt"]:
             return {"verdict": "continue", "reason": "correction completed", "plan": []}
         return {
-            "verdict": "repair", "reason": "retry grasp",
+            "verdict": "repair",
+            "reason": "retry grasp",
             "plan": [{"op": "gripper", "arm": "right", "delta": [0, 0, 0], "gripper": "open"}],
         }
 
@@ -69,9 +70,11 @@ def runtime(monkeypatch):
     env.execute_plan = execute_plan
     monkeypatch.setattr(supervised_rollout, "builtin_registry", registry)
     monkeypatch.setattr(
-        supervised_rollout, "save_observation",
+        supervised_rollout,
+        "save_observation",
         lambda obs, _: (
-            replace(obs, images={"montage": f"step-{obs.step}.jpg"}), {"step": obs.step}
+            replace(obs, images={"montage": f"step-{obs.step}.jpg"}),
+            {"step": obs.step},
         ),
     )
     return env, policy, reviewer, repairs
@@ -83,14 +86,20 @@ def config_file(tmp_path, *, screening=True, include_screen=True, supervision=No
     }
     if include_screen:
         bindings["screen"] = {
-            "service": "reviewer", "operation": "generate", "profile": {"temperature": 0}
+            "service": "reviewer",
+            "operation": "generate",
+            "profile": {"temperature": 0},
         }
     value = {
         "services": {"reviewer": {"adapter": "test_review"}},
         "bindings": bindings,
-        "method": {"name": "window_supervision", "settings": {
-            "screening": screening, "judge_without_screen": not screening,
-        }},
+        "method": {
+            "name": "window_supervision",
+            "settings": {
+                "screening": screening,
+                "judge_without_screen": not screening,
+            },
+        },
         "supervision": supervision or {},
     }
     path = tmp_path / "reviewers.yaml"
@@ -113,15 +122,27 @@ def native_example(bank):
 def test_reviewer_yaml_applies_history_schedule_budget_and_one_shot(tmp_path, runtime):
     env, policy, reviewer, repairs = runtime
     example = native_example(tmp_path / "bank")
-    config = config_file(tmp_path, supervision={
-        "history": {"telemetry_chunks": 2, "keep_recent_turns": 1},
-        "bounded": False, "confirm_windows": 1, "risk_threshold": 8,
-        "max_interventions": 1, "one_shot": True, "fewshot_bank": "bank",
-    })
+    config = config_file(
+        tmp_path,
+        supervision={
+            "history": {"telemetry_chunks": 2, "keep_recent_turns": 1},
+            "bounded": False,
+            "confirm_windows": 1,
+            "risk_threshold": 8,
+            "max_interventions": 1,
+            "one_shot": True,
+            "fewshot_bank": "bank",
+        },
+    )
     output = tmp_path / "episode"
     report = supervised_rollout.run_episode(
-        env, policy, env, directory=output, reviewer_config=config,
-        window_chunks=2, task="align_blocks",
+        env,
+        policy,
+        env,
+        directory=output,
+        reviewer_config=config,
+        window_chunks=2,
+        task="align_blocks",
     )
     recorded = report["supervision"]
     assert recorded["history"] == {"telemetry_chunks": 2, "keep_recent_turns": 1}
@@ -143,18 +164,40 @@ def test_reviewer_yaml_applies_history_schedule_budget_and_one_shot(tmp_path, ru
     evidence = json.loads(judges[-1][2]["prompt"].splitlines()[-1])
     assert len(evidence["recent_memory"]) == 2
     assert len(judges[-1][2]["images"]) == 7  # example + first/recent/current review pairs
-    assert json.loads((output / "episodes/episode_000/result.json").read_text())["metrics"]["supervision"] == recorded
-    assert __import__("yaml").safe_load((output / "config.yaml").read_text())["bindings"]["judge"]["service"] == "reviewer"
+    assert (
+        json.loads((output / "episodes/episode_000/result.json").read_text())["metrics"][
+            "supervision"
+        ]
+        == recorded
+    )
+    assert (
+        __import__("yaml").safe_load((output / "config.yaml").read_text())["bindings"]["judge"][
+            "service"
+        ]
+        == "reviewer"
+    )
 
 
 @pytest.mark.parametrize("bounded, first_repair", [(False, 2), (True, 4)])
-def test_yaml_bounded_switch_controls_real_policy_lookahead(tmp_path, runtime, bounded, first_repair):
+def test_yaml_bounded_switch_controls_real_policy_lookahead(
+    tmp_path, runtime, bounded, first_repair
+):
     env, policy, reviewer, repairs = runtime
-    config = config_file(tmp_path, supervision={
-        "bounded": bounded, "confirm_windows": 1, "max_interventions": 1,
-    })
+    config = config_file(
+        tmp_path,
+        supervision={
+            "bounded": bounded,
+            "confirm_windows": 1,
+            "max_interventions": 1,
+        },
+    )
     supervised_rollout.run_episode(
-        env, policy, env, directory=tmp_path / "episode", reviewer_config=config, window_chunks=2,
+        env,
+        policy,
+        env,
+        directory=tmp_path / "episode",
+        reviewer_config=config,
+        window_chunks=2,
     )
     assert repairs[0][0] == first_repair
     assert len(repairs) == 1
@@ -162,11 +205,22 @@ def test_yaml_bounded_switch_controls_real_policy_lookahead(tmp_path, runtime, b
 
 def test_judge_only_yaml_binding_judges_every_window_without_screen(tmp_path, runtime):
     env, policy, reviewer, repairs = runtime
-    config = config_file(tmp_path, screening=False, include_screen=False, supervision={
-        "bounded": False, "max_interventions": 0,
-    })
+    config = config_file(
+        tmp_path,
+        screening=False,
+        include_screen=False,
+        supervision={
+            "bounded": False,
+            "max_interventions": 0,
+        },
+    )
     report = supervised_rollout.run_episode(
-        env, policy, env, directory=tmp_path / "episode", reviewer_config=config, window_chunks=2,
+        env,
+        policy,
+        env,
+        directory=tmp_path / "episode",
+        reviewer_config=config,
+        window_chunks=2,
     )
     assert [role for role, *_ in reviewer.calls] == ["judge"] * report["windows"]
     assert report["review_calls"] == report["windows"] == 6
@@ -179,7 +233,11 @@ def test_screening_yaml_requires_screen_binding_before_startup(tmp_path, runtime
     config = config_file(tmp_path, screening=True, include_screen=False)
     with pytest.raises(ValueError, match="Reviewer bindings require.*screen"):
         supervised_rollout.run_episode(
-            env, policy, env, directory=tmp_path / "episode", reviewer_config=config,
+            env,
+            policy,
+            env,
+            directory=tmp_path / "episode",
+            reviewer_config=config,
         )
     assert not policy.calls and not reviewer.calls and reviewer.starts == 0
     assert env.step == 0 and not repairs
@@ -195,7 +253,11 @@ def test_invalid_one_shot_fails_before_policy_or_model(tmp_path, runtime, proble
     config = config_file(tmp_path, supervision={"one_shot": True, "fewshot_bank": "bank"})
     with pytest.raises(ValueError, match="example bank|requires task|found 0"):
         supervised_rollout.run_episode(
-            env, policy, env, directory=tmp_path / "episode", reviewer_config=config,
+            env,
+            policy,
+            env,
+            directory=tmp_path / "episode",
+            reviewer_config=config,
             task=None if problem == "missing-task" else "align_blocks",
         )
     assert not policy.calls and not reviewer.calls and reviewer.starts == 0
@@ -205,8 +267,10 @@ def test_invalid_one_shot_fails_before_policy_or_model(tmp_path, runtime, proble
 @pytest.mark.parametrize("condition", SPOTTER_PRESETS)
 def test_all_shipped_native_conditions_run_the_actual_workflow(tmp_path, runtime, condition):
     env, policy, reviewer, repairs = runtime
-    source = Path(__file__).resolve().parents[1] / "openrsi/config/experiments" / (
-        "spotter_robodojo_" + condition.replace("-", "_") + ".yaml"
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "openrsi/config/experiments"
+        / ("spotter_robodojo_" + condition.replace("-", "_") + ".yaml")
     )
     config = yaml.safe_load(source.read_text())
     # Substitute only model transport; use the shipped methods and settings.
@@ -219,7 +283,11 @@ def test_all_shipped_native_conditions_run_the_actual_workflow(tmp_path, runtime
     path = tmp_path / "condition.yaml"
     path.write_text(yaml.safe_dump(config))
     report = supervised_rollout.run_episode(
-        env, policy, env, directory=tmp_path / "episode", reviewer_config=path,
+        env,
+        policy,
+        env,
+        directory=tmp_path / "episode",
+        reviewer_config=path,
         task="align_blocks",
     )
     settings = report["supervision"]

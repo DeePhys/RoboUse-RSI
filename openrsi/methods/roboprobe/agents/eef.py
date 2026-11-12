@@ -249,9 +249,7 @@ class EefAgentPolicy(JointAgentPolicy):
             ),
         )
 
-    # ------------------------------------------------------------------ #
     # Tool surface
-    # ------------------------------------------------------------------ #
 
     def _build_tools(self, action_spec: ActionSpec) -> list[dict[str, Any]]:
         terminal_tools = super()._build_tools(action_spec)[1:]
@@ -347,9 +345,7 @@ class EefAgentPolicy(JointAgentPolicy):
             f"\n\nEmbodiment notes:\n{self.action_spec.docs.strip()}"
         )
 
-    # ------------------------------------------------------------------ #
     # Observation
-    # ------------------------------------------------------------------ #
 
     def _state_block(self, observation: Observation) -> str:
         """Render the 14 Cartesian dimensions, then joints as read-only context.
@@ -450,9 +446,7 @@ class EefAgentPolicy(JointAgentPolicy):
         ).reshape(-1)
         return float(raw[0]) if raw.size else 0.0
 
-    # ------------------------------------------------------------------ #
     # Motion
-    # ------------------------------------------------------------------ #
 
     def _handle_motion(
         self,

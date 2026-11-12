@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from openrsi.config.paths import data_root
-from openrsi.utils.paths import PROJECT_ROOT
+from openrsi.utils.paths import PACKAGE_ROOT, PROJECT_ROOT
 
 
 def run(argv=None):
@@ -45,10 +45,10 @@ def run(argv=None):
     )
     args = parser.parse_args(argv)
     if args.config is None:
-        args.config = PROJECT_ROOT / (
-            "openrsi/config/robot_cells.example.json"
+        args.config = PACKAGE_ROOT / (
+            "methods/hexashell/settings.json"
             if args.mode == "cells"
-            else "openrsi/config/hexashell.example.json"
+            else "config/hexashell.example.json"
         )
     if args.mode == "cells":
         from openrsi.runtime.launch.robot_cells import run_from_options

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 from openrsi.config.documents import load_mapping
 
@@ -29,7 +30,7 @@ class PipelineConfig:
     bindings: Mapping[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def load(cls, path: str | Path) -> "PipelineConfig":
+    def load(cls, path: str | Path) -> PipelineConfig:
         source = Path(path).expanduser().resolve()
         data = load_mapping(source)
         if not isinstance(data, dict):

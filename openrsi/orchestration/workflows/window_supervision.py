@@ -15,9 +15,10 @@ class WindowSupervisionWorkflow:
     verify_repairs: bool = True
 
     def __post_init__(self):
-        if any(type(value) is not bool for value in (
-            self.screening, self.judge_without_screen, self.verify_repairs
-        )):
+        if any(
+            type(value) is not bool
+            for value in (self.screening, self.judge_without_screen, self.verify_repairs)
+        ):
             raise ValueError("screening, judge_without_screen and verify_repairs must be booleans")
         if self.screening and self.judge_without_screen:
             raise ValueError("judge_without_screen requires screening=false")

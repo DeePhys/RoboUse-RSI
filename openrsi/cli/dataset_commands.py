@@ -21,8 +21,11 @@ def finalize(argv=None):
     manifest = json.loads((args.run / "manifest.json").read_text())
     print(
         json.dumps(
-            {"dataset_store": manifest.get("dataset_store"), "datasets": result,
-             "training_export": manifest["recording"].get("training_export")},
+            {
+                "dataset_store": manifest.get("dataset_store"),
+                "datasets": result,
+                "training_export": manifest["recording"].get("training_export"),
+            },
             ensure_ascii=False,
             indent=2,
         )

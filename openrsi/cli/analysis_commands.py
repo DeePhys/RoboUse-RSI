@@ -95,12 +95,14 @@ def report(argv=None):
     batch = args.batch or Path(
         (PROJECT_ROOT / "runs/icl-codex/latest-batch.txt").read_text().strip()
     )
-    module = import_module({
-        "status": "openrsi.evaluation.records.status",
-        "summarize": "openrsi.evaluation.metrics.summarize",
-        "visualize": "openrsi.evaluation.visualization",
-        "supervision": "openrsi.evaluation.records.supervision",
-    }[args.operation])
+    module = import_module(
+        {
+            "status": "openrsi.evaluation.records.status",
+            "summarize": "openrsi.evaluation.metrics.summarize",
+            "visualize": "openrsi.evaluation.visualization",
+            "supervision": "openrsi.evaluation.records.supervision",
+        }[args.operation]
+    )
     if args.audit:
         from openrsi.evaluation.runners.audit import audit
 
@@ -113,7 +115,9 @@ def ui(argv=None):
     from openrsi.ui.server import serve
     from openrsi.utils.paths import PROJECT_ROOT
 
-    parser = argparse.ArgumentParser(description="实时查看实验；指定 launch-manifest 后可从 UI 启动预配置实验。")
+    parser = argparse.ArgumentParser(
+        description="实时查看实验；指定 launch-manifest 后可从 UI 启动预配置实验。"
+    )
     parser.add_argument(
         "root",
         type=Path,

@@ -1,7 +1,7 @@
 """Bind robot execution and bounded policy delegation to the generic tool interface."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 from uuid import uuid4
 
 from openrsi.core.decisions import Capability, ToolOutcome

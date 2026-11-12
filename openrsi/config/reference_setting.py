@@ -99,12 +99,7 @@ def load_reference_setting(path: str | Path) -> dict:
             or starts != sorted(set(starts))
         ):
             raise ValueError(f"Invalid locked TRAIN starts for {row.get('task')}")
-        if (
-            type(horizon) is not int
-            or type(total) is not int
-            or horizon <= 0
-            or total <= 0
-        ):
+        if type(horizon) is not int or type(total) is not int or horizon <= 0 or total <= 0:
             raise ValueError(f"Invalid horizon/source length for {row.get('task')}")
         if starts[0] < 0:
             raise ValueError(f"Negative TRAIN start for {row.get('task')}")

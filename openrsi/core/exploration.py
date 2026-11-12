@@ -1,7 +1,8 @@
 """Contracts for repeated attempts and evidence-backed experience updates."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping, Protocol
+from typing import Protocol
 
 from openrsi.core.types import EpisodeResult
 

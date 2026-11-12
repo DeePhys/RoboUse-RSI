@@ -2,7 +2,8 @@
 
 import json
 import re
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from openrsi.evaluation.detection.types import DetectionInput, DetectionOutput
 from openrsi.memory.context.diagnosis import build_messages

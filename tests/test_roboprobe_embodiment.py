@@ -1,4 +1,5 @@
 """Live embodiment regressions migrated from RoboProbe."""
+
 from types import SimpleNamespace
 
 import numpy as np
@@ -51,9 +52,7 @@ def test_action_spec_comes_from_the_live_articulation_and_observation_rate(monke
         arm_joints_name=[f"joint{i}" for i in range(1, 7)],
         entity_origin_pose=[0.3, -0.45, 0.765, 0.7071068, 0.0, 0.0, 0.7071068],
     )
-    limits = np.stack(
-        [np.array([-10.0, 10.0])] * 5 + [np.array([-3.14, 3.14])]
-    )
+    limits = np.stack([np.array([-10.0, 10.0])] * 5 + [np.array([-3.14, 3.14])])
     velocities = np.array([5.0] * 6)
     manager = SimpleNamespace(
         robot_list=[left, right],
@@ -90,9 +89,7 @@ def test_action_spec_comes_from_the_live_articulation_and_observation_rate(monke
     assert spec.max_step[5] == pytest.approx(0.05)
     assert spec.max_step[6] == pytest.approx(0.25)
     assert spec.max_step[13] == pytest.approx(0.25)
-    bullets = "\n".join(
-        line for line in spec.docs.splitlines() if line.startswith("- ")
-    )
+    bullets = "\n".join(line for line in spec.docs.splitlines() if line.startswith("- "))
     assert "left_joint1 / right_joint1: base yaw" in bullets
     assert "left_joint6 / right_joint6: wrist roll" in bullets
     assert "0 is fully closed, 1 is fully open" in spec.docs

@@ -21,10 +21,10 @@ from __future__ import annotations
 import math
 import time
 from collections import OrderedDict
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any as Sam3Client
-from typing import Callable
 
 import cv2
 import numpy as np
@@ -214,7 +214,7 @@ class View:
     arms: dict[str, ArmReading]
     openings: dict[str, float] | None = None
     #: outlines what this wrist camera's own gripper holds (set while it holds something)
-    outline_held: Callable[["View"], np.ndarray] | None = field(default=None, repr=False)
+    outline_held: Callable[[View], np.ndarray] | None = field(default=None, repr=False)
     _robot: np.ndarray | None = field(default=None, repr=False)
     _held: np.ndarray | None = field(default=None, repr=False)
     _blind: np.ndarray | None = field(default=None, repr=False)

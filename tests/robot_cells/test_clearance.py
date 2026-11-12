@@ -40,7 +40,7 @@ def _box(id, label, x, y, top, half=(0.03, 0.03), round=True, bottom=TABLE_Z, vi
     )
 
 
-SWING = dict(xyz=(-0.05, 0.0, TABLE_Z + 0.05), pitch=90, yaw=0, roll=0)
+SWING = {"xyz": (-0.05, 0.0, TABLE_Z + 0.05), "pitch": 90, "yaw": 0, "roll": 0}
 
 
 def _on_the_swing(arms):
@@ -180,19 +180,19 @@ def test_held_items_count_deeper_and_one_view_things_are_shrunk():
 
 def test_host_hands_the_measured_things_to_goto_as_boxes():
     def thing(id, **kw):
-        base = dict(
-            id=id,
-            label=f"t{id}",
-            found=True,
-            center_xyz=(0.1, 0.2, TABLE_Z + 0.04),
-            top=TABLE_Z + 0.08,
-            size=(0.10, 0.04, 0.08),
-            grip_yaw=30.0,
-            on="table",
-            on_z=TABLE_Z,
-            views=["head", "left_wrist"],
-            step=12,
-        )
+        base = {
+            "id": id,
+            "label": f"t{id}",
+            "found": True,
+            "center_xyz": (0.1, 0.2, TABLE_Z + 0.04),
+            "top": TABLE_Z + 0.08,
+            "size": (0.10, 0.04, 0.08),
+            "grip_yaw": 30.0,
+            "on": "table",
+            "on_z": TABLE_Z,
+            "views": ["head", "left_wrist"],
+            "step": 12,
+        }
         base.update(kw)
         return R.Thing(**base)
 

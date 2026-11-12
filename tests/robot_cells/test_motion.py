@@ -376,7 +376,7 @@ class _Arms:
     def __init__(self):
         self.chains = {arm: arm_chain(arm) for arm in ("left", "right")}
         self.q = {arm: np.zeros(6) for arm in self.chains}
-        self.grip = {arm: 1.0 for arm in self.chains}
+        self.grip = dict.fromkeys(self.chains, 1.0)
         self.grip_cap = 1.0
         self.grip_floor = 0.0
         self.later: dict[int, float] = {}
@@ -617,7 +617,7 @@ def test_auto_swing_far_off_the_line_is_refused():
     """R0's 'auto' swung the joints whenever the straight line failed; such a swing can carry the grasp
     point far off the line (sweeping objects there).  Now 'auto' only swings close to the line, and
     path='swing' still takes the curve, saying how far off it went."""
-    target = dict(xyz=(-0.05, 0.0, TABLE_Z + 0.05), pitch=90, yaw=0, roll=0)
+    target = {"xyz": (-0.05, 0.0, TABLE_Z + 0.05), "pitch": 90, "yaw": 0, "roll": 0}
     refused = _Arms().driver().goto("left", **target, dry_run=True)
     assert not refused.ok and "joint swing would carry the grasp point" in str(refused), str(
         refused

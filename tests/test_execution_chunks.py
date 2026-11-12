@@ -7,14 +7,14 @@ def trace(*, lengths=(3,), executed=(3,), scope_status=None, failed_prediction=F
     rows, frames = [], []
 
     def row(category, event, op, parent=None, **data):
-        item = dict(
-            sequence=len(rows) + 1,
-            category=category,
-            event=event,
-            operation_id=op,
-            parent_operation_id=parent,
-            data=data,
-        )
+        item = {
+            "sequence": len(rows) + 1,
+            "category": category,
+            "event": event,
+            "operation_id": op,
+            "parent_operation_id": parent,
+            "data": data,
+        }
         rows.append(item)
         return item
 
@@ -34,7 +34,7 @@ def trace(*, lengths=(3,), executed=(3,), scope_status=None, failed_prediction=F
                 input_ref={"actions": [{}]},
             )
             r = row("benchmark", "robot.transition", control)
-            frames.append(dict(sequence=r["sequence"], control_step=len(frames)))
+            frames.append({"sequence": r["sequence"], "control_step": len(frames)})
             row(
                 "benchmark",
                 "call.completed",
@@ -114,25 +114,25 @@ def test_explicit_execution_horizon_survives_failed_delegation():
         row["sequence"] *= 10
     for frame in frames:
         frame["sequence"] *= 10
-    start = dict(
-        sequence=35,
-        category="runtime",
-        event="action_chunk.started",
-        operation_id="delegate",
-        data={"chunk_id": "chunk", "requested_steps": 10},
-    )
-    end = dict(
-        sequence=rows[-1]["sequence"] - 1,
-        category="runtime",
-        event="action_chunk.finished",
-        operation_id="delegate",
-        data={
+    start = {
+        "sequence": 35,
+        "category": "runtime",
+        "event": "action_chunk.started",
+        "operation_id": "delegate",
+        "data": {"chunk_id": "chunk", "requested_steps": 10},
+    }
+    end = {
+        "sequence": rows[-1]["sequence"] - 1,
+        "category": "runtime",
+        "event": "action_chunk.finished",
+        "operation_id": "delegate",
+        "data": {
             "chunk_id": "chunk",
             "requested_steps": 10,
             "executed_steps": 10,
             "status": "completed",
         },
-    )
+    }
     rows = sorted([*rows, start, end], key=lambda r: r["sequence"])
     kept, report = completed_chunks(rows, frames)
     assert len(kept) == 10 and len(report["chunks"]) == 1
@@ -148,12 +148,12 @@ def test_unfinished_direct_chunk_is_not_rescued_as_individual_transport_steps():
         r["parent_operation_id"] = "direct-tool"
     rows.insert(
         0,
-        dict(
-            sequence=3,
-            category="runtime",
-            event="action_chunk.started",
-            operation_id="direct-tool",
-            data={"chunk_id": "partial", "requested_steps": 3},
-        ),
+        {
+            "sequence": 3,
+            "category": "runtime",
+            "event": "action_chunk.started",
+            "operation_id": "direct-tool",
+            "data": {"chunk_id": "partial", "requested_steps": 3},
+        },
     )
     assert completed_chunks(rows, frames)[0] == []

@@ -21,13 +21,26 @@ def check_robot_geometry(root=None):
     paths = [(root / item["path"], item) for item in manifest]
     missing = [str(path) for path, _ in paths if not path.is_file()]
     if missing:
-        command = shlex.join([
-            "python", "-m", "openrsi", "assets", "download", "--manifest", str(ASSET_MANIFEST),
-            "--destination", str(root), "--receipt", str(root / "download.json"),
-        ])
+        command = shlex.join(
+            [
+                "python",
+                "-m",
+                "openrsi",
+                "assets",
+                "download",
+                "--manifest",
+                str(ASSET_MANIFEST),
+                "--destination",
+                str(root),
+                "--receipt",
+                str(root / "download.json"),
+            ]
+        )
         raise FileNotFoundError(
-            "HexaShell robot geometry is incomplete; missing: " + ", ".join(missing)
-            + ". Install the pinned URDF and robot mask together: " + command
+            "HexaShell robot geometry is incomplete; missing: "
+            + ", ".join(missing)
+            + ". Install the pinned URDF and robot mask together: "
+            + command
         )
     verified = {}
     for path, item in paths:

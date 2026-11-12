@@ -161,25 +161,25 @@ def test_wheel_install_uses_user_cache(tmp_path, monkeypatch):
 def test_subsystem_import_adapter_preserves_source_and_nested_tool_loading(small_pack, tmp_path):
     from openrsi.integrations.hexashell.task_pack import TaskPackImports
 
-    source = tmp_path / 'external'
-    tool = source / 'tools/legacy/tool.py'
+    source = tmp_path / "external"
+    tool = source / "tools/legacy/tool.py"
     tool.parent.mkdir(parents=True)
     original = (
-        '# openrsi.components.actions.shell_motion is a historical source name\n'
-        'from openrsi.components.actions.shell_motion import geometry as geo\n'
-        'def get_rotation():\n'
-        '    from openrsi.components.actions.shell_motion.core import tool_rotation\n'
-        '    return geo.rotation_from_rpy_deg(0, 0, 0)\n'
+        "# openrsi.components.actions.shell_motion is a historical source name\n"
+        "from openrsi.components.actions.shell_motion import geometry as geo\n"
+        "def get_rotation():\n"
+        "    from openrsi.components.actions.shell_motion.core import tool_rotation\n"
+        "    return geo.rotation_from_rpy_deg(0, 0, 0)\n"
     )
     tool.write_text(original)
-    parent = source / 'tasks/demo/tool.py'
+    parent = source / "tasks/demo/tool.py"
     parent.parent.mkdir(parents=True)
     parent.write_text(
-        'import importlib.util\nfrom pathlib import Path\n'
+        "import importlib.util\nfrom pathlib import Path\n"
         'path=Path(__file__).parents[2]/"tools/legacy/tool.py"\n'
         'spec=importlib.util.spec_from_file_location("nested_fixture",path)\n'
-        'module=importlib.util.module_from_spec(spec)\nspec.loader.exec_module(module)\n'
-        'result=module.get_rotation()\n'
+        "module=importlib.util.module_from_spec(spec)\nspec.loader.exec_module(module)\n"
+        "result=module.get_rotation()\n"
     )
     before = config.content_digest(source)
     adapter = TaskPackImports(source)
@@ -187,12 +187,16 @@ def test_subsystem_import_adapter_preserves_source_and_nested_tool_loading(small
     try:
         import runpy
 
-        result = runpy.run_path(str(execution_root / 'tasks/demo/tool.py'))['result']
+        result = runpy.run_path(str(execution_root / "tasks/demo/tool.py"))["result"]
         assert result.shape == (3, 3)
-        assert adapter.provenance()['files'] == ['tools/legacy/tool.py']
+        assert adapter.provenance()["files"] == ["tools/legacy/tool.py"]
         assert config.content_digest(source) == before
         assert tool.read_text() == original
-        assert (execution_root / 'tools/legacy/tool.py').read_text().startswith(original.splitlines()[0])
+        assert (
+            (execution_root / "tools/legacy/tool.py")
+            .read_text()
+            .startswith(original.splitlines()[0])
+        )
     finally:
         adapter.close()
     assert not execution_root.exists()
@@ -200,5 +204,5 @@ def test_subsystem_import_adapter_preserves_source_and_nested_tool_loading(small
 
 def test_task_pack_descriptor_resolves_immutable_export_paths():
     spec = config.descriptor()
-    assert 'openrsi/components/tools/shell_recipes' in spec['exports']
-    assert spec['revision'] == 'fe5dbe73a755d530e1a4f7c2e6e1dff110ccdf72'
+    assert "openrsi/components/tools/shell_recipes" in spec["exports"]
+    assert spec["revision"] == "fe5dbe73a755d530e1a4f7c2e6e1dff110ccdf72"

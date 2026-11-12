@@ -323,9 +323,7 @@ def check(
     preflight_report=None,
 ):
     data_root = get_data_root(data_root)
-    sim_python = python_path(
-        simulator_python(explicit=sim_python)
-    )
+    sim_python = python_path(simulator_python(explicit=sim_python))
     policy_python = python_path(
         policy_python or os.environ.get("OPENRSI_POLICY_PYTHON", str(CODE / ".venv/bin/python"))
     )
@@ -472,7 +470,7 @@ def run_from_options(args):
     conda_exe = python_path(args.conda_exe) if args.conda_exe else None
 
     preflight_report = {}
-    c, task, config, ref, layout_path = check(
+    c, task, config, reference, layout_path = check(
         args.task,
         args.shots,
         args.seed,
@@ -516,16 +514,281 @@ def run_from_options(args):
     if getattr(args, "experiment_name", None):
         experiment["name"] = args.experiment_name
     identity = experiment_identity({"experiment": experiment})
-    out = run_directory(identity, results_root, dry_run=args.dry_run)
+    output = run_directory(identity, results_root, dry_run=args.dry_run)
     # Native benchmark products need uniqueness across experiment groups too.
-    runid = identity["name"] + "--" + out.name
+    run_id = identity["name"] + "--" + output.name
 
-    env = os.environ.copy()
-    env["OPENRSI_CODEX_MODEL"] = args.model
+    policy_environment = _policy_environment(
+        args,
+        profile=profile,
+        data_root=data_root,
+        results_root=results_root,
+        run_id=run_id,
+        output=output,
+        effort=effort,
+        reference=reference,
+    )
+    server, client = _launch_commands(
+        args,
+        policy_python=policy_python,
+        sim_python=sim_python,
+        port=port,
+        task=task,
+        data_root=data_root,
+        results_root=results_root,
+        effort=effort,
+    )
+    record = {
+        "experiment": experiment,
+        "arguments": redact(vars(args)),
+        "memory_strategy": args.memory_strategy,
+        "memory_backend": "openrsi.memory.trajectory."
+        + ("TrajectoryMemory" if args.memory_strategy == "full" else "AnchoredTrajectoryMemory"),
+        "provider": args.provider,
+        "robodojo_task": task,
+        "layout_file": str(layout_path),
+        "layout_sha256": sha(layout_path),
+        "harness": config,
+        "demo_manifest": policy_environment.get("ASTRA_DEMO_MANIFEST"),
+        "server_command": server,
+        "client_command": client,
+        "output": str(output),
+        "data_root": str(data_root),
+        "results_root": str(results_root),
+        "upstream_lock_sha256": sha(CODE / "openrsi/config/benchmark-dependencies.json")
+        if (CODE / "openrsi/config/benchmark-dependencies.json").is_file()
+        else None,
+        "sim_python": str(sim_python),
+        "policy_python": str(policy_python),
+        "conda_exe": str(conda_exe) if conda_exe else None,
+        "harness_profile": profile,
+        "harness_profile_file": str(profile_path),
+        "harness_profile_sha256": sha(profile_path),
+        "provider_api_mode": api_mode,
+        "provider_endpoint": policy_environment.get("ASTRA_ENDPOINT"),
+        "provider_stream": policy_environment["ASTRA_STREAM"] == "1",
+        "provider_http_backend": "python-urllib",
+        "source_manifest_sha256": sha(CODE / "RELEASE_MANIFEST.json")
+        if (CODE / "RELEASE_MANIFEST.json").is_file()
+        else None,
+        "reference_preflight": preflight_report,
+        "asset_preflight": asset_report,
+    }
+    if args.dry_run:
+        record["upstream"] = verify_submodules()
+        print(json.dumps(record, ensure_ascii=False, indent=2))
+        return 0
+
+    record["upstream"] = verify_submodules()
+
+    if args.capture_only:
+        policy_environment.update(
+            ASTRA_CAMERA_PREFLIGHT=str(output / "capture"),
+        )
+
+    if not args.capture_only and args.provider == "responses":
+        for k in ["ASTRA_API_KEY", "ASTRA_ENDPOINT"]:
+            if not policy_environment.get(k):
+                raise ValueError(f"Supply {k} externally")
+
+    results_root.mkdir(parents=True, exist_ok=True)
+    gpu_slot, lock = acquire_gpu_slot(args.gpu, args.gpu_slot, results_root=results_root)
+    record["gpu_slot"] = gpu_slot
+
+    from openrsi.runtime.recording import ExperimentRecorder
+
+    recording = ExperimentRecorder(
+        output,
+        {"harness": config, **record},
+        mode=os.environ.get("OPENRSI_RECORDING_MODE", "standard"),
+        metadata=record,
+    )
+    episode = recording.episode()
+    workspace = episode.workspace
+    harness_path = workspace / "harness.json"
+    harness_path.write_text(json.dumps(config, indent=2))
+    policy_environment.update(
+        OPENRSI_RECORDING_ROOT=str(output),
+        OPENRSI_EPISODE_ID=episode.episode_id,
+        ASTRA_HARNESS_CONFIG=str(harness_path),
+        ASTRA_LOG_DIR=str(workspace / "astra"),
+    )
+    benchmark_result = None
+
+    def wrapped(interpreter, cmd):
+        if conda_exe is None:
+            return cmd
+        return [
+            str(conda_exe),
+            "run",
+            "--no-capture-output",
+            "--prefix",
+            str(interpreter.parent.parent),
+            *cmd,
+        ]
+
+    simulator_environment = policy_environment.copy()
+    simulator_environment["PYTHONPATH"] = os.pathsep.join(python_paths("sim"))
+    policy_environment["PATH"] = (
+        str(policy_python.parent) + os.pathsep + policy_environment.get("PATH", "")
+    )
+    simulator_environment["PATH"] = (
+        str(sim_python.parent) + os.pathsep + simulator_environment.get("PATH", "")
+    )
+    # Some Isaac Sim installations need an explicit libstdc++ preload; leave
+    # the choice to the installation instead of assuming a Conda layout.
+    if os.environ.get("OPENRSI_SIM_LD_PRELOAD"):
+        simulator_environment["LD_PRELOAD"] = os.environ["OPENRSI_SIM_LD_PRELOAD"]
+    icd = "/etc/vulkan/icd.d/nvidia_icd.json"
+    if Path(icd).exists():
+        simulator_environment.update(VK_DRIVER_FILES=icd, VK_ICD_FILENAMES=icd)
+
+    policy_process = simulator_process = None
+    status = "failed"
+    returncode = 1
+    signal.signal(
+        signal.SIGTERM,
+        lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()),
+    )
+    print(f"Run: {output}", flush=True)
+
+    try:
+        if not args.capture_only:
+            with (workspace / "server.log").open("w") as log:
+                policy_process = subprocess.Popen(
+                    wrapped(policy_python, server),
+                    cwd=CODE,
+                    env=policy_environment,
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    start_new_session=True,
+                )
+
+            deadline = time.monotonic() + 300
+            while True:
+                if policy_process.poll() is not None:
+                    raise RuntimeError(
+                        f"Policy exited {policy_process.returncode}; see {output}/server.log"
+                    )
+                try:
+                    policy_socket_ready(port)
+                    break
+                except (OSError, RuntimeError) as exc:
+                    if time.monotonic() > deadline:
+                        raise TimeoutError("Policy startup exceeded 300 seconds") from exc
+                    time.sleep(1)
+
+        with (workspace / "client.log").open("w") as log:
+            simulator_process = subprocess.Popen(
+                wrapped(sim_python, client),
+                cwd=CODE,
+                env=simulator_environment,
+                stdout=log,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+
+        while simulator_process.poll() is None:
+            if policy_process is not None and policy_process.poll() is not None:
+                # Let the evaluator receive the RPC disconnect and score eligible state.
+                try:
+                    simulator_process.wait(timeout=60)
+                except subprocess.TimeoutExpired as exc:
+                    raise RuntimeError(
+                        "Policy server terminated; evaluator did not finalize within 60 seconds"
+                    ) from exc
+            time.sleep(1)
+
+        returncode = simulator_process.returncode
+        record["client_returncode"] = returncode
+        status = "client_exited" if returncode == 0 else "failed"
+        if args.capture_only:
+            probe = output / "capture/capture_probe.json"
+            if probe.exists():
+                rows = json.loads(probe.read_text())
+                observed = [r for r in rows if r["route"] == "observation"]
+                if len(observed) != 30 or any(
+                    r["max"] == 0 or r["shape"] != [480, 640, 3] for r in observed
+                ):
+                    raise RuntimeError("Camera probe invalid")
+                returncode = 0
+                status = "capture_complete_no_api"
+            else:
+                raise RuntimeError("Capture-only run did not produce camera probe")
+        elif returncode == 0:
+            result_path = (
+                results_root
+                / "eval_result/RoboDojo"
+                / task
+                / "ICL/arx_x5"
+                / f"{args.seed}_action_type=ee"
+                / run_id
+                / "_result.json"
+            )
+            if not result_path.exists():
+                raise RuntimeError("Client exited without scored result; see client.log")
+            result = json.loads(result_path.read_text())
+            details = list(result.get("details", {}).values())
+            if len(details) != 1 or details[0].get("layout_id") != args.layout:
+                raise RuntimeError("Scored result does not match the selected single layout")
+            benchmark_result = result
+            from openrsi.runtime.recording import collect_native_video
+
+            collect_native_video(episode, result_path.parent)
+            episode.event("benchmark", "result.received", data={"native_result": result})
+            status = "scored_with_error" if result.get("policy_error") else "scored"
+    except KeyboardInterrupt:
+        status = "interrupted"
+        returncode = 130
+    except Exception as exc:
+        status = "failed"
+        returncode = 1
+        episode.event(
+            "runtime",
+            "experiment.failed",
+            data={
+                "error_type": type(exc).__name__,
+                "message": str(exc),
+                "traceback": traceback.format_exc(),
+                "client_returncode": simulator_process.poll()
+                if simulator_process is not None
+                else None,
+                "policy_returncode": policy_process.poll() if policy_process is not None else None,
+            },
+        )
+        raise
+    finally:
+        stop(simulator_process)
+        stop(policy_process)
+        details = list((benchmark_result or {}).get("details", {}).values())
+        verdict = {
+            "success": details[0].get("success") if len(details) == 1 else None,
+            "score": (benchmark_result or {}).get("score"),
+            "native_result": benchmark_result,
+        }
+        episode.finish(
+            status,
+            verdict=verdict,
+            source="robodojo.native_evaluator" if benchmark_result else None,
+            metrics={"returncode": returncode},
+        )
+        recording.finish(status)
+        recording.close()
+
+    print(f"{status}: {output}", flush=True)
+    return returncode
+
+
+def _policy_environment(
+    args, *, profile, data_root, results_root, run_id, output, effort, reference
+):
+    api_mode = profile.get("api_mode", "responses")
+    policy_environment = os.environ.copy()
+    policy_environment["OPENRSI_CODEX_MODEL"] = args.model
     if profile.get("endpoint") is not None:
         # A selected profile is authoritative. In particular, do not inherit a
         # /v1/responses endpoint from a shell credential file for a Chat model.
-        env["ASTRA_ENDPOINT"] = profile["endpoint"]
+        policy_environment["ASTRA_ENDPOINT"] = profile["endpoint"]
     for key in [
         "ASTRA_DEMO_MANIFEST",
         "ASTRA_CAMERA_PREFLIGHT",
@@ -534,14 +797,14 @@ def run_from_options(args):
         "ASTRA_LOG_DIR",
         "ASTRA_OMIT_MAX_OUTPUT_TOKENS",
     ]:
-        env.pop(key, None)
+        policy_environment.pop(key, None)
 
-    env.update(
+    policy_environment.update(
         OPENRSI_DATA_ROOT=str(data_root),
         OPENRSI_RESULTS_ROOT=str(results_root),
-        ROBODOJO_RUN_ID=runid,
-        ASTRA_HARNESS_CONFIG=str(out / "harness.json"),
-        ASTRA_LOG_DIR=str(out / "astra"),
+        ROBODOJO_RUN_ID=run_id,
+        ASTRA_HARNESS_CONFIG=str(output / "harness.json"),
+        ASTRA_LOG_DIR=str(output / "astra"),
         ASTRA_REASONING_EFFORT=effort,
         ASTRA_API_MODE=api_mode,
         ASTRA_TRACKING_GUARD="1",
@@ -556,8 +819,14 @@ def run_from_options(args):
         CUDA_VISIBLE_DEVICES=str(args.gpu),
     )
     if args.shots:
-        env["ASTRA_DEMO_MANIFEST"] = str(ref / "train_reference_bundle.json")
+        policy_environment["ASTRA_DEMO_MANIFEST"] = str(reference / "train_reference_bundle.json")
 
+    return policy_environment
+
+
+def _launch_commands(
+    args, *, policy_python, sim_python, port, task, data_root, results_root, effort
+):
     server = [
         str(policy_python),
         "-u",
@@ -615,234 +884,4 @@ def run_from_options(args):
     if args.capture_only:
         client.append("--capture-only")
         server = []
-    record = {
-        "experiment": experiment,
-        "arguments": redact(vars(args)),
-        "memory_strategy": args.memory_strategy,
-        "memory_backend": "openrsi.memory.trajectory."
-        + ("TrajectoryMemory" if args.memory_strategy == "full" else "AnchoredTrajectoryMemory"),
-        "provider": args.provider,
-        "robodojo_task": task,
-        "layout_file": str(layout_path),
-        "layout_sha256": sha(layout_path),
-        "harness": config,
-        "demo_manifest": env.get("ASTRA_DEMO_MANIFEST"),
-        "server_command": server,
-        "client_command": client,
-        "output": str(out),
-        "data_root": str(data_root),
-        "results_root": str(results_root),
-        "upstream_lock_sha256": sha(CODE / "openrsi/config/benchmark-dependencies.json")
-        if (CODE / "openrsi/config/benchmark-dependencies.json").is_file()
-        else None,
-        "sim_python": str(sim_python),
-        "policy_python": str(policy_python),
-        "conda_exe": str(conda_exe) if conda_exe else None,
-        "harness_profile": profile,
-        "harness_profile_file": str(profile_path),
-        "harness_profile_sha256": sha(profile_path),
-        "provider_api_mode": api_mode,
-        "provider_endpoint": env.get("ASTRA_ENDPOINT"),
-        "provider_stream": env["ASTRA_STREAM"] == "1",
-        "provider_http_backend": "python-urllib",
-        "source_manifest_sha256": sha(CODE / "RELEASE_MANIFEST.json")
-        if (CODE / "RELEASE_MANIFEST.json").is_file()
-        else None,
-        "reference_preflight": preflight_report,
-        "asset_preflight": asset_report,
-    }
-    if args.dry_run:
-        record["upstream"] = verify_submodules()
-        print(json.dumps(record, ensure_ascii=False, indent=2))
-        return 0
-
-    record["upstream"] = verify_submodules()
-
-    if args.capture_only:
-        env.update(
-            ASTRA_CAMERA_PREFLIGHT=str(out / "capture"),
-        )
-
-    if not args.capture_only and args.provider == "responses":
-        for k in ["ASTRA_API_KEY", "ASTRA_ENDPOINT"]:
-            if not env.get(k):
-                raise ValueError(f"Supply {k} externally")
-
-    results_root.mkdir(parents=True, exist_ok=True)
-    gpu_slot, lock = acquire_gpu_slot(args.gpu, args.gpu_slot, results_root=results_root)
-    record["gpu_slot"] = gpu_slot
-
-    from openrsi.runtime.recording import ExperimentRecorder
-
-    recording = ExperimentRecorder(
-        out,
-        {"harness": config, **record},
-        mode=os.environ.get("OPENRSI_RECORDING_MODE", "standard"),
-        metadata=record,
-    )
-    episode = recording.episode()
-    workspace = episode.workspace
-    harness_path = workspace / "harness.json"
-    harness_path.write_text(json.dumps(config, indent=2))
-    env.update(
-        OPENRSI_RECORDING_ROOT=str(out),
-        OPENRSI_EPISODE_ID=episode.episode_id,
-        ASTRA_HARNESS_CONFIG=str(harness_path),
-        ASTRA_LOG_DIR=str(workspace / "astra"),
-    )
-    benchmark_result = None
-
-    def wrapped(interpreter, cmd):
-        if conda_exe is None:
-            return cmd
-        return [
-            str(conda_exe),
-            "run",
-            "--no-capture-output",
-            "--prefix",
-            str(interpreter.parent.parent),
-            *cmd,
-        ]
-
-    childenv = env.copy()
-    childenv["PYTHONPATH"] = os.pathsep.join(python_paths("sim"))
-    env["PATH"] = str(policy_python.parent) + os.pathsep + env.get("PATH", "")
-    childenv["PATH"] = str(sim_python.parent) + os.pathsep + childenv.get("PATH", "")
-    # Some Isaac Sim installations need an explicit libstdc++ preload; leave
-    # the choice to the installation instead of assuming a Conda layout.
-    if os.environ.get("OPENRSI_SIM_LD_PRELOAD"):
-        childenv["LD_PRELOAD"] = os.environ["OPENRSI_SIM_LD_PRELOAD"]
-    icd = "/etc/vulkan/icd.d/nvidia_icd.json"
-    if Path(icd).exists():
-        childenv.update(VK_DRIVER_FILES=icd, VK_ICD_FILENAMES=icd)
-
-    p = q = None
-    status = "failed"
-    rc = 1
-    signal.signal(
-        signal.SIGTERM,
-        lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()),
-    )
-    print(f"Run: {out}", flush=True)
-
-    try:
-        if not args.capture_only:
-            with (workspace / "server.log").open("w") as log:
-                p = subprocess.Popen(
-                    wrapped(policy_python, server),
-                    cwd=CODE,
-                    env=env,
-                    stdout=log,
-                    stderr=subprocess.STDOUT,
-                    start_new_session=True,
-                )
-
-            deadline = time.monotonic() + 300
-            while True:
-                if p.poll() is not None:
-                    raise RuntimeError(f"Policy exited {p.returncode}; see {out}/server.log")
-                try:
-                    policy_socket_ready(port)
-                    break
-                except (OSError, RuntimeError):
-                    if time.monotonic() > deadline:
-                        raise TimeoutError("Policy startup exceeded 300 seconds")
-                    time.sleep(1)
-
-        with (workspace / "client.log").open("w") as log:
-            q = subprocess.Popen(
-                wrapped(sim_python, client),
-                cwd=CODE,
-                env=childenv,
-                stdout=log,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-            )
-
-        while q.poll() is None:
-            if p is not None and p.poll() is not None:
-                # Let the evaluator receive the RPC disconnect and score eligible state.
-                try:
-                    q.wait(timeout=60)
-                except subprocess.TimeoutExpired:
-                    raise RuntimeError(
-                        "Policy server terminated; evaluator did not finalize within 60 seconds"
-                    )
-            time.sleep(1)
-
-        rc = q.returncode
-        record["client_returncode"] = rc
-        status = "client_exited" if rc == 0 else "failed"
-        if args.capture_only:
-            probe = out / "capture/capture_probe.json"
-            if probe.exists():
-                rows = json.loads(probe.read_text())
-                observed = [r for r in rows if r["route"] == "observation"]
-                if len(observed) != 30 or any(
-                    r["max"] == 0 or r["shape"] != [480, 640, 3] for r in observed
-                ):
-                    raise RuntimeError("Camera probe invalid")
-                rc = 0
-                status = "capture_complete_no_api"
-            else:
-                raise RuntimeError("Capture-only run did not produce camera probe")
-        elif rc == 0:
-            result_path = (
-                results_root
-                / "eval_result/RoboDojo"
-                / task
-                / "ICL/arx_x5"
-                / f"{args.seed}_action_type=ee"
-                / runid
-                / "_result.json"
-            )
-            if not result_path.exists():
-                raise RuntimeError("Client exited without scored result; see client.log")
-            result = json.loads(result_path.read_text())
-            details = list(result.get("details", {}).values())
-            if len(details) != 1 or details[0].get("layout_id") != args.layout:
-                raise RuntimeError("Scored result does not match the selected single layout")
-            benchmark_result = result
-            from openrsi.runtime.recording import collect_native_video
-
-            collect_native_video(episode, result_path.parent)
-            episode.event("benchmark", "result.received", data={"native_result": result})
-            status = "scored_with_error" if result.get("policy_error") else "scored"
-    except KeyboardInterrupt:
-        status = "interrupted"
-        rc = 130
-    except Exception as exc:
-        status = "failed"
-        rc = 1
-        episode.event(
-            "runtime",
-            "experiment.failed",
-            data={
-                "error_type": type(exc).__name__,
-                "message": str(exc),
-                "traceback": traceback.format_exc(),
-                "client_returncode": q.poll() if q is not None else None,
-                "policy_returncode": p.poll() if p is not None else None,
-            },
-        )
-        raise
-    finally:
-        stop(q)
-        stop(p)
-        details = list((benchmark_result or {}).get("details", {}).values())
-        verdict = {
-            "success": details[0].get("success") if len(details) == 1 else None,
-            "score": (benchmark_result or {}).get("score"),
-            "native_result": benchmark_result,
-        }
-        episode.finish(
-            status,
-            verdict=verdict,
-            source="robodojo.native_evaluator" if benchmark_result else None,
-            metrics={"returncode": rc},
-        )
-        recording.finish(status)
-        recording.close()
-
-    print(f"{status}: {out}", flush=True)
-    return rc
+    return server, client

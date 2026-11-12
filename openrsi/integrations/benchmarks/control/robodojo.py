@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -52,7 +53,7 @@ def read_joint_limits(manager, robot, env_idx_list=None):
     selected = list(range(manager.num_envs)) if env_idx_list is None else list(env_idx_list)
     if any(type(index) is not int or not 0 <= index < manager.num_envs for index in selected):
         raise ValueError("Invalid environment index for joint limits")
-    output = {index: None for index in range(manager.num_envs)}
+    output = dict.fromkeys(range(manager.num_envs))
     for index in selected:
         bounds = array[index, robot.arm_joint_indices].copy()
         if bounds.ndim != 2 or bounds.shape[1] != 2 or not np.isfinite(bounds).all():
@@ -122,7 +123,9 @@ class RoboDojoControlMixin:
             )
         arr = np.asarray(pose, dtype=np.float64).reshape(-1)
         if arr.shape[0] != 7:
-            raise PrimitiveExecutionError(f"{side}_ee_pose has {arr.shape[0]} components, expected 7")
+            raise PrimitiveExecutionError(
+                f"{side}_ee_pose has {arr.shape[0]} components, expected 7"
+            )
         return arr
 
     def _grip_norm(self, side: str, obs: Mapping[str, Any] | None = None) -> float:

@@ -31,6 +31,7 @@ def test_port_probe_rejects_live_service_but_allows_previous_connection_time_wai
                 assert client.recv(1) == b""
     _ensure_port_free(port)
 
+
 TREE_SCRIPT = """
 import json
 import os
@@ -71,7 +72,8 @@ def test_cleanup_reaps_detached_child_and_grandchild(tmp_path, parent_exits):
     try:
         with _process(
             [sys.executable, str(script), "parent", str(report), "2" if parent_exits else "60"],
-            tmp_path / "tree.log", env=dict(os.environ),
+            tmp_path / "tree.log",
+            env=dict(os.environ),
         ) as process:
             deadline = time.monotonic() + 5
             while time.monotonic() < deadline and not report.exists():

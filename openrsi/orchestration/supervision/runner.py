@@ -205,7 +205,7 @@ class WindowSupervisor:
                 receipt = self.recorder.call(
                     "benchmark",
                     "execute",
-                    lambda: RoboDojoCodec().execute(
+                    lambda action=action: RoboDojoCodec().execute(
                         self.env, ActionChunk((Action("robot", "native_policy", action),))
                     ),
                     action,

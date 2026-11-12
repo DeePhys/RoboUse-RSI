@@ -29,20 +29,59 @@ def resolved_imports(node, relative):
 
 
 def test_dependency_direction_and_cli_ownership():
-    subsystems = {"orchestration", "memory", "execution", "evaluation", "robotics",
-                  "runtime", "integrations", "methods", "core", "config", "cli",
-                  "ui", "utils", "assets"}
+    subsystems = {
+        "orchestration",
+        "memory",
+        "execution",
+        "evaluation",
+        "robotics",
+        "runtime",
+        "integrations",
+        "methods",
+        "core",
+        "config",
+        "cli",
+        "ui",
+        "utils",
+        "assets",
+    }
     forbidden = {layer: {"cli", "ui"} for layer in subsystems - {"cli", "ui"}}
-    forbidden.update({
-        "core": subsystems - {"core"},
-        "utils": subsystems - {"utils"},
-        "robotics": {"orchestration", "execution", "evaluation", "methods", "runtime",
-                     "integrations", "cli", "ui"},
-        "memory": {"orchestration", "execution", "methods", "runtime", "integrations", "cli", "ui"},
-        "integrations": {"orchestration", "methods", "runtime", "cli", "ui"},
-        "config": {"methods", "runtime", "cli", "ui"},
-        "ui": {"orchestration", "memory", "execution", "methods", "runtime", "integrations", "cli"},
-    })
+    forbidden.update(
+        {
+            "core": subsystems - {"core"},
+            "utils": subsystems - {"utils"},
+            "robotics": {
+                "orchestration",
+                "execution",
+                "evaluation",
+                "methods",
+                "runtime",
+                "integrations",
+                "cli",
+                "ui",
+            },
+            "memory": {
+                "orchestration",
+                "execution",
+                "methods",
+                "runtime",
+                "integrations",
+                "cli",
+                "ui",
+            },
+            "integrations": {"orchestration", "methods", "runtime", "cli", "ui"},
+            "config": {"methods", "runtime", "cli", "ui"},
+            "ui": {
+                "orchestration",
+                "memory",
+                "execution",
+                "methods",
+                "runtime",
+                "integrations",
+                "cli",
+            },
+        }
+    )
     # No empty placeholder subsystem or old horizontal package may pass the scan.
     for layer in subsystems:
         assert list((PACKAGE / layer).rglob("*.py")), layer
@@ -61,9 +100,14 @@ def test_dependency_direction_and_cli_ownership():
                 ):
                     violations.append(f"{relative}:{node.lineno} -> {name}")
                 if layer == "ui" and name.startswith("openrsi.evaluation."):
-                    assert name.startswith(("openrsi.evaluation.records", "openrsi.evaluation.metrics",
-                                            "openrsi.evaluation.comparison.paired",
-                                            "openrsi.evaluation.comparison.supervision")), (relative, name)
+                    assert name.startswith(
+                        (
+                            "openrsi.evaluation.records",
+                            "openrsi.evaluation.metrics",
+                            "openrsi.evaluation.comparison.paired",
+                            "openrsi.evaluation.comparison.supervision",
+                        )
+                    ), (relative, name)
                 if name == "argparse" and layer != "cli":
                     violations.append(f"{relative}:{node.lineno} owns command parsing")
             if isinstance(node, (ast.List, ast.Tuple)):

@@ -164,7 +164,9 @@ workflow = registry.build({"name": "one_decision"}, context_kind="agent")
 
 `execute()` 只接受当前尚未执行的决定。方法不能绕过调用去重、真实步数校验、工具预算、取消或线程约束。
 
-若需要让 CLI 按名称加载扩展，在扩展包的 `pyproject.toml` 注册：
+在当前源码中新增方法，可直接设置 `method.name: openrsi.methods.my_method.workflow:Workflow`。使用 `python -m openrsi methods create my_method` 生成设置、工作流和说明，见 [可运行示例](../../methods/example/README.md)。加载器仍检查 `context_kind`；Agent 装配会在启动服务前检查验证和角色编排所需的接口。
+
+若将方法发布为独立扩展包，可在扩展包的 `pyproject.toml` 注册：
 
 ```toml
 [project.entry-points."openrsi.methods"]

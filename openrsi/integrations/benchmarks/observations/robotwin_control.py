@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -108,8 +109,8 @@ class RoboTwinObservationMixin:
         RGB-D camera gives; no object identity or pose from the simulator."""
         try:
             r0, c0, r1, c1 = (int(v) for v in bbox)
-        except Exception:
-            raise PrimitiveExecutionError("bbox must be [row0, col0, row1, col1]")
+        except Exception as exc:
+            raise PrimitiveExecutionError("bbox must be [row0, col0, row1, col1]") from exc
         if r1 < r0:
             r0, r1 = r1, r0
         if c1 < c0:

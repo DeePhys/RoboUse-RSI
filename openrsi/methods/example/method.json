@@ -1,0 +1,8 @@
+{
+  "title": "Custom verified agent",
+  "description": "Editable example: bounded planner history with shared verification.",
+  "command": [
+    "agent"
+  ],
+  "config_option": "--config"
+}

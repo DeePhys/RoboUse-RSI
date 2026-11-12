@@ -15,8 +15,9 @@ the gripper's reading relates to the fingers, so the same driver runs another ta
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Callable, Protocol, Sequence
+from typing import Protocol
 
 import numpy as np
 
@@ -491,37 +492,37 @@ class Driver:
         # in the angles a request leaves out, and its exact rotation, which a request that asks for no
         # other angles keeps.  Folded angles lose the tilt: within 10 degrees of straight down they
         # name a hand tilted the other way, up to 20 degrees off, unless pointing exactly down.
-        self.asked: dict[str, tuple[float, float, float] | None] = {arm: None for arm in arms}
-        self.aim: dict[str, np.ndarray | None] = {arm: None for arm in arms}
+        self.asked: dict[str, tuple[float, float, float] | None] = dict.fromkeys(arms)
+        self.aim: dict[str, np.ndarray | None] = dict.fromkeys(arms)
         # per arm: whether it holds what a close caught (set by a close that stopped on something,
         # cleared by opening and by a reported slip: a closed, empty gripper pried open by a press
         # reads like a hold, and R1 called 9 such presses "slipped out"), the lowest gripper reading
         # since its last motion began, and whether its last motion ended BLOCKED
-        self.grasped = {arm: False for arm in arms}
+        self.grasped = dict.fromkeys(arms, False)
         self.grip_low = {arm: float(first.arms[arm].gripper) for arm in arms}
-        self.blocked = {arm: False for arm in arms}
+        self.blocked = dict.fromkeys(arms, False)
         # where (grasp point, episode step) closes caught something: per arm the latest, and all of
         # them (what was measured there has moved with the hand since)
-        self.caught: dict[str, tuple[np.ndarray, int | None] | None] = {arm: None for arm in arms}
+        self.caught: dict[str, tuple[np.ndarray, int | None] | None] = dict.fromkeys(arms)
         self.closes: list[tuple[np.ndarray, int | None]] = []
         # per arm, the width it holds when the close caught it (caught_width), or as the last check for a
         # shift saw it (held_width), and (number, label) of the measured Thing that close caught, when one
         # held the grasp point
-        self.caught_width: dict[str, float | None] = {arm: None for arm in arms}
-        self.held_width: dict[str, float | None] = {arm: None for arm in arms}
-        self.held_thing: dict[str, tuple[int, str] | None] = {arm: None for arm in arms}
+        self.caught_width: dict[str, float | None] = dict.fromkeys(arms)
+        self.held_width: dict[str, float | None] = dict.fromkeys(arms)
+        self.held_thing: dict[str, tuple[int, str] | None] = dict.fromkeys(arms)
         # per arm, its joints after each of the last 3 actions (to see it stand still)
         self.trail = {arm: [first.arms[arm].joints.copy()] for arm in arms}
         # per arm: how far (mm) its last move, an open descent, ended held up short when the fingertips
         # rest on something and the next close is not to be done (see SUSPECT_LAG_MM), and when that
         # move ended held up SUSPECT_LAG_MM or more (for the note at the close); cleared by its next move
-        self.tips: dict[str, int | None] = {arm: None for arm in arms}
-        self.short: dict[str, int | None] = {arm: None for arm in arms}
+        self.tips: dict[str, int | None] = dict.fromkeys(arms)
+        self.short: dict[str, int | None] = dict.fromkeys(arms)
         # per arm: whether the slip note at pitch 15-30 was given for what it holds now (once per grasp),
         # and, after an empty approach whose fingers turned half a turn, (the yaw asked, the heading)
         # until it lets go (see ALIAS_DEG)
-        self.slip_noted = {arm: False for arm in arms}
-        self.alias: dict[str, tuple[float, float] | None] = {arm: None for arm in arms}
+        self.slip_noted = dict.fromkeys(arms, False)
+        self.alias: dict[str, tuple[float, float] | None] = dict.fromkeys(arms)
         # whether a refusal offered the other arm as a hand-over in this turn (see HANDOVER_STEPS)
         self.offered = False
         self.actions = 0

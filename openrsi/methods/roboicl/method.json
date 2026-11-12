@@ -1,0 +1,8 @@
+{
+  "title": "RoboICL",
+  "description": "Expert demonstrations and anchored interaction history.",
+  "command": [
+    "launch"
+  ],
+  "config_option": "--config"
+}

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import math
 import os
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 import numpy as np
 
@@ -216,7 +217,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
                         errs[cam] = f"{type(exc).__name__}: {exc}"[:120]
                 sc = ga.analyse_views(views, ref_xyz=ref, hand_xyz=eef())
                 out["views"] = {
-                    **{n: v for n, v in sc.get("views", {}).items()},
+                    **dict(sc.get("views", {}).items()),
                     **{n: "render failed " + e for n, e in errs.items()},
                 }
                 out["look_xyz"] = [round(float(v), 3) for v in eef()]

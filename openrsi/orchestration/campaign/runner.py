@@ -16,11 +16,13 @@ from openrsi.utils.io.json import atomic_json
 class AgentTrial:
     def validate(self, config):
         from openrsi.config.agent import validate_config
+        from openrsi.orchestration.assembly.agent import validate_workflow_capabilities
 
         _, bindings = validate_config(config)
         if "result" not in bindings[config.get("environment_role", "environment")].operations:
             raise ValueError("Campaign trials require authoritative benchmark results")
-        builtin_methods().build(config.get("method"), context_kind="agent")
+        workflow = builtin_methods().build(config.get("method"), context_kind="agent")
+        validate_workflow_capabilities(config, workflow)
 
     def run(self, config, directory, *, reset, cancel):
         from openrsi.config.agent import validate_config
@@ -101,7 +103,7 @@ class CampaignRunner:
             if not callable(getattr(executor, "validate", None)) or not callable(
                 getattr(executor, "run", None)
             ):
-                raise ValueError("Trial executor needs validate and run")
+                raise ValueError("Trial executor needs validate and run") from None
             self.executors[name] = executor
             return executor
 

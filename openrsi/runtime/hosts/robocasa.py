@@ -63,9 +63,10 @@ import os
 import socket
 import sys
 import time
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -98,7 +99,6 @@ from openrsi.orchestration.recovery.execution.robocasa import RoboCasaExecutionM
 # Our three cameras. This constant is only the fallback default so the
 # module imports cleanly off the simulation host).
 
-# ---------------------------------------------------------------------------
 #  Frozen model-facing constants.
 #
 #  These were CLI flags. They are constants now because a flag is an invitation
@@ -108,7 +108,6 @@ from openrsi.orchestration.recovery.execution.robocasa import RoboCasaExecutionM
 #    * K for best-of-K -- a deployment-side budget, not a model decision.
 #  Freezing them also keeps every explored episode comparable: a recipe mined at
 #  one step_clip is not a recipe at another.
-# ---------------------------------------------------------------------------
 
 
 # Per-action translation/rotation limits, clipped server-side.
@@ -1421,7 +1420,7 @@ class RecoveryEnvService(
 
         return int(ff.POLICY_FAMILY_NUM_CANDIDATES[self._policy_family])
 
-    def _cosmos_config(self) -> "cosmos_call.CosmosCallConfig":
+    def _cosmos_config(self) -> cosmos_call.CosmosCallConfig:
         from openrsi.orchestration.recovery.execution import failure as ff
 
         return cosmos_call.CosmosCallConfig(
@@ -1933,9 +1932,7 @@ class RecoveryEnvService(
             "episode_index": int(episode_index),
         }
 
-    # ------------------------------------------------------------------
     #  Full-episode VLM supervision experiment (judge): start from t=0, hand to the judge every N chunks
-    # ------------------------------------------------------------------
 
     def harness_episode_begin(
         self,
@@ -2493,9 +2490,7 @@ class RecoveryEnvService(
         return out
 
 
-# ---------------------------------------------------------------------------
 #  Launcher
-# ---------------------------------------------------------------------------
 
 
 def _port_is_free(host: str, port: int) -> bool:

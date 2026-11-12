@@ -31,8 +31,8 @@ def validate_execution_features(config):
             raise ValueError("Verification workspace must be an explicit path")
         if "orchestration" in s:
             options = s["orchestration"]
-            if verification != "emerge" or method != "emerge" or not isinstance(options, dict):
-                raise ValueError("Orchestration requires the emerge method")
+            if verification != "emerge" or not isinstance(options, dict):
+                raise ValueError("Orchestration requires an emerge configuration mapping")
             if set(options) - {
                 "compact_after",
                 "history_tail",

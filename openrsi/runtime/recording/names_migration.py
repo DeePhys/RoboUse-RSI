@@ -35,9 +35,11 @@ def _acquire(lock):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             return
-        except BlockingIOError:
+        except BlockingIOError as exc:
             if time.monotonic() >= deadline:
-                raise TimeoutError("Recording is busy; retry after its reader/writer finishes")
+                raise TimeoutError(
+                    "Recording is busy; retry after its reader/writer finishes"
+                ) from exc
             time.sleep(0.05)
 
 

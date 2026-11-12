@@ -56,7 +56,12 @@ def _observations(root, episode_id):
         if row["event"] == "call.completed" and data.get("operation") == "observe":
             reference = data.get("output_ref")
             if reference is not None:
-                yield row, resolve_artifact(root, reference), None, "recorded_observations_not_wall_clock"
+                yield (
+                    row,
+                    resolve_artifact(root, reference),
+                    None,
+                    "recorded_observations_not_wall_clock",
+                )
 
 
 def write_recorded_video(root, episode_id, destination, *, fps=20):
@@ -79,7 +84,11 @@ def write_recorded_video(root, episode_id, destination, *, fps=20):
             if step in seen_steps or not images:
                 continue
             if source == "recorded_control_steps_not_wall_clock":
-                if not isinstance(frequency, (int, float)) or not np.isfinite(frequency) or frequency <= 0:
+                if (
+                    not isinstance(frequency, (int, float))
+                    or not np.isfinite(frequency)
+                    or frequency <= 0
+                ):
                     raise ValueError("Robot video requires a recorded control frequency")
             else:
                 frequency = fps
@@ -104,8 +113,12 @@ def write_recorded_video(root, episode_id, destination, *, fps=20):
 
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 writer = imageio_ffmpeg.write_frames(
-                    str(temporary), canvas.size, fps=actual_fps, codec="libx264",
-                    pix_fmt_in="rgb24", output_params=["-crf", "20"],
+                    str(temporary),
+                    canvas.size,
+                    fps=actual_fps,
+                    codec="libx264",
+                    pix_fmt_in="rgb24",
+                    output_params=["-crf", "20"],
                 )
                 writer.send(None)
             writer.send(np.ascontiguousarray(canvas))
@@ -121,9 +134,17 @@ def write_recorded_video(root, episode_id, destination, *, fps=20):
             writer.close()
         if not completed:
             temporary.unlink(missing_ok=True)
-    return {
-        "fps": actual_fps, "timebase": timebase, "cameras": cameras, "frames": frames,
-        "layout": "horizontal", "includes_terminal_observation": bool(
-            frames and timebase == "recorded_control_steps_not_wall_clock"
-        ),
-    } if frames else None
+    return (
+        {
+            "fps": actual_fps,
+            "timebase": timebase,
+            "cameras": cameras,
+            "frames": frames,
+            "layout": "horizontal",
+            "includes_terminal_observation": bool(
+                frames and timebase == "recorded_control_steps_not_wall_clock"
+            ),
+        }
+        if frames
+        else None
+    )

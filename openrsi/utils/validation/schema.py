@@ -1,5 +1,6 @@
 """Shared JSON object-schema constructor."""
 
+
 def object_schema(properties, required=()):
     return {
         "type": "object",

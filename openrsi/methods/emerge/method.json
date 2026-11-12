@@ -1,0 +1,8 @@
+{
+  "title": "EMERGE-Policy",
+  "description": "Role-specific evidence, explicit task branches and monitored execution.",
+  "command": [
+    "agent"
+  ],
+  "config_option": "--config"
+}

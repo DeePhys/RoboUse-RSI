@@ -13,19 +13,28 @@ from openrsi.runtime.recording import ExperimentRecorder
 def observation(step):
     # Deliberately shuffled: method/dict ordering must not change the layout.
     colors = {"right_hand": (0, 0, 230), "overview": (230, 0, 0), "left_hand": (0, 230, 0)}
-    return {"step": step, "images": {
-        name: np.full((32, 32, 3), color, dtype=np.uint8) for name, color in colors.items()
-    }}
+    return {
+        "step": step,
+        "images": {
+            name: np.full((32, 32, 3), color, dtype=np.uint8) for name, color in colors.items()
+        },
+    }
 
 
 def record(root, method, *, fps=25):
     run = ExperimentRecorder(root, {"benchmark": "robodojo", "task": "pickup", "method": method})
     ep = run.episode()
     ep.call("benchmark", "observe", lambda: observation(100), {})
-    ep.event("benchmark", "robot.transition", data={
-        "observation": observation(0), "next_observation": observation(1),
-        "action": {"joint": [0.1]}, "fps": fps,
-    })
+    ep.event(
+        "benchmark",
+        "robot.transition",
+        data={
+            "observation": observation(0),
+            "next_observation": observation(1),
+            "action": {"joint": [0.1]},
+            "fps": fps,
+        },
+    )
     ep.finish("completed", verdict={"success": True})
     run.finish("completed")
     run.close()
@@ -75,7 +84,9 @@ def test_missing_control_frequency_is_reported_without_inventing_fps(tmp_path, m
 def test_montage_is_default_while_training_stream_remains_accessible(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interactions")
     run = record(tmp_path / "run", "motion-eef")
-    relative = "robot/episode_000/segment_000/videos/observation.images.overview/chunk-000/file-000.mp4"
+    relative = (
+        "robot/episode_000/segment_000/videos/observation.images.overview/chunk-000/file-000.mp4"
+    )
     stream = tmp_path / "collection/sources/source" / relative
     stream.parent.mkdir(parents=True)
     stream.write_bytes(b"original-camera-stream")
@@ -97,9 +108,12 @@ def test_legacy_video_keeps_episode_without_camera_or_frame_metadata(tmp_path):
         video.parent.mkdir(parents=True)
         video.write_bytes(b"legacy-video")
         files = LiveExperiments(run.root).media(".")
-        assert files == [{
-            "path": "media/episode_000/trajectory.mp4",
-            "bytes": len(b"legacy-video"), "episode": "episode_000",
-        }]
+        assert files == [
+            {
+                "path": "media/episode_000/trajectory.mp4",
+                "bytes": len(b"legacy-video"),
+                "episode": "episode_000",
+            }
+        ]
     finally:
         run.close()

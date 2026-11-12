@@ -455,14 +455,14 @@ class ICLAgent(BoundedModel):
                 raise ValueError("TRAIN action space differs from online action space")
             if self.demo["frequency"] != 25:
                 raise ValueError("TRAIN action rate differs from online action rate")
-            options = dict(
-                cameras=self.dialogue_config.demo_cameras,
-                frame0_cameras=self.dialogue_config.demo_frame0_cameras,
-                image_profile=self.dialogue_config.image_profile,
-                image_detail=self.dialogue_config.image_detail,
-                image_layout=self.dialogue_config.image_layout,
-                include_result_observations=self.dialogue_config.train_result_observations,
-            )
+            options = {
+                "cameras": self.dialogue_config.demo_cameras,
+                "frame0_cameras": self.dialogue_config.demo_frame0_cameras,
+                "image_profile": self.dialogue_config.image_profile,
+                "image_detail": self.dialogue_config.image_detail,
+                "image_layout": self.dialogue_config.image_layout,
+                "include_result_observations": self.dialogue_config.train_result_observations,
+            }
             prepare_options = {
                 key: options[key]
                 for key in ("cameras", "image_profile", "include_result_observations")

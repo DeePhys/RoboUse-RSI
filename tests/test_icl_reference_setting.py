@@ -53,7 +53,12 @@ class ReferenceSettingTest(unittest.TestCase):
 
     def test_custom_setting_preserves_source_and_window_validation(self):
         for case in (
-            "overlap", "negative_start", "zero_horizon", "out_of_bounds", "source_path", "episode"
+            "overlap",
+            "negative_start",
+            "zero_horizon",
+            "out_of_bounds",
+            "source_path",
+            "episode",
         ):
             with self.subTest(case=case):
                 setting = self.custom_setting()

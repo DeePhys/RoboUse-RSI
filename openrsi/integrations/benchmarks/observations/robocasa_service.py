@@ -6,7 +6,8 @@ performs only native observations or action execution on that host's environment
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 

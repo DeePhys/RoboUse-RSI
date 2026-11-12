@@ -47,12 +47,12 @@ def load_supervision_examples(bank, *, family, task, count=1):
         if not _IMAGE_MARKER.search(body):
             raise ValueError(f"Supervision example has no image evidence: {entry.source}")
 
-        def resolve_image(match):
+        def resolve_image(match, source=entry.source):
             image_path = Path(match.group(1)).expanduser()
             image_path = (image_path if image_path.is_absolute() else root / image_path).resolve()
             if not image_path.is_file():
                 raise ValueError(
-                    f"Missing supervision example image: {image_path} (example {entry.source})"
+                    f"Missing supervision example image: {image_path} (example {source})"
                 )
             if image_path not in validated_images:
                 try:

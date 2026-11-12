@@ -1,6 +1,6 @@
 """Selection policies for episode interaction context."""
 
-from typing import Sequence
+from collections.abc import Sequence
 
 from openrsi.memory.definition.interaction import Interaction
 

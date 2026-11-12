@@ -120,9 +120,10 @@ import subprocess
 import sys
 import time
 import zlib
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 
@@ -310,9 +311,7 @@ class _NotBuilt(RuntimeError):
     pass
 
 
-# ---------------------------------------------------------------------------
 #  Official policy-side encoding (verbatim)
-# ---------------------------------------------------------------------------
 
 
 # Copied VERBATIM from RoboTwin ``policy/pi05/deploy_policy.py::encode_obs``
@@ -385,9 +384,7 @@ class _PolicyClient:
             pass
 
 
-# ---------------------------------------------------------------------------
 #  Seed cache
-# ---------------------------------------------------------------------------
 
 
 def seed_cache_path(cache_dir: str | Path, task_config: str, seed: int) -> Path:
@@ -471,9 +468,7 @@ def scene_digest(env: Any) -> tuple[dict[str, Any], str]:
     return digest, hasher.hexdigest()
 
 
-# ---------------------------------------------------------------------------
 #  GPU pinning (before sapien/torch are imported)
-# ---------------------------------------------------------------------------
 
 
 def configure_gpu(cuda_device: int | None) -> dict[str, str]:
@@ -523,9 +518,7 @@ def configure_gpu(cuda_device: int | None) -> dict[str, str]:
     return {k: os.environ.get(k, "") for k in keys}
 
 
-# ---------------------------------------------------------------------------
 #  The service
-# ---------------------------------------------------------------------------
 
 
 class _RobotwinHostDefaults:
@@ -841,15 +834,15 @@ class RobotwinEnvService(
         import yaml  # lazy
         from envs import CONFIGS_PATH  # lazy
 
-        with open(f"./task_config/{self._task_config}.yml", "r", encoding="utf-8") as f:
+        with open(f"./task_config/{self._task_config}.yml", encoding="utf-8") as f:
             args = yaml.load(f.read(), Loader=yaml.FullLoader)
         args["task_name"] = task
         args["task_config"] = self._task_config
         args["ckpt_setting"] = self._run_id
         embodiment_type = args.get("embodiment")
-        with open(os.path.join(CONFIGS_PATH, "_embodiment_config.yml"), "r", encoding="utf-8") as f:
+        with open(os.path.join(CONFIGS_PATH, "_embodiment_config.yml"), encoding="utf-8") as f:
             embodiment_types = yaml.load(f.read(), Loader=yaml.FullLoader)
-        with open(CONFIGS_PATH + "_camera_config.yml", "r", encoding="utf-8") as f:
+        with open(CONFIGS_PATH + "_camera_config.yml", encoding="utf-8") as f:
             camera_config = yaml.load(f.read(), Loader=yaml.FullLoader)
         head_camera_type = args["camera"]["head_camera_type"]
         args["head_camera_h"] = camera_config[head_camera_type]["h"]
@@ -862,7 +855,7 @@ class RobotwinEnvService(
             return path
 
         def robot_config(path: str) -> dict:
-            with open(os.path.join(path, "config.yml"), "r", encoding="utf-8") as f:
+            with open(os.path.join(path, "config.yml"), encoding="utf-8") as f:
                 return yaml.load(f.read(), Loader=yaml.FullLoader)
 
         if len(embodiment_type) == 1:
@@ -1759,9 +1752,7 @@ class RobotwinEnvService(
         return report
 
 
-# ---------------------------------------------------------------------------
 #  CLI
-# ---------------------------------------------------------------------------
 
 
 def _port_is_free(host: str, port: int) -> bool:

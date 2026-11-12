@@ -5,13 +5,13 @@ import json
 from pathlib import Path
 
 from openrsi.config.paths import data_root
-from openrsi.utils.paths import PROJECT_ROOT
+from openrsi.utils.paths import PACKAGE_ROOT, PROJECT_ROOT
 
 
 def run(argv=None):
     parser = argparse.ArgumentParser(description="Run PyRUA-Lean cells on OpenRSI's RoboDojo host")
     parser.add_argument(
-        "--config", type=Path, default=PROJECT_ROOT / "openrsi/config/pyrualean.example.json"
+        "--config", type=Path, default=PACKAGE_ROOT / "methods/pyrualean/settings.json"
     )
     parser.add_argument("--task", default="fold_clothes")
     parser.add_argument("--variant", choices=("standard", "random"), default="standard")

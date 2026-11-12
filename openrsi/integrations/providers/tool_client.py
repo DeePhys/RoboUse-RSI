@@ -420,7 +420,7 @@ class AzureAgentClient:
             except Exception as error:
                 classified = classify_openai_error(error)
                 if isinstance(classified, CapabilityFailure):
-                    raise classified
+                    raise classified from error
                 failure = classified
             self._record_status(failure)
             # Raised out here rather than in the handler: another key is worth

@@ -294,8 +294,10 @@ def client_config_from_env(env: Mapping[str, str]) -> dict[str, Any]:
         raise InfrastructureFailure(
             "L3_INSPECT_HARD_TIMEOUT_S must be finite and nonnegative; use 0 to disable it."
         )
-    timeout_default = 360.0 if codex else (
-        planner.timeout_s if planner.timeout_s is not None else _DEFAULT_TIMEOUT_S
+    timeout_default = (
+        360.0
+        if codex
+        else (planner.timeout_s if planner.timeout_s is not None else _DEFAULT_TIMEOUT_S)
     )
     reasoning_default = planner.reasoning_effort or _DEFAULT_REASONING_EFFORT
     return {
@@ -304,14 +306,14 @@ def client_config_from_env(env: Mapping[str, str]) -> dict[str, Any]:
         "model": _optional_str(env, "L3_INSPECT_MODEL", planner.model),
         "azure_endpoint": None if codex else _required_base_url(env, planner),
         "api_version": _optional_str(env, "L3_INSPECT_API_VERSION", planner.api_version),
-        "api_key_env": "" if codex else _optional_str(
-            env, "L3_INSPECT_API_KEY_ENV", planner.api_key_env or _DEFAULT_KEY_ENV
-        ),
+        "api_key_env": ""
+        if codex
+        else _optional_str(env, "L3_INSPECT_API_KEY_ENV", planner.api_key_env or _DEFAULT_KEY_ENV),
         "timeout_s": _optional_float(env, "L3_INSPECT_TIMEOUT_S", timeout_default),
         "hard_timeout_s": hard_timeout_s,
-        "api_style": "codex_structured" if codex else _optional_str(
-            env, "L3_INSPECT_API_STYLE", planner.api_style
-        ).lower(),
+        "api_style": "codex_structured"
+        if codex
+        else _optional_str(env, "L3_INSPECT_API_STYLE", planner.api_style).lower(),
         "reasoning_effort": _reasoning_effort_for(
             name,
             _optional_str(env, "L3_INSPECT_REASONING_EFFORT", reasoning_default),

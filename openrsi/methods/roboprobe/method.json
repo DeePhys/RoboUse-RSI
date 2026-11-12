@@ -1,0 +1,15 @@
+{
+  "title": "RoboProbe",
+  "description": "Direct joint or end-effector decisions with motion checks.",
+  "command": [
+    "evaluate",
+    "motion",
+    "--mode",
+    "eef",
+    "--data-root",
+    "data/robodojo",
+    "--output",
+    "runs/roboprobe"
+  ],
+  "config_option": "--manifest"
+}

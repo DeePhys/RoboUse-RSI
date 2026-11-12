@@ -4,12 +4,21 @@ function drawMethodState(value) {
   root.replaceChildren();
   root.hidden = !value?.emerge && !value?.code_session;
   if (root.hidden) return;
-  const text = (tag, content, className='') => {
-    const el = document.createElement(tag); el.textContent = content; el.className = className; return el;
+  const text = (tag, content, className = '') => {
+    const el = document.createElement(tag);
+    el.textContent = content;
+    el.className = className;
+    return el;
   };
   if (value.emerge) {
     const plan = value.emerge;
-    const labels = {active:'当前步骤',pending:'待执行',completed:'已验证完成',failed:'未完成',abandoned:'已放弃'};
+    const labels = {
+      active: '当前步骤',
+      pending: '待执行',
+      completed: '已验证完成',
+      failed: '未完成',
+      abandoned: '已放弃'
+    };
     root.append(text('h2', '任务计划与局部恢复'));
     root.append(text('p', `PLAN.md · ${plan.mode === 'execution' ? '执行模式' : '规划模式'} · 修订 ${plan.revision}`, 'muted'));
     const list = document.createElement('ol');

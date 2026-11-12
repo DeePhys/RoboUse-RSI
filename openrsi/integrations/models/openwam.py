@@ -270,9 +270,7 @@ class Model(BasePolicy):
         }
         print(f"[OpenWAM] initialized | {resolved}")
 
-    # ------------------------------------------------------------------
     # Observation: obs dict -> OpenWAM conditions (world -> base -> EEF20)
-    # ------------------------------------------------------------------
     def _state_to_eef20(self, state: Mapping) -> np.ndarray:
         missing = [
             k
@@ -345,9 +343,7 @@ class Model(BasePolicy):
             cond["proprio"] = obs["state"]
         return cond
 
-    # ------------------------------------------------------------------
     # Action: EEF20 chunk (base frame) -> env-relative world ee dicts
-    # ------------------------------------------------------------------
     def _eef20_chunk_to_native(self, chunk: np.ndarray) -> list[dict]:
         left_pose, left_grip, right_pose, right_grip = self._poses.eef20_to_arms(
             np.asarray(chunk, dtype=np.float64)
@@ -378,9 +374,7 @@ class Model(BasePolicy):
         eef20 = np.asarray(payload["state"], dtype=np.float64)
         return self._eef20_chunk_to_native(np.tile(eef20, (steps, 1)))
 
-    # ------------------------------------------------------------------
     # Policy lifecycle
-    # ------------------------------------------------------------------
     def update_obs(self, obs):
         self.update_obs_batch([obs])
 

@@ -231,23 +231,23 @@ def candidates(family, seed):
                         instr = m.group(1).strip()
                         break
             r["instruction"] = instr
-            yield dict(
-                score=score,
-                run=run,
-                cell=r["cell"],
-                task=r["task"],
-                cd=cd,
-                wa=wa,
-                wb=w,
-                windows_after=after,
-                instruction=r.get("instruction", ""),
-                va=va,
-                vb=vb,
-                log=log,
-                imgs=need,
-                window_chunks=r.get("window_chunks"),
-                ev=ev,
-            )
+            yield {
+                "score": score,
+                "run": run,
+                "cell": r["cell"],
+                "task": r["task"],
+                "cd": cd,
+                "wa": wa,
+                "wb": w,
+                "windows_after": after,
+                "instruction": r.get("instruction", ""),
+                "va": va,
+                "vb": vb,
+                "log": log,
+                "imgs": need,
+                "window_chunks": r.get("window_chunks"),
+                "ev": ev,
+            }
 
 
 def write_exemplar(c, dst):
@@ -329,22 +329,22 @@ def pass_candidates(family, seed):
                 + min(len(oks), 4)
                 + (r.get("control_success") is True)
             )
-            yield dict(
-                score=score,
-                run=run,
-                cell=r["cell"],
-                task=r["task"],
-                cd=cd,
-                wa=wa,
-                wb=wb,
-                windows_after=last - wb,
-                instruction=instr,
-                va=va,
-                vb=vb,
-                imgs=imgs,
-                window_chunks=r.get("window_chunks"),
-                ev=ev,
-            )
+            yield {
+                "score": score,
+                "run": run,
+                "cell": r["cell"],
+                "task": r["task"],
+                "cd": cd,
+                "wa": wa,
+                "wb": wb,
+                "windows_after": last - wb,
+                "instruction": instr,
+                "va": va,
+                "vb": vb,
+                "imgs": imgs,
+                "window_chunks": r.get("window_chunks"),
+                "ev": ev,
+            }
 
 
 def write_pass(c, dst):

@@ -1,7 +1,8 @@
 """Snapshot lifecycle shared by different learned-knowledge content formats."""
 
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
 
 
 class KnowledgeProvider(Protocol):

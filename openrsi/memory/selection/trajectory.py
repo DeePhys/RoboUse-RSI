@@ -79,10 +79,10 @@ class AnchoredTrajectoryView:
         self.validate_maximum(maximum)
         return tuple(
             sorted(
-                set(
+                {
                     i * maximum // self.count if maximum is not None else i * self.fallback_interval
                     for i in range(self.count - int(self.retain_latest))
-                )
+                }
             )
         )
 

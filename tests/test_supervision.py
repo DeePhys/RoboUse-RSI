@@ -216,7 +216,7 @@ class ProtocolFixture:
                     "task_success": done,
                     "committed_timestep": self.window * 10,
                     "max_steps": 100,
-                    "frames": [{cam: self.frame for cam in ("primary", "secondary", "wrist")}],
+                    "frames": [dict.fromkeys(("primary", "secondary", "wrist"), self.frame)],
                     "frame_steps": [self.window * 10],
                     "telemetry": {"chunks": [chunk], "eef_now": [0.3, 0, 0.5], "width_mm": 40},
                     "truth": {"oracle_secret": "MUST_NOT_REACH_MODEL"},
@@ -241,7 +241,7 @@ class ProtocolFixture:
                     "remaining": [],
                     "actions_used": 1,
                     "state": {"policy_steps_left": 70},
-                    "frames": {cam: self.frame for cam in ("primary", "secondary", "wrist")},
+                    "frames": dict.fromkeys(("primary", "secondary", "wrist"), self.frame),
                 },
             }
         elif method == "harness_close_action_budget":

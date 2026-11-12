@@ -3,8 +3,9 @@
 import json
 import os
 import tempfile
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 
 def atomic_json(path, value, *, durable=False, sort_keys=False, ensure_ascii=False):

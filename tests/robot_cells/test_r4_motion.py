@@ -27,7 +27,7 @@ from openrsi.robotics.representations.geometry3d import angle_between
 from .test_motion import _Arms, _Floor
 from .test_stops import _goto
 
-DOWN = dict(pitch=90, yaw=0, roll=0)
+DOWN = {"pitch": 90, "yaw": 0, "roll": 0}
 WHERE = (-0.20, -0.20, TABLE_Z + 0.15)
 REST = (
     "the open fingertips rest on something: a close here pinches an edge and slips - grasp lower, by a "

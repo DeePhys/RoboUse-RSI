@@ -57,15 +57,15 @@ class Registry:
         if isinstance(argv, list) and argv and argv[0] == "robo":
             argv = argv[1:]
         if api.over:
-            return dict(episode_over=True, step=api.step), 3
+            return {"episode_over": True, "step": api.step}, 3
         if argv == ["--help"]:
-            return dict(commands=sorted(self.descriptors), manual=self.manual), 0
+            return {"commands": sorted(self.descriptors), "manual": self.manual}, 0
         try:
             name, args = parse_command(argv, self.descriptors)
             if any(isinstance(v, float) and not np.isfinite(v) for v in args.values()):
                 raise BadRequest("All numeric arguments must be finite")
             if api.over:
-                return dict(episode_over=True, step=api.step), 3
+                return {"episode_over": True, "step": api.step}, 3
             budget = name not in ("obs", "status", "done")
             if name in self.commands:
                 budget = self.commands[name][1].get("budget", False)
@@ -88,16 +88,19 @@ class Registry:
                 ), 0
             elif name == "obs":
                 api._cached_obs = None
-                result, code = dict(plan_ok=True), 0
+                result, code = {"plan_ok": True}, 0
             elif name == "done":
                 api.stop("done")
-                result, code = dict(plan_ok=True), 0
+                result, code = {"plan_ok": True}, 0
             elif name == "wait":
                 if args["sec"] < 0:
                     raise BadRequest("wait must be nonnegative")
                 seconds = min(5.0, args["sec"])
                 alive = api.hold(int(np.ceil(seconds * motion.CONTROL_HZ)))
-                result, code = dict(plan_ok=True, clipped=seconds != args["sec"]), 0 if alive else 3
+                result, code = (
+                    {"plan_ok": True, "clipped": seconds != args["sec"]},
+                    0 if alive else 3,
+                )
             elif name == "home":
                 tags = ["left", "right"] if args["arm"] == "both" else [args["arm"]]
                 seqs = {
@@ -118,7 +121,7 @@ class Registry:
                     ):
                         break
                     alive = api.hold(1)
-                result, code = dict(plan_ok=True), 0 if alive else 3
+                result, code = {"plan_ok": True}, 0 if alive else 3
             else:
                 arm = api.arm(args["arm"])
                 result = {}
@@ -173,12 +176,12 @@ class Registry:
                 api.commands_used -= 1
             if api.commands_used >= 60 and not api.over:
                 api.stop("command_budget")
-            return dict(
-                plan_ok=False,
-                plan_fail_reason="execution_error" if moved else "invalid_arguments",
-                plan_detail=str(exc),
-                action_steps=api.step - before if "before" in locals() else 0,
-                step=api.step,
-                budget_left=60 - api.commands_used,
-                episode_over=api.over,
-            ), 2 if moved else 1
+            return {
+                "plan_ok": False,
+                "plan_fail_reason": "execution_error" if moved else "invalid_arguments",
+                "plan_detail": str(exc),
+                "action_steps": api.step - before if "before" in locals() else 0,
+                "step": api.step,
+                "budget_left": 60 - api.commands_used,
+                "episode_over": api.over,
+            }, 2 if moved else 1

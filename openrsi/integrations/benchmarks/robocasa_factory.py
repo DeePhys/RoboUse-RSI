@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import ast
 import pickle
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 TEST_LAYOUT_STYLE_PAIRS = {(1, 1), (2, 2), (4, 4), (6, 9), (7, 10)}
 

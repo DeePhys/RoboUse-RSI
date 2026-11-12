@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import hashlib
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
 
 _SOURCE_SUFFIXES = frozenset({".py", ".yml", ".yaml", ".json", ".md", ".sh"})
 
 
-@lru_cache(maxsize=None)
+@cache
 def source_revision(*extra_dirs: Path) -> dict[str, str | None]:
     """Which code produced this episode, for a transcript that outlives it.
 

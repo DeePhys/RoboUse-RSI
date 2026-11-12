@@ -83,6 +83,7 @@ def _image_parts_split(path: str) -> list:
 
 def _trim(msgs: list) -> list:
     from openrsi.integrations.providers.message_retention import compress_messages
+
     return compress_messages(msgs, keep_recent_turns=KEEP_RECENT_TURNS)
 
 

@@ -15,10 +15,11 @@ import os
 import random
 import re
 from collections import deque
+from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Mapping, Protocol, TextIO
+from typing import Any, Protocol, TextIO
 
 import numpy as np
 

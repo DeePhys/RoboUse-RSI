@@ -6,8 +6,9 @@ execution is owned by openrsi.execution.actions.candidates_run. No simulator is 
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Protocol
 
 import numpy as np
 

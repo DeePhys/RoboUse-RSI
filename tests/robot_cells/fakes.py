@@ -103,7 +103,7 @@ class FakeTable:
         self.lag = lag
         self.chains = {arm: arm_chain(arm) for arm in ARMS}
         self.q = {arm: np.array(start_q[arm] if start_q else np.zeros(6), float) for arm in ARMS}
-        self.grip = {arm: 1.0 for arm in ARMS}
+        self.grip = dict.fromkeys(ARMS, 1.0)
         self.step = 0
         self.success = False
 

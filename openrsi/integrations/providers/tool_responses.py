@@ -131,7 +131,7 @@ def _tool_call_items(message: dict[str, Any]) -> list[dict[str, Any]]:
 def chat_messages_to_responses_input(
     messages: list[dict[str, Any]],
     *,
-    reasoning_store: "ReasoningReplayStore | None" = None,
+    reasoning_store: ReasoningReplayStore | None = None,
 ) -> list[dict[str, Any]]:
     """Convert a chat ``messages`` list into Responses ``input`` items.
 
@@ -196,7 +196,7 @@ def _item_dict(item: Any) -> dict[str, Any]:
 def responses_to_chat_completion(
     response: Any,
     *,
-    reasoning_store: "ReasoningReplayStore | None" = None,
+    reasoning_store: ReasoningReplayStore | None = None,
 ) -> dict[str, Any]:
     """Render a Responses reply in the ``choices[0].message`` shape.
 

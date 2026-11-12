@@ -1,6 +1,6 @@
 """Shared copy arrays implementation."""
 
-from typing import Mapping
+from collections.abc import Mapping
 
 import numpy as np
 

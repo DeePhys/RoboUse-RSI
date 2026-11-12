@@ -10,9 +10,10 @@ import hashlib
 import json
 import pickle
 import random
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 
@@ -207,12 +208,10 @@ def restore_simulator_snapshot(
     return raw, policy_observation, checks
 
 
-# --------------------------------------------------------------------------
 # Disk serialization (T1's actual new contribution -- everything above this
 # line is a byte-identical extraction of existing, already-battle-tested
 # logic; do not "improve" it here, that would defeat the point of reusing
 # code the two branch3 runners already trust).
-# --------------------------------------------------------------------------
 
 
 def _target_type_names(snapshot: SimulatorSnapshot) -> list[str]:

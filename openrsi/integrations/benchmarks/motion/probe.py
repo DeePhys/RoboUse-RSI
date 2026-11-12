@@ -99,9 +99,7 @@ def probe_joint_directions(task_env: Any, *, delta_rad: float = 0.05) -> dict[st
                         )
                     )
                     after_state = dict(task_env.get_obs().get("state") or {})
-                    measured_joint = _vector(
-                        after_state, f"{side}_arm_joint_state", 6
-                    )
+                    measured_joint = _vector(after_state, f"{side}_arm_joint_state", 6)
                     after_pose = _vector(after_state, pose_key, 7)
                     probes.append(
                         {
@@ -111,9 +109,7 @@ def probe_joint_directions(task_env: Any, *, delta_rad: float = 0.05) -> dict[st
                             "measured_joint": float(measured_joint[joint_index]),
                             "before_pose_wxyz": before_pose.tolist(),
                             "after_pose_wxyz": after_pose.tolist(),
-                            "position_delta_world_m": (
-                                after_pose[:3] - before_pose[:3]
-                            ).tolist(),
+                            "position_delta_world_m": (after_pose[:3] - before_pose[:3]).tolist(),
                             "rotation_vector_world_rad": _rotation_vector_world(
                                 before_pose[3:], after_pose[3:]
                             ).tolist(),

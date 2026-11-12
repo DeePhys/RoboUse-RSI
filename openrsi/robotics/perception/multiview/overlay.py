@@ -10,7 +10,8 @@ point read off any picture can be passed to the tools as it is.  Drawing is on R
 from __future__ import annotations
 
 import math
-from typing import Any, Callable, Iterable
+from collections.abc import Callable, Iterable
+from typing import Any
 
 import cv2
 import numpy as np

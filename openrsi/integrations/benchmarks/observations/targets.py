@@ -1,6 +1,7 @@
 """Privileged native object queries for scoring and recovery records."""
 
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 import numpy as np
 

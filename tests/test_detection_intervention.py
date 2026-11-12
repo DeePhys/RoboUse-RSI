@@ -249,7 +249,11 @@ def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
         "openrsi.memory.storage",
         "openrsi.memory.knowledge",
     )
-    for package in ("evaluation/detection", "evaluation/verification", "orchestration/recovery/planning"):
+    for package in (
+        "evaluation/detection",
+        "evaluation/verification",
+        "orchestration/recovery/planning",
+    ):
         assert (root / package).is_dir()
         for path in (root / package).rglob("*.py"):
             for node in ast.walk(ast.parse(path.read_text())):

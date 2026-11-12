@@ -189,9 +189,9 @@ def env(monkeypatch):
         EpisodeAPI,
         "observe",
         lambda self: {
-            "png": {
-                name: b"fixture image" for name in ("cam_head", "cam_left_wrist", "cam_right_wrist")
-            },
+            "png": dict.fromkeys(
+                ("cam_head", "cam_left_wrist", "cam_right_wrist"), b"fixture image"
+            ),
             "cameras": {},
         },
     )

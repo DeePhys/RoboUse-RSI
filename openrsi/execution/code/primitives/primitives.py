@@ -139,9 +139,7 @@ GRIP_ZERO_M = 0.0023
 GRIP_SPAN_M = 0.1091
 
 
-# ---------------------------------------------------------------------------
 # observation and action plumbing
-# ---------------------------------------------------------------------------
 
 
 def _obs(primitives: Any) -> dict[str, Any]:
@@ -245,9 +243,7 @@ def _pose_summary(arm: str, q: Sequence[float]) -> dict[str, Any]:
     }
 
 
-# ---------------------------------------------------------------------------
 # motion
-# ---------------------------------------------------------------------------
 
 
 def _target(arm: str, q: Sequence[float], xyz, pitch, yaw, roll) -> tuple[np.ndarray, tuple]:
@@ -629,9 +625,7 @@ def home(
     return out
 
 
-# ---------------------------------------------------------------------------
 # perception
-# ---------------------------------------------------------------------------
 
 
 def _on_robot(state: dict[str, Any], points: np.ndarray, radius: float = 0.045) -> np.ndarray:
@@ -850,9 +844,7 @@ def object_geometry(points: np.ndarray) -> dict[str, Any] | None:
     }
 
 
-# ---------------------------------------------------------------------------
 # perception without a depth image (RoboDojo's evaluation client sends none by default)
-# ---------------------------------------------------------------------------
 
 _WRISTS = {"cam_left_wrist": "left", "cam_right_wrist": "right"}
 
@@ -1260,9 +1252,7 @@ def locate(
 locate._readonly = True  # type: ignore[attr-defined]
 
 
-# ---------------------------------------------------------------------------
 # registration
-# ---------------------------------------------------------------------------
 
 _ARM = {"type": "string", "enum": list(ARMS)}
 SPECS: dict[str, dict[str, Any]] = {

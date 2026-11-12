@@ -41,9 +41,7 @@ def capture(env, env_ids):
         if isinstance(observations, dict):
             observation_map = observations
         else:
-            observation_map = {
-                env_id: observation for env_id, observation in zip(env_ids, observations)
-            }
+            observation_map = dict(zip(env_ids, observations))
         bad = blank_cameras(observation_map)
         if not bad:
             if rows:

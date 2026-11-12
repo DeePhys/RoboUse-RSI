@@ -35,7 +35,9 @@ class ExperienceDistiller:
             "Explain Why, How to apply, and Falsify, with evidence limits. "
             f"Current cell: {cell}.\nEvidence:\n" + json.dumps(evidence, ensure_ascii=False)
         )
-        value = self.generate({"prompt": prompt, "images": list(images), "schema": schema}, **options)
+        value = self.generate(
+            {"prompt": prompt, "images": list(images), "schema": schema}, **options
+        )
         import jsonschema
 
         jsonschema.validate(value, schema)

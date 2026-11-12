@@ -9,24 +9,39 @@ from openrsi.config.acceleration import METHODS, POLICY_METHODS, prepare_case
 
 
 def prepare(tmp_path, method, **overrides):
-    settings = dict(mode="accelerated", directory=tmp_path / method, task="stack_bowls",
-                    seed=0, layout=0, max_steps=60, socket_path="/tmp/test-kit.sock",
-                    worker_id=1, machine={"port_base": 19300})
+    settings = {
+        "mode": "accelerated",
+        "directory": tmp_path / method,
+        "task": "stack_bowls",
+        "seed": 0,
+        "layout": 0,
+        "max_steps": 60,
+        "socket_path": "/tmp/test-kit.sock",
+        "worker_id": 1,
+        "machine": {"port_base": 19300},
+    }
     settings.update(overrides)
     return prepare_case(method, **settings)
 
 
 def read(result, name):
-    return json.loads(next(Path(p).read_text()
-                           for p in result["config_paths"] if p.endswith("/" + name)))
+    return json.loads(
+        next(Path(p).read_text() for p in result["config_paths"] if p.endswith("/" + name))
+    )
 
 
 def test_eight_methods_keep_distinct_native_algorithms(tmp_path):
     results = {method: prepare(tmp_path, method) for method in METHODS}
     assert len(results) == 8
     assert {m: r["recipe"]["options"]["rollout"] for m, r in results.items()} == {
-        "roboicl": "icl", "spotter": "supervised", "rpent": "agent", "roboprobe": "motion_eef",
-        "hexashell": "robot_cells", "pyrualean": "pyrualean", "emerge": "agent", "embodied_evo": "agent",
+        "roboicl": "icl",
+        "spotter": "supervised",
+        "rpent": "agent",
+        "roboprobe": "motion_eef",
+        "hexashell": "robot_cells",
+        "pyrualean": "pyrualean",
+        "emerge": "agent",
+        "embodied_evo": "agent",
     }
     for method in ("rpent", "emerge", "embodied_evo"):
         config = read(results[method], "agent.json")
@@ -41,16 +56,31 @@ def test_eight_methods_keep_distinct_native_algorithms(tmp_path):
 
 def test_comparison_arms_preserve_model_and_rng(tmp_path):
     for method in ("rpent", "emerge", "pyrualean"):
-        arms = [prepare(tmp_path, method, mode=mode, directory=tmp_path / mode / method)
-                for mode in ("baseline", "accelerated")]
+        arms = [
+            prepare(tmp_path, method, mode=mode, directory=tmp_path / mode / method)
+            for mode in ("baseline", "accelerated")
+        ]
         name = "cells.json" if method == "pyrualean" else "agent.json"
         policies = [read(result, name)["services"]["policy"] for result in arms]
-        assert policies[0] == policies[1] == {
-            "adapter": "roboscope_policy", "settings": {
-                "socket_path": "/tmp/test-kit.sock", "seed": 0, "task": "stack_bowls", "timeout": 900}}
+        assert (
+            policies[0]
+            == policies[1]
+            == {
+                "adapter": "roboscope_policy",
+                "settings": {
+                    "socket_path": "/tmp/test-kit.sock",
+                    "seed": 0,
+                    "task": "stack_bowls",
+                    "timeout": 900,
+                },
+            }
+        )
         assert arms[0]["results_root"] != arms[1]["results_root"]
     left, right = [prepare(tmp_path, "rpent", directory=tmp_path / x) for x in ("left", "right")]
-    assert read(left, "agent.json")["experience"]["root"] != read(right, "agent.json")["experience"]["root"]
+    assert (
+        read(left, "agent.json")["experience"]["root"]
+        != read(right, "agent.json")["experience"]["root"]
+    )
 
 
 def test_emerge_retries_stalled_attempt_without_extending_total_call_budget(tmp_path):
@@ -60,16 +90,20 @@ def test_emerge_retries_stalled_attempt_without_extending_total_call_budget(tmp_
         for binding in config["bindings"].values():
             if binding.get("service") == "model":
                 assert binding["profile"] == {
-                    "effort": "medium", "timeout": 360, "attempt_timeout": 180, "timeout_retries": 1,
+                    "effort": "medium",
+                    "timeout": 360,
+                    "attempt_timeout": 180,
+                    "timeout_retries": 1,
                 }
 
 
 def test_evo_arms_use_native_playground_instructions_and_separate_knowledge(tmp_path):
     from openrsi.execution.code.configuration import code_session_options
 
-    configs = [read(prepare(tmp_path, "embodied_evo", mode=mode,
-                            directory=tmp_path / mode), "agent.json")
-               for mode in ("baseline", "accelerated")]
+    configs = [
+        read(prepare(tmp_path, "embodied_evo", mode=mode, directory=tmp_path / mode), "agent.json")
+        for mode in ("baseline", "accelerated")
+    ]
     for config in configs:
         assert config["services"]["environment"]["adapter"] == "attached_benchmark"
         assert code_session_options(config["code_session"])["allow_reset"] is True
@@ -133,16 +167,27 @@ def test_venv_interpreter_symlinks_are_preserved(tmp_path):
     executable = tmp_path / "venv/bin/python"
     executable.parent.mkdir(parents=True)
     executable.symlink_to(target)
-    result = prepare(tmp_path, "roboicl", machine={"sim_python": str(executable),
-                                                  "policy_python": str(executable)})
+    result = prepare(
+        tmp_path,
+        "roboicl",
+        machine={"sim_python": str(executable), "policy_python": str(executable)},
+    )
     assert result["command"][0] == str(executable)
     assert result["services"][0]["command"][0] == str(executable)
 
 
-@pytest.mark.parametrize("overrides", [
-    {"max_steps": 0}, {"seed": True}, {"task": "../secret"}, {"mode": "native"},
-    {"worker_id": 9999}, {"socket_path": ""}, {"machine": {"sam3_device": "cpu"}},
-])
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"max_steps": 0},
+        {"seed": True},
+        {"task": "../secret"},
+        {"mode": "native"},
+        {"worker_id": 9999},
+        {"socket_path": ""},
+        {"machine": {"sam3_device": "cpu"}},
+    ],
+)
 def test_invalid_cases_fail_before_writing(tmp_path, overrides):
     with pytest.raises(ValueError):
         prepare(tmp_path, "rpent", **overrides)

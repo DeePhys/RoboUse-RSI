@@ -70,7 +70,10 @@ class OpenRSIInteractionProtocol:
             MemoryEvent("annotation", TypedContent(schema, asdict(event)), unit_id)
             for schema, values in (
                 ("openrsi.monitor_event/v1", interaction.monitor_events),
-                ("openrsi.orchestration.recovery.planning_event/v1", interaction.intervention_events),
+                (
+                    "openrsi.orchestration.recovery.planning_event/v1",
+                    interaction.intervention_events,
+                ),
             )
             for event in values
         )

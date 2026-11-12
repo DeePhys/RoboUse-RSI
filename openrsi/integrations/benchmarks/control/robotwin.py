@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -553,8 +554,8 @@ class RoboTwinControlMixin:
         start = {s: self._ee_pose(s) for s in _SIDES}
         quat = {s: _quat_normalize(start[s][3:]) for s in sides}
         requested = {s: float(np.linalg.norm(tgt[s] - start[s][:3])) for s in sides}
-        travelled = {s: 0.0 for s in sides}
-        aim: dict[str, Any] = {s: None for s in sides}
+        travelled = dict.fromkeys(sides, 0.0)
+        aim: dict[str, Any] = dict.fromkeys(sides)
         last_dist = max(requested.values()) if sides else 0.0
         stalled, steps, fine_steps = 0, 0, 0
         reason, failed_arm = "arrived", None
@@ -844,7 +845,7 @@ class RoboTwinControlMixin:
             return out
         n = self._n_segments(min(dmax, MAX_TOTAL_M))
         steps, done = 0, 0
-        travelled = {s: 0.0 for s in deltas}
+        travelled = dict.fromkeys(deltas, 0.0)
         out: dict[str, Any] = {}
         for i in range(1, n + 1):
             last = i == n

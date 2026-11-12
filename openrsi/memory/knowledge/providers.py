@@ -78,7 +78,7 @@ class ExperienceProvider:
         root = self.root
         corpus = ExperienceCorpus(root / "working")
         snapshot = corpus.snapshot()
-        if not any((name != "MEMORY.md" for name in snapshot["files"])):
+        if not any(name != "MEMORY.md" for name in snapshot["files"]):
             raise ValueError("No experience was published")
         destination = root / "frozen"
         destination.mkdir(parents=True, exist_ok=False)

@@ -38,7 +38,7 @@ def _decode(obj):
             if dtype not in _FMT:
                 return {"_unsupported_dtype": dtype, "shape": shape}
             fmt, size = _FMT[dtype]
-            flat = list(struct.unpack("<%d%s" % (len(raw) // size, fmt), raw))
+            flat = list(struct.unpack(f"<{len(raw) // size}{fmt}", raw))
             for dim in reversed(shape[1:]):
                 flat = [flat[i : i + dim] for i in range(0, len(flat), dim)]
             return flat

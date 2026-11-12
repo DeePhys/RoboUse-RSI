@@ -35,6 +35,7 @@ def assemble(config, services, directory, *, workflow=None, session=None):
         if workflow is not None
         else builtin_methods().build(config.get("method"), context_kind="agent")
     )
+    validate_workflow_capabilities(config, workflow)
     environment = ServiceEnvironment(
         services.role(config.get("environment_role", "environment"), session=session)
     )
@@ -43,6 +44,58 @@ def assemble(config, services, directory, *, workflow=None, session=None):
     for name, definition in config.get("policies", {}).items():
         policies[name] = bind_policy(services, definition, name, session=session)
     robot = RobotCapabilities(environment, codec, policies=policies)
+    tools = _register_capabilities(config, services, robot, environment)
+    memory, access, snapshot = _configure_memory(config, tools, directory)
+    agent_type = ModelAgent
+    if config["agent"].get("kind") == "native_tools":
+        from openrsi.orchestration.agents.native_tools import NativeToolAgent
+
+        agent_type = NativeToolAgent
+    agent = agent_type(
+        services.role(config["agent"]["role"]), decision_policy(config["agent"]["policy"])
+    )
+    if "replay" in config:
+        from openrsi.orchestration.agents.grounded_plan import GroundedPlanAgent, validate_plan
+
+        validate_plan(config["replay"]["plan"], tools.specifications())
+        agent = GroundedPlanAgent(**config["replay"])
+    orchestration, loader = _configure_verification(config, services, workflow)
+    agent = _attach_code_session(config, agent, tools, robot, environment, directory)
+    if config.get("emerge", {}).get("orchestration") is not None:
+        from openrsi.methods.emerge.assembly import attach_emerge
+
+        agent, tools = attach_emerge(
+            agent,
+            tools,
+            robot,
+            workflow,
+            services,
+            directory,
+            {**orchestration, "verifier_role": config["emerge"]["verifier_role"]},
+            loader,
+        )
+    elif "planning" in config:
+        from openrsi.orchestration.planning.tools import attach_planning
+
+        agent = attach_planning(agent, tools, config["planning"], services, directory)
+    runner = AgentRunner(
+        workflow=workflow,
+        recorder=getattr(services, "recorder", None),
+        agent=agent,
+        tools=tools,
+        observe=robot.observe,
+        episode_done=robot.done,
+        memory=memory,
+        max_decisions=config.get("max_decisions", 100),
+        max_tool_calls=config.get("max_tool_calls", 100),
+        call_options=lambda turn: {"directory": str(Path(directory) / f"decision-{turn:04d}")},
+    )
+    runner.experience = access
+    runner.experience_snapshot = snapshot if access is not None else None
+    return environment, runner
+
+
+def _register_capabilities(config, services, robot, environment):
     tools = CapabilityRegistry()
     if "perception" in config:
         from openrsi.execution.tools.perception import register_segmentation
@@ -61,7 +114,7 @@ def assemble(config, services, directory, *, workflow=None, session=None):
             parameters=config["actions"]["parameters"],
             decode=lambda args, obs: native_chunk(args["actions"]),
         )
-    if policies:
+    if config.get("policies"):
         robot.register_policy(tools, max_steps=config.get("max_policy_steps", 100))
     for definition in config.get("skills", []):
         register_policy_skill(tools, robot, definition)
@@ -104,16 +157,22 @@ def assemble(config, services, directory, *, workflow=None, session=None):
             ),
             observe=robot.observe,
         )
+    return tools
+
+
+def _configure_memory(config, tools, directory):
     settings = config.get("memory", {})
-    memory = ToolMemory(
-        AnchoredTrajectoryView(settings.get("count", 25), retain_latest=True)
-        if settings.get("strategy") == "anchored"
-        else RecentInteractionView(settings.get("count", 20))
-        if settings.get("strategy") == "recent"
-        else None
-    )
+    strategy = settings.get("strategy", "full")
+    if strategy == "anchored":
+        selection = AnchoredTrajectoryView(settings.get("count", 25), retain_latest=True)
+    elif strategy == "recent":
+        selection = RecentInteractionView(settings.get("count", 20))
+    else:
+        selection = None
+    memory = ToolMemory(selection)
     memory.reset(maximum=settings.get("maximum"))
     access = None
+    snapshot = None
     if "experience" in config:
         settings = config["experience"]
         corpus = ExperienceCorpus(settings["root"])
@@ -141,92 +200,66 @@ def assemble(config, services, directory, *, workflow=None, session=None):
             "completed", data={"trace": memory.trace(args["call_id"])}
         ),
     )
-    agent_type = ModelAgent
-    if config["agent"].get("kind") == "native_tools":
-        from openrsi.orchestration.agents.native_tools import NativeToolAgent
+    return memory, access, snapshot
 
-        agent_type = NativeToolAgent
-    agent = agent_type(
-        services.role(config["agent"]["role"]), decision_policy(config["agent"]["policy"])
-    )
-    if "replay" in config:
-        from openrsi.orchestration.agents.grounded_plan import GroundedPlanAgent, validate_plan
 
-        validate_plan(config["replay"]["plan"], tools.specifications())
-        agent = GroundedPlanAgent(**config["replay"])
+def validate_workflow_capabilities(config, workflow):
+    """Reject missing hooks before creating tools, code sessions or services."""
+    verification = "emerge" in config or "verification" in config
+    if getattr(workflow, "requires_verification", False) and not verification:
+        raise ValueError("Selected workflow requires verification settings")
+    required = {"configure_verification"} if verification else set()
+    if "orchestration" in config.get("emerge", {}):
+        required.update({"configure_orchestration", "before_tool", "after_step", "after_tool"})
+    missing = sorted(name for name in required if not callable(getattr(workflow, name, None)))
+    if missing:
+        raise ValueError(
+            f"Workflow must implement {', '.join(missing)} for the selected capabilities"
+        )
+
+
+def _configure_verification(config, services, workflow):
     verification_key = "emerge" if "emerge" in config else "verification"
-    if verification_key in config:
-        from openrsi.config.execution_features import EMERGE_PROMPTS
-        from openrsi.evaluation.verification.subgoal import SubgoalVerifier
-        from openrsi.memory.knowledge.documents import SkillsLoader
+    if verification_key not in config:
+        return None, None
+    from openrsi.config.execution_features import EMERGE_PROMPTS
+    from openrsi.evaluation.verification.subgoal import SubgoalVerifier
+    from openrsi.memory.knowledge.documents import SkillsLoader
 
-        if not callable(getattr(workflow, "configure_verification", None)):
-            raise ValueError(
-                "Workflow must implement configure_verification for verification settings"
-            )
-        settings = dict(config[verification_key])
-        orchestration = settings.pop("orchestration", None)
-        verifier = SubgoalVerifier(
-            services.role(settings.pop("verifier_role")),
-            decision_policy(config["agent"]["policy"]),
-        )
-        workspace = settings.pop("workspace", None)
-        loader = SkillsLoader(
-            Path(workspace) if workspace else None,
-            EMERGE_PROMPTS if verification_key == "emerge" else None,
-        )
-        skills = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
-        workflow.configure_verification(verifier, skills=skills, **settings)
-    if "code_session" in config:
-        from openrsi.execution.code.configuration import code_session_options
-        from openrsi.execution.code.session import PersistentCodeSession, SessionAgent
-
-        environment_service = config["bindings"][config.get("environment_role", "environment")][
-            "service"
-        ]
-        same_scene_reset = (
-            config["services"][environment_service]["adapter"] == "attached_benchmark"
-        )
-        code_session = PersistentCodeSession(
-            robot,
-            Path(directory) / "programs",
-            reset_scene=(lambda: environment.reset()) if same_scene_reset else None,
-            **code_session_options(config["code_session"]),
-        )
-        code_session.register(tools)
-        agent = SessionAgent(agent, code_session)
-    if config.get("emerge", {}).get("orchestration") is not None:
-        from openrsi.methods.emerge.assembly import attach_emerge
-
-        agent, tools = attach_emerge(
-            agent,
-            tools,
-            robot,
-            workflow,
-            services,
-            directory,
-            {**orchestration, "verifier_role": config["emerge"]["verifier_role"]},
-            loader,
-        )
-    elif "planning" in config:
-        from openrsi.orchestration.planning.tools import attach_planning
-
-        agent = attach_planning(agent, tools, config["planning"], services, directory)
-    runner = AgentRunner(
-        workflow=workflow,
-        recorder=getattr(services, "recorder", None),
-        agent=agent,
-        tools=tools,
-        observe=robot.observe,
-        episode_done=robot.done,
-        memory=memory,
-        max_decisions=config.get("max_decisions", 100),
-        max_tool_calls=config.get("max_tool_calls", 100),
-        call_options=lambda turn: {"directory": str(Path(directory) / f"decision-{turn:04d}")},
+    settings = dict(config[verification_key])
+    orchestration = settings.pop("orchestration", None)
+    verifier = SubgoalVerifier(
+        services.role(settings.pop("verifier_role")),
+        decision_policy(config["agent"]["policy"]),
     )
-    runner.experience = access
-    runner.experience_snapshot = snapshot if access is not None else None
-    return environment, runner
+    workspace = settings.pop("workspace", None)
+    loader = SkillsLoader(
+        Path(workspace) if workspace else None,
+        EMERGE_PROMPTS if verification_key == "emerge" else None,
+    )
+    skills = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
+    workflow.configure_verification(verifier, skills=skills, **settings)
+    return orchestration, loader
+
+
+def _attach_code_session(config, agent, tools, robot, environment, directory):
+    if "code_session" not in config:
+        return agent
+    from openrsi.execution.code.configuration import code_session_options
+    from openrsi.execution.code.session import PersistentCodeSession, SessionAgent
+
+    environment_service = config["bindings"][config.get("environment_role", "environment")][
+        "service"
+    ]
+    same_scene_reset = config["services"][environment_service]["adapter"] == "attached_benchmark"
+    code_session = PersistentCodeSession(
+        robot,
+        Path(directory) / "programs",
+        reset_scene=(lambda: environment.reset()) if same_scene_reset else None,
+        **code_session_options(config["code_session"]),
+    )
+    code_session.register(tools)
+    return SessionAgent(agent, code_session)
 
 
 def run_from_options(args):
@@ -236,6 +269,7 @@ def run_from_options(args):
 
     output = configured_output(config, args)
     workflow = builtin_methods().build(config.get("method"), context_kind="agent")
+    validate_workflow_capabilities(config, workflow)
     registry = builtin_registry()
     if args.dry_run and any(s.adapter == "attached_benchmark" for s in definitions.values()):
         from openrsi.runtime.hosts.robodojo_agent import preview_adapter

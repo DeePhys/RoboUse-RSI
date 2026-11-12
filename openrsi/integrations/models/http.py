@@ -51,9 +51,7 @@ class LocalPi05Adapter(PolicyHTTPAdapter):
             {"python", "weights", "device", "port", "timeout", "startup_timeout", "log"},
             {"weights", "port", "log"},
         )
-        self.python = Path(
-            config.get("python", PROJECT_ROOT / ".venv/bin/python")
-        )
+        self.python = Path(config.get("python", PROJECT_ROOT / ".venv/bin/python"))
         self.weights = Path(config["weights"]).expanduser().resolve()
         if not self.python.is_file() or not self.weights.is_dir():
             raise ValueError(

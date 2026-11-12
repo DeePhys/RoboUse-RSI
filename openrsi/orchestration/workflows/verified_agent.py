@@ -13,6 +13,7 @@ from openrsi.core.workflows import AgentRunResult
 
 class VerifiedAgentWorkflow:
     context_kind = "agent"
+    requires_verification = True
 
     def __init__(self):
         self.verifier = None

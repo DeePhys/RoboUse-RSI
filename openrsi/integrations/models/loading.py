@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import importlib
-from typing import Mapping
+from collections.abc import Mapping
 
 from openrsi.config.policies import POLICIES, ModelDefinition  # noqa: F401
 from openrsi.core.policy import PolicyModel

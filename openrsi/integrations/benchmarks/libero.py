@@ -67,36 +67,36 @@ class LiberoEnvironment:
         }
         self.max_steps = max_steps
         cfg = OmegaConf.create(
-            dict(
-                env_type="libero",
-                task_suite_name=suite,
-                auto_reset=False,
-                ignore_terminations=False,
-                max_steps_per_rollout_epoch=max_steps,
-                max_episode_steps=max_steps,
-                use_rel_reward=False,
-                use_step_penalty=False,
-                reward_coef=1.0,
-                reset_gripper_open=True,
-                is_eval=True,
-                seed=seed,
-                group_size=1,
-                use_fixed_reset_state_ids=True,
-                use_ordered_reset_state_ids=True,
-                specific_reset_id=reset_id,
-                video_cfg={
+            {
+                "env_type": "libero",
+                "task_suite_name": suite,
+                "auto_reset": False,
+                "ignore_terminations": False,
+                "max_steps_per_rollout_epoch": max_steps,
+                "max_episode_steps": max_steps,
+                "use_rel_reward": False,
+                "use_step_penalty": False,
+                "reward_coef": 1.0,
+                "reset_gripper_open": True,
+                "is_eval": True,
+                "seed": seed,
+                "group_size": 1,
+                "use_fixed_reset_state_ids": True,
+                "use_ordered_reset_state_ids": True,
+                "specific_reset_id": reset_id,
+                "video_cfg": {
                     "save_video": False,
                     "info_on_video": False,
                     "video_base_dir": str(base / "videos"),
                 },
-                init_params={
+                "init_params": {
                     "camera_heights": 256,
                     "camera_widths": 256,
                     "camera_depths": True,
                     "horizon": max_steps,
                     "control_freq": self.control_freq,
                 },
-            )
+            }
         )
         self.native = LiberoEnv(
             cfg=cfg, num_envs=1, seed_offset=0, total_num_processes=1, worker_info=None

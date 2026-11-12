@@ -47,7 +47,10 @@ def test_eight_methods_probe_interpreter_symlinks_and_runtime_imports(tmp_path, 
 
     monkeypatch.setattr(subprocess, "run", probe)
     assert check_runtime_dependencies(settings, METHODS) == []
-    assert [command[0] for command, _ in seen] == [settings["sim_python"], settings["policy_python"]]
+    assert [command[0] for command, _ in seen] == [
+        settings["sim_python"],
+        settings["policy_python"],
+    ]
     for _, kwargs in seen:
         assert kwargs["env"]["ROBODOJO_ROOT"] == settings["benchmark_root"]
         assert kwargs["env"]["CUDA_VISIBLE_DEVICES"] == ""
@@ -66,10 +69,21 @@ def test_missing_transitive_import_names_affected_environment(tmp_path, monkeypa
     settings = machine(tmp_path)
 
     def probe(command, **kwargs):
-        errors = [] if command[0] == settings["sim_python"] else [{
-            "module": "openrsi.methods.roboicl.policy.policy", "missing_module": "h5py",
-            "error_type": "ModuleNotFoundError", "error": "No module named h5py"}]
-        return SimpleNamespace(returncode=0, stdout="OPENRSI_IMPORT_PREFLIGHT=" + json.dumps(errors), stderr="")
+        errors = (
+            []
+            if command[0] == settings["sim_python"]
+            else [
+                {
+                    "module": "openrsi.methods.roboicl.policy.policy",
+                    "missing_module": "h5py",
+                    "error_type": "ModuleNotFoundError",
+                    "error": "No module named h5py",
+                }
+            ]
+        )
+        return SimpleNamespace(
+            returncode=0, stdout="OPENRSI_IMPORT_PREFLIGHT=" + json.dumps(errors), stderr=""
+        )
 
     monkeypatch.setattr(subprocess, "run", probe)
     errors = check_runtime_dependencies(settings, ["roboicl"])
@@ -93,7 +107,9 @@ def test_probe_timeout_is_reported_as_dependency_failure(tmp_path, monkeypatch):
 
 def test_missing_ffmpeg_fails_before_claiming_any_episode(tmp_path, monkeypatch):
     settings = machine(tmp_path)
-    monkeypatch.setattr("openrsi.evaluation.comparison.preflight.shutil.which", lambda *args, **kwargs: None)
+    monkeypatch.setattr(
+        "openrsi.evaluation.comparison.preflight.shutil.which", lambda *args, **kwargs: None
+    )
     errors = check_runtime_dependencies(settings, ["roboicl"])
     assert len(errors) == 1
     assert errors[0]["executable"] == "ffmpeg"
@@ -102,9 +118,18 @@ def test_missing_ffmpeg_fails_before_claiming_any_episode(tmp_path, monkeypatch)
 def test_prepared_case_exports_source_root_and_synchronous_rendering(tmp_path):
     settings = machine(tmp_path)
     for mode in ("baseline", "accelerated"):
-        result = prepare_case("roboicl", mode=mode, directory=tmp_path / mode,
-                              task="stack_bowls", seed=0, layout=0, max_steps=60,
-                              socket_path="", worker_id=0, machine=settings)
+        result = prepare_case(
+            "roboicl",
+            mode=mode,
+            directory=tmp_path / mode,
+            task="stack_bowls",
+            seed=0,
+            layout=0,
+            max_steps=60,
+            socket_path="",
+            worker_id=0,
+            machine=settings,
+        )
         assert result["env"]["ROBODOJO_ROOT"] == settings["benchmark_root"]
         assert str(tmp_path / "sim_python/bin") in result["env"]["PATH"]
         kit_args = result["recipe"]["options"]["kit_args"]

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -19,7 +20,9 @@ class Observation:
 
     @property
     def remaining_steps(self):
-        return None if self.episode_step_limit is None else max(0, self.episode_step_limit - self.step)
+        return (
+            None if self.episode_step_limit is None else max(0, self.episode_step_limit - self.step)
+        )
 
     def __post_init__(self):
         if self.episode_step_limit is not None and (

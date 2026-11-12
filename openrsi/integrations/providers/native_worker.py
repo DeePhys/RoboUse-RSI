@@ -62,7 +62,7 @@ class Mailbox:
                     return result.get(timeout=0.2)
                 except queue.Empty:
                     if self.stopped.is_set():
-                        raise RuntimeError("Session ended before tool execution")
+                        raise RuntimeError("Session ended before tool execution") from None
         finally:
             with self.lock:
                 self.pending.pop(call_id, None)

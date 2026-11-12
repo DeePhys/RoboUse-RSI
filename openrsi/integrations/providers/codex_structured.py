@@ -51,12 +51,17 @@ def _live_process_group(group):
 def _run_process(command, *, input, text, env, stdout, stderr, timeout):
     """Stop the CLI and its process group before a timeout can be retried."""
     with subprocess.Popen(
-        command, stdin=subprocess.PIPE, text=text, env=env, stdout=stdout, stderr=stderr,
+        command,
+        stdin=subprocess.PIPE,
+        text=text,
+        env=env,
+        stdout=stdout,
+        stderr=stderr,
         start_new_session=True,
     ) as process:
         try:
             process.communicate(input=input, timeout=timeout)
-        except BaseException:
+        except BaseException as exc:
             # Tools are disabled, but a configured CLI wrapper may still spawn
             # children. Killing only that wrapper leaves requests running during
             # the next attempt. Never signal the enclosing simulator's group.
@@ -71,7 +76,9 @@ def _run_process(command, *, input, text, env, stdout, stderr, timeout):
             cleanup_deadline = time.monotonic() + 5
             while _live_process_group(process.pid):
                 if time.monotonic() >= cleanup_deadline:
-                    raise RuntimeError("Codex process group did not stop; refusing to retry")
+                    raise RuntimeError(
+                        "Codex process group did not stop; refusing to retry"
+                    ) from exc
                 time.sleep(0.01)
             raise
         return subprocess.CompletedProcess(command, process.returncode)
@@ -100,7 +107,12 @@ def _run_inference(command, *, prompt, env, directory, timeout, attempt_timeout,
         ):
             try:
                 result = _run_process(
-                    command, input=prompt, text=True, env=env, stdout=out, stderr=err,
+                    command,
+                    input=prompt,
+                    text=True,
+                    env=env,
+                    stdout=out,
+                    stderr=err,
                     timeout=limit,
                 )
             except subprocess.TimeoutExpired as exc:
@@ -233,8 +245,13 @@ class CodexStructuredAdapter(BaseAdapter):
         for key in ("ASTRA_API_KEY", "OPENAI_API_KEY", "CODEX_API_KEY"):
             env.pop(key, None)
         result, attempts = _run_inference(
-            command + ["-"], prompt=prompt, env=env, directory=directory,
-            timeout=timeout, attempt_timeout=attempt_timeout, retries=retries,
+            command + ["-"],
+            prompt=prompt,
+            env=env,
+            directory=directory,
+            timeout=timeout,
+            attempt_timeout=attempt_timeout,
+            retries=retries,
         )
         if result.returncode:
             raise RuntimeError(f"Codex inference exit {result.returncode}: {directory}")
@@ -274,7 +291,10 @@ class CodexStructuredAdapter(BaseAdapter):
             raise RuntimeError("Missing measured model usage")
         raw_text = (directory / "output.json").read_text()
         record_evidence(
-            "llm", "response.received", body={"raw_text": raw_text}, usage=usage,
+            "llm",
+            "response.received",
+            body={"raw_text": raw_text},
+            usage=usage,
             usage_complete=len(attempts) == 1,
             attempts=attempts,
         )
