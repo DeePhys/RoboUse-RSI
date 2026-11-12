@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 from openrsi.core.decisions import Capability, ToolOutcome
-from openrsi.methods.emerge.agent import EmergeAgent
-from openrsi.methods.emerge.state import EmergeState
-from openrsi.methods.emerge.verification import EmergeVerifier
+from openrsi.evaluation.verification.emerge import EmergeVerifier
+from openrsi.orchestration.agents.emerge import EmergeAgent
+from openrsi.orchestration.planning.emerge import EmergeState
 from openrsi.utils.io.json import atomic_json
 from openrsi.utils.serialization import plain
 
@@ -70,7 +70,7 @@ def attach_emerge(agent, tools, robot, workflow, services, directory, settings, 
     )
     robot.execution_observer = workflow.after_step
     if settings.get("perception_role"):
-        from openrsi.methods.emerge.perception_tools import register_perception
+        from openrsi.orchestration.assembly.perception import register_perception
 
         register_perception(tools, services, robot, state, root, settings)
 

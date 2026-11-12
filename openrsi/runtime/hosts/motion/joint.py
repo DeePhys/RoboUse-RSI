@@ -11,10 +11,10 @@ from pathlib import Path
 from openrsi.config.motion_planning import validate_rgb_only_depth
 from openrsi.core.motion import CapabilityFailure, InfrastructureFailure
 from openrsi.core.types import ActionChunk
+from openrsi.execution.policies.motion.joint import JointAgentPolicy
 from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from openrsi.integrations.benchmarks.motion.adapter import _action_spec, _observation
 from openrsi.integrations.providers.tool_codex import planner_client_from_env
-from openrsi.methods.roboprobe.agents.joint import JointAgentPolicy
 from openrsi.orchestration.workflows.motion_planning import MotionPlanningWorkflow
 from openrsi.runtime.recording import ExperimentRecorder
 

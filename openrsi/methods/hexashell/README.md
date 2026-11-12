@@ -17,7 +17,7 @@
 
 ## 实现与扩展
 
-cells 执行器在 `execution/code/cells`，通用流程在 `orchestration/workflows/robot_cells.py`。`runner.py` 保留旧 shell 路径。机器人 API 和动作 preflight 复用 Execution/Robotics；任务包校验由 `integrations/hexashell` 负责。
+cells 执行器在 `execution/code/cells`，通用流程在 `orchestration/workflows/robot_cells.py`。`execution/code/shell/controller.py` 提供旧 shell 协议。机器人 API 和动作 preflight 复用 Execution/Robotics；任务包校验由 `integrations/hexashell` 负责。
 
 ## 使用
 

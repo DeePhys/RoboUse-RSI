@@ -37,7 +37,7 @@
 | [workflows/native_policy.py](native_policy.py) | 独立策略进程与主线程仿真交替运行 | `start / next_action / execute / finish` |
 | [workflows/code_dialogue.py](code_dialogue.py) | 代码对话的询问、反馈、提醒与终止顺序 | `ask / remember / execute / nudge`，以及预算与终止状态 |
 | [policies.py](../rules.py) | 局部流程规则，目前为连续风险确认 | `ConsecutiveRisk.update(verdict)` |
-| [registry.py](../../methods/registry.py) | 内置方法注册、扩展包加载、上下文匹配检查 | `register / build` |
+| [registry.py](../../orchestration/registry.py) | 内置方法注册、扩展包加载、上下文匹配检查 | `register / build` |
 
 ### Agent：决策—工具—反馈
 
@@ -144,7 +144,8 @@ RoboCasa/RoboTwin 的现有 `supervise` 成对实验驱动不接收这套 `windo
 
 ```python
 from openrsi.core.workflows import AgentRunResult
-from openrsi.methods.registry import builtin_methods
+from openrsi.orchestration.registry import builtin_methods
+
 
 class OneDecision:
     context_kind = "agent"
@@ -156,6 +157,7 @@ class OneDecision:
         result = context.execute(decision)
         return result if result is not None else context.finish("one_decision_complete")
 
+
 registry = builtin_methods()
 registry.register("one_decision", OneDecision)
 workflow = registry.build({"name": "one_decision"}, context_kind="agent")
@@ -164,7 +166,7 @@ workflow = registry.build({"name": "one_decision"}, context_kind="agent")
 
 `execute()` 只接受当前尚未执行的决定。方法不能绕过调用去重、真实步数校验、工具预算、取消或线程约束。
 
-在当前源码中新增方法，可直接设置 `method.name: openrsi.methods.my_method.workflow:Workflow`。使用 `python -m openrsi methods create my_method` 生成设置、工作流和说明，见 [可运行示例](../../methods/example/README.md)。加载器仍检查 `context_kind`；Agent 装配会在启动服务前检查验证和角色编排所需的接口。
+在当前源码中新增方法，可直接设置 `method.name: openrsi.methods.my_method.workflow:Workflow`。`python -m openrsi methods create my_method` 默认仅生成配置和说明；确需新流程时再添加可选工作流，见 [可运行示例](../../methods/example/README.md)。加载器仍检查 `context_kind`；Agent 装配会在启动服务前检查验证和角色编排所需的接口。
 
 若将方法发布为独立扩展包，可在扩展包的 `pyproject.toml` 注册：
 

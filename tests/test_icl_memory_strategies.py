@@ -134,8 +134,8 @@ def test_icl_routes_full_and_reproduction_profile_routes_anchored():
 
 
 def test_owned_agent_selects_memory_without_monkeypatch(tmp_path, monkeypatch):
+    from openrsi.execution.policies.icl.policy import ICLAgent
     from openrsi.memory.trajectory import AnchoredTrajectoryMemory
-    from openrsi.methods.roboicl.policy.policy import ICLAgent
 
     config = tmp_path / "harness.json"
     config.write_text(

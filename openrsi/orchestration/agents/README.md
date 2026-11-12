@@ -239,7 +239,7 @@ judge  → codex_structured → GPT
 
 一次 `policy.run` 是一个上层交互，其内部控制步使用 `parent_call_id` 和 trace ID 关联。默认上下文给出执行摘要、前后观测和 trace 引用，需要细节时再查询。原语执行的细粒度反馈由原语控制器提供，runtime 不把整个原语伪装成一个已执行控制步。
 
-原有 RoboDojo ICL 策略的特殊上下文、回执和 RPC 生命周期仍由 `methods/roboicl/policy/` 保留，以维持已有实验的输入输出语义；通用 `orchestration/agents` 只负责一次决策，不承载该策略的运行状态。原来的 `openrsi icl` 命令继续使用该策略适配器。新 Agent 循环不宣称已数值复现旧轨迹，也不把旧单体策略作为通用 Agent 的基类。
+原有 RoboDojo ICL 策略的特殊上下文、回执和 RPC 生命周期仍由 `execution/policies/icl/` 保留，以维持已有实验的输入输出语义；通用 `orchestration/agents` 只负责一次决策，不承载该策略的运行状态。原来的 `openrsi icl` 命令继续使用该策略适配器。新 Agent 循环不宣称已数值复现旧轨迹，也不把旧单体策略作为通用 Agent 的基类。
 
 ## 验证范围
 

@@ -24,8 +24,8 @@ from openrsi.core.motion import (
     Observation,
     Policy,
 )
-from openrsi.methods.roboprobe.agents.images import encode_jpeg_data_uri
-from openrsi.methods.roboprobe.agents.joint import JointAgentPolicy
+from openrsi.execution.policies.motion.joint import JointAgentPolicy
+from openrsi.memory.context.motion_images import encode_jpeg_data_uri
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1"
 
@@ -313,7 +313,7 @@ class _HTTPError(Exception):
 def test_joint_policy_satisfies_the_harness_contract():
     policy = _policy([])
     assert isinstance(policy, Policy)
-    assert policy.__class__.__module__ == "openrsi.methods.roboprobe.agents.joint"
+    assert policy.__class__.__module__ == "openrsi.execution.policies.motion.joint"
 
 
 def test_the_env_step_budget_is_reported_with_every_observation():

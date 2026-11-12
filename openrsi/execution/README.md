@@ -6,6 +6,9 @@
 | --- | --- |
 | `actions/` | 动作 episode、候选动作执行、能力调用和实际步数记账 |
 | `policies/` | VLA/WAM 绑定、有限预算 rollout、失败反馈 |
+| `policies/icl/` | 专家示范与交互历史驱动的动作块策略、请求预算与反馈 |
+| `policies/motion/` | LLM 直接生成关节/末端目标的闭环策略 |
+| `code/shell/` | 持久 shell 会话与机器人命令执行 |
 | `code/kernel/` | 隔离持久 Python worker、RPC、超时、停止和资源清理 |
 | `code/session.py` | 通用持久代码会话、程序产物、知识访问与执行预算 |
 | `code/dialogue/` | 代码对话执行接口、程序执行与 sandbox |

@@ -2,6 +2,7 @@
 
 import json
 import keyword
+import os
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -61,31 +62,49 @@ def available(*, root: Path = METHODS_ROOT) -> tuple[MethodDescription, ...]:
     )
 
 
-def create(name: str, *, root: Path = METHODS_ROOT) -> Path:
-    """Copy the tested example into a new package; never replace an existing method."""
+def create(name: str, *, source: str = "example", root: Path = METHODS_ROOT) -> Path:
+    """Copy a component preset; preserve its runner and relative resource locations."""
     if not name.isidentifier() or keyword.iskeyword(name) or name.startswith("_"):
         raise ValueError("Choose a public Python identifier, such as my_method")
+    template = describe(source).directory
+    if any(path.name != "__init__.py" for path in template.rglob("*.py")):
+        raise ValueError(
+            "Copy a settings-only preset; custom Python extensions need explicit ports"
+        )
     destination = root / name
     destination.mkdir()  # Refuse collisions before copying any file.
     try:
-        template = METHODS_ROOT / "example"
-        for filename in ("__init__.py", "workflow.py", "settings.json", "method.json", "README.md"):
+        for filename in ("__init__.py", "settings.json", "method.json", "README.md"):
             shutil.copyfile(template / filename, destination / filename)
         settings = load_mapping(destination / "settings.json")
-        settings["method"]["name"] = f"openrsi.methods.{name}.workflow:Workflow"
-        settings["experiment"]["method"] = name
+        if "experiment" in settings:
+            settings["experiment"]["method"] = name
+        # These are the fields whose loaders resolve paths relative to the config file.
+        # Launch options and agent corpus paths are relative to the working directory.
+        path_fields = (
+            ("python", "cwd") if "command" in settings else ("policy_python", "sam3_checkpoint")
+        )
+        for key in path_fields:
+            value = settings.get(key)
+            if not isinstance(value, str) or not value or Path(value).expanduser().is_absolute():
+                continue
+            if key == "python" and "/" not in value:
+                continue
+            # Resolving symlinks here would replace a venv interpreter with its base Python.
+            target = os.path.abspath(template / value)
+            settings[key] = os.path.relpath(target, destination.absolute())
         (destination / "settings.json").write_text(
             json.dumps(settings, indent=2) + "\n", encoding="utf-8"
         )
         metadata = load_mapping(destination / "method.json")
         metadata["title"] = name
-        metadata["description"] = "Local verified-agent method; edit workflow.py and settings.json."
+        metadata["description"] = f"Component preset based on {source}; edit settings.json."
         (destination / "method.json").write_text(
             json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
         )
         readme = (destination / "README.md").read_text(encoding="utf-8")
         (destination / "README.md").write_text(
-            readme.replace("methods/example", f"methods/{name}"), encoding="utf-8"
+            readme.replace(f"methods/{source}", f"methods/{name}"), encoding="utf-8"
         )
     except BaseException:
         shutil.rmtree(destination)

@@ -82,6 +82,9 @@ def test_dependency_direction_and_cli_ownership():
             },
         }
     )
+    # Component implementations must be reusable without importing a reference recipe.
+    for layer in subsystems - {"methods", "cli"}:
+        forbidden[layer].add("methods")
     # No empty placeholder subsystem or old horizontal package may pass the scan.
     for layer in subsystems:
         assert list((PACKAGE / layer).rglob("*.py")), layer

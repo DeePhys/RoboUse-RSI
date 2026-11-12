@@ -1,46 +1,54 @@
-# 自定义方法示例
+# 用已有组件创建一个方法
 
-这个方法在普通 verified agent 上增加一项行为：规划器只读取最近 `history_limit` 条历史，而验证器继续读取完整的本轮反馈。它用于展示扩展方式，不代表一种已发表方法。
+这个示例通过配置组合四项已有能力：Agent 决策循环、最近交互记忆、直接机器人控制和动作后的独立验证。没有专用算法代码。
 
 ```bash
 python -m openrsi methods create my_method
 python -m openrsi agent --config openrsi/methods/my_method/settings.json --dry-run
 ```
 
-复制后的目录包含：
-
 ```text
 my_method/
-├── __init__.py
-├── workflow.py       # 本方法的执行逻辑
-├── settings.json     # 模型、环境、工具、记忆、验证和预算
-├── method.json       # 展示名称和已有 CLI 入口
+├── __init__.py       # 包标记
+├── settings.json     # 组件选择、模型、工具、记忆、验证和预算
+├── method.json       # 展示名称、CLI 入口与配置参数
 └── README.md
 ```
 
-`settings.json` 的 `method.name` 指向 `openrsi.methods.my_method.workflow:Workflow`。`method.settings` 作为构造参数传给类，不需要修改 `registry.py`。修改方法目录里的代码后，下次运行就会加载修改后的类。
+## 先改配置
 
-## 如何修改
+`settings.json` 中的关键字段：
 
-1. 修改 `method.settings.history_limit`，改变规划器看到的历史长度。
-2. 修改 `workflow.py::prepare_decision`，改变本轮决策输入或提前返回 `Decision("finish", result=...)`。观察、反馈和工具清单来自 `DecisionInput`。
-3. 改变整体顺序时实现 `run(context)`：调用 `context.decide(prepare=...)`、`context.execute(decision)`、`context.finish(status)`。预算、取消、调用去重、记忆写入和记录由共享 AgentRunner 负责。
-4. 修改 `verification.max_recoveries`，改变失败后的恢复预算。`verification.verifier_role` 指向 `bindings` 中的模型角色；实际判断由 `evaluation.verification.SubgoalVerifier` 完成。
-5. 修改 `memory.strategy` 为 `full`、`recent` 或 `anchored`，选择公共 Memory 算法。可执行工具由 `actions`、`policies`、`primitives`、`skills`、`code_session` 等配置启用，并列入 `agent.policy.allowed_tools`。
-
-数据流是：`memory.ToolMemory → DecisionInput → Workflow → execution 的工具/策略 → ToolResult → evaluation 验证 → 下一轮决策`。`orchestration.assembly.agent.assemble` 完成装配，各模块的接口见 [架构说明](../../README.md)。如果现有上下文缺少要研究的操作，应扩展 `core` 契约和对应执行器，再让工作流调用。
-
-## 运行与验证
-
-```bash
-# 不启动模型或仿真，检查配置和工作流类型
-python -m openrsi agent --config openrsi/methods/example/settings.json --dry-run
-
-# 配置中 LIBERO 环境和模型服务可用后，实际执行
-python -m openrsi agent --config openrsi/methods/example/settings.json --output runs/custom-method
-
-# CPU 测试验证历史选择、失败恢复、真实工具回执和新方法加载
-python -m pytest tests/test_method_packages.py
+```json
+{
+  "method": {"name": "verified_agent"},
+  "memory": {"strategy": "recent", "count": 8},
+  "verification": {"verifier_role": "verifier", "max_recoveries": 1}
+}
 ```
 
-默认设置是 LIBERO 的小预算示例。切换到其他环境时，同时修改服务、动作表示和工具约束；只改 benchmark 名称不保证兼容。VLA/WAM 通过 `policies` 绑定，模型权重和机器人动作布局仍需匹配。
+这只是完整配置的片段，直接编辑现有文件对应字段即可。
+
+- 把 `memory.count` 改为 `3`：模型读取最近三个完整交互，原始记录仍全部保存。计数单位是交互，不是图片或消息条数。
+- 把 `memory` 改为 `{"strategy": "full"}`：读取全部交互；改为 `{"strategy": "anchored", "count": 8}`：选择锚点并保留最新反馈。
+- 把 `verification.max_recoveries` 改为 `0`：首次失败或未知验证后停止继续动作。
+- 若不需要动作后验证，把 `method.name` 改为 `agent`，同时删除 `verification`。模型仍可根据工具反馈继续决策。
+- 修改 `services.model` 和 `bindings.operator/verifier`：更换决策模型或独立验证模型。
+- 在 `policies` 配置 VLA 并允许 `policy.run`，或添加 `code_session` 并允许 `python.execute`，即可使用已有执行能力。字段和权限分别参照 HarnessVLA、EmbodiedEVO 的完整设置。
+
+配置中的 `planning` 注册计划工具；`actions` 注册直接动作工具；`agent.policy.allowed_tools` 决定模型可见的工具。模型不能仅靠声明一个工具名获得未装配的能力。
+
+## 从更接近的方案开始
+
+```bash
+python -m openrsi methods create my_evo --from embodied_evo
+python -m openrsi methods show my_evo
+```
+
+复制后保留源方案的运行协议与资源位置。八种方法各自的设置与组件归属见 [方法指南](../README.md)。并非所有方案都使用 `openrsi agent`；使用 `methods show` 查看实际入口。
+
+## 需要新增算法时
+
+仅当已有组件没有所需行为时再写代码。新增通用能力放入相应子系统；方法自己的少量编排可以用可选 Python 工厂接入，见 [工作流扩展](../../orchestration/workflows/README.md)。创建配置方案不需要继承 `Workflow` 或复制执行循环。
+
+默认设置使用 LIBERO 与模型服务。`--dry-run` 检查配置和装配，不启动模型推理或物理仿真。真实运行前准备对应服务。CPU 验证见 `tests/test_method_packages.py`；它不代表论文成功率。

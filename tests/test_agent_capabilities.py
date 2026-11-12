@@ -595,7 +595,7 @@ def test_agent_can_take_over_an_existing_episode_without_reset(anchored):
 
 
 def test_custom_workflow_uses_runtime_accounting_and_cannot_replay_decision():
-    from openrsi.methods.registry import builtin_methods
+    from openrsi.orchestration.registry import builtin_methods
 
     class OneDecision:
         context_kind = "agent"

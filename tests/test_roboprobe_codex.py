@@ -11,15 +11,15 @@ import pytest
 from openrsi.config.motion_planning import client_config_from_env
 from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import ActionSpec, InfrastructureFailure
+from openrsi.execution.policies.motion.eef import EefAgentPolicy
+from openrsi.execution.policies.motion.joint import JointAgentPolicy
 from openrsi.integrations.providers import codex_structured
 from openrsi.integrations.providers.tool_codex import (
     CodexAgentClient,
     _decision_input,
     planner_client_from_env,
 )
-from openrsi.methods.roboprobe.agents.eef import EefAgentPolicy
-from openrsi.methods.roboprobe.agents.joint import JointAgentPolicy
-from openrsi.methods.roboprobe.execution.host import resolve_environment_paths
+from openrsi.runtime.hosts.motion.host import resolve_environment_paths
 
 TOOLS = [
     {

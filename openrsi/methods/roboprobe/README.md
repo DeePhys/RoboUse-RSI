@@ -16,7 +16,7 @@ LLM 直接产生关节或末端控制目标；执行器根据机器人约束执�
 
 ## 实现与扩展
 
-`agents/eef.py` 与 `agents/joint.py` 实现两种决策协议，`execution.py` 连接 `MotionPlanningWorkflow`。运动学和目标编译位于 `robotics`，数据契约位于 `core`。修改目标生成在 Agent，修改可达性和运动检查在 Robotics/Evaluation。
+`execution/policies/motion/eef.py` 与 `joint.py` 提供两种决策协议，`runtime/hosts/motion/` 将其连接到 `MotionPlanningWorkflow`。运动学和目标编译位于 `robotics`，数据契约位于 `core`。修改目标生成在 Agent，修改可达性和运动检查在 Robotics/Evaluation。
 
 ## 使用
 

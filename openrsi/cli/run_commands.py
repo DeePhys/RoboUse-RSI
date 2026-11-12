@@ -125,7 +125,7 @@ def build_icl_parser():
     from openrsi.config.paths import CODE
     from openrsi.config.paths import data_root as get_data_root
     from openrsi.config.paths import results_root as get_results_root
-    from openrsi.methods.roboicl.run import GPU_SLOTS
+    from openrsi.runtime.launch.icl import GPU_SLOTS
 
     ap = argparse.ArgumentParser(description="Command-line arguments for icl.")
     ap.add_argument("task")
@@ -203,7 +203,7 @@ def icl(argv=None):
     options = parser.parse_args(
         ["--dry-run" if x == "--preflight" else x for x in argv] if argv is not None else None
     )
-    from openrsi.methods.roboicl.run import run_from_options
+    from openrsi.runtime.launch.icl import run_from_options
 
     return run_from_options(options)
 

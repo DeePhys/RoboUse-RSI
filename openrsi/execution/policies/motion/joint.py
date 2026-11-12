@@ -40,6 +40,12 @@ from openrsi.core.motion import (
     MotionPlan,
     Observation,
 )
+from openrsi.memory.context.motion_images import (
+    camera_is_masked,
+    encode_jpeg_data_uri,
+    masked_camera_names,
+    vision_model_view_array,
+)
 from openrsi.memory.conversation import ConversationMemory
 from openrsi.memory.ingestion.motion_demonstrations import (
     _DEFAULT_ICL_TEXT_FIELD,
@@ -48,12 +54,6 @@ from openrsi.memory.ingestion.motion_demonstrations import (
     _icl_text_root,
 )
 from openrsi.memory.selection.recent_images import recent_image_messages
-from openrsi.methods.roboprobe.agents.images import (
-    camera_is_masked,
-    encode_jpeg_data_uri,
-    masked_camera_names,
-    vision_model_view_array,
-)
 from openrsi.robotics.motion.joint_targets import (
     _interpolate_chunk,
     _named_targets_to_vector,

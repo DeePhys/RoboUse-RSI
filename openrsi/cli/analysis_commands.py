@@ -33,7 +33,7 @@ def build_replay_parser():
 def replay(argv=None):
     parser = build_replay_parser()
     options = parser.parse_args(argv)
-    from openrsi.methods.roboicl.replay import run_from_options
+    from openrsi.evaluation.runners.icl_replay import run_from_options
 
     return run_from_options(options)
 

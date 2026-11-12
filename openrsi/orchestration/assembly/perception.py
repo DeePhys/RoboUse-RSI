@@ -3,7 +3,7 @@
 from uuid import uuid4
 
 from openrsi.core.decisions import Capability, ToolCall, ToolOutcome
-from openrsi.methods.emerge.perception import EmergePerception
+from openrsi.orchestration.agents.perception import EmergePerception
 from openrsi.utils.io.json import atomic_json
 from openrsi.utils.serialization import plain
 

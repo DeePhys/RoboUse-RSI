@@ -268,7 +268,7 @@ def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
 
 
 def test_episode_workflow_can_change_check_phase_without_replacing_components():
-    from openrsi.methods.registry import builtin_methods
+    from openrsi.orchestration.registry import builtin_methods
 
     runner, env, memory, policy = episode(phase="before_execution")
     runner.workflow = builtin_methods().build(

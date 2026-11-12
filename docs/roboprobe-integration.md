@@ -7,12 +7,12 @@
 | 能力 | 实现位置 | 边界 |
 |---|---|---|
 | 观察 → 决策 → 执行循环 | `orchestration/workflows/motion_planning.py` | 可替换流程；不操作文件或启动仿真 |
-| 关节目标、末端目标编译 | `methods/roboprobe/agents/`、`robotics/motion/` | 校验工具参数；关节插值；规划路径重采样、双臂同步、到达后夹爪动作 |
+| 关节目标、末端目标编译 | `execution/policies/motion/`、`robotics/motion/` | 校验工具参数；关节插值；规划路径重采样、双臂同步、到达后夹爪动作 |
 | 对话与近期图像选择 | `memory/conversation.py`、`memory_out/recent_images.py` | 使用 MemoryUnit；生成模型视图时裁剪旧图像，原始记忆不变 |
 | 图文示范 | `memory/ingestion/motion_demonstrations.py` | 读取显式配置的文字或 HDF5 示范；不读取历史运行 transcript |
 | Chat / Responses / Codex | `integrations/providers/tool_*.py` | 请求、工具协议转换、重试、硬超时、多密钥轮换；加密 reasoning 留在 provider 会话状态 |
 | 观测、限位、cuRobo 路径规划 | `integrations/benchmarks/motion/` | 读取公开传感器与机器人参数；调用原生规划器，不修改第三方源码 |
-| 真实动作执行和记录 | `methods/roboprobe/execution/` | 共用 `core.types`、RoboDojo codec、ExperimentRecorder；以原生控制计数为准 |
+| 真实动作执行和记录 | `runtime/hosts/motion/` | 共用 `core.types`、RoboDojo codec、ExperimentRecorder；以原生控制计数为准 |
 | 监督条件 | `config/experiments/spotter_robodojo_*.yaml`、`config/supervision.py` | 筛查后判定、直接判定、关闭监督、少样本、历史窗口可独立设置 |
 | 汇总和界面 | `evaluation/comparison/supervision.py`、既有 `ui/` | 读取统一实验记录；不再提供旧 transcript 查看器 |
 

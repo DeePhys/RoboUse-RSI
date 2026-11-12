@@ -1,4 +1,4 @@
-"""Inspect reference methods and create local workflow packages."""
+"""Inspect reference methods and copy editable component presets."""
 
 import argparse
 import json
@@ -42,14 +42,16 @@ def show(argv=None):
 
 def create_method(argv=None):
     parser = argparse.ArgumentParser(
-        description="Create openrsi/methods/NAME from the tested example."
+        description="Create openrsi/methods/NAME by composing existing components."
     )
     parser.add_argument("name")
+    parser.add_argument("--from", dest="source", default="example", help="Source method preset")
     args = parser.parse_args(argv)
     try:
-        directory = create(args.name)
+        directory = create(args.name, source=args.source)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(directory)
-    print(f"openrsi agent --config {shlex.quote(str(directory / 'settings.json'))} --dry-run")
+    method = describe(args.name, root=directory.parent)
+    print(shlex.join(["openrsi", *method.arguments()]))
     return 0

@@ -1,6 +1,6 @@
 {
   "title": "Custom verified agent",
-  "description": "Editable example: bounded planner history with shared verification.",
+  "description": "Verified agent composed from shared workflow, recent memory, robot tools and verifier.",
   "command": [
     "agent"
   ],

@@ -178,7 +178,7 @@ def test_native_supervision_default_is_one_policy_chunk():
 
 
 def test_workflow_can_disable_supervision_without_changing_executor(tmp_path, monkeypatch):
-    from openrsi.methods.registry import builtin_methods
+    from openrsi.orchestration.registry import builtin_methods
 
     loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
     loop.workflow = builtin_methods().build(

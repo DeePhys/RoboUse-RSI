@@ -15,6 +15,6 @@
 
 工作流通过 `core` 接口调用上下文；工作流本身不拥有网络、线程或仿真进程。运行上下文负责调用子系统、预算和资源，真实动作由 Execution 与 benchmark 适配完成。检测器给出结论，工作流决定是否升级、重试、接管或结束。
 
-通用工作流通过 `methods.registry` 注册，参考方法可提供自己的编排。阶段权限会转换为代码会话和知识存储的明确约束；测试期不能写入冻结知识。
+工作流由 `orchestration.registry` 注册；参考方法通过配置选择，也可接入自己的编排。阶段权限会转换为代码会话和知识存储的明确约束；测试期不能写入冻结知识。
 
 [工作流与扩展接口](workflows/README.md) · [方法装配](../methods/README.md) · [Memory](../memory/README.md) · [Execution](../execution/README.md)

@@ -17,10 +17,10 @@ from openrsi.memory.selection.recent import RecentInteractionView
 from openrsi.memory.selection.trajectory import AnchoredTrajectoryView
 from openrsi.memory.storage.corpus import CorpusAccess, ExperienceCorpus
 from openrsi.memory.tool_memory import ToolMemory
-from openrsi.methods.registry import builtin_methods
 from openrsi.orchestration.agents import ModelAgent
 from openrsi.orchestration.agents.runner import AgentRunner
 from openrsi.orchestration.assembly.decision import decision_policy
+from openrsi.orchestration.registry import builtin_methods
 from openrsi.robotics.representations.chunks import native_chunk
 from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.runtime.services import ServiceRuntime, builtin_registry
@@ -62,7 +62,7 @@ def assemble(config, services, directory, *, workflow=None, session=None):
     orchestration, loader = _configure_verification(config, services, workflow)
     agent = _attach_code_session(config, agent, tools, robot, environment, directory)
     if config.get("emerge", {}).get("orchestration") is not None:
-        from openrsi.methods.emerge.assembly import attach_emerge
+        from openrsi.orchestration.assembly.emerge import attach_emerge
 
         agent, tools = attach_emerge(
             agent,

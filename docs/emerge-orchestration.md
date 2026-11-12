@@ -15,12 +15,12 @@ dual-arm command dictionaries and the existing policy bindings instead.
 
 | Mechanism | Implementation | Evidence |
 |---|---|---|
-| Explicit plan / current step | `methods/emerge/state.py` | Episode `method-state/emerge/PLAN.md` and `view.json` |
-| Local recovery / revised unfinished plan | `methods/emerge/workflow.py` | Recovery push/pop events and preserved completed steps |
-| Independent blocking checks | `methods/emerge/verification.py` | Separate pre/during/post delegate inputs; no main history or repair tools |
-| Progressive operational tools | `methods/emerge/agent.py`, `methods/emerge/assembly.py` | Capability summary → `emerge.tool` full schema → execution permission |
+| Explicit plan / current step | `orchestration/planning/emerge.py` | Episode `method-state/emerge/PLAN.md` and `view.json` |
+| Local recovery / revised unfinished plan | `orchestration/workflows/emerge.py` | Recovery push/pop events and preserved completed steps |
+| Independent blocking checks | `evaluation/verification/emerge.py` | Separate pre/during/post delegate inputs; no main history or repair tools |
+| Progressive operational tools | `orchestration/agents/emerge.py`, `orchestration/assembly/emerge.py` | Capability summary → `emerge.tool` full schema → execution permission |
 | Fresh facts / context consolidation | Same components | `MEMORY.md`, `HISTORY.md`, archived event evidence and current model input |
-| Actual perception delegate | `methods/emerge/perception.py`, `methods/emerge/perception_tools.py` | SAM3 measurements, independent concise report, query IDs and optional geometry |
+| Actual perception delegate | `orchestration/agents/perception.py`, `orchestration/assembly/perception.py` | SAM3 measurements, independent concise report, query IDs and optional geometry |
 
 The main Agent writes objects, changes, preconditions and criteria through
 `emerge.plan`. `plan.revise` preserves completed steps and replaces unfinished

@@ -9,7 +9,9 @@
       "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
       "upstream_license_verified": true,
       "locations": [
-        "openrsi/methods/roboprobe/agents",
+        "openrsi/execution/policies/motion",
+        "openrsi/memory/context/motion_images.py",
+        "openrsi/robotics/representations/eef_docs.py",
         "openrsi/robotics/motion/joint_targets.py",
         "openrsi/robotics/motion/cartesian.py",
         "openrsi/memory/ingestion/motion_demonstrations.py",
@@ -24,7 +26,7 @@
         "openrsi/config/motion_planning.py",
         "openrsi/config/motion_prompts.py",
         "openrsi/config/motion_batch.py",
-        "openrsi/methods/roboprobe/execution",
+        "openrsi/runtime/hosts/motion",
         "openrsi/evaluation/metrics/dimension_scores.py",
         "openrsi/config/robots/robodojo_x5.py",
         "openrsi/robotics/representations/x5_notes.py"

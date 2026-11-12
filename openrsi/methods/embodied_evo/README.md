@@ -16,7 +16,7 @@
 
 ## 实现与扩展
 
-`workflow.py` 选择 Agent 内循环。代码执行在 `execution/code/session`；知识文件、权限和冻结在 `memory/knowledge`；跨场景探索/测试在 `orchestration/campaign`。修改学习策略主要修改 Agent 指令、工具和外层 Campaign，而不是复制代码执行器。
+`method.name` 选择公共 Agent 内循环，无需专用 workflow 文件。代码执行在 `execution/code/session`；知识文件、权限和冻结在 `memory/knowledge`；跨场景探索/测试在 `orchestration/campaign`。修改学习策略主要修改 Agent 指令、工具和外层 Campaign，而不是复制代码执行器。
 
 ## 使用
 

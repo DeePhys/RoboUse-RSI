@@ -6,7 +6,7 @@ import re
 import time
 
 from openrsi.config.experiment import experiment_identity
-from openrsi.methods.registry import builtin_methods
+from openrsi.orchestration.registry import builtin_methods
 from openrsi.runtime.launch.processes import owned_process
 from openrsi.runtime.run_paths import run_directory
 from openrsi.utils.paths import PROJECT_ROOT

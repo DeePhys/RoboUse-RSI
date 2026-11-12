@@ -13,10 +13,10 @@ from PIL import Image
 
 from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import ActionSpec, Observation
+from openrsi.execution.policies.motion.eef import EefAgentPolicy
 from openrsi.integrations.benchmarks.motion.trace import measured_flange_poses
-from openrsi.methods.roboprobe.agents.eef import EefAgentPolicy
-from openrsi.methods.roboprobe.agents.eef_docs import ARX_X5_EEF_DOCS
 from openrsi.robotics.motion import cartesian as pose
+from openrsi.robotics.representations.eef_docs import ARX_X5_EEF_DOCS
 from openrsi.utils.source_revision import source_revision
 
 TOP_DOWN = list(pose.TOP_DOWN_QUAT_WXYZ)
@@ -132,7 +132,7 @@ def build(client, planner, env=None):
 
 
 def test_reference_eef_budget_allows_170_calls_before_adapter_stops():
-    from openrsi.methods.roboprobe.execution.host import apply_reference_defaults
+    from openrsi.runtime.hosts.motion.host import apply_reference_defaults
 
     client = RecordingClient(
         [response("move_eef", {"targets": {"right_gripper": 0.5}}) for _ in range(170)]
@@ -1019,7 +1019,7 @@ def test_the_trace_records_the_measured_flange_poses():
 
 
 def test_eef_docs_replace_the_joint_cheatsheet_and_keep_mounting():
-    from openrsi.methods.roboprobe.agents.eef_docs import ARX_X5_EEF_DOCS, eef_docs_from_joint_docs
+    from openrsi.robotics.representations.eef_docs import ARX_X5_EEF_DOCS, eef_docs_from_joint_docs
     from openrsi.robotics.representations.x5_notes import ARX_X5_JOINT_DOCS
 
     mounting = (

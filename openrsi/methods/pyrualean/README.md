@@ -1,6 +1,6 @@
 # PyRUA-Lean
 
-模型逐轮提交 Python cell，在持久会话中读取观测、调用原语并完成局部重试。`settings.json` 配置代码模型和运行预算，`runner.py` 将该方案接入共享 NativeCodeContext。
+模型逐轮提交 Python cell，在持久会话中读取观测、调用原语并完成局部重试。`settings.json` 配置代码模型和运行预算，`execution/code/native/pyrualean.py` 将该方案接入共享 NativeCodeContext。
 
 ## 本方法的设置
 

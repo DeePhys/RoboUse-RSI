@@ -9,7 +9,7 @@ from threading import Event
 from openrsi.config.campaign import validate_campaign
 from openrsi.core.campaign import TrialResult
 from openrsi.memory.knowledge.publication import CampaignKnowledge
-from openrsi.methods.registry import builtin_methods
+from openrsi.orchestration.registry import builtin_methods
 from openrsi.utils.io.json import atomic_json
 
 

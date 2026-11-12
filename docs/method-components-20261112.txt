@@ -1,0 +1,61 @@
+OpenRSI method/component separation — 2026-11-12
+
+Purpose
+A reference method should select existing components without reimplementing the
+policy, memory, verification, recording or process lifecycle. New algorithms
+belong to their owning subsystem; local custom workflow factories remain optional.
+
+Changes
+- Moved 28 modules out of methods/, including the workflow registry.
+- RoboICL: execution/policies/icl, runtime/launch/icl and evaluation/runners/icl_replay.
+- RoboProbe: execution/policies/motion and runtime/hosts/motion; image context and
+  robot documentation belong to Memory and Robotics respectively.
+- EMERGE: workflow, planning state, roles and assembly in Orchestration; independent
+  pre/during/post verification in Evaluation.
+- HexaShell shell protocol: execution/code/shell; PyRUA native preset:
+  execution/code/native/pyrualean. Existing cells/session mechanisms stay shared.
+- EmbodiedEVO uses AgentWorkflow directly. Its public registry name remains valid.
+- Nine built-in packages (eight methods plus example) contain settings, metadata,
+  documentation and an __init__.py package marker; no algorithm implementation.
+- methods create defaults to a configuration-only verified agent. --from copies
+  another method's settings and actual runner. Relative resources are rebased
+  without resolving venv interpreter symlinks.
+- Public subsystem imports of methods/ are rejected by architecture tests.
+
+Compatibility
+Existing CLI commands, configuration schemas and registered workflow names remain.
+Python import paths for relocated modules change; no forwarding packages are added.
+See method-components-migration-20261112.json for exact old/new paths. The earlier
+subsystem migration map now resolves historical sources to their current owners.
+
+Validation scope
+The component tests exercise configuration-only composition with real shared
+assembly, memory selection, direct actions, persistent Python and optional
+verification. Model replies and physics are deterministic test fixtures. They
+check actual step counts, complete memory storage, selected history, verifier
+calls and persistent variables. Optional custom Python workflow loading remains
+covered. Copy tests cover all eight method presets and the default example.
+The wheel was built from a clean source snapshot and inspected for relocated
+modules and configuration-only method packages. Creation, --from and agent
+dry-run were also exercised from the extracted wheel outside the source tree.
+
+Limits
+This change does not make incompatible runtime contexts interchangeable. RoboICL
+launch settings, RoboProbe manifests, Spotter reviewer settings and Agent settings
+retain their distinct contracts. No GPU simulation, online model experiment or
+paper-success-rate reproduction was run for this refactor.
+
+Verification results
+- Static checks: 813 owned source files passed (790 Python files).
+- Full regression: 1,429 passed, 1 failed, 15 subtests passed in 384.66 seconds.
+  The sole failure was RoboProbe's cached source fingerprint equality check:
+  openrsi/README.md was edited while the suite was running. Reconstructing the
+  hash with the pre-edit README exactly reproduced the cached fingerprint
+  c192fcdc233b121de9f377e05aaf7d0440fb93af; the final package fingerprint was
+  32e3a36645ad2f693bad3e59870285bc0de94a12 for both public policy surfaces.
+  With package files unchanged, all 83 RoboProbe EEF and method-package tests
+  passed in a fresh process, including that check. No test was skipped or weakened.
+- Full regression log: /tmp/openrsi-method-components-tests.log
+- Focused recheck log: /tmp/openrsi-method-components-recheck.log
+- Clean wheel: /tmp/openrsi-method-components-wheel/openrsi-0.1.0-py3-none-any.whl
+- Installed-package dry-run: /tmp/openrsi-method-components-installed-preview.json

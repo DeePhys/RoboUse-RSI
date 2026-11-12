@@ -1,6 +1,6 @@
 # RoboICL
 
-本目录保存专家示范与 anchored interaction memory 的方法实现。`settings.json` 是 1-shot 的启动配置；改 `options.shots` 为 `0` 就是无示范对照。方法不要求提炼 Skill/Lesson，也不更新模型参数。
+本目录配置专家示范与 anchored interaction memory 的组件组合。`settings.json` 是 1-shot 的启动配置；改 `options.shots` 为 `0` 就是无示范对照。方法不要求提炼 Skill/Lesson，也不更新模型参数。
 
 ## 本方法的设置
 
@@ -16,7 +16,7 @@
 
 ## 实现与扩展
 
-`run.py` 管理此方法的启动协议，`policy/` 组织模型请求，`rollout.py` 执行动作块。历史选择复用 `memory/selection`，动作表示复用 `robotics/representations`，记录复用 `runtime/recording`。修改提示和动作块协议主要看 `policy/planner.py`、`policy/requests.py`；修改 anchored 选择算法应放在 Memory。
+`runtime/launch/icl.py` 管理启动协议，`execution/policies/icl/` 组织模型请求并执行带反馈的动作块。历史选择复用 `memory/selection`，动作表示复用 `robotics/representations`，记录复用 `runtime/recording`。修改提示和动作块协议主要看 `execution/policies/icl/planner.py`、`requests.py`；修改 anchored 选择算法应放在 Memory。
 
 ## 使用
 

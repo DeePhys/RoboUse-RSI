@@ -13,7 +13,7 @@ represented as an upstream NOTICE.
 Adapted source components: policy/RoboDojo_Agent_L3_Inspect and
 policy/RoboDojo_Agent_L3_Inspect_EEF, associated task recipes and reference data.
 Owned locations:
-- openrsi/methods/roboprobe/agents/
+- openrsi/execution/policies/motion/, memory/context/motion_images.py, robotics/representations/eef_docs.py
 - openrsi/robotics/motion/{joint_targets,cartesian}.py
 - openrsi/memory/ingestion/motion_demonstrations.py
 - openrsi/memory/selection/recent_images.py
@@ -21,7 +21,7 @@ Owned locations:
 - openrsi/config/motion*.py, config/prompts/roboprobe/, config/references/roboprobe/
 - openrsi/integrations/benchmarks/motion/
 - openrsi/integrations/providers/tool_{client,responses,worker,codex}.py
-- openrsi/methods/roboprobe/execution/, runtime/launch/motion_planning.py
+- openrsi/runtime/hosts/motion/, runtime/launch/motion_planning.py
 - openrsi/evaluation/metrics/dimension_scores.py
 - corresponding CLI handlers and algorithm regression tests.
 

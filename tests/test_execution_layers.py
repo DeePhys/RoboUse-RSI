@@ -27,8 +27,8 @@ from openrsi.utils.io.json import atomic_write_json
 
 
 def test_icl_is_composed_by_runtime_and_not_loaded_as_a_native_model(monkeypatch):
+    from openrsi.execution.policies.icl import policy
     from openrsi.integrations.models.loading import load_model
-    from openrsi.methods.roboicl.policy import policy
     from openrsi.runtime.launch.policy import load_policy
 
     factory = Mock(return_value=object())
@@ -303,7 +303,7 @@ def budget_fixture():
 
 
 def test_request_budget_reserves_and_settles_without_owning_transport(monkeypatch):
-    from openrsi.methods.roboicl.policy import requests
+    from openrsi.execution.policies.icl import requests
 
     state = budget_fixture()
     transport = Mock(return_value={"usage": {"input_tokens": 5, "output_tokens": 3}})
@@ -321,8 +321,8 @@ def test_request_budget_reserves_and_settles_without_owning_transport(monkeypatc
 def test_uncertain_or_invalid_usage_preserves_reservation_and_blocks_next_call(
     monkeypatch, failure
 ):
+    from openrsi.execution.policies.icl import requests
     from openrsi.integrations.providers.responses_http import RequestTransportError
-    from openrsi.methods.roboicl.policy import requests
 
     state = budget_fixture()
     transport = Mock(return_value={"usage": {"input_tokens": True, "output_tokens": 1}})

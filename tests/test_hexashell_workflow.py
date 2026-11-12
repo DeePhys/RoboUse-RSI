@@ -14,7 +14,7 @@ from openrsi.config.hexashell import HexaShellConfig
 from openrsi.config.shell_profiles import COMMIT, profile, task_prompt, verify_source
 from openrsi.config.task_packs import pack_root
 from openrsi.execution.tools.shell_protocol import base_commands, parse_command
-from openrsi.methods.registry import builtin_methods
+from openrsi.orchestration.registry import builtin_methods
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -228,7 +228,7 @@ class ScriptedSession:
 
 @pytest.mark.parametrize("source", [None, SOURCE])
 def test_real_shell_client_reaches_workflow_scoring_and_records(env, tmp_path, monkeypatch, source):
-    import openrsi.methods.hexashell.runner as runtime
+    import openrsi.execution.code.shell.controller as runtime
 
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
     monkeypatch.setattr(runtime, "check_installation", lambda config: "fixture")
@@ -259,7 +259,7 @@ def test_real_shell_client_reaches_workflow_scoring_and_records(env, tmp_path, m
 def test_model_failure_or_timeout_never_becomes_scored(
     env, tmp_path, monkeypatch, script, timeout, error
 ):
-    import openrsi.methods.hexashell.runner as runtime
+    import openrsi.execution.code.shell.controller as runtime
 
     monkeypatch.setattr(ScriptedSession, "script", script)
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
@@ -274,7 +274,7 @@ def test_model_failure_or_timeout_never_becomes_scored(
 
 
 def test_capture_never_starts_model_or_scores(env, tmp_path, monkeypatch):
-    import openrsi.methods.hexashell.runner as runtime
+    import openrsi.execution.code.shell.controller as runtime
 
     def forbidden(*args):
         raise AssertionError("Model/scorer must not be called")
@@ -289,7 +289,7 @@ def test_capture_never_starts_model_or_scores(env, tmp_path, monkeypatch):
 
 
 def test_request_replay_is_rejected(env, tmp_path):
-    from openrsi.methods.hexashell.runner import HexaShellContext
+    from openrsi.execution.code.shell.controller import HexaShellContext
 
     output, workspace = tmp_path / "run", tmp_path / "agent"
     output.mkdir()
@@ -360,7 +360,7 @@ def test_session_sandbox_and_config_serialization(tmp_path):
 def test_native_evaluator_owns_setup_and_report(env, tmp_path, monkeypatch, write_report):
     import hashlib
 
-    import openrsi.methods.hexashell.runner as runtime
+    import openrsi.execution.code.shell.controller as runtime
 
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
     monkeypatch.setattr(runtime, "check_installation", lambda config: "fixture")

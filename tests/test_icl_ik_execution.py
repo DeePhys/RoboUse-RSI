@@ -3,7 +3,7 @@
 """Offline regression tests for the current RoboICL IK rejection path.
 
 These tests exercise the owned dispatch adapter and
-the current ``openrsi.methods.roboicl.rollout`` module.  They do not import Isaac Sim, start a
+the current ``openrsi.execution.policies.icl.rollout`` module.  They do not import Isaac Sim, start a
 policy server, call an API, or require benchmark assets.
 """
 
@@ -249,7 +249,7 @@ class CurrentRolloutTests(unittest.TestCase):
                 "scipy.spatial.transform": scipy_transform,
             },
         ):
-            from openrsi.methods.roboicl import rollout as rollout
+            from openrsi.execution.policies.icl import rollout as rollout
 
         config = SimpleNamespace(
             ik_continuity_guard=True,
@@ -332,7 +332,7 @@ class CurrentRolloutTests(unittest.TestCase):
         self.assertEqual(events[-1][0], "finalize")
 
     def test_zero_step_rejection_receipt_uses_current_model(self):
-        from openrsi.methods.roboicl.policy.policy import ICLAgent as Model
+        from openrsi.execution.policies.icl.policy import ICLAgent as Model
 
         row = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5]
         response = {

@@ -32,8 +32,9 @@ def test_public_analysis_commands_reach_relocated_handlers(
     assert calls == [tmp_path]
 
 
-def test_every_relocated_python_module_has_a_discoverable_destination():
-    moves = json.loads((ROOT / "docs/subsystem-migration-20261112.json").read_text())["moves"]
+@pytest.mark.parametrize("manifest", ["subsystem-migration", "method-components-migration"])
+def test_every_relocated_python_module_has_a_discoverable_destination(manifest):
+    moves = json.loads((ROOT / f"docs/{manifest}-20261112.json").read_text())["moves"]
     for old, new in moves.items():
         assert (ROOT / new).is_file(), (old, new)
         assert not (ROOT / old).is_file(), old
@@ -48,7 +49,7 @@ def test_deployment_catalog_resolves_both_models_and_method_policies():
         module, _ = definition.factory.split(":")
         assert importlib.util.find_spec(module) is not None, definition.factory
     assert POLICIES["icl"].kind == "workflow"
-    assert POLICIES["icl"].factory.startswith("openrsi.methods.roboicl.")
+    assert POLICIES["icl"].factory.startswith("openrsi.execution.policies.icl.")
 
 
 def test_kernel_rejects_non_api_modules_after_proxy_relocation(tmp_path):
@@ -56,7 +57,11 @@ def test_kernel_rejects_non_api_modules_after_proxy_relocation(tmp_path):
 
     from openrsi.execution.code.kernel.host import Kernel
 
-    for proxy in ("os", "openrsi.execution.code.kernel.worker", "openrsi.methods.emerge.assembly"):
+    for proxy in (
+        "os",
+        "openrsi.execution.code.kernel.worker",
+        "openrsi.orchestration.assembly.emerge",
+    ):
         with pytest.raises(ValueError, match="robot proxy"):
             Kernel(tmp_path, lambda *args: None, proxy=proxy)
 

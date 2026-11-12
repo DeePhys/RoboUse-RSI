@@ -113,7 +113,7 @@
 
 参考：RoboICL 17b379a；MIT。
 
-当前代码定位：[trajectory.py](../openrsi/memory/selection/trajectory.py)、[icl](../openrsi/methods/roboicl/policy)、[icl](../openrsi/config/icl)、[robodojo_execution.py](../openrsi/integrations/benchmarks/control/robodojo_execution.py)。
+当前代码定位：[trajectory.py](../openrsi/memory/selection/trajectory.py)、[icl](../openrsi/execution/policies/icl)、[icl](../openrsi/config/icl)、[robodojo_execution.py](../openrsi/integrations/benchmarks/control/robodojo_execution.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_icl_memory_strategies.py](../tests/test_icl_memory_strategies.py)、[test_trajectory_memory.py](../tests/test_trajectory_memory.py)、[test_owned_icl.py](../tests/test_owned_icl.py)、[test_icl_ik_execution.py](../tests/test_icl_ik_execution.py)、[test_icl_reference_setting.py](../tests/test_icl_reference_setting.py)。
 
@@ -214,7 +214,7 @@
 
 参考：RoboProbe 3c0bc68；Apache-2.0。
 
-当前代码定位：[motion_planning](../openrsi/methods/roboprobe/agents)、[joint_targets.py](../openrsi/robotics/motion/joint_targets.py)、[cartesian.py](../openrsi/robotics/motion/cartesian.py)、[motion](../openrsi/integrations/benchmarks/motion)、[motion_planning](../openrsi/methods/roboprobe/execution)。
+当前代码定位：[motion_planning](../openrsi/execution/policies/motion)、[joint_targets.py](../openrsi/robotics/motion/joint_targets.py)、[cartesian.py](../openrsi/robotics/motion/cartesian.py)、[motion](../openrsi/integrations/benchmarks/motion)、[motion_planning](../openrsi/runtime/hosts/motion)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_roboprobe_joint.py](../tests/test_roboprobe_joint.py)、[test_roboprobe_eef.py](../tests/test_roboprobe_eef.py)、[test_roboprobe_embodiment.py](../tests/test_roboprobe_embodiment.py)、[test_motion_recording.py](../tests/test_motion_recording.py)。
 
@@ -324,7 +324,7 @@
 
 参考：EMERGE d6d0a2e；已记录Apache文本与元数据冲突。
 
-当前代码定位：[subgoal.py](../openrsi/evaluation/verification/subgoal.py)、[plan_stack.py](../openrsi/orchestration/planning/state.py)、[planning.py](../openrsi/execution/tools/planning.py)、[planning.py](../openrsi/orchestration/planning/tools.py)、[candidates.py](../openrsi/execution/actions/candidates.py)、[candidate_loop.py](../openrsi/execution/actions/candidates_run.py)、[emerge.py](../openrsi/methods/emerge/workflow.py)。
+当前代码定位：[subgoal.py](../openrsi/evaluation/verification/subgoal.py)、[plan_stack.py](../openrsi/orchestration/planning/state.py)、[planning.py](../openrsi/execution/tools/planning.py)、[planning.py](../openrsi/orchestration/planning/tools.py)、[candidates.py](../openrsi/execution/actions/candidates.py)、[candidate_loop.py](../openrsi/execution/actions/candidates_run.py)、[emerge.py](../openrsi/orchestration/workflows/emerge.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_native_methods.py](../tests/test_native_methods.py)、[test_planning.py](../tests/test_planning.py)、[test_execution_layers.py](../tests/test_execution_layers.py)、[test_native_methods_recording.py](../tests/test_native_methods_recording.py)。
 

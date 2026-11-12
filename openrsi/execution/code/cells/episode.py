@@ -324,7 +324,7 @@ class CellContext:
 
 
 def play(config, bridge, output, *, capture_only=False):
-    from openrsi.methods.registry import builtin_methods
+    from openrsi.orchestration.registry import builtin_methods
 
     # Native and batch launchers can bypass the standalone CLI's --check path.
     # Check both assets before receiving observations or constructing motion/perception.

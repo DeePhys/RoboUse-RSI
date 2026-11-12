@@ -1,0 +1,32 @@
+{
+  "moves": {
+    "openrsi/methods/roboicl/policy/requests.py": "openrsi/execution/policies/icl/requests.py",
+    "openrsi/methods/roboicl/policy/planner.py": "openrsi/execution/policies/icl/planner.py",
+    "openrsi/methods/roboicl/policy/policy.py": "openrsi/execution/policies/icl/policy.py",
+    "openrsi/methods/roboicl/policy/__init__.py": "openrsi/execution/policies/icl/__init__.py",
+    "openrsi/methods/roboicl/policy/budget.py": "openrsi/execution/policies/icl/budget.py",
+    "openrsi/methods/roboicl/policy/observations.py": "openrsi/execution/policies/icl/observations.py",
+    "openrsi/methods/roboicl/rollout.py": "openrsi/execution/policies/icl/rollout.py",
+    "openrsi/methods/roboicl/run.py": "openrsi/runtime/launch/icl.py",
+    "openrsi/methods/roboicl/replay.py": "openrsi/evaluation/runners/icl_replay.py",
+    "openrsi/methods/roboprobe/agents/__init__.py": "openrsi/execution/policies/motion/__init__.py",
+    "openrsi/methods/roboprobe/agents/joint.py": "openrsi/execution/policies/motion/joint.py",
+    "openrsi/methods/roboprobe/agents/eef.py": "openrsi/execution/policies/motion/eef.py",
+    "openrsi/methods/roboprobe/agents/images.py": "openrsi/memory/context/motion_images.py",
+    "openrsi/methods/roboprobe/agents/eef_docs.py": "openrsi/robotics/representations/eef_docs.py",
+    "openrsi/methods/roboprobe/execution/host.py": "openrsi/runtime/hosts/motion/host.py",
+    "openrsi/methods/roboprobe/execution/__init__.py": "openrsi/runtime/hosts/motion/__init__.py",
+    "openrsi/methods/roboprobe/execution/joint.py": "openrsi/runtime/hosts/motion/joint.py",
+    "openrsi/methods/roboprobe/execution/eef.py": "openrsi/runtime/hosts/motion/eef.py",
+    "openrsi/methods/emerge/workflow.py": "openrsi/orchestration/workflows/emerge.py",
+    "openrsi/methods/emerge/state.py": "openrsi/orchestration/planning/emerge.py",
+    "openrsi/methods/emerge/agent.py": "openrsi/orchestration/agents/emerge.py",
+    "openrsi/methods/emerge/assembly.py": "openrsi/orchestration/assembly/emerge.py",
+    "openrsi/methods/emerge/verification.py": "openrsi/evaluation/verification/emerge.py",
+    "openrsi/methods/emerge/perception.py": "openrsi/orchestration/agents/perception.py",
+    "openrsi/methods/emerge/perception_tools.py": "openrsi/orchestration/assembly/perception.py",
+    "openrsi/methods/hexashell/runner.py": "openrsi/execution/code/shell/controller.py",
+    "openrsi/methods/pyrualean/runner.py": "openrsi/execution/code/native/pyrualean.py",
+    "openrsi/methods/registry.py": "openrsi/orchestration/registry.py"
+  }
+}

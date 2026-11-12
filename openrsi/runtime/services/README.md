@@ -95,7 +95,7 @@ with build_services(config) as services:
 ```python
 from openrsi.config.services import parse_services
 from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
-from openrsi.methods.registry import builtin_methods
+from openrsi.orchestration.registry import builtin_methods
 from openrsi.orchestration.assembly.pipeline import build_context, build_memory
 from openrsi.execution.actions.episode import EpisodeRunner
 from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry

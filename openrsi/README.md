@@ -11,7 +11,7 @@ openrsi/
 ├── execution/      动作与策略执行、持久代码会话、Skill 和工具调用
 ├── evaluation/     风险检测、结果验证、记录读取、指标、实验执行与比较
 ├── robotics/       公共感知、运动学、运动控制、坐标与动作表示
-├── methods/        参考方法注册、装配及专用协议
+├── methods/        参考方案的组件选择、设置及实验入口
 ├── runtime/        共享服务、进程启动、环境宿主、记录与数据产物
 ├── integrations/   模型、供应商、benchmark、隔离和传输适配
 ├── core/           跨系统数据类型与接口契约
@@ -53,7 +53,7 @@ CLI / config / methods
 
 图和流程表示运行协作，不表示任意模块都可相互导入，也不表示八种方法可以在所有 benchmark 上互换。各执行器仍保留原有的线程所有权、预算、控制频率、观测及动作契约。
 
-`methods/` 保存方法选择和专用机制；通用工作流在 `orchestration/workflows/`。例如 EMERGE 的角色协调和状态在 `methods/emerge/`，但其使用的计划、知识、工具执行和记录复用公共子系统。RoboICL 的专用消息与动作协议在 `methods/roboicl/`，完整历史和 anchor 选择算法在 `memory/`。
+`methods/` 是组件组合的配置层。EMERGE 的角色协作、计划与恢复属于 Orchestration，独立验证属于 Evaluation；RoboICL 的策略属于 `execution/policies/icl/`，历史选择属于 Memory。公共子系统不反向导入方法预设。新增方法默认只修改设置，已有算法无需复制。
 
 ## 依赖约束
 
@@ -69,9 +69,11 @@ CLI / config / methods
 
 ## 扩展与迁移
 
-新增算法放在所属子系统；新增通用调用顺序放在 `orchestration/workflows`；方法专用协议和装配放在 `methods`；外部模型或环境接入放在 `integrations`。需要新的执行操作时，先定义接口和实际预算/回执行为，再让工作流调用。
+新增算法放在所属子系统；新增通用调用顺序放在 `orchestration/workflows`；方法的组件选择和参数放在 `methods`；外部模型或环境接入放在 `integrations`。需要新的执行操作时，先定义接口和实际预算/回执行为，再让工作流调用。
 
 本次迁移不保留旧 `components.*`、`analysis.*` 或已搬迁 `runtime.*` 的 Python 转发包。仓库内导入、动态加载、worker 启动、配置和许可索引同步迁移。CLI 命令、运行记录格式及现有预设名称保持不变，包括 `openrsi analysis`。
+
+方法组件迁移也不保留旧的 `methods.roboicl.policy`、`methods.roboprobe.agents` 或 `methods.registry` 转发包。外部 Python 导入需要按 [方法组件迁移表](../docs/method-components-migration-20261112.json) 更新；CLI 和已注册的工作流名称继续使用。新方法模板与八种参考预设都只包含设置、入口说明和包标记。
 
 [逐文件迁移映射](../docs/subsystem-migration-20261112.json) · [方法指南](methods/README.md) · [共享运行设施](runtime/README.md) · [外部接入](integrations/README.md) · [记录格式](runtime/RECORDING.md) · [配置与启动](config/launch/README.md)
 

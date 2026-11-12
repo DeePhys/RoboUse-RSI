@@ -29,7 +29,7 @@ OpenRSI 将方法流程、算法组件、模型与仿真接口、实验记录分
 | `evaluation/` | 检测、验证、记录分析与实验评估 | 失败检测、配对比较和运行开销分析 |
 | `robotics/` | 公共感知与运动控制 | 多视角定位、IK 和控制算法 |
 
-`methods/` 保存方法组合和专用机制；`runtime/` 提供共享资源、环境宿主与记录设施；`integrations/` 接入模型和 benchmark。`core/` 定义公共契约，`config/`、`cli/`、`ui/` 提供实验入口。
+`methods/` 保存方法的组件配置和实验入口；`runtime/` 提供共享资源、环境宿主与记录设施；`integrations/` 接入模型和 benchmark。`core/` 定义公共契约，`config/`、`cli/`、`ui/` 提供实验入口。
 
 Campaign 管理独立尝试、知识冻结与测试；Exploration 管理尝试、评分、提炼与发布。学习功能由这些流程与知识/执行/评估子系统协作完成。详见[代码架构](openrsi/README.md)与[研究流程](docs/research-workflows.md)。
 

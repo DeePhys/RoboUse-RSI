@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def codex_request(self, payload):
-    from openrsi.methods.roboicl.policy.requests import BudgetExceeded
+    from openrsi.execution.policies.icl.requests import BudgetExceeded
 
     reserve = self.payload_metrics(payload)["reserved_tokens"]
     if (
@@ -107,7 +107,7 @@ def codex_request(self, payload):
 
 def bound_request(agent, payload, planner):
     """Call an injected planner role with the same fail-closed usage budget."""
-    from openrsi.methods.roboicl.policy.requests import BudgetExceeded
+    from openrsi.execution.policies.icl.requests import BudgetExceeded
 
     reserve = agent.payload_metrics(payload)["reserved_tokens"]
     if (

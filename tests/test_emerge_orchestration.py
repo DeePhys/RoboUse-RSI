@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.methods.emerge.state import EmergeState
+from openrsi.orchestration.planning.emerge import EmergeState
 
 
 def step(goal):
@@ -66,7 +66,7 @@ def test_specialist_context_has_no_main_history_or_tools():
     from test_native_methods import Service
 
     from openrsi.core.types import Observation
-    from openrsi.methods.emerge.verification import EmergeVerifier
+    from openrsi.evaluation.verification.emerge import EmergeVerifier
 
     service = Service(passed())
     verifier = EmergeVerifier(service)
@@ -194,7 +194,7 @@ def test_failed_precondition_blocks_execution_and_monitor_stops_remaining_contro
 
     from openrsi.execution.actions.capabilities import RobotCapabilities
     from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-    from openrsi.methods.emerge.workflow import EmergeWorkflow
+    from openrsi.orchestration.workflows.emerge import EmergeWorkflow
     from openrsi.robotics.representations.chunks import native_chunk
 
     scene = Scene()

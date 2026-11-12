@@ -91,7 +91,7 @@ def test_manifest_and_nested_ui_discovery_keep_same_identity(tmp_path):
 
 def test_icl_preview_uses_anchor_interval_not_memory_capacity(monkeypatch, tmp_path, capsys):
     from openrsi.cli.run_commands import build_icl_parser
-    from openrsi.methods.roboicl import run as icl_run
+    from openrsi.runtime.launch import icl as icl_run
 
     profile, layout = tmp_path / "profile.json", tmp_path / "layout.json"
     profile.write_text("{}")
@@ -137,7 +137,7 @@ def test_icl_dry_run_serializes_explicit_reference_without_launching(monkeypatch
     from unittest.mock import patch
 
     from openrsi.cli.run_commands import icl
-    from openrsi.methods.roboicl import run as icl_run
+    from openrsi.runtime.launch import icl as icl_run
 
     profile, layout = tmp_path / "profile.json", tmp_path / "layout.json"
     profile.write_text("{}")

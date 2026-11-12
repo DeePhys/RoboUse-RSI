@@ -70,10 +70,9 @@ class MethodRegistry:
 
 
 def builtin_methods():
-    from openrsi.methods.embodied_evo.workflow import EmbodiedEvoWorkflow
-    from openrsi.methods.emerge.workflow import EmergeWorkflow
     from openrsi.orchestration.workflows.campaign import CampaignWorkflow
     from openrsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
+    from openrsi.orchestration.workflows.emerge import EmergeWorkflow
     from openrsi.orchestration.workflows.motion_planning import MotionPlanningWorkflow
 
     registry = MethodRegistry()
@@ -84,7 +83,7 @@ def builtin_methods():
 
     registry.register("verified_agent", VerifiedAgentWorkflow)
     registry.register("emerge", EmergeWorkflow)
-    registry.register("embodied_evo", EmbodiedEvoWorkflow)
+    registry.register("embodied_evo", AgentWorkflow)
     registry.register("agent", AgentWorkflow)
     registry.register("shell_commands", ShellCommandWorkflow)
     registry.register("native_policy", NativePolicyWorkflow)

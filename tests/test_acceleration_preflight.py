@@ -74,7 +74,7 @@ def test_missing_transitive_import_names_affected_environment(tmp_path, monkeypa
             if command[0] == settings["sim_python"]
             else [
                 {
-                    "module": "openrsi.methods.roboicl.policy.policy",
+                    "module": "openrsi.execution.policies.icl.policy",
                     "missing_module": "h5py",
                     "error_type": "ModuleNotFoundError",
                     "error": "No module named h5py",

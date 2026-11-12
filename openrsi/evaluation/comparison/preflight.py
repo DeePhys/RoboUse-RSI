@@ -26,7 +26,7 @@ _SIMULATOR = (
     "imageio_ffmpeg",
 )
 _POLICY_METHOD = {
-    "roboicl": ("h5py", "cv2", "openrsi.methods.roboicl.policy.policy"),
+    "roboicl": ("h5py", "cv2", "openrsi.execution.policies.icl.policy"),
     "hexashell": (
         "httpx",
         "cv2",
@@ -37,12 +37,12 @@ _POLICY_METHOD = {
     "pyrualean": ("httpx", "cv2", "transforms3d", "openrsi.execution.code.native.episode"),
 }
 _SIM_METHOD = {
-    "roboicl": ("openrsi.methods.roboicl.rollout",),
+    "roboicl": ("openrsi.execution.policies.icl.rollout",),
     "spotter": ("openrsi.orchestration.supervision.runner", "roboscope_kit.client"),
     "rpent": ("openrsi.runtime.hosts.robodojo_agent", "roboscope_kit.client"),
-    "roboprobe": ("openrsi.methods.roboprobe.execution.eef",),
+    "roboprobe": ("openrsi.runtime.hosts.motion.eef",),
     "hexashell": ("openrsi.execution.code.cells.controller",),
-    "pyrualean": ("openrsi.methods.pyrualean.runner",),
+    "pyrualean": ("openrsi.execution.code.native.pyrualean",),
     "emerge": ("openrsi.runtime.hosts.robodojo_agent", "roboscope_kit.client"),
     "embodied_evo": ("openrsi.runtime.hosts.robodojo_agent",),
 }

@@ -7,7 +7,7 @@ import pytest
 
 from openrsi.core.motion import Action, MotionPlan
 from openrsi.integrations.benchmarks.motion.adapter import _observation
-from openrsi.methods.roboprobe.execution import joint
+from openrsi.runtime.hosts.motion import joint
 
 
 class FakeEnvironment:
@@ -86,8 +86,8 @@ def test_public_observation_keeps_rgb_and_excludes_score():
 
 @pytest.mark.parametrize("name", ["motion_joint", "motion_eef"])
 def test_host_binds_selected_episode_without_policy_server(monkeypatch, name):
-    from openrsi.methods.roboprobe.execution import eef
-    from openrsi.methods.roboprobe.execution.host import bind_rollout
+    from openrsi.runtime.hosts.motion import eef
+    from openrsi.runtime.hosts.motion.host import bind_rollout
 
     module = joint if name.endswith("joint") else eef
     calls = []
@@ -101,7 +101,7 @@ def test_host_binds_selected_episode_without_policy_server(monkeypatch, name):
 
 @pytest.mark.parametrize("value", [None, "", "  "])
 def test_native_host_keeps_reference_eval_image_history_defaults(tmp_path, value):
-    from openrsi.methods.roboprobe.execution.host import prepare_environment_paths
+    from openrsi.runtime.hosts.motion.host import prepare_environment_paths
 
     env = (
         {}
@@ -121,7 +121,7 @@ def test_native_host_keeps_reference_eval_image_history_defaults(tmp_path, value
 
 
 def test_reference_defaults_preserve_explicit_experiment_overrides():
-    from openrsi.methods.roboprobe.execution.host import apply_reference_defaults
+    from openrsi.runtime.hosts.motion.host import apply_reference_defaults
 
     env = {
         "L3_INSPECT_KEEP_ALL_IMAGES": "1",
@@ -135,7 +135,7 @@ def test_reference_defaults_preserve_explicit_experiment_overrides():
 
 
 def test_reference_deadline_keeps_kimi_profile():
-    from openrsi.methods.roboprobe.execution.host import apply_reference_defaults
+    from openrsi.runtime.hosts.motion.host import apply_reference_defaults
 
     env = apply_reference_defaults({"L3_INSPECT_PLANNER": "kimi"})
     assert env["L3_INSPECT_REASONING_EFFORT"] == "high"

@@ -16,7 +16,7 @@
 
 ## 实现与扩展
 
-`workflow.py` 决定前置检查、执行中监控和后置验证；`state.py` 保存任务与恢复状态；`assembly.py` 绑定角色。执行仍使用公共 Execution，验证复用 Evaluation，持久记录复用 Runtime。可以直接修改本目录的角色规则，也可以复用公共 verified-agent 流程构造自己的方法。
+`orchestration/workflows/emerge.py` 决定前置检查、执行中监控和后置验证；`orchestration/planning/emerge.py` 保存计划与恢复状态；`orchestration/assembly/emerge.py` 绑定角色；`evaluation/verification/emerge.py` 提供独立验证。修改本目录的配置即可选择这些组件和角色设置；新验证算法放 Evaluation，新编排放 Orchestration。
 
 ## 使用
 

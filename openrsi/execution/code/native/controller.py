@@ -16,7 +16,7 @@ from openrsi.integrations.benchmarks.observations.python_cells import (
     public_observation,
 )
 from openrsi.integrations.transport.native_policy import receive, send
-from openrsi.methods.registry import builtin_methods
+from openrsi.orchestration.registry import builtin_methods
 from openrsi.runtime.artifacts import ArtifactStore
 from openrsi.runtime.launch.processes import owned_process
 from openrsi.utils.paths import PROJECT_ROOT

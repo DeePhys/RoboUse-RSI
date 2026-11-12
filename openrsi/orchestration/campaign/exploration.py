@@ -13,12 +13,12 @@ from openrsi.core.types import EpisodeResult
 from openrsi.memory.context.evidence import encode_evidence
 from openrsi.memory.distillation.experience import ExperienceDistiller
 from openrsi.memory.storage.corpus import ExperienceCorpus
-from openrsi.methods.registry import builtin_methods
 from openrsi.orchestration.assembly.agent import (
     assemble,
     save_agent_artifacts,
     save_environment_artifacts,
 )
+from openrsi.orchestration.registry import builtin_methods
 from openrsi.runtime.artifacts import ArtifactStore
 from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.runtime.services import ServiceRuntime, builtin_registry

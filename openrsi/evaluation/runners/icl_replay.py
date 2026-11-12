@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from openrsi.methods.roboicl.policy.policy import ICLAgent
+from openrsi.execution.policies.icl.policy import ICLAgent
 from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
 from openrsi.runtime.services.objects import ObjectAdapter
 from openrsi.utils.serialization import plain

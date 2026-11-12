@@ -10,8 +10,8 @@ from openrsi.core.services import ServiceSpec
 from openrsi.core.types import Observation
 from openrsi.execution.tools.capabilities import CapabilityRegistry
 from openrsi.execution.tools.perception import register_segmentation
-from openrsi.methods.emerge.perception_tools import register_perception
-from openrsi.methods.emerge.state import EmergeState
+from openrsi.orchestration.assembly.perception import register_perception
+from openrsi.orchestration.planning.emerge import EmergeState
 
 
 def test_perception_measures_masks_and_uses_independent_context(tmp_path):

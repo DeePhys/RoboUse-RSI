@@ -12,11 +12,11 @@ import numpy as np
 import pytest
 
 from openrsi.config.icl import DialogueConfig
+from openrsi.execution.policies.icl.policy import ICLAgent
+from openrsi.execution.policies.icl.rollout import eval_one_episode
 from openrsi.execution.policies.service_rollout import run_episode
 from openrsi.integrations.transport.http_rpc import HttpRpcClient, HttpRpcServer, RpcError
 from openrsi.integrations.transport.policy import PolicyClient, dispatch_for
-from openrsi.methods.roboicl.policy.policy import ICLAgent
-from openrsi.methods.roboicl.rollout import eval_one_episode
 from openrsi.robotics.representations.conversion import convert_action_tensor
 from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
 from openrsi.runtime.services.objects import ObjectAdapter
@@ -54,8 +54,9 @@ class Deny:
         if fullname.split('.')[0] in ('roboicl', 'XPolicyLab'):
             raise AssertionError('External framework imported: ' + fullname)
 sys.meta_path.insert(0, Deny())
-from openrsi.methods.roboicl.policy.policy import ICLAgent
-from openrsi.methods.roboicl import run as icl_run, rollout as icl_rollout
+from openrsi.execution.policies.icl.policy import ICLAgent
+from openrsi.runtime.launch import icl as icl_run
+from openrsi.execution.policies.icl import rollout as icl_rollout
 from openrsi.cli.serve_commands import icl as main
 main(['--help'])
 """
@@ -206,7 +207,7 @@ def test_actual_rollout_rpc_agent_memory_and_terminal_partial_chunk(tmp_path, mo
             thread.join()
             agent.close()
 
-    from openrsi.methods.roboicl.replay import replay
+    from openrsi.evaluation.runners.icl_replay import replay
 
     monkeypatch.delenv("OPENRSI_RECORDING_ROOT")
     replay_result = replay(tmp_path / "agent", tmp_path / "replayed", strategy="full")

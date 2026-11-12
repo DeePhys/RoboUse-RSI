@@ -22,7 +22,7 @@ from openrsi.integrations.providers.codex_shell import (
     check_installation,
     prepare_workspace,
 )
-from openrsi.methods.registry import builtin_methods
+from openrsi.orchestration.registry import builtin_methods
 from openrsi.runtime.artifacts import ArtifactStore
 
 

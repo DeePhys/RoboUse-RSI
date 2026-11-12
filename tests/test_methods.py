@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.methods.registry import builtin_methods
+from openrsi.orchestration.registry import builtin_methods
 
 
 def test_selected_entrypoint_only_and_incompatible_context_rejected(monkeypatch):
@@ -23,7 +23,7 @@ def test_selected_entrypoint_only_and_incompatible_context_rejected(monkeypatch)
         calls.append(query)
         return [SimpleNamespace(load=lambda: Custom)]
 
-    monkeypatch.setattr("openrsi.methods.registry.entry_points", select)
+    monkeypatch.setattr("openrsi.orchestration.registry.entry_points", select)
     method = builtin_methods().build(
         {"name": "custom", "settings": {"label": "done"}}, context_kind="agent"
     )

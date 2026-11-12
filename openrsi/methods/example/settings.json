@@ -1,9 +1,6 @@
 {
   "method": {
-    "name": "openrsi.methods.example.workflow:Workflow",
-    "settings": {
-      "history_limit": 8
-    }
+    "name": "verified_agent"
   },
   "services": {
     "model": {
@@ -70,7 +67,8 @@
     }
   },
   "memory": {
-    "strategy": "full"
+    "strategy": "recent",
+    "count": 8
   },
   "max_policy_steps": 30,
   "max_decisions": 4,

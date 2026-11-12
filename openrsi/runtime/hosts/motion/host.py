@@ -47,9 +47,9 @@ def prepare_environment_paths(benchmark_root, results_root, environment):
 
 def bind_rollout(environment, name):
     if name == "motion_joint":
-        from openrsi.methods.roboprobe.execution.joint import eval_one_episode
+        from openrsi.runtime.hosts.motion.joint import eval_one_episode
     elif name == "motion_eef":
-        from openrsi.methods.roboprobe.execution.eef import eval_one_episode
+        from openrsi.runtime.hosts.motion.eef import eval_one_episode
     else:
         raise ValueError(f"Unknown RoboProbe rollout: {name}")
 

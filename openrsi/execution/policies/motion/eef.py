@@ -21,9 +21,9 @@ from openrsi.core.motion import (
     MotionPlan,
     Observation,
 )
+from openrsi.execution.policies.motion.joint import JointAgentPolicy
 from openrsi.integrations.benchmarks.motion.trace import named_state
 from openrsi.memory.ingestion.motion_demonstrations import _icl_message, _icl_text_message
-from openrsi.methods.roboprobe.agents.joint import JointAgentPolicy
 from openrsi.robotics.motion import cartesian as pose
 from openrsi.utils.source_revision import source_revision
 

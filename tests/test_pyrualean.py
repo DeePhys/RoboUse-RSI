@@ -24,7 +24,7 @@ from openrsi.integrations.benchmarks.observations.python_cells import (
     public_observation,
 )
 from openrsi.integrations.transport.native_policy import MAX_MESSAGE, receive, send
-from openrsi.methods.registry import builtin_methods
+from openrsi.orchestration.registry import builtin_methods
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "openrsi/config"
@@ -203,7 +203,7 @@ def configuration(tmp_path, **settings):
 
 
 def test_real_worker_capture_has_no_actions_or_score(upstream, tmp_path):
-    from openrsi.methods.pyrualean.runner import run
+    from openrsi.execution.code.native.pyrualean import run
 
     env, output = FakeEnv(), tmp_path / "capture"
     result = run(
@@ -318,7 +318,7 @@ raise SystemExit(worker(sys.argv[1:]))
 
 
 def test_cells_http_motion_and_native_reporting(fake_sam3_worker, tmp_path):
-    from openrsi.methods.pyrualean.runner import run_native
+    from openrsi.execution.code.native.pyrualean import run_native
 
     checkpoint = tmp_path / "fake-sam3.pt"
     checkpoint.touch()
@@ -410,7 +410,7 @@ def test_cells_http_motion_and_native_reporting(fake_sam3_worker, tmp_path):
 
 
 def test_provider_failure_is_unscored_with_no_native_report(fake_sam3_worker, tmp_path):
-    from openrsi.methods.pyrualean.runner import run_native
+    from openrsi.execution.code.native.pyrualean import run_native
 
     checkpoint = tmp_path / "fake-sam3.pt"
     checkpoint.touch()
@@ -443,7 +443,7 @@ def test_provider_failure_is_unscored_with_no_native_report(fake_sam3_worker, tm
 def test_native_and_cell_budgets_preserve_last_step(
     fake_sam3_worker, tmp_path, limit, max_turns, expected_steps, expected_status
 ):
-    from openrsi.methods.pyrualean.runner import run_native
+    from openrsi.execution.code.native.pyrualean import run_native
 
     checkpoint = tmp_path / "fake-sam3.pt"
     checkpoint.touch()
@@ -467,7 +467,7 @@ def test_native_and_cell_budgets_preserve_last_step(
 
 
 def test_noncooperative_cell_is_bounded_and_worker_reaped(fake_sam3_worker, tmp_path):
-    from openrsi.methods.pyrualean.runner import run
+    from openrsi.execution.code.native.pyrualean import run
 
     checkpoint = tmp_path / "fake-sam3.pt"
     checkpoint.touch()
@@ -488,7 +488,7 @@ def test_noncooperative_cell_is_bounded_and_worker_reaped(fake_sam3_worker, tmp_
 
 
 def test_dispatch_cannot_replay_an_action(upstream, tmp_path):
-    from openrsi.methods.pyrualean.runner import PyRUALeanContext
+    from openrsi.execution.code.native.pyrualean import PyRUALeanContext
 
     context = PyRUALeanContext(FakeEnv(), configuration(tmp_path), tmp_path, "fold_clothes")
     action = {key: [0] * size for key, size in ACTION.items()}
@@ -501,7 +501,7 @@ def test_dispatch_cannot_replay_an_action(upstream, tmp_path):
 
 
 def test_deadline_prevents_dispatch(upstream, tmp_path):
-    from openrsi.methods.pyrualean.runner import PyRUALeanContext
+    from openrsi.execution.code.native.pyrualean import PyRUALeanContext
 
     context = PyRUALeanContext(FakeEnv(), configuration(tmp_path), tmp_path, "fold_clothes")
     context.deadline = time.monotonic() - 1
@@ -619,9 +619,9 @@ def test_cells_delegate_policy_across_process_and_export_instructions(
 ):
     from openrsi.evaluation.records.dataset_paths import dataset_directory
     from openrsi.evaluation.records.experiments import events
+    from openrsi.execution.code.native.pyrualean import run_native
     from openrsi.integrations.transport.http_rpc import HttpRpcServer
     from openrsi.integrations.transport.policy import dispatch_for
-    from openrsi.methods.pyrualean.runner import run_native
 
     env = FakeEnv(limit=limit)
     env.save_dir = tmp_path / "native"

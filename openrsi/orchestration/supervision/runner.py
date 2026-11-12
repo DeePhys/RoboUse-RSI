@@ -21,13 +21,13 @@ from openrsi.execution.policies.failure import policy_call
 from openrsi.execution.tools import ModelAPI
 from openrsi.memory.episode import InteractionMemory
 from openrsi.memory.selection.reviews import review_history
-from openrsi.methods.registry import builtin_methods
 from openrsi.orchestration.agents import StructuredAgent
 from openrsi.orchestration.recovery.planning.pipeline import (
     InterventionPipeline,
     InterventionRequest,
 )
 from openrsi.orchestration.recovery.planning.window_review import PlanReviewStrategy
+from openrsi.orchestration.registry import builtin_methods
 from openrsi.orchestration.rules import ConsecutiveRisk
 from openrsi.orchestration.supervision.context import review_payload
 from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow

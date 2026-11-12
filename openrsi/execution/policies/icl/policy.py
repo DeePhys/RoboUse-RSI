@@ -23,6 +23,8 @@ from openrsi.config.icl import (
 )
 from openrsi.config.image_profiles import image_encoding
 from openrsi.config.robots.robodojo_observation import CAMERAS
+from openrsi.execution.policies.icl.budget import InferenceBudget as BoundedModel
+from openrsi.execution.policies.icl.requests import BudgetExceeded
 from openrsi.integrations.benchmarks.references.robodojo.reference_prepare import (
     prepare_tool_reference,
 )
@@ -43,8 +45,6 @@ from openrsi.memory.context.observation_images import (
 from openrsi.memory.context.reference_messages import tool_reference_messages
 from openrsi.memory.protocols.tool_calls import omitted_interval
 from openrsi.memory.trajectory import AnchoredTrajectoryMemory, TrajectoryMemory
-from openrsi.methods.roboicl.policy.budget import InferenceBudget as BoundedModel
-from openrsi.methods.roboicl.policy.requests import BudgetExceeded
 from openrsi.robotics.representations.conversion import convert_action_tensor, validate_actions
 from openrsi.utils.image.processing import image_size, prompt_image
 

@@ -19,9 +19,9 @@ from openrsi.core.types import Observation
 from openrsi.evaluation.verification.subgoal import SubgoalVerifier
 from openrsi.execution.code.session import PersistentCodeSession
 from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
-from openrsi.methods.registry import builtin_methods
 from openrsi.orchestration.agents.model_agent import ModelAgent
 from openrsi.orchestration.agents.policies import DecisionPolicy
+from openrsi.orchestration.registry import builtin_methods
 from openrsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
 

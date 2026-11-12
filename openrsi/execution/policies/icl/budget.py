@@ -7,7 +7,7 @@ import os
 import time
 from pathlib import Path
 
-from openrsi.methods.roboicl.policy.observations import ObservationState
+from openrsi.execution.policies.icl.observations import ObservationState
 
 
 class InferenceBudget(ObservationState):
@@ -103,14 +103,14 @@ class InferenceBudget(ObservationState):
 
     def _request(self, payload):
         if self.cfg.get("planner") is not None:
-            from openrsi.methods.roboicl.policy.planner import bound_request
+            from openrsi.execution.policies.icl.planner import bound_request
 
             return bound_request(self, payload, self.cfg["planner"])
         if self.cfg.get("provider", "responses") == "codex":
-            from openrsi.methods.roboicl.policy.planner import codex_request
+            from openrsi.execution.policies.icl.planner import codex_request
 
             return codex_request(self, payload)
-        from openrsi.methods.roboicl.policy.requests import request
+        from openrsi.execution.policies.icl.requests import request
 
         return request(self, payload)
 

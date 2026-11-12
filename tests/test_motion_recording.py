@@ -12,7 +12,7 @@ from openrsi.core.recording import record_evidence
 from openrsi.core.recording_format import LAYOUT
 from openrsi.core.types import Action
 from openrsi.evaluation.records.interaction_records import read_episode_events
-from openrsi.methods.roboprobe.execution import joint
+from openrsi.runtime.hosts.motion import joint
 from openrsi.runtime.recording import ExperimentRecorder
 
 
