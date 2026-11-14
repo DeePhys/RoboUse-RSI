@@ -1,0 +1,68 @@
+Reference image: openrsi-system-design.png
+
+Use case: scientific-educational / precise visual refinement.
+Edit the attached OpenRSI system architecture figure into a more elegant, publication-ready Method-section diagram. The original architecture is approved: preserve ALL technical content, labels, node relationships, arrow directions and the distinction between assembly bindings, runtime calls and experimental evidence. Change layout, spacing, typography, border treatment and colors ONLY. Do not add mechanisms, remove interfaces, rewrite method semantics, invent icons, or turn this into a functional overview or marketing banner.
+
+VISUAL DIRECTION:
+A refined systems-paper figure with the typographic care of a professionally designed technical publication. Pure white background. Precise flat vector-like construction. Dark slate typography, thin uniform outlines, muted pastel washes used sparingly, substantial whitespace, an exact alignment grid. No gradients, drop shadows, glossy effects, heavy black frames, bulky title, decorative background, stock icons, or UI-dashboard styling.
+
+LAYOUT REFINEMENT:
+- Use an approximately 3:2 landscape canvas at high resolution.
+- Small, understated, left-aligned title "OpenRSI system architecture".
+- Reduce the height of the top setup area. Place "Method specification" on the LEFT and "Assembly" on the RIGHT of the SAME row, linked with a dotted rightward arrow labeled "configure". The method box is wider and includes the existing three fields and existing subline. Assembly retains "Resolve · Validate · Instantiate".
+- Beneath that, a clean dotted binding rail from Assembly leads to the three upper runtime objects: "Component interfaces", "Workflow", "State stores". Label the rail "instantiate / bind" ONCE, not three times. Use neat orthogonal routing with no crossings.
+- Align these three object panels on a shared baseline. Give Component interfaces extra width for long interface names. Its four named interfaces may be four stacked rows instead of a cramped 2x2 grid, to improve legibility. Retain Code and Model alternatives, the implementation-contract caption, and the multi-role caption.
+- Keep the Workflow's small branching diagram and "run(context)".
+- State stores retains its three entries and a small simple lock on Frozen snapshots.
+- Directly below these three panels is the wide "Protocol-specific runners" container. Its four protocol cards are precisely equal height with consistent spacing. Keep them peer alternatives with NO arrows between cards.
+- "Experiment records" sits in a narrow right sidebar aligned with the runner and services levels; make it visually secondary, with a very light cool-gray fill and compact labels, not a large purple attention-grabbing box.
+- Align the LEFT and RIGHT edges of the runner container, "Runtime services" band and "External adapters" band. The main architecture should feel like one orderly rectangular composition rather than boxes with unrelated widths.
+- Keep all arrow labels clear of boxes and titles; reserve small gutters for arrows, avoid loose floating labels. Keep white gaps between tiers even and modest.
+- Put the small three-item arrow legend directly below the full figure on the white background, WITHOUT a surrounding rectangle.
+
+COLOR SYSTEM:
+Use a small harmonious palette with color indicating component family, not every nested box.
+Text: deep slate/navy #203047.
+Edges: soft slate #607087, main arrows #35475B.
+Method specification + Assembly: neutral blue-gray, fill #F0F4F9, subtle accent #6F88AB.
+Component interfaces: pale lavender fill #F3EFFA, accent #927BB7.
+Workflow: pale blue fill #EBF3FB, accent #7097BF.
+State stores: warm cream fill #FCF5E8, accent #BE9C58.
+Protocol-specific runners: pale teal fill #ECF7F5, accent #599E97.
+All FOUR nested protocol cards use WHITE or extremely pale teal fills with the SAME restrained teal border; do not give them four clashing colors. Use text and internal arrows to distinguish protocols.
+Runtime services and External adapters: near-white slate fill #F5F7FA with quiet gray-blue accents.
+Experiment records: near-white cool gray fill #F5F6FA, muted slate border.
+Do not saturate whole panels. Titles may be dark navy with a tiny colored accent line. Inner API rows can use white backgrounds and very light separators instead of heavy mini-rectangles.
+
+TYPOGRAPHY:
+Use consistent crisp Helvetica/Inter-like sans-serif. Main panel titles semibold, body normal. The figure title should not dwarf the diagram. Use clean monospace for Python interface names, with enough room for the entire string. Never shorten or misspell them. Avoid excessive bolding and italics. Repeated arrow captions use smaller uniform text. Ensure readability in a double-column paper at full figure width.
+
+CONTENT INVARIANTS (retain all):
+Method specification: Configuration; Prompts; Python factories; Named components · Role bindings · Protocol selection.
+Assembly: Resolve · Validate · Instantiate.
+Component interfaces: ContextBuilder.build(); Agent.decide(); verify(); ExperienceLearner.extract(); Code; Model; Implement the required contract; One instance may bind multiple roles.
+Workflow: Sequence · Recover · Phase; branching diagram; run(context).
+State stores: Interaction memory; Knowledge versions; Frozen snapshots.
+Protocol-specific runners: Budgets · Cancellation · Execution receipts; Backend-specific contracts and sessions.
+The four runtime protocol cards:
+Agent / tools: Agent <-> ToolAccess.
+Action dialogue: Policy -> Action chunks.
+Code cells: Coder <-> Python session.
+Supervision: Policy <-> Supervisor; Take over / Return.
+Experiment records: ExperimentRecorder; ArtifactStore; Calls · Receipts · Outcomes.
+Runtime services: ServiceRuntime; Resources & lifecycle; Robotics APIs; Perception · Motion · Policy calls.
+External adapters: LLM / VLM; VLA / WAM; Simulators / Robots.
+
+EDGE INVARIANTS:
+Dotted: Method specification -> Assembly, and Assembly -> the three assembled object panels.
+Solid: Agent / tools runtime -> Component interfaces, labeled invoke.
+Solid: Workflow -> Protocol-specific runners, labeled control.
+Solid bidirectional: runners <-> State stores, labeled read / write.
+Solid: runners -> Runtime services, service calls; Runtime services -> runners, results.
+Solid: Runtime services -> External adapters.
+Dashed: runners -> Experiment records, evidence.
+Dashed: Runtime services -> Experiment records, with its ONLY arrowhead at Experiment records. Never draw evidence back into runtime.
+Legend: solid arrow "Runtime call / data"; dotted arrow "Assembly binding"; dashed arrow "Experiment evidence".
+All connectors must attach to intended nodes with clean arrowheads and no ambiguity.
+
+Deliver one polished redesigned image, faithful to the approved architecture. Preserve the distinction from the Introduction figure: this remains a code-abstraction and execution-architecture diagram.
