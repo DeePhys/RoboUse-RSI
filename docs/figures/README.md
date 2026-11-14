@@ -1,5 +1,20 @@
 # 架构图
 
+## 论文中的两种视角
+
+Introduction 的功能概览解释系统提供什么能力，Method 的系统架构解释这些能力如何通过代码抽象和运行机制实现。两张图应相互补充。
+
+| 位置 | 图的内容 | 文件 |
+| --- | --- | --- |
+| Introduction | 五类功能职责及其关系，说明组合和复用的目的 | [功能概览](openrsi-architecture.svg) |
+| Method / System Design | 方法定义、接口与组件装配、工作流、运行协议、状态及实验记录 | [系统架构](openrsi-system-design.png) |
+
+Method 图以公共接口和运行对象为主体，不按目录重新罗列五类功能。实线表示运行时调用或数据传递，点线表示装配绑定，虚线表示实验证据记录。左侧接口举例对应通用 Agent 扩展入口；动作对话、代码会话和监督后端保留各自的接口及会话约束。图中的运行协议是可用机制，不能理解为固定流水线；状态存储也不等于所有后端使用同一种历史格式。
+
+英文图注：*OpenRSI system architecture. Method specifications select implementations and bind responsibilities through explicit interfaces. Workflows control execution through protocol-specific runners, while state stores manage interaction history and reusable knowledge. Shared services connect external models and environments, and experiment records preserve calls, execution receipts, and outcomes.*
+
+信息组织参考 [RLinf 论文图 4](https://arxiv.org/pdf/2509.15965)的编程接口、运行抽象与执行机制表达；图中内容依据 OpenRSI 代码重新组织，不包含 RLinf 的调度和分布式 Worker 机制。图片由内置 imagegen 生成，最后校正服务到记录器的证据箭头；[生成与修订提示词](openrsi-system-design.prompt.txt)随图保存。
+
 ## 代码架构与方法装配
 
 [代码架构图](openrsi-code-architecture.png) 展示方法定义如何通过接口装配公共能力。上方为配置、提示词与可选扩展；左侧为拥有各自接口、实现和状态的能力子系统；右侧以一个模型同时承担规划和动作生成为例，展示职责与组件实例的关系；底部为共享机器人能力、运行设施和外部接入。
