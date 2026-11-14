@@ -553,8 +553,7 @@ class RoboDojoExecutionMixin(
             "resets_left": int(MAX_RESETS - self._resets_used),
             "cartesian_blocked": bool(self._cartesian_blocked),
             "state": state,
-            # Pixels, not paths: rex.py stitches the three views into one
-            # montage client-side (rex.py:273-289) and only then writes a file.
+            # Return pixels; the tool CLI writes the camera montage locally.
             "frames": self.render()["rgb"],
         }
 

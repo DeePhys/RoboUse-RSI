@@ -311,8 +311,8 @@ class RoboDojoControlMixin:
                 return 0.0
             raise PrimitiveExecutionError(f"gripper must be hold/open/close, got {gripper!r}")
         # A NUMBER is always RoboCasa's OSC gripper convention: -1 opens,
-        # +1 closes, 0 holds.  That is what ``cli/rex.py`` sends
-        # (rex.py:230,255,259,263) and what the judge prompts teach, so plans
+        # +1 closes, 0 holds. Model-facing tools and judge prompts use this
+        # convention, so plans
         # written for RoboCasa carry it too.  RoboDojo's own channel is a
         # normalised opening where 1.0 is OPEN -- the opposite at both ends --
         # so a number is interpreted, never clamped: clamping +1 would leave

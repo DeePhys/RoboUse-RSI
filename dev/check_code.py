@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXTENSIONS = {".py", ".js", ".css", ".html", ".sh"}
+EXTENSIONS = {".py", ".js", ".cjs", ".mjs", ".css", ".html", ".sh"}
 
 
 def source_files() -> list[Path]:
@@ -58,7 +58,7 @@ def python_findings(path: Path, source: str) -> dict:
 
 
 def format_frontend(path: Path, source: str, *, fix: bool) -> bool:
-    if path.suffix == ".js":
+    if path.suffix in {".js", ".cjs", ".mjs"}:
         import jsbeautifier as formatter
     else:
         import cssbeautifier as formatter
@@ -99,7 +99,7 @@ def check(*, fix: bool, report: Path | None) -> int:
             if path.suffix == ".py":
                 record.update(python_findings(path, source))
                 record["checks"] = ["ast", "ruff lint", "ruff format"]
-            elif path.suffix in {".js", ".css"}:
+            elif path.suffix in {".js", ".cjs", ".mjs", ".css"}:
                 passed = format_frontend(path, source, fix=fix) and passed
                 record["checks"] = ["beautifier format"]
             elif path.suffix == ".sh":

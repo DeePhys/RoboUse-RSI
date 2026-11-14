@@ -1,58 +1,17 @@
-"""Persistent RoboCasa environment service: ONE process, ONE env, HTTP-RPC.
+"""Persistent RoboCasa environment service for policy execution and recovery.
 
-WHY a service at all: building a RoboCasa env (scene generation + MuJoCo compile)
-costs minutes, and a restored failure anchor is only meaningful while the very
-process that restored it keeps holding it. An interactive explorer that shells out
-per step would pay that cost every call and, worse, could not keep the restored
-state alive between calls. So: build once, restore into it, keep it, and expose
-small verbs over HTTP.
+One process owns the environment and restored failure state. RPC dispatch runs
+on the creating thread through MainThreadServeMixin because MuJoCo's EGL context
+is thread-bound. Transport lives in openrsi.integrations.transport.http_rpc.
 
-Transport: ``services/http_rpc.py`` (copy-and-adapt of
-``vendor/rpent/utils/rpc/*``). ``MainThreadServeMixin`` is MANDATORY here, not a
-style choice -- MuJoCo's EGL context is thread-bound, and the HTTP server is a
-threading server, so every dispatch must be funnelled back onto the thread that
-built the env. See that module's docstring.
+Environment construction uses PandaMobile, the recorded layout and object split,
+and the shared recovery replay helpers. Model-facing commands use ``openrsi tools``;
+privileged scoring, failure generation and episode control use ``openrsi harness``.
+The service enforces this boundary while a model holds control.
 
-The env is built the way THIS repo builds it -- PandaMobile, the official pickled
-controller config, our three cameras, the anchor's own layout/style and object
-split -- via ``openrsi.orchestration.recovery.execution.replay.build_env_and_cfg``
-(``intervention/recovery/snapshot_bridge.py``). It is NOT built the way RPent's
-``vendor/rpent/robocasa/env_server.py`` builds one (PandaOmron +
-``load_composite_controller_config`` + RoboCasa365 splits): that path targets a
-different robot and a robosuite fork we deliberately do not install.
-
-THE MODEL-FACING CONTRACT IS FROZEN (2026-09-11). The guiding rule is: the
-model may only ask for what a real robot carrying a deployed VLM would have.
-Everything else is harness orchestration or privileged scoring, lives behind a
-``harness_*``/orchestration method, and is reachable only from
-``cli/tools_commands.py`` -- never from ``cli/rex.py``.
-
-Model-facing endpoints (exposed by ``cli/rex.py``, seven tools):
-    read_state()                 -- eef pose, gripper width, step count. NEVER oracle.
-    render()                     -- three cameras at a FIXED 512, depth + camera params
-    unproject(row, col, camera)  -- pixel -> world xyz
-    move_to(xyz, gripper)        -- servo; the servo tuning is fixed here
-    lift(dz, gripper)
-    gripper(action)
-    call_cosmos(num_chunks)      -- prompt/seed/K are the SERVICE's, not the model's
-    env_meta()                   -- instruction + bookkeeping, NO object_name
-
-Harness-only endpoints (exposed by ``cli/tools_commands.py``):
-    make_failure, restore_snapshot, reset_to_failure, reset_step_counter,
-    unproject_batch, harness_env_meta, harness_read_state_privileged,
-    harness_oracle_grasp, run_episode_to_failure, resume_episode
-
-Oracle masking: ``read_state`` takes NO
-arguments and ALWAYS masks -- the privileged quantities are not computed at all,
-so a masked run cannot leak the answer through a log line that "had it but did
-not show it". There is no longer a model-side switch to turn masking off: the
-unmasked read moved to ``harness_read_state_privileged``, which ``rex.py`` does
-not expose. Likewise the grasp predicate (``env._check_grasp`` via
-``_grasped_object_names``) moved to ``harness_oracle_grasp``: the model judges a
-grasp from gripper width plus before/after images, the way a robot must.
-
-Every business call appends ONE JSON line to the call log -- harness calls
-INCLUDED, so a privileged read is always visible in the audit trail.
+Model observations contain proprioception and camera evidence. Object positions,
+contact predicates and task-success labels are available only to harness calls.
+Every business call, including privileged reads, is recorded in the call log.
 """
 
 from __future__ import annotations
@@ -300,7 +259,7 @@ class RecoveryEnvService(
     def _register_rpc(self) -> None:
         self._rpc.update(
             {
-                # -- model-facing (cli/rex.py) ------------------------------
+                # Model-facing operations.
                 "read_state": self.read_state,
                 "render": self.render,
                 "unproject": self.unproject,
@@ -347,9 +306,8 @@ class RecoveryEnvService(
         with self._log_path.open("a") as stream:
             stream.write(line + "\n")
 
-    # Methods always rejected while the model holds control. The judge has Bash and can bypass cli/rex.py to
-    # curl this endpoint directly, so "the prompt never mentioned it" is no protection -- it must be blocked server-side,
-    # otherwise the claim "proprioception only, throughout" cannot be verified.
+    # Reject privileged operations while the model holds control. A model with
+    # shell access can bypass the tool CLI, so the service must enforce this gate.
     #
     # ``harness_close_action_budget`` is deliberately NOT in this set: the gate condition is "budget open",
     # so blocking the budget close would mean an opened window can never be closed (the driver's close-budget would hit
@@ -1360,7 +1318,7 @@ class RecoveryEnvService(
     #     run_episode_to_failure(...)        -> snapshot at the failure
     #     resume_episode()                   -> CONTROL: success with no help
     #     reset_to_failure()                 -> rewind to the same instant
-    #     <explorer acts through rex.py>     -> TREATMENT
+    #     <explorer uses openrsi tools>      -> TREATMENT
     #     resume_episode()                   -> success after the intervention
     #
     # Both arms resume from the same episode clock, so the comparison is fair.

@@ -1,30 +1,14 @@
-"""Persistent RoboTwin 2.0 (SAPIEN 3, dual-arm aloha-agilex) environment
-service -- ONE process, ONE task env at a time, HTTP-RPC.
+"""Persistent RoboTwin 2.0 service for the SAPIEN 3 dual-arm aloha-agilex robot.
 
-The RoboTwin sibling of ``env_service_robodojo.py``: same wire contract
-(``rpc_transport``: POST /call, ``{"ok": true, "result": ...}``, one JSON line
-per business call in ``<output-dir>/env_service_calls.jsonl``), same harness
-verbs, same return field sets, so ``cli/tools_commands.py`` and the driver speak to it
-unchanged. Pick the benchmark by picking the module:
+One process owns one task environment and exposes it through HTTP-RPC.
 
-    python -m openrsi.cli.main serve robocasa   # RoboCasa adapter
-    python -m openrsi.cli.main serve robotwin   # RoboTwin adapter
+The service shares the RoboDojo RPC contract and harness commands. Environment
+and episode lifecycle live here; control and recovery operations are supplied by
+openrsi.orchestration.recovery.execution.robotwin.RoboTwinExecutionMixin.
+Unavailable operations are registered with explicit NotImplementedError replies.
 
-CONTROL ARM (this file)
-    harness_env_meta / harness_episode_begin / harness_advance /
-    harness_release_env / harness_quit / reset_step_counter /
-    harness_read_state_privileged / harness_oracle_grasp / harness_state_digest
-
-TREATMENT ARM
-    Lives in ``robot/robotwin_intervention.py`` (another agent's
-    file), mixed in FIRST in the class bases exactly like RoboDojo. Until it
-    exists, the import falls back to an empty class and every treatment verb is
-    registered as a stub raising ``NotImplementedError``. The host methods the
-    mixin needs (``_require_env``, ``_require_episode``, ``_observation``,
-    ``_proprio_state``, ``_oracle``, ``_policy``, ``_episode_dir``,
-    ``_frames_from_obs``, ``_log``, ``_active_arm``, ``_act_log``,
-    ``_step_count``, ``_episode``, ``_env``) all exist here; the list is pinned
-    by ``tests/test_robotwin_env_service.py``.
+Start with ``python -m openrsi serve robotwin``. Calls are recorded in
+``<output-dir>/env_service_calls.jsonl``.
 
 IMPORTABLE WITHOUT SAPIEN
     Nothing at module scope imports ``sapien``, ``torch``, ``mplib`` or the
@@ -172,8 +156,7 @@ EMPTY_CLOSURE_NORM = float(os.environ.get("RT_GRIP_EMPTY", "0.05"))
 GRIP_CMD_SHUT = float(os.environ.get("RT_GRIP_CMD_SHUT", "0.5"))
 
 
-# Treatment arm: another agent's module. Imported here, after the constants,
-# for the same reason as RoboDojo (the mixin may read FRAME_SIZE from us).
+# Import after host constants because the execution mixin may read FRAME_SIZE.
 from openrsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin  # noqa: E402
 
 #: Every treatment verb the RoboDojo mixin registers. Whatever the RoboTwin

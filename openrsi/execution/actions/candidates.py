@@ -42,7 +42,7 @@ class PolicyClient(Protocol):
 @dataclass(frozen=True)
 class CosmosCallConfig:
     """Generation-side knobs. Defaults are the official evaluation values used
-    throughout this repo (``intervention/recovery/branching.py``'s
+    throughout this repo (``openrsi.evaluation.runners.branching``'s
     ``RethinkEvalConfig``): a 32-action plan of which the first 16 are committed
     before re-querying, 5 denoising steps."""
 

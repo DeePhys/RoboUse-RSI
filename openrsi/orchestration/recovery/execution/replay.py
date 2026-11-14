@@ -1,20 +1,9 @@
 """Reconstruct an environment, restore a snapshot, and replay a recovery branch.
-replay for one already-collected anchor/branch, WITHOUT touching
-`intervention/recovery/branching.py` (that file is live-edited by
-the Cosmos collection window; this module reproduces its label semantics
-independently by calling the same module-level building blocks it uses --
-`_privileged_snapshot`, `_attempt_evidence`, `evaluate_retry_recovery`,
-`create_robocasa_env` -- rather than importing its `execute_steps` /
-`update_tracker`, which are private closures nested inside
-`run_recovery_branches` and therefore not importable).
 
-The replayed `local_label`/`t32_label` computation below is a byte-for-byte
-port of that nested logic (verified line-by-line against
-`intervention/recovery/branching.py`'s `execute_steps` and
-`update_tracker`, 2026-09-03); if that file's branch-labeling logic changes,
-this module needs a matching update, but it deliberately does NOT import
-across that boundary so this validity line's replay behavior cannot be
-silently changed out from under it by an edit landing in the other window.
+Environment construction and evidence helpers are shared with
+openrsi.evaluation.runners.branching. Replay retains its own execution loop because
+the collection runner defines its corresponding steps as nested functions.
+Changes to local_label or t32_label semantics must be applied to both loops.
 """
 
 from __future__ import annotations

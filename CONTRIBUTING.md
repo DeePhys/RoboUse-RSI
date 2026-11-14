@@ -38,6 +38,8 @@ python dev/check_docs.py
 python -m pytest
 ```
 
+UI 的 JavaScript 回归使用 Node.js 22：`node --test tests/ui_cells.test.cjs`。浏览器交互测试位于 `tests/test_ui_browser.py`，需要 Chrome/Chromium 和 `websockets`；缺少时会跳过，应在报告中注明。
+
 检查覆盖 Git 管理的自有 Python、JavaScript、CSS、HTML 和 Shell 文件，以及尚未提交的新源码；不修改第三方 checkout、下载资产或运行产物。Python 使用 Ruff，JavaScript/CSS 使用固定版本的 Beautifier，Shell 使用 `bash -n`。报告列出每个文件的检查结果和长函数等需要人工阅读的位置。格式检查不能证明行为正确，修改执行逻辑后需要对应回归测试。
 
 JavaScript 使用两空格缩进、分号和展开的控制流程；CSS 每条属性独立成行。Python 使用四空格、双引号和 100 字符目标行宽。不要为了统一风格重写 JSON 字段名、外部 API、提示词或记录格式。

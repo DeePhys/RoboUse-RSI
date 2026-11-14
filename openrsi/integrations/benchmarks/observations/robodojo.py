@@ -20,14 +20,10 @@ def _frame_size() -> int:
 
 class RoboDojoObservationMixin:
     def render(self) -> dict[str, Any]:
-        """All three camera views, in the shape ``cli/rex.py render`` expects.
+        """Return fixed-size camera pixels and metadata for ``openrsi tools render``.
 
-        The CLI writes the PNGs itself (``rex.py:232-240`` iterates ``rgb`` and
-        calls ``write_png``), so this returns pixels, not paths -- returning
-        paths would leave the model with an empty frames directory and no error.
-        No size parameter, for env_service.py's reason: a camera has the
-        resolution it has, and re-rendering one instant at several resolutions
-        is a free extra look no robot gets.
+        The CLI writes images from the rgb arrays. Returning filesystem paths here
+        would violate that contract. Render size is fixed by the observation adapter.
         """
         obs = self._observation()
         shot = self._frames_from_obs(obs)

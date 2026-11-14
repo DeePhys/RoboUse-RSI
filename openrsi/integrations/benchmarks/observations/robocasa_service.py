@@ -132,23 +132,17 @@ class RoboCasaObservationMixin:
         }
 
     def read_state(self) -> dict[str, Any]:
-        """Proprio state ONLY. Takes no arguments; ALWAYS masks.
+        """Return model-visible proprioception without object or task-success labels.
 
-        The ``mask_oracle`` parameter is gone, on purpose. A default-on switch is
-        still a switch: it survives in the RPC surface, in the CLI ``--help``, and
-        in anyone's muscle memory, and one forgotten flag silently converts an
-        exploration run into a privileged run whose findings do not transfer to a
-        VLM (which has no object_xyz, no contact query, no success flag). There is
-        now no argument that can turn masking off -- the privileged read is a
-        DIFFERENT method, ``harness_read_state_privileged``, and ``cli/rex.py``
-        does not expose it at any flag.
+        Privileged state is available through harness_read_state_privileged, which
+        the model-facing tool interface does not expose.
         """
         return {"state": self._proprio_state()}
 
     def harness_read_state_privileged(self) -> dict[str, Any]:
         """HARNESS ONLY: proprio state PLUS the oracle block.
 
-        Never routed through ``cli/rex.py``. This is the scoring read the paired
+        Never routed through ``openrsi tools``. This is the scoring read the paired
         trial needs (did the intervention move the object? was it grasped?), and
         it is logged like every other call so a privileged read always leaves a
         trace in the audit trail.
@@ -234,32 +228,11 @@ class RoboCasaObservationMixin:
         return np.asarray(np.linalg.inv(T), dtype=np.float64)
 
     def harness_oracle_grasp(self) -> dict[str, Any]:
-        """HARNESS ONLY: the privileged grasp/success predicate.
+        """Return privileged grasp and success labels for harness evaluation.
 
-        This WAS a model tool (``rex.py grasped`` -> ``read_grasp``). It is not
-        one any more, and this is the single most important removal in the
-        contract freeze.
-
-        WHY: it bottoms out in ``env._check_grasp``, a MuJoCo contact query
-        between the gripper geoms and the target body. The upstream docstring for
-        the collector that computes it says these are "privileged labels for
-        storage only; these never enter inference" -- so routing it to the model
-        was using, at decision time, a signal the project itself declares
-        off-limits at decision time. Concretely it broke two things:
-          * it is a perfect, noiseless success oracle. An explorer could close
-            the gripper, ask "did I get it?", and branch on the answer. A robot
-            gets no such answer; a VLM gets no such answer. Any recipe learned
-            against it is unrunnable at deployment.
-          * it made the whole lift-and-check behaviour unnecessary, so the
-            explorer never had to learn it -- and "fingers closed" vs "object
-            actually lifted" is precisely the distinction a deployed policy has
-            to make from proprioception plus images.
-
-        The model must now judge a grasp the way a robot does: gripper width
-        (proprioception, from ``read_state``) plus ``render`` before and after a
-        ``lift``. The predicate stays here because the HARNESS still needs it --
-        it is the scoring instrument for the paired trial, and scoring is
-        allowed to be privileged as long as the policy never sees it.
+        This uses simulator contact and task predicates. Model-facing tools expose
+        gripper state and images instead, so the policy cannot use evaluation labels
+        to choose actions. Harness reads remain in the audit trail.
         """
         env = self._require_env()
         from openrsi.integrations.benchmarks.observations.robocasa import _grasped_object_names
@@ -319,7 +292,7 @@ class RoboCasaObservationMixin:
 
         HARNESS-ONLY, and not because it is privileged -- it is not. A model that
         can unproject a whole grid in one call is doing dense reconstruction, not
-        the point-and-ask a VLM does; ``rex.py`` exposes only single-pixel
+        the point-and-ask a VLM does; ``openrsi tools`` exposes only single-pixel
         ``unproject`` so that exploration costs a look per point.
         """
         size = int(self._render_size)

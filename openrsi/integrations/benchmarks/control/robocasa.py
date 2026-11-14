@@ -1,40 +1,16 @@
-"""Robot-agnostic action primitives for the recovery_explore env service.
+"""Motion primitives for the PandaMobile recovery service.
 
-COPY-AND-ADAPT of ``vendor/rpent/robocasa/primitives.py`` (Copyright 2026 The
-RPent Authors, Apache-2.0 -- see ``vendor/rpent/LICENSE``, upstream commit in
-``vendor/rpent/UPSTREAM_COMMIT.txt``). Every behaviour below that carries an
-explanatory comment carries it because it was hard-won upstream; the comments
-are copied with the code.
+Adapted from RPent's robocasa/primitives.py. Copyright 2026 The RPent Authors;
+Apache-2.0, see licenses/RPent-Apache-2.0.txt and licenses/RPent-NOTICE.txt.
 
-WHAT SURVIVED THE PORT TO PandaMobile, and why it is legitimate to port:
+An online-calibrated 3x3 Jacobian maps world displacement to arm actions. The
+gripper hold servo preserves the measured finger width during motion; sustained
+close velocity can otherwise squeeze an object out. World deltas and controller
+actions are clamped at each step.
 
-* ``move_to``'s world->action mapping is an ONLINE-CALIBRATED 3x3 position
-  jacobian (probe the 3 unit arm-xyz actions, measure the world dpos each
-  produces, invert). Nothing in it knows which robot it is driving -- it
-  measures the robot it is actually attached to. That is the single reason
-  this primitive is reusable across RPent's PandaOmron and our PandaMobile.
-* ``_resolve_grip``'s hold-servo: the gripper command is a close-VELOCITY, so a
-  sustained +1 squeezes a small object out. Servoing back to the width the
-  fingers had when the motion began is the carry-safe hold.
-* per-step clamping of the world delta (``step_clip``) and of the action itself
-  to [-1, 1].
-
-WHAT WAS STRIPPED (all Omron/mobile-base/RLDX specific, none of it ours):
-``navigate_to`` / ``move_base`` / ``_calibrate_forward`` / ``_yaw`` (Omron base
-driving), the ``mobilebase0_navview`` camera, ``RLDXSkill`` and every VLA hook,
-the world-map/heavy-npy dumping, the frame recorder, ``reset`` and its
-``RLDX_ALLOW_RESET`` gate (this service NEVER resets the episode -- the whole
-point is a restored failure anchor), and ``dump_success_criteria`` /
-``task_progress`` (privileged text/counters, which the oracle-masking contract
-does not allow us to hand the explorer).
-
-WHAT WAS ADDED: ``lift(dz)``, a thin wrapper over ``move_delta`` -- straight-up
-displacement is the single most common recovery motion and RPent had no name
-for it.
-
-The env handle passed in is duck-typed (``EnvHandle`` below) so these primitives
-stay testable with a fake and carry no robosuite import of their own; the real
-implementation lives in the runtime environment service adapter.
+These primitives expose arm motion, lift and gripper control. Mobile-base
+navigation, policy delegation, episode resets and privileged scoring belong to
+other capabilities. EnvHandle keeps simulator imports outside the primitives.
 """
 
 from __future__ import annotations
