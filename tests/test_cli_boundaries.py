@@ -6,12 +6,56 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
 from openrsi.runtime.evidence import save_advance
 from openrsi.runtime.launch.ports import wait_for_port
 from openrsi.utils.paths import PROJECT_ROOT
+
+
+@pytest.mark.parametrize("startup_error", [False, True])
+def test_method_dispatch_supplies_isaaclab_arguments(monkeypatch, startup_error):
+    from openrsi.cli import run_commands
+    from openrsi.cli.main import main
+    from openrsi.runtime.hosts import robodojo, robodojo_imports
+
+    outer_arguments = ["openrsi", "methods", "run", "spotter"]
+    monkeypatch.setattr(sys, "argv", outer_arguments)
+    monkeypatch.setattr(run_commands, "validate_runtime", lambda: None)
+    monkeypatch.setattr(robodojo_imports, "configure_imports", lambda mode: None)
+
+    def add_arguments(parser):
+        # IsaacLab inspects process arguments before adding its own flags.
+        known, _ = parser.parse_known_args()
+        assert known.task == "general_pickup"
+        parser.add_argument("--headless", action="store_true")
+        parser.add_argument("--enable_cameras", action="store_true")
+        parser.add_argument("--kit_args")
+
+    app = ModuleType("isaaclab.app")
+    app.AppLauncher = SimpleNamespace(add_app_launcher_args=add_arguments)
+    monkeypatch.setitem(sys.modules, "isaaclab", ModuleType("isaaclab"))
+    monkeypatch.setitem(sys.modules, "isaaclab.app", app)
+
+    def launch(options):
+        assert options.task == "general_pickup"
+        assert options.rollout == "supervised"
+        assert options.headless and options.enable_cameras
+        assert options.reviewer_config.is_file()
+        assert "--task" in sys.argv and "methods" not in sys.argv
+        if startup_error:
+            raise RuntimeError("Simulator startup failed")
+        return 37
+
+    monkeypatch.setattr(robodojo, "run_from_options", launch)
+    if startup_error:
+        with pytest.raises(RuntimeError, match="Simulator startup failed"):
+            main(["methods", "run", "spotter"])
+    else:
+        assert main(["methods", "run", "spotter"]) == 37
+    assert sys.argv is outer_arguments
 
 
 def test_truth_is_separate_and_never_returned(tmp_path):

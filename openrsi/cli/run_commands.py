@@ -274,11 +274,17 @@ def robodojo(argv=None):
     configure_imports("sim")
     from isaaclab.app import AppLauncher
 
-    AppLauncher.add_app_launcher_args(parser)
-    args = parser.parse_args(disable_hang_dialog(normalize_native_arguments(arguments, parser)))
-    from openrsi.runtime.hosts.robodojo import run_from_options
+    # IsaacLab reads sys.argv while registering flags, including during nested dispatch.
+    previous = sys.argv
+    sys.argv = [previous[0], *arguments]
+    try:
+        AppLauncher.add_app_launcher_args(parser)
+        args = parser.parse_args(disable_hang_dialog(normalize_native_arguments(arguments, parser)))
+        from openrsi.runtime.hosts.robodojo import run_from_options
 
-    return run_from_options(args)
+        return run_from_options(args)
+    finally:
+        sys.argv = previous
 
 
 def build_supervise_parser():
