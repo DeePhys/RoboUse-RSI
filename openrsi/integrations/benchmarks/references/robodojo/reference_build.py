@@ -22,7 +22,6 @@ from openrsi.integrations.benchmarks.references.robodojo.reference_bundle import
 )
 from openrsi.integrations.benchmarks.references.robodojo.reference_checks import (
     train_calibration_profile,
-    training_summary,
 )
 from openrsi.integrations.benchmarks.references.robodojo.reference_data import state_at, tensor_at
 from openrsi.robotics.representations.conversion import validate_actions
@@ -302,7 +301,9 @@ def build(
     output.mkdir(parents=True)
     values = {
         "train_reference_bundle.json": bundle,
-        "verification.json": training_summary(report),
+        # Portable bundles need the checked calibration when the source HDF5
+        # is unavailable on the execution machine.
+        "verification.json": report,
     }
     for name, value in values.items():
         with (output / name).open("x", encoding="utf-8") as stream:

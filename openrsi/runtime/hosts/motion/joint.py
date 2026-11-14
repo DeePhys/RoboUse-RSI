@@ -58,6 +58,14 @@ class MotionPlanningContext:
     def done(self):
         return self.codec.episode_done(self.environment)
 
+    def finish(self):
+        if not self.done():
+            # Native success starts True to mark an active episode. A policy
+            # stop must request the final reward check before run_eval scores it.
+            self.environment.success[0] = False
+            self.done()
+        return asdict(self.codec.result(self.environment))
+
     def observe(self):
         return self.recorder.call(
             "benchmark",
@@ -179,12 +187,12 @@ def eval_one_episode(TASK_ENV, model_client, *, policy_factory=None, directory=N
         with recorder.scope():
             MotionPlanningWorkflow().run(context)
         reason = context.reason
-        verdict = asdict(context.codec.result(TASK_ENV))
+        verdict = context.finish()
     except CapabilityFailure as error:
         reason = "policy_error"
         recorder.event("runtime", "motion.failed", data={"error": str(error), "kind": "capability"})
         if context is not None:
-            verdict = asdict(context.codec.result(TASK_ENV))
+            verdict = context.finish()
     except BaseException as error:
         reason = "interrupted" if isinstance(error, KeyboardInterrupt) else "infrastructure_error"
         # The host checks this marker after the native evaluator; an SDK outage

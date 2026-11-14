@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from test_roboprobe_joint import _move, _spec
@@ -110,3 +111,50 @@ def test_provider_failure_is_unknown_outcome_and_is_raised(tmp_path, monkeypatch
     assert result["task"]["success"] is None
     assert result["execution"]["status"] == "error"
     assert not env.actions
+
+
+@pytest.mark.parametrize("reward", [0.0, 1.0])
+@pytest.mark.parametrize("policy_failure", [False, True])
+def test_early_policy_stop_finalizes_native_success(tmp_path, monkeypatch, reward, policy_failure):
+    from openrsi.core.motion import CapabilityFailure
+
+    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interactions")
+    env = FakeEnvironment(limit=500)
+    env.end_flag = [False]
+    checks = []
+
+    def get_reward(*, final_check):
+        checks.append(final_check)
+        return [reward if final_check else 0.0]
+
+    def is_episode_end():
+        if env.end_flag[0]:
+            return True
+        final_check = not env.success[0]
+        score = get_reward(final_check=final_check)[0]
+        if score > 1 - 1e-3 or final_check:
+            env.end_flag[0] = True
+            env.success[0] = score > 1 - 1e-3
+        return env.end_flag[0]
+
+    env.reward_manager = SimpleNamespace(get_reward=get_reward)
+    env.is_episode_end = is_episode_end
+    monkeypatch.setattr(joint, "_action_spec", lambda env: _spec())
+    monkeypatch.setattr(joint, "planner_client_from_env", lambda options: object())
+    error = CapabilityFailure("invalid decision") if policy_failure else None
+    joint.eval_one_episode(
+        env,
+        None,
+        directory=tmp_path / "run",
+        options={},
+        policy_factory=lambda **kwargs: FakePolicy(stop=True, error=error),
+    )
+    result = json.loads((tmp_path / "run/episodes/episode_000/result.json").read_text())
+    assert env.end_flag == [True]
+    assert env.success == [bool(reward)]
+    assert result["task"]["success"] is bool(reward)
+    assert result["task"]["score"] == reward
+    assert True in checks
+    assert not env.actions
+    assert env.take_action_cnt == [0]
+    assert env.step_lim == 500
