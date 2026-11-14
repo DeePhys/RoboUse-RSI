@@ -1,0 +1,71 @@
+Use case: infographic-diagram.
+Asset type: a polished public GitHub README architecture hero image for the open-source OpenRSI robotics research infrastructure.
+Create one NEW English-language landscape architecture illustration, approximately 16:10, high resolution. It must explain the CODE ARCHITECTURE and composition idea clearly at a glance, not just repeat a five-step functional cycle. A refined systems-paper / research-software homepage graphic: white background, dark navy typography, elegant pastel panels, precise vector-like linework, generous whitespace, restrained editorial illustration, exceptionally legible typesetting. Make the major component names prominent. No gradients that reduce legibility. No neon, no dark background, no stock photos, no watermarks, no fake benchmarks.
+
+CORE MESSAGE:
+Methods specify configurations, prompts and optional custom implementations. Shared subsystems expose interfaces and own reusable algorithms and state. Assembly creates concrete components and binds functional roles. Code and model implementations can serve a capability; functional roles do not imply separate agents. One model instance may both plan and produce actions. Common runtime and adapters preserve real execution feedback and experiment records. This is an architectural illustration, not a claim that every backend is interchangeable.
+
+COMPOSITION:
+Use a strong three-level layout:
+1. Slim top method-definition and assembly strip, about 19% of the canvas below the title.
+2. Two large side-by-side panels in the middle, about 48% of the canvas: left "Reusable library" (roughly 47% width), right "Assembled method" (roughly 47% width). Clear whitespace between.
+3. Full-width shared infrastructure band at the bottom, about 16% of the canvas.
+Title area about 12%, clean margins everywhere. Avoid tiny annotations and visual clutter.
+
+TITLE:
+Large dark navy "OpenRSI"
+Subtitle beside or below it: "Compose methods from reusable capabilities"
+Small architecture category label at far top right: "CODE ARCHITECTURE"
+
+TOP STRIP:
+On the left a refined pale slate folder / file card with heading "methods/".
+Inside it three visible file chips with simple file icons:
+"settings.yaml"
+"prompts/"
+"optional hooks"
+Directly below these chips, one short line: "Configuration · Instructions · Custom algorithms"
+A navy arrow from this card to an outlined compact card titled "Assembly" with subline "Build components · Bind roles".
+A short downward arrow from Assembly enters the RIGHT middle panel, the assembled method. This arrow means construction, not sequential robot execution.
+A fine dotted connector from the LEFT middle library panel into Assembly, labeled "interfaces", means reusable implementations supplied to assembly. Avoid arrow crossings.
+
+LEFT MIDDLE PANEL:
+Heading "Reusable library".
+Small subline "Code / Model implementations".
+Five evenly spaced horizontal pastel rows. These are peer subsystems, with NO arrows between rows.
+Each row has a small consistent folder icon, a bold monospace-ish package name, and one short explanatory line. Use these exact labels:
+Blue row: "orchestration/" ; "Agents · Plans · Workflows"
+Amber row: "memory/" ; "Records · Context · Knowledge"
+Teal row: "execution/" ; "Actions · Code sessions · Policies"
+Coral row: "evaluation/" ; "Detection · Verification · Metrics"
+Purple row: "learning/" ; "Distillation · Revision"
+These rows should feel like a cohesive modular software library, not five agents or five chronological stages.
+A small footer inside this panel reads: "Interfaces · Implementations · Owned state".
+
+RIGHT MIDDLE PANEL:
+Heading "Assembled method".
+Small subline "Example: one model, multiple roles".
+Show a compact, precise three-node execution graph with simple flat icons:
+At top-left inside this panel an amber rounded node "Context selector", with a clear little badge "CODE".
+A labeled arrow "context" goes to a larger softly blue-green rounded node "Policy agent", with a badge "MODEL".
+Inside this ONE model node, two distinct small colored role badges: "Orchestration" (blue) and "Execution" (teal). These are two labels in the same instance, absolutely not two model nodes.
+A labeled arrow "actions" goes from the model node to a small teal node "Action executor" with badge "CODE".
+Then a clean arrow goes to a small elegant outlined robot-arm icon at the right/bottom-right, labeled "Robot".
+A return connector from robot/executor back toward Context selector is clearly labeled "observations + receipts", making a closed interaction loop.
+Use a layout that fits the three nodes with generous spacing, e.g. Context upper-left, Policy upper-right, Action executor lower-right, robot lower-center and feedback returning along lower-left. Ensure arrows don't cross the node text.
+Below the graph, a small readable callout with two colored role dots pointing to one model dot: "Multiple roles, one instance".
+Keep this example intentionally minimal; it demonstrates composition, not all five functions or all methods. Do not add a learning agent to the loop. No suggestion of a mandatory five-agent pipeline.
+At panel bottom a subtle pill row labeled "Interfaces:" then "Function" | "Tool call" | "Action chunk" | "Events". This is a legend of supported interface families, not an execution sequence and not a claim the example uses all four.
+
+BOTTOM SHARED BAND:
+A single understated light-slate foundation panel titled "Shared infrastructure", with three equal columns separated by subtle vertical rules:
+"robotics/" — "Perception · Motion · Geometry"
+"runtime/" — "Services · Resources · Traces"
+"integrations/" — "Models · Simulators · Robots"
+Use tiny refined line icons for robot geometry, runtime services/log sheet, and external adapters. The runtime icon can include a small neatly rendered log card, no fake charts.
+Visually support BOTH the library and the assembled method via a quiet bracket or two straight downward connectors. These are shared support relationships, not a Python import diagram.
+Below the band, a short dark navy footer:
+"Reuse implementations. Inspect execution. Compare mechanisms."
+A smaller but readable qualification can say "Composition follows interface and runtime contracts."
+
+COLOR AND QUALITY:
+White or very lightly warm background, navy #10213D, blue #4689E8, amber #E8AA39, teal #31B5A2, coral #E67B8D, purple #A37AD8. Pastel fills with thin saturated outlines. Large clear typography like Inter / Helvetica; code paths in a clean monospace. Rounded rectangles with slight architectural depth, minimal shadows. Every arrow must have an intentional endpoint. Space out labels. No 3D exploded stacks, tangled arrows, excessive labels, decorative slogans unrelated to the architecture, or paper-method-name lists. All text spelled exactly, readable when scaled to a GitHub README. Prioritize technical accuracy, hierarchy, and restrained beauty.
