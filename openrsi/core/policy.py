@@ -28,7 +28,7 @@ class BasePolicy:
         self._observation = observation
 
     def get_action(self):
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__}.get_action must produce an action chunk")
 
     def update_obs_batch(self, observations):
         raise NotImplementedError("This policy does not support batched episodes")

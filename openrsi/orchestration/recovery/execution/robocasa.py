@@ -599,7 +599,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
                     entry["overshoot"] = True
             log.append(entry)
 
-            # --- Abort conditions, hardest to softest ---
+            # Abort conditions, hardest to softest
             # The episode's step budget is used up (the judge's own steps count too): nothing more can run.
             left = self._episode_steps_left() if self._charge_clock else None
             if left is not None and left <= 0:

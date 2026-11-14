@@ -27,9 +27,7 @@ def run(method: str, arguments: list[str]) -> int:
         from openrsi.cli.run_commands import icl as run_icl
 
         options = arguments[1:]
-        if arguments[0] == "icl" and not any(
-            arg.split("=", 1)[0] == "--memory-strategy" for arg in options
-        ):
+        if not any(arg.split("=", 1)[0] == "--memory-strategy" for arg in options):
             options = [*options, "--memory-strategy", "full"]
         return run_icl(options)
     if method not in {"run", "policy", "judge", "summary"}:

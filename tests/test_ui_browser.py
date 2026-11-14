@@ -156,6 +156,26 @@ def test_llm_call_number_survives_window_truncation_and_filtering(browser, monke
     )
 
 
+def test_dataset_export_failure_is_visible_without_changing_task_score(browser):
+    from openrsi.utils.io.json import atomic_json
+
+    client, episode = browser
+    path = episode.experiment.root / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["recording"]["finalization_error"] = "NotImplementedError: unsupported action format"
+    manifest["recording"]["media_export"] = {"status": "error", "reason": "encoder unavailable"}
+    atomic_json(path, manifest)
+    client.wait("!$('recording-status').hidden")
+    text = client.evaluate("$('recording-status').textContent")
+    assert "原始交互记录已保留" in text and "NotImplementedError" in text
+    assert "视频预览生成失败" in text and "encoder unavailable" in text
+    assert client.evaluate("$('verdict').textContent") == "尚未评分"
+    manifest["recording"].pop("finalization_error")
+    manifest["recording"].pop("media_export")
+    atomic_json(path, manifest)
+    client.wait("$('recording-status').hidden")
+
+
 @pytest.mark.parametrize(
     "payload,expected",
     [

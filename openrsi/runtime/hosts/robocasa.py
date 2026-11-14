@@ -160,7 +160,7 @@ def _summarize(value: Any, *, depth: int = 0) -> Any:
     return f"<{type(value).__name__}>"
 
 
-# ---- Hard constraints on repair plans (per task category, no scene coordinates) -------------------------------
+# Hard constraints on repair plans (per task category, no scene coordinates)
 # Evidence (seed 195, four learning batches + n90abc + t42a): 13 of 15 attributable rescues were
 # "open hand + short repositioning + hand back to the policy"; the judge closing the gripper itself missed 30-55 times per round and rescued 2;
 # after servo_missed/overshoot/move_clipped within an intervention, further Cartesian actions (incl. retreat)
@@ -296,8 +296,7 @@ class RecoveryEnvService(
         self._output_dir.mkdir(parents=True, exist_ok=True)
         super().__init__()
 
-    # ---- RPC plumbing -----------------------------------------------------
-
+    # RPC plumbing
     def _register_rpc(self) -> None:
         self._rpc.update(
             {
@@ -436,8 +435,7 @@ class RecoveryEnvService(
                 pass
             self._env = None
 
-    # ---- internal env helpers --------------------------------------------
-
+    # internal env helpers
     def _require_env(self) -> Any:
         """The precondition is simply that an env exists.
 
@@ -590,8 +588,7 @@ class RecoveryEnvService(
             self._failure_origin_timestep = int(ep["failure_committed_timestep"])
         return raw
 
-    # ---- render guard glue (benchmark/render_guard.py) ------------------
-
+    # render guard glue (benchmark/render_guard.py)
     def _guard_meta(self) -> dict[str, Any]:
         ep = self._episode or {}
         return {
@@ -646,8 +643,7 @@ class RecoveryEnvService(
         render_guard.guarded_render(env, rerender, where=f"obs/{where}", meta=self._guard_meta())
         return True
 
-    # ---- endpoints --------------------------------------------------------
-
+    # endpoints
     def harness_env_meta(self) -> dict[str, Any]:
         """FULL description of what this process holds -- ``object_name`` included.
 
@@ -800,6 +796,11 @@ class RecoveryEnvService(
         The captured state is kept in memory; ``reset_to_failure`` rewinds to it
         as many times as the explorer wants.
         """
+        if mode != "scripted":
+            raise NotImplementedError(
+                f"RoboCasa failure generation mode {mode!r} is not implemented; use 'scripted'"
+            )
+
         from openrsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
         from openrsi.orchestration.recovery.execution import failure as ff
 
@@ -826,11 +827,6 @@ class RecoveryEnvService(
         )
         self._refresh_observation()
 
-        if mode != "scripted":
-            raise ValueError(
-                f"mode={mode!r} not implemented yet; 'policy' needs a Cosmos "
-                "policy server and is the next step"
-            )
         state = ff.make_scripted_failure(
             self._env,
             self._cfg,
@@ -881,7 +877,7 @@ class RecoveryEnvService(
         out["debug_resets_left"] = self._debug_resets_budget - self._debug_resets_used
         return out
 
-    # ---- Per-action snapshots and contact reporting during an intervention ---------------------------------------
+    # Per-action snapshots and contact reporting during an intervention
     # Human review twice recorded "the intervention knocked over the container next to it". The model needs to know it hit
     # something, but not by reading all rigid-body poses (a real robot has no such sensor) -- what it gets back is the wrist
     # contact force, a single proprioceptive quantity; pose differences stay on the harness side for post-hoc stats.
@@ -1102,11 +1098,9 @@ class RecoveryEnvService(
             self._primitives.invalidate_calibration()
         return {"ok": True, "task": self._failure.task, "step_count": self._step_count}
 
-    # ---- rendering / perception ------------------------------------------
-
-    # ---- motion -----------------------------------------------------------
-
-    # ---- aim, the depth-camera grasp aimer (grasp_aim.py) ------------------------------------
+    # rendering / perception
+    # motion
+    # aim, the depth-camera grasp aimer (grasp_aim.py)
     # Ported from the judge-repair-v4-close branch: the robot's own depth images (wrist + the two fixed cameras, the same
     # unprojection a pixel move_to uses -- no privileged state) find the support plane and the things standing on it; the open
     # hand is put over the chosen thing at grasp height with the fingers across its short side, closed, and lifted 3 cm to see
@@ -1135,7 +1129,7 @@ class RecoveryEnvService(
     )
     _AIM_OK = ("held",)
 
-    # ---- Plan execution (v7: compress "one LLM round trip per primitive" into "one round trip per plan segment") -------
+    # Plan execution (v7: compress "one LLM round trip per primitive" into "one round trip per plan segment")
     #
     # v1 measurements: a median intervention took 15 tool rounds and 272 s, while the server executed all those actions
     # in under 10 s -- 96% of the time was the model rereading the context and rethinking between primitives.
@@ -1194,8 +1188,7 @@ class RecoveryEnvService(
         self._step_count = 0
         return {"step_count": 0, "previous_step_count": previous}
 
-    # ---- policy -----------------------------------------------------------
-
+    # policy
     def call_cosmos(self, num_chunks: int = 2) -> dict[str, Any]:
         """Run the Cosmos policy closed-loop, best-of-K, from the CURRENT state.
 
@@ -1355,7 +1348,7 @@ class RecoveryEnvService(
             "step_count": int(self._step_count),
         }
 
-    # ---- full-episode harness loop ----------------------------------------
+    # full-episode harness loop
     #
     # WHY these live here and not in the model's toolbox: they ARE the
     # experiment. run_episode_to_failure produces the state under study by

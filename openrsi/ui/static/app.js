@@ -254,6 +254,8 @@ function selectRun(key) {
   }));
   $('execution').textContent = '读取中';
   $('verdict').textContent = '尚未评分';
+  $('recording-status').textContent = '';
+  $('recording-status').hidden = true;
 }
 
 function updateOverview(data) {
@@ -271,6 +273,12 @@ function updateOverview(data) {
   $('verdict').className = success === true ? 'positive' : success === false ? 'negative' : '';
   $('run-subtitle').textContent = `${date(data.manifest.created_at)}${data.manifest.experiment?.seed != null ? ` · seed ${data.manifest.experiment.seed}` : ''} · ${options.length} 条轨迹`;
   $('run-title').title = state.key;
+  const recording = data.manifest.recording || {};
+  const storageErrors = [];
+  if (recording.finalization_error) storageErrors.push(`训练数据生成失败，原始交互记录已保留：${recording.finalization_error}`);
+  if (recording.media_export?.status === 'error') storageErrors.push(`视频预览生成失败：${recording.media_export.reason || '未记录原因'}`);
+  $('recording-status').textContent = storageErrors.join('；');
+  $('recording-status').hidden = storageErrors.length === 0;
   $('total').textContent = Object.values(state.counts).reduce((a, b) => a + b, 0).toLocaleString();
   const run = state.runs.find(r => r.key === state.key);
   if (run) run.result = data.result;

@@ -162,11 +162,11 @@ class RobotBase:
     # -- to be provided by each robot ---------------------------------------
 
     def _state_from_envelope(self, envelope: dict[str, Any]) -> Any:
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must decode its robot state envelope")
 
     def _summary_dict(self) -> dict[str, Any]:
         """A few numbers describing the current state (host-facing, shown per turn)."""
-        raise NotImplementedError
+        raise NotImplementedError(f"{type(self).__name__} must provide a robot state summary")
 
     # -- observation shared by every robot ----------------------------------
 

@@ -117,7 +117,9 @@ def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(
         from openrsi.config.method import prepare_method
 
         cfg.pop("emerge")
-        cfg["method"] = prepare_method("openrsi/methods/emerge_policy/settings.yaml").config["method"]
+        cfg["method"] = prepare_method("openrsi/methods/emerge_policy/settings.yaml").config[
+            "method"
+        ]
         cfg["method"]["settings"]["control"]["context"] = {"compact_after": 3, "history_tail": 1}
     cfg["services"]["model"] = {"adapter": "fixture_model"}
     cfg["recording"] = {"dataset_root": str(tmp_path / "datasets")}

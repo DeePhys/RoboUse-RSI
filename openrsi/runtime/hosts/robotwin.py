@@ -558,8 +558,7 @@ class _RobotwinHostDefaults:
         }
     )
 
-    # ---- intervention hooks (defaults; the mixin overrides) ---------------
-
+    # intervention hooks (defaults; the mixin overrides)
     def _init_intervention_state(self) -> None:
         """Default treatment-arm bookkeeping, so meta/_dispatch work without
         the mixin. ``RoboTwinExecutionMixin`` is first in the MRO and
@@ -700,8 +699,7 @@ class RobotwinEnvService(
         self._init_intervention_state()
         super().__init__()
 
-    # ---- RPC plumbing -----------------------------------------------------
-
+    # RPC plumbing
     def _register_rpc(self) -> None:
         self._rpc.update(
             {
@@ -728,8 +726,8 @@ class RobotwinEnvService(
                 f"{name}() is not implemented on the RoboTwin service. The control path "
                 "(harness_episode_begin / harness_advance / harness_read_state_privileged / "
                 "harness_oracle_grasp / harness_state_digest / harness_release_env / "
-                "harness_quit) works; treatment verbs come from "
-                "robot/robotwin_intervention.py when it is present."
+                "harness_quit) is available. Recovery operations are implemented in "
+                "openrsi.orchestration.recovery.execution.robotwin."
             )
 
         _stub.__name__ = f"stub_{name}"
@@ -792,8 +790,7 @@ class RobotwinEnvService(
             self._client.close()
             self._client = None
 
-    # ---- RoboTwin runtime -------------------------------------------------
-
+    # RoboTwin runtime
     def _ensure_runtime(self) -> None:
         """chdir into the RoboTwin tree and make its imports resolvable.
 
@@ -942,8 +939,7 @@ class RobotwinEnvService(
             self._client = _PolicyClient(self._policy_endpoint)
         return self._client
 
-    # ---- episode identity -------------------------------------------------
-
+    # episode identity
     def _seed_cache(self, seed: int) -> dict[str, Any]:
         seed = int(seed)
         if seed not in self._seed_caches:
@@ -1053,8 +1049,7 @@ class RobotwinEnvService(
         results = self._generate_descriptions(task, [dict(episode_info)], OFFICIAL_TEST_NUM)
         return str(np.random.choice(results[0][self._instruction_type]))
 
-    # ---- observation / telemetry -----------------------------------------
-
+    # observation / telemetry
     def _observation(self) -> dict[str, Any]:
         """``TASK_ENV.get_obs()``: renders all cameras, reads joint targets and
         end poses. Keys: ``observation`` (per camera ``rgb`` 240x320x3 uint8 +
@@ -1225,8 +1220,7 @@ class RobotwinEnvService(
             f"{episode['task']}_s{int(episode['seed'])}_ep{int(episode['episode_index'])}"
         )
 
-    # ---- harness surface --------------------------------------------------
-
+    # harness surface
     def harness_env_meta(self) -> dict[str, Any]:
         episode = self._episode or {}
         return {
@@ -1722,8 +1716,7 @@ class RobotwinEnvService(
         threading.Timer(0.5, lambda: os._exit(0)).start()
         return {"ok": True, "pid": os.getpid()}
 
-    # ---- selftest ---------------------------------------------------------
-
+    # selftest
     def selftest(self, task: str, chunks: int = 3, chunk_len: int = 16) -> dict[str, Any]:
         """One episode driven by a hold-still policy, no server: separates
         "SAPIEN + assets + GPU work" from "the policy server works"."""

@@ -16,7 +16,7 @@ class RecentInteractionView:
             raise ValueError("Recent history count must be positive")
 
     def configure(self, maximum=None):
-        pass
+        """The fixed interaction count is independent of the episode step budget."""
 
     def build(self, records, current_step, episode_id, *, start_step=0):
         kept = tuple(records)[-self.count :]

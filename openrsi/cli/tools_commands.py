@@ -24,7 +24,7 @@ def harness(argv=None) -> None:
     ap.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    # ---- failure states -------------------------------------------------
+    # failure states
     p = sub.add_parser(
         "make-failure",
         help="script a clean empty-grasp state (no policy service needed; once per service process)",
@@ -98,7 +98,7 @@ def harness(argv=None) -> None:
         help="record one frame per chunk and tile them into wam_montage.png in this dir (feedback for the rounds experiment)",
     )
 
-    # ---- orchestration ----------------------------------------------------
+    # orchestration
     sub.add_parser(
         "reset",
         help="rewind to the failure state (unlimited, ~8 ms, checked by hash + observation)",
@@ -201,7 +201,7 @@ def harness(argv=None) -> None:
     p.add_argument("--anchor-id", required=True)
     p.add_argument("--anchors-jsonl", default=None)
 
-    # ---- privileged reads ---------------------------------------------------
+    # privileged reads
     sub.add_parser(
         "quit",
         help="make env_service exit after replying (in three-tier mode sim_lane.sh restarts a fresh process)",

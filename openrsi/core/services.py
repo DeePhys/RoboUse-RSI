@@ -69,5 +69,10 @@ class BaseAdapter:
     def ready(self):
         return True
 
+    def call(self, operation, payload, options, context):
+        raise NotImplementedError(
+            f"{type(self).__name__} does not implement service operation {operation!r}"
+        )
+
     def close(self):
         pass

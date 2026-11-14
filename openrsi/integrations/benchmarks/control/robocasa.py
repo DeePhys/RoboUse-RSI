@@ -85,7 +85,7 @@ class RecoveryPrimitives:
         self.action_dim = int(action_dim)
         self._pos_jac: np.ndarray | None = None  # 3x3 action(arm xyz) -> world dpos
 
-    # ---- action helpers ----
+    # action helpers
     def _zero(self, base_mode: float = -1.0) -> np.ndarray:
         a = np.zeros(self.action_dim)
         if self.action_dim > BASE_MODE_INDEX:
@@ -131,7 +131,7 @@ class RecoveryPrimitives:
             self.env.step(a)
         return self.env.eef_pos
 
-    # ---- mobile base ----
+    # mobile base
     def move_base(self, cmd: Sequence[float], steps: int = 6) -> dict[str, Any]:
         """Drive the mobile base. ``cmd`` = [forward/back, left/right, turn, lift], each in [-1, 1], for ``steps`` consecutive steps.
 
@@ -157,7 +157,7 @@ class RecoveryPrimitives:
             "eef": p1.tolist(),
         }
 
-    # ---- online jacobian + move_to ----
+    # online jacobian + move_to
     def _calibrate_pos_jacobian(self, gripper: float = -1.0) -> np.ndarray:
         """Probe 3 unit arm-xyz actions, measure world dpos -> 3x3 jacobian J s.t.
         world_dpos ~= J @ action_xyz. move_to inverts J to map a desired world

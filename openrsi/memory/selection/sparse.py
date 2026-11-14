@@ -48,7 +48,7 @@ class SparseTrajectoryView:
         return self.anchors
 
     def configure(self, maximum=None):
-        pass
+        """Fixed selectors need no episode budget; scheduled selectors override this hook."""
 
     def retains(self, unit):
         return True

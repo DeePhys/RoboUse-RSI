@@ -1,40 +1,9 @@
-"""HTTP-JSON RPC transport for the recovery_explore env service.
+"""HTTP JSON RPC with array serialization and main-thread simulator dispatch.
 
-COPY-AND-ADAPT of the vendored RPent RPC layer (Apache-2.0, see
-``vendor/rpent/LICENSE``; upstream commit in ``vendor/rpent/UPSTREAM_COMMIT.txt``).
-Sources, in the order they appear below:
-
-* ``vendor/rpent/utils/rpc/rpc_client.py``      -> ``RpcError`` / ``check_response`` / ``RpcClient``
-* ``vendor/rpent/utils/rpc/http_rpc.py``        -> ``_from_json`` / ``_NumpyEncoder`` /
-                                                   ``HttpRpcClient`` / ``HttpRpcServer``
-* ``vendor/rpent/utils/rpc/rpc_facade.py``      -> ``RpcFacade``
-* ``vendor/rpent/utils/rpc/main_thread_serve.py`` -> ``MainThreadServeMixin``
-* ``vendor/rpent/utils/rpc/client_utils.py``    -> ``parse_endpoint`` / ``wait_for_ready``
-
-WHY a copy instead of an import: the vendored files import ``rpent.utils.logging``,
-``rpent.utils.rwlock``, ``rpent.utils.daemon`` and ``rpent.utils.egl``, none of which
-were vendored (only ``utils/rpc/*`` was), and ``rpent`` is deliberately NOT installed
-into the Cosmos env (its pip extra wants a robosuite fork + robocasa365, which would
-break the official env). So the four
-missing helpers are reimplemented here, minimally, and everything else is kept
-structurally identical to upstream so a future re-vendor is a diff, not a rewrite.
-
-WHAT WAS DROPPED relative to upstream, and why:
-
-* sessions (``enable_sessions`` / ``session.register`` / idle sweep): this service is
-  ONE process holding ONE env with a single driver; there is no per-client policy
-  state to isolate.
-* the ``RWLock`` read/write dispatch split: ``MainThreadServeMixin`` already funnels
-  every call through one thread (see below), so the lock could never be contended.
-
-WHAT WAS KEPT VERBATIM, and why it matters:
-
-* ``MainThreadServeMixin``: MuJoCo's EGL context is THREAD-BOUND. The HTTP server is
-  a ThreadingHTTPServer, so without this mixin a render served from a worker thread
-  hits a context that belongs to another thread and the process dies. Every dispatch
-  is therefore executed on the thread that called ``serve`` (the process main thread).
-* the ndarray-as-base64 JSON tagging: ``tolist()`` stringifies every element, which is
-  unusable for 512x512x3 frames and HxW float depth maps.
+Adapted from RPent's utils/rpc modules (Apache-2.0); attribution and upstream
+revision are recorded in licenses/RPent-NOTICE.txt. The local transport omits
+sessions and read/write locks. MuJoCo calls must remain on their owning thread;
+arrays retain dtype and shape through the base64 JSON envelope.
 """
 
 from __future__ import annotations
@@ -103,10 +72,19 @@ def configure_egl_device(device_id: int) -> None:
 class RpcError(RuntimeError):
     """Raised when a remote method call returns an error."""
 
-    def __init__(self, method: str, message: str, *, traceback: str | None = None):
-        super().__init__(f"{method}: {message}")
+    def __init__(
+        self,
+        method: str,
+        message: str,
+        *,
+        traceback: str | None = None,
+        error_type: str | None = None,
+    ):
+        detail = f"{error_type}: {message}" if error_type else message
+        super().__init__(f"{method}: {detail}")
         self.method = method
         self.server_traceback = traceback
+        self.error_type = error_type
 
 
 def check_response(response: Any, method: str) -> Any:
@@ -118,6 +96,7 @@ def check_response(response: Any, method: str) -> Any:
             method,
             str(response.get("error", "<no error message>")),
             traceback=response.get("traceback"),
+            error_type=response.get("error_type"),
         )
     return response.get("result")
 
@@ -126,7 +105,8 @@ def make_error_response(exc: BaseException) -> dict:
     """Build the error envelope for a caught exception (upstream rpc_facade)."""
     return {
         "ok": False,
-        "error": str(exc),
+        "error": str(exc) or type(exc).__name__,
+        "error_type": type(exc).__name__,
         "traceback": "".join(traceback.format_exception(type(exc), exc, exc.__traceback__)),
     }
 

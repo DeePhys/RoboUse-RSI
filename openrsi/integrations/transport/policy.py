@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 from types import SimpleNamespace
 
+from openrsi.core.policy import BasePolicy
 from openrsi.integrations.transport.http_rpc import HttpRpcClient, HttpRpcServer
 
 METHODS = frozenset(
@@ -58,7 +59,7 @@ class PolicyClient:
         return self.transport.call("healthz", timeout_s=2)
 
     def close(self):
-        pass
+        """HTTP requests own their connections; this client holds no open session."""
 
 
 def dispatch_for(model):
@@ -70,10 +71,13 @@ def dispatch_for(model):
 
     def supported(name):
         if name == "predict_actions":
-            return all(
-                callable(getattr(model, part, None)) for part in ("update_obs", "get_action")
-            )
-        return callable(getattr(model, name, None))
+            return all(supported(part) for part in ("update_obs", "get_action"))
+        handler = getattr(model, name, None)
+        if name in {"get_action", "update_obs_batch", "get_action_batch"} and getattr(
+            handler, "__func__", None
+        ) is getattr(BasePolicy, name, None):
+            return False
+        return callable(handler)
 
     def dispatch(method, args, kwargs):
         with lock:
@@ -82,8 +86,12 @@ def dispatch_for(model):
                     "ready": True,
                     "operations": sorted(name for name in METHODS if supported(name)),
                 }
-            if method not in METHODS or not supported(method):
+            if method not in METHODS:
                 raise ValueError(f"Unsupported policy operation: {method}")
+            if not supported(method):
+                raise NotImplementedError(
+                    f"{type(model).__name__} does not implement policy operation {method!r}"
+                )
             if method == "predict_actions":
                 return predict_actions(*args, **kwargs)
             return getattr(model, method)(*args, **kwargs)

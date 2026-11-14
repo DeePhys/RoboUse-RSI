@@ -80,7 +80,7 @@ class RoboDojoExecutionMixin(
         self._ik_failures: int = 0
 
     def _intervention_rpc(self) -> dict[str, Any]:
-        """The method table milestone 2 replaces the stubs with."""
+        """Expose the recovery operations implemented by this host."""
         return {
             "harness_open_action_budget": self.harness_open_action_budget,
             "harness_close_action_budget": self.harness_close_action_budget,

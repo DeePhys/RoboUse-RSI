@@ -42,10 +42,11 @@ def finalize_run(root, *, owned, mode):
             # Preserve the durable journal when a dependency or schema is
             # unsupported. Never mislabel it as a finalized training dataset.
             manifest = json.loads((root / "manifest.json").read_text())
-            manifest["recording"]["finalization_error"] = redact(str(exc))
+            message = redact(str(exc)).strip() or type(exc).__name__
+            manifest["recording"]["finalization_error"] = message
             atomic_json(root / "manifest.json", manifest)
             warnings.warn(
-                f"Training data not finalized; journal retained: {redact(str(exc)).strip().splitlines()[-1]}",
+                f"Training data not finalized; journal retained: {message.splitlines()[-1]}",
                 RuntimeWarning,
                 stacklevel=2,
             )

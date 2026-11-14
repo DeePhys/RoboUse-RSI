@@ -40,7 +40,7 @@ openrsi organize-artifacts runs/<run_id>
 
 原来的 `openrsi.cli.memory.select` 等内部模块入口已删除，调用方应使用统一入口。CLI 内部文件位置不再是运行时启动协议的一部分。`serve robodojo` 供 RoboDojo 工作进程使用，`quota` 供脚本检查模型响应中的配额错误。
 
-旧 `run`、`policy`、`judge` 保留配置/部署语义；`summary` 使用与 `analysis paired` 相同的统计模块。`scripts/` 仅转发，部署流程仍由 `runtime/launch/` 承载。
+旧 `run`、`policy`、`judge` 保留配置/部署语义；`summary` 使用与 `analysis paired` 相同的统计模块。部署流程由 `runtime/launch/` 承载。
 
 ## 功能归属
 
@@ -79,4 +79,4 @@ Agent、探索和 policy 评测未指定 `--output` 时，自动创建实验名 
 
 训练数据提取：`python -m openrsi datasets finalize runs/<experiment>/<run>`。默认汇入 `data/datasets/default/`；首次导出可用 `--output <collection>` 指定其他集合。运行结束时自动执行同样的提取，日志保留在 `runs/`。见 [训练数据](../runtime/DATASETS.md)。
 
-`openrsi campaign --config <yaml> [--dry-run]` 启动跨场景探索、知识冻结与独立测试；CLI 只解析参数，流程在 methods，执行在 runtime。见[配置示例](../config/embodied_evo.campaign.yaml)和[研究流程](../../docs/research-workflows.md)。
+`openrsi campaign --config <yaml> [--dry-run]` 启动跨场景探索、知识冻结与独立测试；CLI 解析参数，`orchestration/campaign` 组织阶段，方法配置提供装配。见[配置示例](../config/embodied_evo.campaign.yaml)和[研究流程](../../docs/research-workflows.md)。

@@ -137,7 +137,8 @@ def configured_control(config):
     if "orchestration" not in legacy:
         return None
     options = legacy["orchestration"]
-    from openrsi.orchestration.planning.prompts import PERCEPTION, VERIFICATION
+    from openrsi.evaluation.verification.prompts import VERIFICATION
+    from openrsi.orchestration.planning.prompts import PERCEPTION
 
     return control_settings(
         {
