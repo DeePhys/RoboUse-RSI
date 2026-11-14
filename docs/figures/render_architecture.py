@@ -1,4 +1,4 @@
-"""Render the implemented subsystem layout as SVG, PNG and PDF.
+"""Render the homepage architecture overview as SVG, PNG and PDF.
 
 Only export needs CairoSVG; --svg-only uses the standard library.
 """
@@ -12,11 +12,11 @@ OUT = Path(__file__).resolve().parent
 
 def build_svg():
     parts = [
-        """<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+        """<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
 <title id="title">OpenRSI subsystem architecture</title>
-<desc id="desc">Research entry points compose Orchestration, Memory, Execution and Evaluation. Shared robotics algorithms, runtime facilities and integrations support these subsystems. Boxes show ownership, not unrestricted Python imports.</desc>
+<desc id="desc">Methods configure components and bind five functional roles: Orchestration, Context, Execution, Evaluation and Learning. Components use code or model implementations; one component may fulfill several roles. Shared robotics, runtime and integrations support execution and experiment inspection. These are functional groups, not five required agents or a fixed execution sequence.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L8 5L1 9" fill="none" stroke="#8a9bb4" stroke-width="1.8"/></marker></defs>
-<rect width="1600" height="1000" fill="white"/>"""
+<rect width="1600" height="900" fill="white"/>"""
     ]
 
     def box(x, y, w, h, fill, stroke="#dbe3ef", r=16):
@@ -36,15 +36,15 @@ def build_svg():
         )
 
     text(44, 66, "OpenRSI", 44, weight=700)
-    text(287, 65, "Composable robot self-improvement", 27, "#63738e")
-    text(1320, 62, "v0.4  /  SYSTEM", 18, "#63738e")
-    box(44, 104, 1512, 112, "#f5f7fc")
-    text(68, 140, "RESEARCH ENTRY POINTS", 15, "#63738e", 600)
-    text(68, 181, "Methods & presets", 23, weight=600)
-    text(490, 181, "Configuration & CLI", 23, weight=600)
-    text(1040, 181, "UI · inspect · replay · compare", 23, weight=600)
-    line(800, 222, 800, 258)
-    text(44, 276, "CORE SUBSYSTEMS", 15, "#63738e", 600)
+    text(287, 65, "Infrastructure for robot agents and self-improvement", 27, "#63738e")
+    box(44, 104, 1512, 120, "#f5f7fc")
+    text(68, 141, "METHOD DEFINITIONS", 15, "#63738e", 600)
+    text(68, 184, "Settings & prompts", 25, weight=600)
+    text(431, 184, "Components + role bindings + communication protocols", 23)
+    text(1342, 184, "methods/", 18, "#63738e")
+    line(800, 229, 800, 262)
+    text(44, 285, "FIVE FUNCTIONAL ROLES", 15, "#63738e", 600)
+    text(1050, 285, "CODE / MODEL IMPLEMENTATIONS", 15, "#63738e", 600)
     columns = [
         (
             "Orchestration",
@@ -52,22 +52,22 @@ def build_svg():
             "#eef5ff",
             "#2879e8",
             [
-                "Agents & collaboration",
+                "Agents & workflows",
                 "Plans & recovery",
-                "Decision / supervision loops",
+                "Supervision & handoff",
                 "Exploration · freeze · test",
             ],
         ),
         (
-            "Memory",
+            "Context",
             "memory/",
             "#fff8eb",
             "#b48228",
             [
-                "Storage & retrieval",
                 "History & demonstrations",
-                "Context & image budgets",
-                "Knowledge · distill · version",
+                "Selection & retrieval",
+                "Model input assembly",
+                "Knowledge & versions",
             ],
         ),
         (
@@ -76,10 +76,10 @@ def build_svg():
             "#ecfaf6",
             "#179989",
             [
-                "Actions & policy calls",
+                "Action chunks & policies",
                 "Persistent Python sessions",
                 "Skills & tool dispatch",
-                "Budgets & execution receipts",
+                "Budgets & receipts",
             ],
         ),
         (
@@ -89,43 +89,50 @@ def build_svg():
             "#be5889",
             [
                 "Detection & verification",
-                "Evidence & record readers",
-                "Metrics & paired comparisons",
-                "Evaluation runners",
+                "Diagnosis & evidence",
+                "Task & cost metrics",
+                "Experiment comparisons",
+            ],
+        ),
+        (
+            "Learning",
+            "learning/",
+            "#f5f0ff",
+            "#7857d9",
+            [
+                "Experience distillation",
+                "Skill / Lesson drafts",
+                "Revision & validation",
+                "Reusable plans",
             ],
         ),
     ]
     for i, (title, path, fill, color, rows) in enumerate(columns):
-        x = 44 + i * 386
-        box(x, 296, 354, 285, fill)
-        text(x + 22, 339, title, 26, color, 600)
-        text(x + 22, 368, path, 16, "#63738e")
+        x = 44 + i * 306
+        box(x, 306, 288, 258, fill)
+        text(x + 18, 348, title, 25, color, 600)
+        text(x + 18, 377, path, 16, "#63738e")
         for j, row in enumerate(rows):
-            text(x + 22, 414 + 39 * j, row, 17)
-        if i < 3:
-            line(x + 359, 447, x + 380, 447, both=True)
-    line(800, 590, 800, 617, both=True)
-    box(44, 630, 1512, 112, "#f4f0fc")
-    text(68, 674, "Robotics", 26, "#7857d9", 600)
-    text(68, 711, "robotics/", 16, "#63738e")
-    text(350, 683, "Perception & spatial measurement", 22)
-    text(965, 683, "Kinematics · planning · control", 22)
-    text(44, 782, "SHARED INFRASTRUCTURE", 15, "#63738e", 600)
-    for x, title, subtitle in [
-        (44, "Runtime", "Services · resources · hosts · records"),
-        (558, "Integrations", "Models · environments · transport"),
-        (1072, "Core & configuration", "Contracts · schemas · validated settings"),
-    ]:
-        box(x, 800, 484, 115, "#f5f7fc")
-        text(x + 22, 843, title, 24, weight=600)
-        text(x + 22, 882, subtitle, 17, "#63738e")
+            text(x + 18, 420 + 36 * j, row, 17)
     text(
         44,
-        958,
-        "Capabilities have one owner; methods compose them through explicit contracts.",
-        20,
+        599,
+        "One component may fulfill multiple roles; methods determine the workflow.",
+        19,
         "#63738e",
     )
+    text(44, 654, "SHARED CAPABILITIES & INFRASTRUCTURE", 15, "#63738e", 600)
+    for x, title, subtitle in [
+        (44, "Robotics", "Perception · motion · representations"),
+        (558, "Runtime", "Services · resources · records"),
+        (1072, "Integrations", "Models · simulators · robots"),
+    ]:
+        box(x, 672, 484, 104, "#f5f7fc")
+        text(x + 22, 712, title, 24, weight=600)
+        text(x + 22, 750, subtitle, 18, "#63738e")
+    box(44, 800, 1512, 64, "#f5f7fc")
+    text(68, 841, "INSPECT EXPERIMENTS", 15, "#63738e", 600)
+    text(390, 841, "Model inputs & outputs  ·  Execution feedback  ·  Task results & costs", 22)
     return "".join(parts) + "</svg>\n"
 
 

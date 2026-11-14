@@ -1,14 +1,16 @@
 # 架构图
 
-[SVG](openrsi-architecture.svg) 用于 GitHub 首页与矢量编辑；[PNG](openrsi-architecture.png) 为 3200 × 2000 的演示图；[PDF](openrsi-architecture.pdf) 用于汇报与排版。三份图均由同一份[脚本](render_architecture.py)生成。
+[SVG](openrsi-architecture.svg) 用于 GitHub 首页与矢量编辑；[PNG](openrsi-architecture.png) 为 3200 × 1800 的演示图；[PDF](openrsi-architecture.pdf) 用于汇报与排版。三份图均由同一份[脚本](render_architecture.py)生成。
 
 ## 内容与边界
 
-- 上方：Methods/预设、配置、CLI 和实验 UI。
-- 中间：Orchestration、Memory、Execution、Evaluation 四个完整子系统。
-- 下方：公共 Robotics 能力，以及 Runtime、Integrations、Core/配置设施。
+- 上方：方法通过配置与 Prompt 选择组件、职责绑定及通信协议。
+- 中间：Orchestration、Context、Execution、Evaluation、Learning 五类功能。Context 对应 `memory/`；Learning 对应独立的 `learning/`。
+- 下方：共享 Robotics、Runtime、Integrations，以及可检查的模型输入输出、执行反馈和实验结果。
 
-这是能力与数据流概览，不是 Python 导入图。图中的概念连接不承诺任意工作流可与任意环境组合，也不表示已经完成全部论文的复现。准确的模块边界见[代码架构](../../openrsi/README.md)，功能状态见[支持清单](../capabilities.md)。
+组件可以使用 Code 或 Model 实现，同一个组件可以承担多类职责。五个功能框不表示必须创建五个 Agent，也不规定运行顺序；方法决定实际工作流。
+
+这是首页的功能与架构概览，不是完整目录或 Python 导入图。Core、配置和 CLI 等辅助目录见[代码架构](../../openrsi/README.md)；具体组合的兼容要求见[功能组合](../functional-composition.md)，功能状态见[支持清单](../capabilities.md)。
 
 ## 重新生成
 
@@ -25,7 +27,7 @@ python -m pip install cairosvg
 python docs/figures/render_architecture.py
 ```
 
-SVG 内嵌图形和样式，无外部字体、图片或网络请求。图标、机器人示意、配色和版式由本项目绘制。
+SVG 使用本机字体，图形和样式均内嵌，无外部图片或网络请求。配色和版式由本项目绘制。
 
 ## 视觉参考
 

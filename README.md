@@ -1,201 +1,162 @@
 <div align="center">
 
 <h1>OpenRSI</h1>
-<p><strong>面向机器人自我改进研究的可扩展框架</strong></p>
-<p>Composable workflows · Reusable algorithms · Reproducible experiments</p>
+<p><strong>面向机器人 Agent 与自我改进研究的模块化基础设施</strong></p>
+<p>Build methods · Reuse components · Inspect experiments</p>
 
 <p>
-  <a href="#快速上手">快速上手</a> ·
-  <a href="#架构">架构</a> ·
-  <a href="#支持范围">功能与支持</a> ·
-  <a href="#文档导航">文档</a>
+  <a href="#设计">设计</a> ·
+  <a href="#参考方法">参考方法</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#构建自己的方法">构建方法</a> ·
+  <a href="#检查实验过程">实验界面</a> ·
+  <a href="#文档">文档</a>
 </p>
 
 </div>
 
-OpenRSI 将方法流程、算法组件、模型与仿真接口、实验记录分开，让研究者在同一套基础设施上构建、运行和比较 RSI 方法：机器人怎样使用记忆、何时请求监督、如何从执行反馈中提炼经验，以及这些经验能否改善后续任务。
+**OpenRSI 让研究者在共享的执行、记忆和评估能力上构建机器人方法，并检查每次决策实际使用了什么信息、执行了什么动作、产生了什么结果。** 它支持模型直接生成动作、生成控制代码，以及调用 VLA/WAM，也支持在探索后提炼经验、冻结知识并用于后续任务。
 
-## 架构
+我们关注两个问题：
 
-![OpenRSI 架构：四个核心子系统、机器人能力和共享运行设施](docs/figures/openrsi-architecture.svg)
+- **减少重复建设。** 将方法特有的 Prompt、记忆策略和工作流与模型连接、代码会话、机器人控制及记录设施分开；新方法可以复用已有能力，并在明确的接口上扩展。
+- **支持机制比较。** 显式配置模型、环境、工具和预算，替换一个组件开展受控实验；同时保留模型输入、执行反馈、任务评分和调用成本，帮助判断改进来自哪里。
 
-一级目录按完整能力子系统组织，子系统内部保留可替换算法、接口和执行机制。图表示职责组合，不是 Python 导入图；并不承诺所有方法和 benchmark 可以任意组合。[PDF](docs/figures/openrsi-architecture.pdf) · [PNG](docs/figures/openrsi-architecture.png) · [绘图源码](docs/figures/render_architecture.py)
+## 设计
 
-| 子系统 | 职责 | 典型扩展 |
+![OpenRSI：参考方法组合五类功能组件，共用机器人能力、运行设施和外部接入](docs/figures/openrsi-architecture.svg)
+
+| 功能 | 负责什么 | 代码入口 |
 | --- | --- | --- |
-| `orchestration/` | 工作流、Agent 协作、监督接管、探索与测试 | 调整恢复顺序、角色协作和实验阶段 |
-| `memory/` | 记忆、知识和模型上下文 | 历史采样、经验检索、提炼与版本管理 |
-| `execution/` | 动作、策略、代码和 Skill 执行 | 持久代码会话、执行预算和真实回执 |
-| `evaluation/` | 检测、验证、记录分析与实验评估 | 失败检测、配对比较和运行开销分析 |
-| `robotics/` | 公共感知与运动控制 | 多视角定位、IK 和控制算法 |
+| **Orchestration** | 规划、协作、监督接管、失败恢复，以及探索／测试阶段 | [orchestration/](openrsi/orchestration/README.md) |
+| **Context** | 保存经历和知识，选择历史、检索经验并组装模型输入 | [memory/](openrsi/memory/README.md) |
+| **Execution** | 执行动作、控制程序、Skill 或学习策略，返回实际执行反馈 | [execution/](openrsi/execution/README.md) |
+| **Evaluation** | 检测风险、验证结果，统计任务表现与运行成本 | [evaluation/](openrsi/evaluation/README.md) |
+| **Learning** | 从执行经历和评估证据中提炼、修订 Skill、Lesson 等可复用内容 | [learning/](openrsi/learning/README.md) |
 
-`methods/` 通过共享模板配置可选组件，并保存方法独有算法；`runtime/` 提供共享资源、环境宿主与记录设施；`integrations/` 接入模型和 benchmark。`core/` 定义公共契约，`config/`、`cli/`、`ui/` 提供实验入口。
+**功能职责与实现方式分别配置。** 组件可以由程序（Code）或模型（Model）实现，一个组件也可以承担多项职责。例如，RoboICL 的同一次模型调用兼顾规划与动作生成，历史选择则由程序完成。工具调用、动作块、策略委托等通信方式遵循各自的接口约定。组件组合及支持边界见[功能组合指南](docs/functional-composition.md)。
 
-Campaign 管理独立尝试、知识冻结与测试；Exploration 管理尝试、评分、提炼与发布。学习功能由这些流程与知识/执行/评估子系统协作完成。详见[代码架构](openrsi/README.md)与[研究流程](docs/research-workflows.md)。
+方法定义位于 `methods/`；公共感知与控制位于 `robotics/`；服务、资源和记录由 `runtime/` 管理；模型、仿真器和机器人通过 `integrations/` 接入。完整目录与依赖关系见[代码架构](openrsi/README.md)。
 
-## 快速上手
+## 参考方法
 
-### 1. 安装框架
+八个方法目录展示如何使用共享组件表达不同机制。点击方法名称可查看配置、Prompt 和扩展代码。
+
+| 方法 | 可以从中学习的组合方式 |
+| --- | --- |
+| [**RoboProbe**](openrsi/methods/robo_probe) | 模型生成末端控制目标，根据近期观测和运动回执继续决策 |
+| [**RoboICL**](openrsi/methods/robo_icl) | 将专家轨迹和 anchor 选择的在线历史放入模型上下文，再生成动作块 |
+| [**PyRUA-Lean**](openrsi/methods/pyrua_lean) | 在持久 Python 会话中执行模型生成的代码，在代码内观察、控制和重试 |
+| [**HexaShell**](openrsi/methods/hexa_shell) | 通过机器人 API 编写控制代码，配置可用工具与返回模型的图像窗口 |
+| [**HarnessVLA**](openrsi/methods/harness_vla) | 根据任务经验和全局规则组合感知／控制原语与固定 VLA，配置探索和经验提炼 |
+| [**EMERGE-Policy**](openrsi/methods/emerge_policy) | 配置计划、独立验证和局部恢复，组织子目标执行与反馈 |
+| [**Spotter**](openrsi/methods/spotter) | 在策略执行旁运行监督，确认异常后接管、修复并交回控制 |
+| [**EmbodiedEVO**](openrsi/methods/embodied_evo) | 在探索中积累 Skill/Lesson，冻结知识后交给新的 coding agent 读取使用 |
+
+这些是参考实现入口，接入范围与论文完整复现分别验收。当前支持程度见[能力清单](docs/capabilities.md)，方法特有的机制与效果要求见[验收基线](docs/rsi-paper-acceptance.md)。
+
+## 快速开始
+
+### 1. 安装并预览配置
+
+在当前分支的仓库根目录执行（Python ≥ 3.10）：
 
 ```bash
-git clone --depth 1 -b user/xzx/openrsi_v0.4 https://github.com/MichaelGaoZT/OpenRSI.git
-cd OpenRSI
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[runtime]'
-python -m openrsi --help
+
+python -m openrsi methods list
+python -m openrsi methods run robo_icl --dry-run
 ```
 
-框架要求 Python ≥ 3.10。这一步安装 CLI 和运行基础依赖；仿真与模型使用各自环境。RoboDojo 的推荐部署为独立 Python 3.11 / Isaac Sim 5.1，RoboCasa、RoboTwin 等也需准备对应依赖与资产，见[环境安装](environment/README.md)。
+预览会显示解析后的任务、组件、职责绑定和启动参数，**不会调用模型或启动仿真**。例如，RoboICL 默认使用专家示范、anchor 历史选择和模型动作块执行。
 
-### 2. 预览一条 LLM 直控实验
+### 2. 准备资源并运行
+
+按[环境指南](environment/README.md)安装所选 benchmark、任务资产和模型服务，并检查对应方法的 `settings.yaml` 与 `runtime.yaml`。RoboICL 的 1-shot 运行还需要匹配任务的专家轨迹；VLA/WAM 方法需要匹配机器人和动作空间的模型权重。
+
+准备完成后运行：
 
 ```bash
-python -m openrsi launch \
-  --config openrsi/config/launch/icl_anchored.yaml --dry-run
+python -m openrsi methods run robo_icl
 ```
 
-示例运行 RoboDojo `align_blocks`，使用 Codex、`xhigh` 推理等级、时间采样记忆（`memory_capacity: 25` 为容量，不是采样步间隔），每轮最多执行 10 步。可以编辑 YAML 中的任务、模型、记忆和预算。
+当前包含 RoboDojo、RoboCasa、RoboTwin、LIBERO 与 LIBERO-PRO 的接入，以及 LLM/VLM、Pi0.5、OpenWAM 等模型接口。具体方法与环境的兼容范围见[支持表](docs/capabilities.md)，服务连接方式见[服务指南](openrsi/runtime/services/README.md)。
 
-`launch --dry-run` 只校验启动配置并展示命令，不调用模型或启动仿真，也不证明外部资源已就绪。真实运行前需要安装仿真依赖、下载任务资产，并配置示例要求的本机 Codex 登录；其他模型服务的接入方式见[服务指南](openrsi/runtime/services/README.md)。
-
-资源准备好后，去掉 `--dry-run`：
-
-```bash
-python -m openrsi launch \
-  --config openrsi/config/launch/icl_anchored.yaml
-```
-
-### 3. 查看过程与结果
-
-推理服务复用与八方法成对吞吐评估可选用 [RoboScope-Kit 加速接入](docs/inference-acceleration.md)：
-`openrsi evaluate acceleration --config <config.json> --dry-run` 检查配置，去掉
-`--dry-run` 启动串行独立服务与共享服务/并发仿真的对照。报告同时保留任务评分、执行错误、
-模型加载和推理耗时；这是运行层加速，不改变模型精度或各方法的决策流程。
-可追加 `--acceleration on` 仅运行加速组，或 `--acceleration off` 仅运行串行独立服务组；
-配置文件也支持顶层 `"acceleration": "on"` / `"off"`，命令行优先。
-不指定时保持 `compare` 双组对照。使用 `--output <新目录>` 保存不同模式的结果；
-单组运行不计算加速倍率，关闭加速仍使用该评测入口的 Kit 依赖。
-
-在另一个终端启动界面：
+### 3. 打开实验界面
 
 ```bash
 python -m openrsi ui runs
 ```
 
-打开 <http://127.0.0.1:8765>，查看 **LLM / Policy / Benchmark / Runtime** 四类交互、工具反馈、观测图像和已保存视频。画面随记录更新，不是连续视频直播；关闭界面不会停止实验。任务是否成功以 benchmark 原生评分为准。
+浏览器打开 <http://127.0.0.1:8765>，选择实验查看记录。界面随新记录更新，也可查看已经结束的运行。
 
-### 4. 选择其他流程
+## 构建自己的方法
 
-| 想运行什么 | 入口与准备 |
-| --- | --- |
-| LLM 规划并调用 VLA/WAM | [原生工具运行指南](docs/native-tool-setup.md)：准备策略权重与模型服务，配置感知、动作和策略工具 |
-| 策略执行 + LLM 监督和干预 | [RoboDojo 监督指南](openrsi/orchestration/supervision/NATIVE.md)：分别启动策略服务与仿真，配置筛查和判定角色 |
-| Python cells 控制机器人 | [HexaShell](docs/hexashell.md) · [PyRUA-Lean](docs/pyrualean.md)：按方法配置感知、工具和独立运行环境 |
-| 多次尝试、经验提炼与独立测试 | [研究流程](docs/research-workflows.md)：分别选择外层流程、内层方法和知识协议 |
-| 只检查 benchmark 是否能启动 | [Benchmark 指南](openrsi/integrations/benchmarks/README.md)：先验证场景、观测与动作接口 |
-
-不同方法对工具和运行上下文有不同要求，不能只替换方法名或 benchmark 名就假定全部组合可运行。
-
-## 支持范围
-
-默认从空 Memory 和空 Skill 库开始；历史经验需要显式提供或在运行中生成。模型权重、仿真器和任务资产单独安装。当前接入八个参考方案的不同部分，完整复现范围按下方验收说明判断。
-
-### Benchmark 与模型接口
-
-| Benchmark | 当前接入 | 已有验证范围 |
-| --- | --- | --- |
-| **RoboDojo** | LLM 直控、原语/代码控制、Pi0.5 / OpenWAM 适配、监督与干预 | 已有直控、策略委托和监督真实轨迹；覆盖不等于所有任务通过 |
-| **RoboCasa v0.2** | 环境、控制、评分、Pi0.5 适配与监督入口 | 场景启动、RGB 观测和基本动作 |
-| **RoboTwin** | 环境、控制、评分、Pi0.5 适配与监督入口 | 场景启动、RGB 观测和基本动作 |
-| **LIBERO** | 环境生命周期、7D OSC 控制、双相机观测与数据导出 | spatial task 0 的启动与真实控制 |
-| **LIBERO-PRO** | 官方 Pi0.5、感知/OSC 原语、分层经验读取 | [沙拉酱入篮](docs/libero-pro-validation-20261102.md)单条混合控制轨迹成功 |
-
-LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或文件中转接入；本地模型通过加载器和独立策略服务接入，也支持 RPC。规划、筛查和干预角色可以使用不同模型或共用服务。权重必须匹配 benchmark、机器人和动作定义；各入口的配置覆盖范围见[详细支持表](docs/capabilities.md)。
-
-### 功能与 TODO
-
-✅ 已实现　🟡 部分实现　⬜ 待完成。状态描述代码覆盖；真实模型验证、跨任务效果与论文复现另行验收。
-
-| 功能 | 状态 | 当前能力与下一步 |
-| --- | :---: | --- |
-| LLM 直接生成动作 / 调用原语 | ✅ | 观测、决策、动作校验、执行回执闭环；已有 RoboDojo 实跑 |
-| LLM 调用 VLA/WAM | ✅ | 通过 `policy.run` 等能力委托子任务、读取结果再规划；Pi0.5 已实跑 |
-| VLA/WAM 自主执行 | ✅ | 策略观测与动作循环；OpenWAM 等适配仍需补齐任务验证 |
-| LLM 监督与直接干预 | ✅ | 窗口筛查、专家升级、原语修复、交回与复核；已有真实干预案例 |
-| LLM 监督 LLM / 委托 WAM 干预 | 🟡 | 部分契约和委托能力已具备，后台监督与原生窗口修复分支尚未全部接通 |
-| 单轨迹 Memory + ICL | ✅ | 完整历史、时间采样、示范上下文；检索不删除原始交互记录 |
-| 跨任务 Memory / Skill | 🟡 | 经验检索、发布、相对配方、知识冻结与读取；晋升机制和迁移收益待评测 |
-| 持久计划与 Python cells | ✅ | 活动计划状态、跨轮变量、工具执行与反馈；权限和可用原语依方法配置 |
-| 外层改进流程 | 🟡 | 多次尝试、反思发布、配置驱动跨场景与独立测试；方法专用协议仍有缺口 |
-| 方法与组件扩展 | ✅ | Workflow 注册、算法替换、模型角色绑定；任意入口的配置互通尚未完成 |
-| 统一记录与实时 UI | ✅ | 一次调用一个 JSON，图像/数组独立保存，四类日志共用读取器 |
-| 三类训练数据导出 | ✅ | VLM 蒸馏（ShareGPT）、原任务策略与模型子任务指令策略（LeRobot v3）；按真实交互、委托和执行证据筛选 |
-| 自动恢复整个运行 | ⬜ | 计划快照不等于恢复模型会话、仿真状态与执行位置 |
-| 自动对照与完整复现评测 | 🟡 | 已有功能验收基线与部分真实 case；多任务、多种子和八方案完整验收待补齐 |
-
-完整细分、已有证据和未实现项见[功能支持与验证范围](docs/capabilities.md)。当前检查范围和结果见 [v0.5 检查记录](docs/v0.5-audit.md)。单元、集成和浏览器测试不等于重新跑过真实模型和仿真任务。
-
-### 八个参考方案
-
-方法名用于标识参考流程与配置，共用能力按功能归入框架。下面列出研究入口，不将部分接入标为完整复现。
-
-| 参考方案 | 在 OpenRSI 中关注的能力 | 指南 / 待完善范围 |
-| --- | --- | --- |
-| **RoboICL** | 示范、在线历史、时间采样与增量动作闭环 | [Memory 与具体输入案例](openrsi/memory/README.md)；论文的门控复用等变体另行验收 |
-| **Spotter** | 窗口监督、风险升级、修复与复核 | [监督实验](openrsi/orchestration/supervision/EXPERIMENTS.md)；学习教训的完整链路仍需验收 |
-| **RPent / Harness VLA** | 经验指导的原语与 VLA 组合、经验发布和配方重放 | [规划与探索](docs/memory-guided-exploration.md)；候选选择、重试分支与跨任务效果待补齐 |
-| **RoboProbe** | 末端目标规划、近期图像历史、拒绝与到达反馈 | [运动规划](docs/roboprobe-integration.md)；框架的关节模式不等同论文主方法 |
-| **HexaShell** | 持久代码会话、机器人 API、感知与执行反馈 | [方法指南](docs/hexashell.md)；技能审阅链和跨环境对照待验收 |
-| **PyRUA-Lean** | cell 内循环、选择性观测、感知与运动原语、可选 `pi0_pick` 策略委托 | [方法指南](docs/pyrualean.md)；离线自进化与 Coder 训练未完整迁入 |
-| **EMERGE** | VLA 子目标委托、独立验证、恢复、持久计划与候选评估接口 | [接入边界](docs/emerge-embodied-evo.md)；原版计划语义及世界模型评分链待完善 |
-| **EmbodiedEvo** | 代码执行、Skills/Lessons、冻结与独立测试 | [研究流程](docs/research-workflows.md)；原版 reset、测试场景采样等协议未接齐 |
-
-逐项要求、最小 case 和通过条件以[论文功能验收基线](docs/rsi-paper-acceptance.md)为准。模型不同、参数不同或流程变体的结果需分别报告。
-
-## 实验产物
-
-| 保存内容 | 默认位置 | 用途 |
-| --- | --- | --- |
-| 配置、原生结果、四类交互 JSON 与图像附件 | `runs/<实验>/<运行>/` | 实时查看、定位问题、核对模型实际输入输出和动作 |
-| 多相机预览视频 | 运行目录中的 `media/` | UI 播放与展示；机器人训练保留各相机原片 |
-| 经验、Skill、配方与知识快照 | 运行产物或 Campaign 知识目录 | 显式发布、冻结与后续读取 |
-| VLM / 机器人训练集合 | `data/datasets/default/`，可配置 | 统一索引模型蒸馏、原任务策略、模型指令策略三类数据；独立于原日志 |
-
-默认保留日志并导出符合条件的训练数据。未执行动作、上下文不完整和框架自动保持等情况按规则筛选；真实失败任务也可能产生有效对话，数据有效不等于成功示范。详见[记录格式](openrsi/runtime/RECORDING.md)与[训练数据](openrsi/runtime/DATASETS.md)。
-
-## 文档导航
-
-完整索引见 [文档入口](docs/README.md)，旧架构审查位于 `docs/archive/`。
-
-| 想了解什么 | 文档 |
-| --- | --- |
-| 安装、仿真依赖与资源准备 | [环境指南](environment/README.md) |
-| YAML 配置、CLI 与启动预览 | [配置与启动](openrsi/config/launch/README.md) · [CLI](openrsi/cli/README.md) |
-| 目录职责与架构边界 | [代码架构](openrsi/README.md) · [功能组合](docs/functional-composition.md) |
-| 自定义流程和可复用算法 | [Methods](openrsi/methods/README.md) · [子系统架构](openrsi/README.md) |
-| Agent 原语、动作与策略委托 | [Agent 指南](openrsi/orchestration/agents/README.md) |
-| 记忆输入、选择与完整拼接案例 | [Memory 指南](openrsi/memory/README.md) |
-| 跨场景尝试、经验冻结与独立测试 | [研究流程](docs/research-workflows.md) |
-| 模型、benchmark 与服务角色 | [接入层](openrsi/integrations/README.md) · [服务配置](openrsi/runtime/services/README.md) |
-| 记录、训练数据与实时界面 | [记录](openrsi/runtime/RECORDING.md) · [数据集](openrsi/runtime/DATASETS.md) · [UI](openrsi/ui/README.md) |
-| 支持程度、最小验收与实测 | [详细支持表](docs/capabilities.md) · [用户工作流](docs/rsi-workflow-acceptance.md) · [共用能力验收](docs/common-capabilities-validation-20261105.md) |
-| 八篇论文的功能和复现标准 | [论文验收基线](docs/rsi-paper-acceptance.md) · [功能矩阵](docs/rsi-feature-validation-matrix.md) |
-| 直控/监督的输入输出与视频 | [案例与演示](docs/scissors-supervision-and-icl.md) |
-| 项目计划、经验与先验边界 | [设计与计划](docs/openrsi-design-and-roadmap.md) · [经验边界](docs/experience-boundary.md) |
-
-## 来源与许可证
-
-第三方模型、benchmark 以及迁入代码的许可证和来源声明保留在 [licenses/](licenses)，文件级映射见[集成来源索引](licenses/integration-sources.json)。使用或修改相关代码时应保留原有版权、许可证及 NOTICE，并遵循对应依赖的条款；OpenRSI 的统一接口不改变第三方许可。
-
-## 开发自己的方法
-
-每个参考方法的设置、入口和模块组合说明位于 [methods/](openrsi/methods/README.md)。
+从一个参考方法复制可编辑的配置：
 
 ```bash
-python -m openrsi methods list
-python -m openrsi methods create my_method
+python -m openrsi methods create my_method --from robo_icl
 python -m openrsi methods run my_method --dry-run
 ```
 
-在 `settings.yaml` 中选择组件，在 `runtime.yaml` 中设置模型服务和任务。已有能力足够时无需编写 Python；方法独有算法可以添加到本目录的 `memory.py`、`workflow.py` 等文件，并通过配置中的工厂路径接入。代码写法与检查命令见 [开发规范](CONTRIBUTING.md)。
+生成的 `openrsi/methods/my_method/` 中，主要修改位置是：
+
+| 文件 | 修改内容 |
+| --- | --- |
+| `settings.yaml` | 组件选择、职责绑定、方法参数与执行预算 |
+| `runtime.yaml` | 模型服务、运行环境和资源路径 |
+| `prompts/*.md` | 角色指令、工具说明与记忆呈现方式 |
+| 可选的 Python 扩展 | 已有配置不能表达的方法机制，通过工厂或接口接入 |
+
+实验配置也可以继承参考方法，只写差异。例如，[此配置](openrsi/methods/examples/context_anchors.yaml)将 RoboICL 的在线历史容量改为六个 anchor，保留 1-shot 专家示范：
+
+```yaml
+schema_version: 3
+extends: ../robo_icl/settings.yaml
+components:
+  history:
+    memory:
+      count: 6
+      retain_latest: true
+  policy:
+    execution:
+      shots: 1
+      memory_capacity: 6
+```
+
+```bash
+python -m openrsi methods run \
+  --config openrsi/methods/examples/context_anchors.yaml --dry-run
+```
+
+未填写的项继承原配置，`null` 删除继承项。这里改变的是提供给模型的历史，完整交互记录仍然保留。更多示例包括[保留／跳过指定记忆](openrsi/methods/examples/context_indices.yaml)、[模型管理上下文](openrsi/methods/examples/context_agent_managed.yaml)、[监督阈值](openrsi/methods/examples/evaluation_supervision.yaml)与[探索后冻结知识](openrsi/methods/examples/learning_exploration.yaml)。扩展方式见[方法指南](openrsi/methods/README.md)。
+
+## 检查实验过程
+
+![OpenRSI 实验界面：多相机观测、模型交互、策略调用、环境反馈与运行事件](docs/assets/experiment-recording/ui-overview.png)
+
+界面按 **LLM / Policy / Benchmark / Runtime** 展示调用和证据，可以沿一次决策检查：
+
+- **模型看到了什么：** 实际 Prompt、被选入的历史、专家示范和图像附件。
+- **机器人执行了什么：** 生成的代码或动作、工具回执、请求步数与实际执行步数，以及观测和保存的视频。
+- **结果与成本是什么：** 环境评分、结束原因、模型调用和 token 用量。程序正常结束与任务成功分别记录。
+
+例如，检查 RoboICL 的 1-shot 实验时，可以先确认专家轨迹确实进入了模型输入，再与相同设置的 zero-shot 实验比较任务结果。专家示范被使用和任务效果得到改善，需要分别验证。
+
+上图为已有运行的界面示例；具体机制与效果以各次实验记录为准。记录格式见[Recording](openrsi/runtime/RECORDING.md)，界面操作见[UI 指南](openrsi/ui/README.md)。日志还可按有效交互导出模型对话、机器人轨迹和策略委托指令数据，见[数据导出](openrsi/runtime/DATASETS.md)。
+
+## 文档
+
+| 目的 | 入口 |
+| --- | --- |
+| 安装环境、准备资产与服务 | [环境](environment/README.md) · [服务](openrsi/runtime/services/README.md) |
+| 理解系统设计、编写方法 | [架构](openrsi/README.md) · [功能组合](docs/functional-composition.md) · [方法与示例](openrsi/methods/README.md) |
+| 探索、经验提炼与独立测试 | [研究流程](docs/research-workflows.md) · [Learning](openrsi/learning/README.md) |
+| 查看支持范围与验证证据 | [能力清单](docs/capabilities.md) · [验收基线](docs/rsi-paper-acceptance.md) · [v0.5 检查记录](docs/v0.5-audit.md) |
+| 开发与贡献 | [开发规范](CONTRIBUTING.md) · [完整文档索引](docs/README.md) |
+
+## 来源与许可
+
+参考方法、模型、benchmark 及迁入代码的来源和许可证保留在 [licenses/](licenses)，文件级映射见[集成来源索引](licenses/integration-sources.json)。使用相关组件时请遵循对应许可证并保留版权及 NOTICE。
