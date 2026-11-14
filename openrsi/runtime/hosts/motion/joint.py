@@ -11,12 +11,12 @@ from pathlib import Path
 from openrsi.config.motion_planning import validate_rgb_only_depth
 from openrsi.core.motion import CapabilityFailure, InfrastructureFailure
 from openrsi.core.types import ActionChunk
-from openrsi.execution.policies.motion.joint import JointAgentPolicy
 from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from openrsi.integrations.benchmarks.motion.adapter import _action_spec, _observation
 from openrsi.integrations.providers.tool_codex import planner_client_from_env
 from openrsi.orchestration.workflows.motion_planning import MotionPlanningWorkflow
 from openrsi.runtime.recording import ExperimentRecorder
+from openrsi.utils.plugins import load_factory
 
 
 class RecordedToolClient:
@@ -157,7 +157,12 @@ def eval_one_episode(TASK_ENV, model_client, *, policy_factory=None, directory=N
         settings.setdefault("L3_INSPECT_CODEX_DIR", str(recorder.workspace / "planner"))
         client = RecordedToolClient(planner_client_from_env(settings), recorder)
         policy = (
-            JointAgentPolicy(action_spec=action_spec, env=settings, client=client)
+            load_factory(
+                settings.get(
+                    "OPENRSI_MOTION_POLICY_FACTORY",
+                    "openrsi.methods.robo_probe.policy.joint:JointAgentPolicy",
+                )
+            )(action_spec=action_spec, env=settings, client=client)
             if policy_factory is None
             else policy_factory(
                 action_spec=action_spec, env=settings, task_env=TASK_ENV, client=client

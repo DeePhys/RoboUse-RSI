@@ -1,8 +1,0 @@
-{
-  "title": "EmbodiedEVO",
-  "description": "Code-based exploration with writable knowledge and frozen test knowledge.",
-  "command": [
-    "agent"
-  ],
-  "config_option": "--config"
-}

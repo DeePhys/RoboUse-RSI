@@ -26,7 +26,11 @@ def review_payload(
         raise ValueError("Review role must be screen or judge")
     if type(risk_threshold) is not int or not 0 <= risk_threshold <= 10:
         raise ValueError("Risk threshold must be an integer in 0..10")
-    templates = context_defaults()["review"]
+    templates = (
+        presentation.templates
+        if presentation.templates is not None
+        else context_defaults()["review"]
+    )
     values = {
         "executor_description": presentation.executor_description,
         "return_target": presentation.return_target,
@@ -36,6 +40,8 @@ def review_payload(
         "rotation_bound": REPAIR_LIMITS.rotation_bound,
     }
     prompt = templates["common"].format(**values) + templates[role].format(**values)
+    if role == "judge" and not verification and templates.get("repair"):
+        prompt += templates["repair"].format(**values)
     if verification:
         if role != "judge":
             raise ValueError("Post-repair verification requires a judge")

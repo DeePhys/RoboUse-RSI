@@ -4,20 +4,16 @@ from openrsi.core.decisions import DecisionInput
 from openrsi.memory.context.decision import decision_payload
 from openrsi.orchestration.agents.model_agent import StructuredAgent
 from openrsi.orchestration.agents.policies import DecisionPolicy
+from openrsi.orchestration.planning.prompts import PERCEPTION
 
 
-class EmergePerception:
-    def __init__(self, service):
+class PerceptionAgent:
+    def __init__(self, service, *, instructions=PERCEPTION):
         self.agent = StructuredAgent(service)
+        self.instructions = instructions
 
     def summarize(self, observation, measurements, **options):
-        policy = DecisionPolicy(
-            "You are an independent perception specialist. You have no main-agent history. "
-            "Use the supplied RGB and actual segmentation/geometry measurements to summarize "
-            "objects, relationships and a relevant task region. Cite measurement query IDs. "
-            "Keep image-relative and world-relative relationships distinct; label uncertainty, "
-            "missing detections or missing geometry. Do not invent coordinates or propose actions."
-        )
+        policy = DecisionPolicy(self.instructions)
         request = DecisionInput(observation, trigger={"measurements": measurements})
         payload = decision_payload(request, policy)
         payload["schema"] = {

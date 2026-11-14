@@ -1,0 +1,13 @@
+# 实验只覆盖涉及的组件；同名组件递归合并，null 删除继承项。
+schema_version: 3
+extends: ../spotter/settings.yaml
+components:
+  loop:
+    workflow:
+      screen_every: 2
+      verify_repairs: true
+  intervention_rules:
+    verification:
+      supervision:
+        risk_threshold: 8
+        confirm_windows: 2

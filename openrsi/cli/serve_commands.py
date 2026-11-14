@@ -48,6 +48,9 @@ def health(argv=None):
 
 def build_icl_parser():
     parser = argparse.ArgumentParser(description="Command-line arguments for serve icl.")
+    parser.add_argument(
+        "--policy-factory", help="Optional package.module:factory for the ICL policy"
+    )
     parser.add_argument("--host", default=command_default("serve.icl", "host"))
     parser.add_argument("--port", required=True, type=int)
     parser.add_argument("--model", required=True)

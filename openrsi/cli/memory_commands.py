@@ -315,7 +315,7 @@ def freeze(argv=None):
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--refine-camera", choices=("cam_left_wrist", "cam_right_wrist"))
     args = parser.parse_args(argv)
-    from openrsi.memory.knowledge.corpus import freeze_plan
+    from openrsi.learning.distillation.frozen_plan import freeze_plan
 
     print(
         json.dumps(

@@ -54,7 +54,7 @@ class Policy:
             return [{"joints": [0]}]
 
 
-def make(tmp_path, monkeypatch, *, screen_error=False, repair_steps=1):
+def make(tmp_path, monkeypatch, *, screen_error=False, repair_steps=1, **extensions):
     env, policy = Environment(), Policy()
     import openrsi.orchestration.supervision.runner as module
 
@@ -96,6 +96,7 @@ def make(tmp_path, monkeypatch, *, screen_error=False, repair_steps=1):
         repair_api=SimpleNamespace(execute_plan=repair),
         directory=tmp_path,
         window_chunks=2,
+        **extensions,
     )
     return loop, env, policy, judgments, repair_at
 

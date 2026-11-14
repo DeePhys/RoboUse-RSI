@@ -39,6 +39,7 @@ def play_episode(
     primitives="no-vla",
     max_attempts=1,
     instructions="",
+    prompt_file=None,
 ):
     if (arm, runtime, max_attempts) != ("cells", "openai", 1) or primitives not in (
         "full",
@@ -81,6 +82,7 @@ def play_episode(
             adapter=adapter,
             primitives=primitives,
             instructions=instructions,
+            prompt_file=prompt_file,
         )
         (out_dir / "prompt.txt").write_text(prompt)
         os.chdir(workspace)

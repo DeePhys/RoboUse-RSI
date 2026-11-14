@@ -1,0 +1,58 @@
+# 实验模板：不使用的职责省略。先复制最接近的参考方法，再改少量字段。
+# python -m openrsi methods create my_method --from robo_icl
+schema_version: 3
+
+# extends: ../example/settings.yaml
+# defaults:
+#   - openrsi/config/presets/actions/single.yaml
+# runner:
+#   name: agent
+#   config: runtime.yaml
+# environment:
+#   name: libero
+#   suite: libero_spatial
+#   task: 0
+#   seed: 0
+#   max_steps: 40
+# model: gpt-6-astra
+
+# 命名组件选择实际实现；不要求每个职责各自拥有一个 Agent。
+# components:
+#   loop:
+#     implementation: code
+#     protocol: direct
+#     workflow:
+#       name: sequential
+#   controller:
+#     implementation: model
+#     protocol: tool_call
+#     agent:
+#       role: operator              # runtime.yaml 的服务绑定
+#       instructions_file: prompts/controller.md
+#       allowed_tools: [robot.execute_chunk, memory.inspect]
+#       max_calls: 1
+#   history:
+#     implementation: code
+#     protocol: direct
+#     memory:
+#       name: recent
+#       count: 8
+#   executor:
+#     implementation: code
+#     protocol: direct
+#     execution:
+#       max_decisions: 30
+#       max_policy_steps: 100
+# roles:
+#   orchestration: [loop, controller]
+#   context: history
+#   execution: executor
+
+# roles 绑定功能，不表示执行顺序，也不会额外发起一次模型调用。
+# 可以多职责共用组件，也可以一个职责引用多个组件。
+# code/model 是实现声明；切换须同时选择实际 factory/服务及参数。
+# 协议：direct / tool_call / action_chunk / delegation / events。
+# 支持的组合取决于 runner，不是任意可交换的节点。
+# 对象递归合并，列表整体替换；null 删除继承项，false 是明确开关。
+# 删除组件时同时调整 roles；不同组件不能覆盖同一参数。
+# 示例：examples/orchestration_code_agent.yaml、context_model_selection.yaml、orchestration_delegation.yaml。

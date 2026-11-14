@@ -1,0 +1,7 @@
+# 服务连接、角色绑定和资源路径；实验参数在 settings.yaml 中设置。
+policy_python: ../../../.venvs/pyrualean/bin/python
+sam3_checkpoint: null
+base_url: null
+api_key_env: OPENAI_API_KEY
+reasoning_effort: high
+request_timeout_seconds: 900

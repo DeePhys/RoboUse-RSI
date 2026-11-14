@@ -6,6 +6,7 @@ from pathlib import Path
 
 
 def evaluate(argv=None):
+    from openrsi.config.documents import load_mapping
     from openrsi.config.motion_batch import DEFAULT_MANIFEST, load_manifest
     from openrsi.runtime.launch.motion_planning import run_batch
 
@@ -24,6 +25,10 @@ def evaluate(argv=None):
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     try:
+        manifest = load_mapping(args.manifest)
+        factories = manifest.get("policy_factories", {})
+        if not isinstance(factories, dict) or set(factories) - {"eef", "joint"}:
+            raise ValueError("policy_factories supports eef and joint")
         result = run_batch(
             load_manifest(args.manifest),
             python=args.sim_python,
@@ -33,6 +38,9 @@ def evaluate(argv=None):
             seed=args.seed,
             max_steps=args.max_steps,
             dry_run=args.dry_run,
+            policy_factory=factories.get(args.mode),
+            memory_selector=manifest.get("memory_selector"),
+            prompt_files=manifest.get("prompt_files"),
         )
     except (OSError, ValueError) as exc:
         parser.error(str(exc))

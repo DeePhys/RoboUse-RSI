@@ -1,0 +1,12 @@
+# 实验只覆盖涉及的组件；同名组件递归合并，null 删除继承项。
+schema_version: 3
+extends: ../robo_icl/settings.yaml
+components:
+  history:
+    memory:
+      count: 6
+      retain_latest: true
+  policy:
+    execution:
+      shots: 1
+      memory_capacity: 6

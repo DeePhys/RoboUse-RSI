@@ -13,13 +13,11 @@ from openrsi.execution.skills.policy import register_policy_skill
 from openrsi.execution.tools import ModelAPI
 from openrsi.execution.tools.capabilities import CapabilityRegistry
 from openrsi.execution.tools.experience import register_experience_tools
-from openrsi.memory.selection.recent import RecentInteractionView
-from openrsi.memory.selection.trajectory import AnchoredTrajectoryView
 from openrsi.memory.storage.corpus import CorpusAccess, ExperienceCorpus
 from openrsi.memory.tool_memory import ToolMemory
 from openrsi.orchestration.agents import ModelAgent
-from openrsi.orchestration.agents.runner import AgentRunner
-from openrsi.orchestration.assembly.decision import decision_policy
+from openrsi.orchestration.assembly.components import AgentComponents
+from openrsi.orchestration.assembly.decision import agent_policy
 from openrsi.orchestration.registry import builtin_methods
 from openrsi.robotics.representations.chunks import native_chunk
 from openrsi.runtime.recording import ExperimentRecorder
@@ -29,73 +27,135 @@ from openrsi.utils.io.json import atomic_json
 
 
 def assemble(config, services, directory, *, workflow=None, session=None):
-    """Use existing services; caller owns their lifecycle and environment reset."""
+    """Select an assembly recipe, then run it through the shared decision runtime."""
     workflow = (
         workflow
         if workflow is not None
         else builtin_methods().build(config.get("method"), context_kind="agent")
     )
     validate_workflow_capabilities(config, workflow)
+    spec = config.get("assembly")
+    builder, settings = build_components, {}
+    if spec is not None:
+        from openrsi.utils.plugins import load_factory
+
+        builder, settings = load_factory(spec["factory"]), spec.get("settings", {})
+    components = builder(
+        config, services, directory, workflow=workflow, session=session, **settings
+    )
+    if not isinstance(components, AgentComponents):
+        raise TypeError("Assembly factory must return AgentComponents")
+    runner = components.runner(
+        recorder=getattr(services, "recorder", None),
+        max_decisions=config.get("max_decisions", 100),
+        max_tool_calls=config.get("max_tool_calls", 100),
+        call_options=lambda turn: {"directory": str(Path(directory) / f"decision-{turn:04d}")},
+    )
+    return components.environment, runner
+
+
+def build_components(config, services, directory, *, workflow, session=None):
+    """Default Python recipe. Builders can reuse each function independently."""
+    environment, robot = build_robot(config, services, session=session)
+    tools = register_capabilities(config, services, robot, environment)
+    memory, access, snapshot = build_memory(config, tools, directory)
+    from openrsi.execution.tools.delegation import register_delegates
+
+    register_delegates(config, services, tools, robot)
+    context = build_context(config, services, memory)
+    from openrsi.execution.tools.context import register_context_tools
+
+    register_context_tools(tools, context)
+    agent = build_agent(config, services, tools)
+    agent = attach_code_session(config, agent, tools, robot, environment, directory)
+    agent, tools = bind_workflow(config, agent, tools, robot, workflow, services, directory)
+    return AgentComponents(
+        environment=environment,
+        agent=agent,
+        tools=tools,
+        memory=memory,
+        workflow=workflow,
+        observe=robot.observe,
+        episode_done=robot.done,
+        experience=access,
+        experience_snapshot=snapshot,
+        context_builder=context,
+    )
+
+
+def build_robot(config, services, *, session=None):
     environment = ServiceEnvironment(
         services.role(config.get("environment_role", "environment"), session=session)
     )
-    codec = ServiceEnvironmentCodec()
-    policies = {}
-    for name, definition in config.get("policies", {}).items():
-        policies[name] = bind_policy(services, definition, name, session=session)
-    robot = RobotCapabilities(environment, codec, policies=policies)
-    tools = _register_capabilities(config, services, robot, environment)
-    memory, access, snapshot = _configure_memory(config, tools, directory)
+    policies = {
+        name: bind_policy(services, definition, name, session=session)
+        for name, definition in config.get("policies", {}).items()
+    }
+    return environment, RobotCapabilities(environment, ServiceEnvironmentCodec(), policies=policies)
+
+
+def build_agent(config, services, tools):
+    if "factory" in config["agent"]:
+        from openrsi.config.extensions import build_extension
+        from openrsi.orchestration.agents.configured import ConfiguredAgent
+
+        spec = {
+            key: config["agent"][key] for key in ("factory", "settings") if key in config["agent"]
+        }
+        policy = agent_policy(config["agent"])
+        agent = build_extension(
+            spec, requires=("decide",), services=services, tools=tools, policy=policy
+        )
+        return ConfiguredAgent(agent, policy)
     agent_type = ModelAgent
     if config["agent"].get("kind") == "native_tools":
         from openrsi.orchestration.agents.native_tools import NativeToolAgent
 
         agent_type = NativeToolAgent
-    agent = agent_type(
-        services.role(config["agent"]["role"]), decision_policy(config["agent"]["policy"])
-    )
+    agent = agent_type(services.role(config["agent"]["role"]), agent_policy(config["agent"]))
     if "replay" in config:
         from openrsi.orchestration.agents.grounded_plan import GroundedPlanAgent, validate_plan
 
         validate_plan(config["replay"]["plan"], tools.specifications())
         agent = GroundedPlanAgent(**config["replay"])
-    orchestration, loader = _configure_verification(config, services, workflow)
-    agent = _attach_code_session(config, agent, tools, robot, environment, directory)
-    if config.get("emerge", {}).get("orchestration") is not None:
-        from openrsi.orchestration.assembly.emerge import attach_emerge
+    return agent
 
-        agent, tools = attach_emerge(
-            agent,
-            tools,
-            robot,
-            workflow,
-            services,
-            directory,
-            {**orchestration, "verifier_role": config["emerge"]["verifier_role"]},
-            loader,
+
+def build_context(config, services, memory):
+    from openrsi.config.extensions import build_extension
+    from openrsi.memory.context.builder import MemoryContext
+
+    spec = config.get("context_builder")
+    if spec is None:
+        return MemoryContext(memory)
+    return build_extension(spec, requires=("build",), memory=memory, services=services)
+
+
+def bind_workflow(config, agent, tools, robot, workflow, services, directory):
+    """Bind optional checks and planning before the workflow starts."""
+    from openrsi.config.plan_control import configured_control, control_settings
+
+    _, loader = _configure_verification(config, services, workflow)
+    control = configured_control(config)
+    if control is None and getattr(workflow, "control_settings", None) is not None:
+        control = control_settings(workflow.control_settings)
+    if control is not None:
+        from openrsi.orchestration.assembly.plan_control import attach_plan_control
+        from openrsi.orchestration.planning.control import PlanController
+
+        controller = PlanController(control)
+        agent, tools = attach_plan_control(
+            agent, tools, robot, controller, services, directory, control, loader
         )
+        workflow.bind_controller(controller)
     elif "planning" in config:
         from openrsi.orchestration.planning.tools import attach_planning
 
         agent = attach_planning(agent, tools, config["planning"], services, directory)
-    runner = AgentRunner(
-        workflow=workflow,
-        recorder=getattr(services, "recorder", None),
-        agent=agent,
-        tools=tools,
-        observe=robot.observe,
-        episode_done=robot.done,
-        memory=memory,
-        max_decisions=config.get("max_decisions", 100),
-        max_tool_calls=config.get("max_tool_calls", 100),
-        call_options=lambda turn: {"directory": str(Path(directory) / f"decision-{turn:04d}")},
-    )
-    runner.experience = access
-    runner.experience_snapshot = snapshot if access is not None else None
-    return environment, runner
+    return agent, tools
 
 
-def _register_capabilities(config, services, robot, environment):
+def register_capabilities(config, services, robot, environment):
     tools = CapabilityRegistry()
     if "perception" in config:
         from openrsi.execution.tools.perception import register_segmentation
@@ -160,15 +220,11 @@ def _register_capabilities(config, services, robot, environment):
     return tools
 
 
-def _configure_memory(config, tools, directory):
+def build_memory(config, tools, directory):
     settings = config.get("memory", {})
-    strategy = settings.get("strategy", "full")
-    if strategy == "anchored":
-        selection = AnchoredTrajectoryView(settings.get("count", 25), retain_latest=True)
-    elif strategy == "recent":
-        selection = RecentInteractionView(settings.get("count", 20))
-    else:
-        selection = None
+    from openrsi.config.memory_selection import build_selector
+
+    selection = build_selector(settings)
     memory = ToolMemory(selection)
     memory.reset(maximum=settings.get("maximum"))
     access = None
@@ -200,6 +256,13 @@ def _configure_memory(config, tools, directory):
             "completed", data={"trace": memory.trace(args["call_id"])}
         ),
     )
+    if "knowledge" in config and "code_session" not in config:
+        from openrsi.execution.tools.knowledge import register_knowledge_tools
+        from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
+
+        knowledge = dict(config["knowledge"])
+        publication = knowledge.pop("publication", "agent")
+        register_knowledge_tools(tools, WorkspaceKnowledge(**knowledge), publication=publication)
     return memory, access, snapshot
 
 
@@ -209,8 +272,15 @@ def validate_workflow_capabilities(config, workflow):
     if getattr(workflow, "requires_verification", False) and not verification:
         raise ValueError("Selected workflow requires verification settings")
     required = {"configure_verification"} if verification else set()
-    if "orchestration" in config.get("emerge", {}):
-        required.update({"configure_orchestration", "before_tool", "after_step", "after_tool"})
+    from openrsi.config.plan_control import configured_control, control_settings
+
+    control = configured_control(config)
+    if control is not None:
+        required.add("bind_controller")
+        configured = getattr(workflow, "control_settings", None)
+        configured = control_settings(configured) if configured is not None else None
+        if "emerge" not in config and configured != control:
+            raise ValueError("Selected workflow does not expose the configured plan control")
     missing = sorted(name for name in required if not callable(getattr(workflow, name, None)))
     if missing:
         raise ValueError(
@@ -222,48 +292,73 @@ def _configure_verification(config, services, workflow):
     verification_key = "emerge" if "emerge" in config else "verification"
     if verification_key not in config:
         return None, None
-    from openrsi.config.execution_features import EMERGE_PROMPTS
     from openrsi.evaluation.verification.subgoal import SubgoalVerifier
     from openrsi.memory.knowledge.documents import SkillsLoader
 
     settings = dict(config[verification_key])
     orchestration = settings.pop("orchestration", None)
-    verifier = SubgoalVerifier(
-        services.role(settings.pop("verifier_role")),
-        decision_policy(config["agent"]["policy"]),
-    )
+    extension = settings.pop("evaluator", None)
+    policy = agent_policy(config["agent"])
+    role = settings.pop("verifier_role", None)
+    if extension is None:
+        verifier = SubgoalVerifier(services.role(role), policy)
+    else:
+        from openrsi.config.extensions import build_extension
+
+        verifier = build_extension(
+            extension, requires=("verify",), services=services, policy=policy
+        )
     workspace = settings.pop("workspace", None)
     loader = SkillsLoader(
         Path(workspace) if workspace else None,
-        EMERGE_PROMPTS if verification_key == "emerge" else None,
+        getattr(workflow, "verification_documents", None),
     )
     skills = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
     workflow.configure_verification(verifier, skills=skills, **settings)
     return orchestration, loader
 
 
-def _attach_code_session(config, agent, tools, robot, environment, directory):
+def attach_code_session(config, agent, tools, robot, environment, directory):
     if "code_session" not in config:
         return agent
+    from openrsi.config.knowledge import knowledge_settings
     from openrsi.execution.code.configuration import code_session_options
     from openrsi.execution.code.session import PersistentCodeSession, SessionAgent
+    from openrsi.execution.tools.knowledge import register_knowledge_tools
+    from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
 
     environment_service = config["bindings"][config.get("environment_role", "environment")][
         "service"
     ]
     same_scene_reset = config["services"][environment_service]["adapter"] == "attached_benchmark"
+    options = code_session_options(config["code_session"])
+    spec = knowledge_settings(config)
+    publication = spec.pop("publication", "agent")
+    knowledge = WorkspaceKnowledge(**spec)
+    for key in ("knowledge_root", "frozen_root", "knowledge_access"):
+        options.pop(key, None)
+    options["publication"] = publication
+    register_knowledge_tools(tools, knowledge, publication=publication)
     code_session = PersistentCodeSession(
         robot,
         Path(directory) / "programs",
+        knowledge=knowledge,
         reset_scene=(lambda: environment.reset()) if same_scene_reset else None,
-        **code_session_options(config["code_session"]),
+        **options,
     )
-    code_session.register(tools)
+    code_session.register(tools, include_knowledge=False)
     return SessionAgent(agent, code_session)
 
 
 def run_from_options(args):
     config = load_mapping(args.config)
+    if "components" in config or "extends" in config or config.get("schema_version") in (2, 3):
+        from openrsi.config.method import prepare_method
+
+        prepared = prepare_method(args.config)
+        if prepared.kind != "agent":
+            raise ValueError("Use openrsi methods run for a recipe with learning stages")
+        config = prepared.config
     definitions, bindings = validate_config(config)
     from openrsi.runtime.run_paths import configured_output
 

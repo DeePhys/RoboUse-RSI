@@ -12,12 +12,12 @@ OpenRSI 将 RPent 的主要机制拆为可组合组件：LLM 读取经验、选�
 | 抓取策略及提前返回 | `execution/skills/policy.py` + `evaluation/detection/grasp_stop.py` | VLA、终止规则参数、按动作或 chunk 检查 |
 | 三层文件经验 | `memory/protocols/layered_files.py` | 外部文档协议与内部 MemoryEntry 转换 |
 | 权限、合并、快照 | `memory/storage/corpus.py` | 发布规则、冲突处理与证据累计 |
-| 经验提炼 | `memory/distillation/experience.py` | 提炼模型、提示、协议 |
+| 经验提炼 | `learning/distillation/experience.py` | 提炼模型、提示、协议 |
 | 多次尝试与发布顺序 | `orchestration/workflows/exploration.py` | 尝试预算、终止条件、提炼/发布时机 |
 | 环境重置、服务复用、真实评分与日志 | `orchestration/campaign/exploration.py` | 注入其他 workflow，继续复用资源管理 |
 | 定位、IK、夹爪、稳定与放置 | `integrations/benchmarks/control/dual_arm_*`、`position_ik.py` | benchmark 对应的控制适配 |
 | 文本分割与中心点 | `integrations/models/segmentation.py` + `robotics/perception/mask_anchor.py` | 独立 SAM3 服务；需额外安装和权重 |
-| 相对动作配方生成与重放 | `memory/distillation/grounded_plan.py`、`orchestration/agents/grounded_plan.py` | 感知服务、相对偏移与重试预算 |
+| 相对动作配方生成与重放 | `learning/distillation/grounded_plan.py`、`orchestration/agents/grounded_plan.py` | 感知服务、相对偏移与重试预算 |
 
 `services/bindings` 继续负责“连接哪个服务、谁承担哪个角色”。规划与经验提炼可以绑定同一个模型，也可以分别配置。原语和 VLA 在仿真所属线程执行，后台模型不会直接控制仿真。
 

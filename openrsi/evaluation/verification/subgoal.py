@@ -8,14 +8,14 @@ OpenRSI adaptation: synchronous verified feedback and bounded local recovery.
 from pathlib import Path
 
 from openrsi.memory.context.decision import decision_payload
-from openrsi.orchestration.agents.model_agent import StructuredAgent
+from openrsi.utils.validation.schema import validate_json_result
 
 
 class SubgoalVerifier:
     """Return evidence; the caller decides when to verify and how to recover."""
 
     def __init__(self, service, policy):
-        self.agent = StructuredAgent(service)
+        self.service = service
         self.policy = policy
 
     def verify(self, request, **options):
@@ -37,4 +37,5 @@ class SubgoalVerifier:
         if "directory" in options:
             directory = Path(options["directory"])
             options["directory"] = str(directory.with_name(directory.name + "-verification"))
-        return dict(self.agent.decide(payload, **options).result)
+        value = self.service.call(payload, operation="generate", **options)
+        return dict(validate_json_result(value, payload["schema"]))

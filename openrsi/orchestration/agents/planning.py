@@ -17,6 +17,10 @@ class PlanningAgent:
             },
         )
 
+    @property
+    def policy(self):
+        return self.agent.policy
+
     def decide(self, request, **options):
         return self.agent.decide(self.prepare_request(request), **options)
 

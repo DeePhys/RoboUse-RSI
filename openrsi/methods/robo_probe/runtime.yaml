@@ -1,0 +1,9 @@
+# 服务连接、角色绑定和资源路径；实验参数在 settings.yaml 中设置。
+schema_version: openrsi-roboprobe/v1
+name: smoke-only
+official_subset: false
+tasks:
+  - name: general_pickup
+    dimension: Open
+    layouts:
+      - 0

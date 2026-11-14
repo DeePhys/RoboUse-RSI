@@ -73,6 +73,7 @@ def serve(
                         adapter=get_adapter(ROBOT),
                         primitives=getattr(config, "primitives", "no-vla"),
                         instructions=config.instructions,
+                        prompt_file=config.prompt_file,
                     )
                     record_evidence(
                         "runtime",
@@ -101,6 +102,7 @@ def serve(
                         feedback="pure",
                         primitives=getattr(config, "primitives", "no-vla"),
                         instructions=config.instructions,
+                        prompt_file=config.prompt_file,
                         max_attempts=1,
                         base_url=config.endpoint(),
                         api_key_env=config.api_key_env,

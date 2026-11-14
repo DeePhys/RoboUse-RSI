@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 
 from openrsi.core.workflows import WindowContext
-from openrsi.orchestration.rules import ConsecutiveRisk
 
 
 @dataclass
@@ -27,7 +26,7 @@ class WindowSupervisionWorkflow:
 
     def make_gate(self, context):
         """Override to use a different escalation policy without changing execution."""
-        return ConsecutiveRisk(context.risk_threshold, context.confirm_windows)
+        return context.make_gate()
 
     def run(self, context: WindowContext):
         gate = self.make_gate(context)
@@ -36,7 +35,10 @@ class WindowSupervisionWorkflow:
         def resolve(ticket):
             verdict, snapshot = context.await_screen(ticket)
             context.record_screen(verdict, snapshot)
-            return context.expert(trigger=verdict) if gate.update(verdict) else False
+            escalate = gate.update(verdict)
+            if type(escalate) is not bool:
+                raise TypeError("Supervision criteria must return a boolean")
+            return context.expert(trigger=verdict) if escalate else False
 
         while not context.ended():
             snapshot = context.window()

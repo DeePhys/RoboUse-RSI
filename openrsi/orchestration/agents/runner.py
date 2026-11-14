@@ -12,24 +12,27 @@ from openrsi.core.decisions import (
     ToolResult,
 )
 from openrsi.core.workflows import AgentRunResult
-from openrsi.memory.tool_memory import ToolMemory
-from openrsi.orchestration.workflows.agent import AgentWorkflow
+from openrsi.execution.interfaces import ToolAccess
+from openrsi.memory.context.builder import MemoryContext
+from openrsi.memory.interfaces import ContextBuilder, InteractionMemory
+from openrsi.orchestration.interfaces import Agent, Workflow
 
 
 class AgentRunner:
     def __init__(
         self,
         *,
-        agent,
-        tools,
+        agent: Agent,
+        tools: ToolAccess,
         observe,
         episode_done=lambda: False,
-        memory=None,
+        memory: InteractionMemory | None = None,
+        context_builder: ContextBuilder | None = None,
         max_decisions=100,
         max_tool_calls=100,
         cancel=None,
         call_options=None,
-        workflow=None,
+        workflow: Workflow | None = None,
         recorder=None,
     ):
         for value in (max_decisions, max_tool_calls):
@@ -43,14 +46,25 @@ class AgentRunner:
             observe,
             episode_done,
         )
-        self.memory = memory if memory is not None else ToolMemory()
+        if memory is None:
+            from openrsi.memory.tool_memory import ToolMemory
+
+            memory = ToolMemory()
+        self.memory = memory
+        self.context_builder = (
+            context_builder if context_builder is not None else MemoryContext(memory)
+        )
         self.max_decisions, self.max_tool_calls = max_decisions, max_tool_calls
         self.cancel = cancel if cancel is not None else Event()
         self.call_options = call_options or (lambda turn: {})
         self._owner = get_ident()
         self._seen = set()
         self._running = False
-        self.workflow = workflow if workflow is not None else AgentWorkflow()
+        if workflow is None:
+            from openrsi.orchestration.workflows.agent import AgentWorkflow
+
+            workflow = AgentWorkflow()
+        self.workflow = workflow
         if self.workflow.context_kind != "agent":
             raise ValueError("AgentRunner requires an agent workflow")
 
@@ -101,13 +115,14 @@ class AgentRunner:
         if self._turn >= self.max_decisions:
             return self.finish("decision_budget")
         observation = self.observe()
-        request = DecisionInput(
-            observation,
-            self.memory.context(observation),
-            self.tools.specifications(),
-            self._feedback,
-            deepcopy(self._trigger),
+        request = self.context_builder.build(
+            observation=observation,
+            capabilities=self.tools.specifications(),
+            feedback=self._feedback,
+            trigger=deepcopy(self._trigger),
         )
+        if not isinstance(request, DecisionInput):
+            raise TypeError("Context builder must return DecisionInput")
         enrich = getattr(self.agent, "prepare_request", None)
         if enrich is not None:
             request = enrich(request)

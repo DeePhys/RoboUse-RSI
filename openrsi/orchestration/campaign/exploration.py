@@ -10,8 +10,9 @@ from uuid import uuid4
 from openrsi.config.exploration import validate_exploration
 from openrsi.core.exploration import AttemptResult
 from openrsi.core.types import EpisodeResult
+from openrsi.learning.assembly import build_learner
+from openrsi.learning.validation import validate_drafts
 from openrsi.memory.context.evidence import encode_evidence
-from openrsi.memory.distillation.experience import ExperienceDistiller
 from openrsi.memory.storage.corpus import ExperienceCorpus
 from openrsi.orchestration.assembly.agent import (
     assemble,
@@ -39,12 +40,7 @@ class ExplorationRunner:
         self._attempts, self._reflected, self._published = {}, set(), set()
         self.recorder = None
         self.corpus = ExperienceCorpus(self.run_config["experience"]["root"])
-        role = config.get("distiller", {}).get("role", self.run_config["agent"]["role"])
-        client = services.role(role)
-        self.distiller = ExperienceDistiller(
-            lambda payload, **options: client.call(payload, operation="generate", **options),
-            instructions=config.get("distiller", {}).get("instructions", ""),
-        )
+        self.distiller = None
 
     def cancelled(self):
         return self.cancel.is_set()
@@ -164,12 +160,19 @@ class ExplorationRunner:
             "memory_reads": runner.experience.reads,
         }
         evidence, images = encode_evidence(evidence)
+        if self.distiller is None:
+            self.distiller = build_learner(
+                self.config.get("distiller", {}),
+                self.services,
+                default_role=self.run_config["agent"].get("role"),
+            )
         value = self.distiller.extract(
             evidence,
             images=images,
             cell=attempt.cell,
             directory=str(self.services.recorder.workspace / "reflection"),
         )
+        validate_drafts(value, cell=attempt.cell)
         for draft in value["drafts"]:
             runner.experience.write(
                 f"memory/_internal/inbox/{attempt.cell}/{draft['filename']}", draft["content"]

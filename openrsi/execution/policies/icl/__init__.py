@@ -1,1 +1,1 @@
-"""ICL session orchestration: dialogue, memory feedback and inference budgets."""
+"""Native rollout support for action-chunk policies."""

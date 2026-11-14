@@ -7,14 +7,18 @@ from dataclasses import replace
 from typing import Any
 
 from openrsi.core.motion import InfrastructureFailure
-from openrsi.execution.policies.motion.eef import EefAgentPolicy
 from openrsi.integrations.benchmarks.motion.planner import _planner
 from openrsi.robotics.representations.eef_docs import eef_docs_from_joint_docs
 from openrsi.runtime.hosts.motion import joint as joint_deploy
+from openrsi.utils.plugins import load_factory
 
 
 def _policy_factory(*, action_spec, env, task_env, client):
-    return EefAgentPolicy(
+    return load_factory(
+        env.get(
+            "OPENRSI_MOTION_POLICY_FACTORY", "openrsi.methods.robo_probe.policy.eef:EefAgentPolicy"
+        )
+    )(
         action_spec=replace(action_spec, docs=eef_docs_from_joint_docs(action_spec.docs)),
         env=env,
         planner=_planner(task_env),

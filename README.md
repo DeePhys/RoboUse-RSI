@@ -29,7 +29,7 @@ OpenRSI 将方法流程、算法组件、模型与仿真接口、实验记录分
 | `evaluation/` | 检测、验证、记录分析与实验评估 | 失败检测、配对比较和运行开销分析 |
 | `robotics/` | 公共感知与运动控制 | 多视角定位、IK 和控制算法 |
 
-`methods/` 保存方法的组件配置和实验入口；`runtime/` 提供共享资源、环境宿主与记录设施；`integrations/` 接入模型和 benchmark。`core/` 定义公共契约，`config/`、`cli/`、`ui/` 提供实验入口。
+`methods/` 通过共享模板配置可选组件，并保存方法独有算法；`runtime/` 提供共享资源、环境宿主与记录设施；`integrations/` 接入模型和 benchmark。`core/` 定义公共契约，`config/`、`cli/`、`ui/` 提供实验入口。
 
 Campaign 管理独立尝试、知识冻结与测试；Exploration 管理尝试、评分、提炼与发布。学习功能由这些流程与知识/执行/评估子系统协作完成。详见[代码架构](openrsi/README.md)与[研究流程](docs/research-workflows.md)。
 
@@ -193,7 +193,7 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 ```bash
 python -m openrsi methods list
 python -m openrsi methods create my_method
-python -m openrsi agent --config openrsi/methods/my_method/settings.json --dry-run
+python -m openrsi methods run my_method --dry-run
 ```
 
-修改 `my_method/workflow.py` 定义自己的流程，修改 `settings.json` 选择模型、工具、记忆和验证能力。代码写法与检查命令见 [开发规范](CONTRIBUTING.md)。
+在 `settings.yaml` 中选择组件，在 `runtime.yaml` 中设置模型服务和任务。已有能力足够时无需编写 Python；方法独有算法可以添加到本目录的 `memory.py`、`workflow.py` 等文件，并通过配置中的工厂路径接入。代码写法与检查命令见 [开发规范](CONTRIBUTING.md)。

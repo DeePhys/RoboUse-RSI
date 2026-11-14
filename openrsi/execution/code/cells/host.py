@@ -22,6 +22,7 @@ import openrsi.core.robot_results as R
 import openrsi.robotics.perception.multiview.overlay as overlay
 from openrsi.core.robot_errors import Refused
 from openrsi.execution.code.kernel.host import CallFailed, Stop
+from openrsi.execution.tools.robot_api import select_api
 from openrsi.robotics.motion.pose_control.chain import slide
 from openrsi.robotics.motion.pose_control.driver import (
     Driver,
@@ -34,22 +35,6 @@ from openrsi.robotics.motion.pose_control.rig import ROBODOJO, Rig
 from openrsi.robotics.perception.multiview.cameras import cameras_for, check_cam
 from openrsi.robotics.perception.robot_state import CAMERAS, Snapshot, parse_obs
 
-PUBLIC = (
-    "goto",
-    "gripper",
-    "home",
-    "wait",
-    "find",
-    "measure",
-    "to_world",
-    "to_pixel",
-    "task",
-    "state",
-    "image",
-    "look",
-    "camera",
-    "things",
-)
 #: The calls that may close a hand on something or let go of it (see RobotHost._carry).
 MOTIONS = ("goto", "gripper", "home", "wait")
 
@@ -81,7 +66,9 @@ class RobotHost:
         on_step: Callable[[int, dict, dict], None] | None = None,
         speed=None,
         rig: Rig = ROBODOJO,
+        robot_api=None,
     ):
+        self.robot_api = frozenset(select_api(robot_api))
         self.bridge = bridge
         self.snap = first
         #: per camera, the snapshot of the latest picture the model has seen (the start pictures, then
@@ -136,7 +123,7 @@ class RobotHost:
     def dispatch(self, name: str, args: tuple, kwargs: dict) -> Any:
         if self.over():
             raise Stop(self.over_reason())
-        if name not in PUBLIC:
+        if name not in self.robot_api:
             raise CallFailed("RobotError", f"robot has no '{name}'")
         method = getattr(self, "_" + name)
         start_step, start_actions = self.snap.step, self.driver.actions

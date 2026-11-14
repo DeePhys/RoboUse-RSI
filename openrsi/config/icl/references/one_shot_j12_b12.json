@@ -11,7 +11,7 @@
   "live": {
     "retained_blocks": 12,
     "selector": "Eleven fixed, uniformly spaced time anchors retain the first complete interaction crossing each anchor; the twelfth slot retains the latest complete interaction.",
-    "implementation": "openrsi.memory.trajectory.AnchoredTrajectoryMemory"
+    "implementation": "openrsi.methods.robo_icl.memory.AnchoredTrajectoryMemory"
   },
   "source_repository": {
     "repo_id": "RoboDojo-Benchmark/RoboDojo",

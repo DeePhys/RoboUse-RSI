@@ -6,14 +6,9 @@ from openrsi.orchestration.agents.policies import validate_decision_policy
 
 def policy_values(settings):
     """Load an optional UTF-8 prompt file without executing configuration text."""
-    from pathlib import Path
+    from openrsi.config.prompt_sources import instructions_from_file
 
-    values = dict(settings)
-    if "instructions_file" in values:
-        if "instructions" in values:
-            raise ValueError("Choose instructions or instructions_file")
-        values["instructions"] = Path(values.pop("instructions_file")).read_text(encoding="utf-8")
-    return values
+    return instructions_from_file(settings)
 
 
 def validate_config(config):
@@ -21,12 +16,20 @@ def validate_config(config):
     from openrsi.config.execution_features import validate_execution_features
 
     validate_execution_features(config)
+    from openrsi.config.plan_control import configured_control, validate_control_runtime
+
+    control = configured_control(config)
+    if control is not None:
+        validate_control_runtime(config, control)
     definitions, bindings = parse_services(config["services"], config["bindings"])
     if "planning" in config:
         from openrsi.config.planning import validate_planning
 
         validate_planning(config["planning"], bindings)
-    validate_decision_policy(policy_values(config["agent"]["policy"]))
+    policy = policy_values(config["agent"]["policy"])
+    if "factory" in config["agent"]:
+        policy.setdefault("instructions", "")
+    validate_decision_policy(policy)
     agent_kind = config["agent"].get("kind", "structured")
     if agent_kind not in ("structured", "native_tools"):
         raise ValueError("Agent kind must be structured or native_tools")
@@ -34,12 +37,50 @@ def validate_config(config):
         raise ValueError(
             "Native sessions own context; configure provider compaction instead of memory sampling"
         )
-    required = {config["agent"]["role"], config.get("environment_role", "environment")}
+    custom_agent = "factory" in config["agent"]
+    required = {config.get("environment_role", "environment")}
+    if custom_agent:
+        from openrsi.config.extensions import validate_extension
+
+        validate_extension(
+            {k: config["agent"][k] for k in ("factory", "settings") if k in config["agent"]}
+        )
+    else:
+        required.add(config["agent"]["role"])
+    if "context_builder" in config:
+        from openrsi.config.extensions import validate_extension
+
+        context_factory = validate_extension(config["context_builder"])
+        from openrsi.execution.tools.context import context_tool_names
+
+        if context_tool_names(context_factory):
+            from openrsi.config.memory_selection import selector_spec
+
+            if control is not None and control["context"]:
+                raise ValueError("Editable context owns history; omit workflow control.context")
+            settings = config["context_builder"].get("settings", {})
+            maximum = settings.get("max_chars", 24000)
+            if set(settings) - {"max_chars"} or type(maximum) is not int or maximum < 1:
+                raise ValueError("Editable context accepts only a positive max_chars budget")
+            if selector_spec(config.get("memory", {}))["factory"] != (
+                "openrsi.memory.selection.trajectory:FullTrajectoryView"
+            ):
+                raise ValueError("Editable context owns history selection; use full archive memory")
+        if agent_kind == "native_tools":
+            raise ValueError(
+                "Native sessions own context; a custom ContextBuilder is not supported"
+            )
+        role = config["context_builder"].get("settings", {}).get("role")
+        if role:
+            required.add(role)
     perception_role = config.get("emerge", {}).get("orchestration", {}).get("perception_role")
+    if control is not None:
+        required.add(control["checks"]["verifier_role"])
+        perception_role = control["perception"].get("role")
     if perception_role:
         required.add(perception_role)
     for key in ("emerge", "verification"):
-        if key in config:
+        if key in config and "evaluator" not in config[key]:
             required.add(config[key]["verifier_role"])
     required.update(p["role"] for p in config.get("policies", {}).values())
     required.update(p["role"] for p in config.get("primitives", []))
@@ -64,14 +105,20 @@ def validate_config(config):
             raise ValueError("replan_steps must be a positive integer")
         if policy.get("observation_format", "canonical") not in ("canonical", "robodojo", "libero"):
             raise ValueError("Configure an implemented policy observation format")
-    mode = config.get("memory", {}).get("strategy", "full")
-    if mode not in ("full", "anchored", "recent"):
-        raise ValueError("memory strategy must be full, anchored or recent")
-    if mode == "recent":
-        from openrsi.memory.selection.recent import RecentInteractionView
+    from openrsi.config.memory_selection import build_selector, selector_spec
 
-        RecentInteractionView.validate_count(config["memory"].get("count", 20))
-    _validate_capability_names(config)
+    memory = config.get("memory", {})
+    selection = build_selector(memory)
+    if "orchestration" in config.get("emerge", {}):
+        from openrsi.memory.selection.trajectory import FullTrajectoryView
+
+        if not isinstance(selection, FullTrajectoryView):
+            raise ValueError("EMERGE context consolidation requires full memory input")
+    if agent_kind == "native_tools" and selector_spec(memory)["factory"] != (
+        "openrsi.memory.selection.trajectory:FullTrajectoryView"
+    ):
+        raise ValueError("Native sessions own context; configure provider compaction instead")
+    _validate_capability_names(config, bindings)
     _validate_service_operations(config, bindings, perception_role)
     import jsonschema
 
@@ -79,12 +126,6 @@ def validate_config(config):
         jsonschema.Draft202012Validator.check_schema(config["actions"]["parameters"])
     for p in [*config.get("primitives", []), *config.get("service_tools", [])]:
         jsonschema.Draft202012Validator.check_schema(p["parameters"])
-    if mode == "anchored":
-        from openrsi.memory.selection.trajectory import AnchoredTrajectoryView
-
-        settings = config["memory"]
-        AnchoredTrajectoryView.validate_options(settings.get("count", 25), retain_latest=True)
-        AnchoredTrajectoryView.validate_maximum(settings.get("maximum"))
     return definitions, bindings
 
 
@@ -113,9 +154,21 @@ def _validate_run_options(config):
         "emerge",
         "verification",
         "code_session",
+        "assembly",
+        "knowledge",
+        "context_builder",
+        "delegates",
     }
     if set(config) - allowed:
         raise ValueError(f"Unknown agent configuration fields: {sorted(set(config) - allowed)}")
+    if "assembly" in config:
+        from openrsi.config.assembly import validate_assembly
+
+        validate_assembly(config["assembly"])
+    if "knowledge" in config:
+        from openrsi.config.knowledge import knowledge_settings
+
+        knowledge_settings(config)
     from openrsi.config.recording import validate_recording
 
     validate_recording(config.get("recording", {}))
@@ -136,8 +189,18 @@ def _validate_run_options(config):
             raise ValueError("Frozen-plan replay is evaluation-only")
 
 
-def _validate_capability_names(config):
+def _validate_capability_names(config, bindings):
     known = {"memory.inspect"}
+    if "context_builder" in config:
+        from openrsi.config.extensions import validate_extension
+        from openrsi.execution.tools.context import context_tool_names
+
+        known.update(context_tool_names(validate_extension(config["context_builder"])))
+    from openrsi.config.plan_control import configured_control, control_tools
+
+    control = configured_control(config)
+    if control is not None:
+        known.update(control_tools(control))
     if "orchestration" in config.get("emerge", {}):
         known.update(
             (
@@ -156,10 +219,15 @@ def _validate_capability_names(config):
         if "imagination" in config["planning"]:
             known.add("plan.imagine")
     if "code_session" in config:
-        known.update(("python.execute", "knowledge.read"))
-        if config["code_session"]["phase"] == "playground":
+        known.add("python.execute")
+    if "knowledge" in config or "code_session" in config:
+        from openrsi.config.knowledge import knowledge_settings
+
+        knowledge = knowledge_settings(config)
+        known.add("knowledge.read")
+        if knowledge["access"] == "write":
             known.add("knowledge.write")
-            if config["code_session"].get("publication", "agent") == "agent":
+            if knowledge.get("publication", "agent") == "agent":
                 known.add("knowledge.freeze")
     if "perception" in config:
         known.add("segment")
@@ -189,6 +257,9 @@ def _validate_capability_names(config):
         if skill["name"] in known:
             raise ValueError("Duplicate skill name")
         known.add(skill["name"])
+    from openrsi.execution.tools.delegation import validate_delegates
+
+    known.update(validate_delegates(config, bindings, known))
     if set(config["agent"]["policy"].get("allowed_tools", ())) - known:
         raise ValueError("Agent names a capability not configured for this run")
 
@@ -197,16 +268,27 @@ def _validate_service_operations(config, bindings, perception_role):
     agent_kind = config["agent"].get("kind", "structured")
     required_ops = [
         (
-            config["agent"]["role"],
-            {"next", "finish"} if agent_kind == "native_tools" else {"generate"},
-        ),
-        (
             config.get("environment_role", "environment"),
             {"reset", "observe", "execute", "episode_done", "action_schema"},
         ),
     ]
+    if "factory" not in config["agent"]:
+        required_ops.append(
+            (
+                config["agent"]["role"],
+                {"next", "finish"} if agent_kind == "native_tools" else {"generate"},
+            )
+        )
+    context_role = config.get("context_builder", {}).get("settings", {}).get("role")
+    if context_role:
+        required_ops.append((context_role, {"generate"}))
+    from openrsi.config.plan_control import configured_control
+
+    control = configured_control(config)
+    if control is not None:
+        required_ops.append((control["checks"]["verifier_role"], {"generate"}))
     for key in ("emerge", "verification"):
-        if key in config:
+        if key in config and "evaluator" not in config[key]:
             required_ops.append((config[key]["verifier_role"], {"generate"}))
     if perception_role:
         required_ops.append((perception_role, {"generate"}))

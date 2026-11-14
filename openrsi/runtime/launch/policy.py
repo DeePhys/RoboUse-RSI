@@ -8,20 +8,22 @@ from openrsi.integrations.models.loading import load_model
 from openrsi.integrations.transport.policy import serve
 
 
-def load_policy(name, settings=None, *, benchmark=None):
+def load_policy(name, settings=None, *, benchmark=None, factory=None):
     entry = definition(name)
     if benchmark is not None and benchmark not in entry.benchmarks:
         raise ValueError(f"Policy {name} supports {entry.benchmarks}, not {benchmark!r}")
     if entry.kind == "model":
+        if factory is not None:
+            raise ValueError("Model deployments use their model adapter, not a policy factory")
         return load_model(name, settings, benchmark=benchmark)
-    from openrsi.execution.policies.icl.policy import ICLAgent
+    from openrsi.utils.plugins import load_factory
 
-    return ICLAgent(dict(settings or {}))
+    return load_factory(factory or entry.factory)(dict(settings or {}))
 
 
 def run_from_options(args):
     config = load_mapping(args.config)
-    if set(config) - {"model", "benchmark", "settings", "host", "port"}:
+    if set(config) - {"model", "benchmark", "settings", "host", "port", "factory"}:
         raise ValueError("Unknown policy deployment settings")
     entry = definition(config["model"])
     benchmark = config.get("benchmark")
@@ -41,7 +43,12 @@ def run_from_options(args):
         )
         return 0
     serve(
-        load_policy(config["model"], config.get("settings"), benchmark=benchmark),
+        load_policy(
+            config["model"],
+            config.get("settings"),
+            benchmark=benchmark,
+            factory=config.get("factory"),
+        ),
         host=config.get("host", "127.0.0.1"),
         port=int(config.get("port", 19000)),
     )
@@ -59,6 +66,7 @@ def run_icl_from_options(args):
             "provider": args.provider,
             "memory_strategy": args.memory_strategy,
         },
+        factory=getattr(args, "policy_factory", None),
     )
     serve(agent, host=args.host, port=args.port)
     return 0

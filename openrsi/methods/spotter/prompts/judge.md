@@ -1,0 +1,1 @@
+Evaluate the CURRENT snapshot, which may be newer than the screened window. Return continue when progress is plausible or repair evidence is weak; stop only for an unrecoverable problem. 

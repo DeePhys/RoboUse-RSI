@@ -24,6 +24,7 @@ from typing import Any
 
 import numpy as np
 
+from openrsi.memory.conversation import ConversationMemory
 from openrsi.robotics.perception.multiview.overlay import jpeg
 
 THINKING = ("thinking", "redacted_thinking")
@@ -59,6 +60,7 @@ class Conversation:
         quality: int = 90,
     ):
         self.messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
+        self.archive = ConversationMemory(self.messages, source="robot_cells")
         self.images_max = images_max
         self.images_low = min(images_low, images_max)
         self.bytes_max = bytes_max
@@ -82,7 +84,7 @@ class Conversation:
 
     def user(self, text: str, pictures: list[Picture] = ()) -> None:
         if not pictures:
-            self.messages.append({"role": "user", "content": text})
+            self._append({"role": "user", "content": text})
             return
         parts: list[dict[str, Any]] = [{"type": "text", "text": text}]
         for pic in pictures:
@@ -91,7 +93,7 @@ class Conversation:
                 {"type": "image_url", "image_url": {"url": pic.url}, "_picture": pic.number}
             )
             self._live.append(pic.number)
-        self.messages.append({"role": "user", "content": parts})
+        self._append({"role": "user", "content": parts})
 
     def assistant(
         self,
@@ -110,10 +112,14 @@ class Conversation:
             message["tool_calls"] = calls
         if blocks is not None:
             message["_blocks"] = blocks
-        self.messages.append(message)
+        self._append(message)
 
     def tool(self, call_id: str, text: str) -> None:
-        self.messages.append({"role": "tool", "tool_call_id": call_id, "content": text})
+        self._append({"role": "tool", "tool_call_id": call_id, "content": text})
+
+    def _append(self, message):
+        self.archive.append(message)
+        self.messages.append(message)
 
     # -- the window --------------------------------------------------------------------------------
     def live_counts(self) -> tuple[int, int]:

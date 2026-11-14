@@ -10,7 +10,6 @@ from openrsi.memory.protocols.interaction import (
     StructuredContextProtocol,
 )
 from openrsi.memory.retrieval.units import encode_context
-from openrsi.memory.selection.trajectory import AnchoredTrajectoryView
 from openrsi.memory.storage.units import MemoryStore
 from openrsi.memory.trajectory import TrajectoryMemory
 
@@ -113,22 +112,3 @@ class InteractionMemory(EpisodeInteractionMemory):
 
         items, _ = encode_context(self.context_view(observation), self.context_protocol, resolve)
         return tuple(items)
-
-
-class AnchoredInteractionMemory(InteractionMemory):
-    """ICL memory with fixed-anchor sampling and explicit GAPs."""
-
-    def __init__(
-        self,
-        capacity: int,
-        maximum: int | None = None,
-        *,
-        benchmark_protocol=None,
-        context_protocol=None,
-    ) -> None:
-        super().__init__(
-            maximum,
-            selection=AnchoredTrajectoryView(capacity, retain_latest=True),
-            benchmark_protocol=benchmark_protocol,
-            context_protocol=context_protocol,
-        )

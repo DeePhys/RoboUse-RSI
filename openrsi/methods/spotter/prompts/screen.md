@@ -1,0 +1,1 @@
+Estimate risk 0..10 ({risk_threshold}+ means clear failure risk requiring expert review). Look for repeated failed grasp, persistent no progress, collision or dropped object. Give concise visual evidence. Do not plan repairs.

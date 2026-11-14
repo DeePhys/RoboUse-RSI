@@ -1,0 +1,16 @@
+# 实验只覆盖涉及的组件；同名组件递归合并，null 删除继承项。
+schema_version: 3
+extends: ../harness_vla/settings.yaml
+components:
+  controller:
+    agent:
+      instructions_file: null
+      instructions: Read relevant task and global experience. Use the available frozen policies and analytic
+        primitives to complete the task. Check observed outcomes before reporting completion.
+      max_calls: 1
+  exploration: null
+roles:
+  learning: null
+  orchestration:
+    - loop
+    - controller

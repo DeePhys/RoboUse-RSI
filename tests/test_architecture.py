@@ -32,6 +32,7 @@ def test_dependency_direction_and_cli_ownership():
     subsystems = {
         "orchestration",
         "memory",
+        "learning",
         "execution",
         "evaluation",
         "robotics",
@@ -61,6 +62,16 @@ def test_dependency_direction_and_cli_ownership():
                 "ui",
             },
             "memory": {
+                "learning",
+                "orchestration",
+                "execution",
+                "methods",
+                "runtime",
+                "integrations",
+                "cli",
+                "ui",
+            },
+            "learning": {
                 "orchestration",
                 "execution",
                 "methods",

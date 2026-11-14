@@ -36,9 +36,24 @@ class RobotCellsConfig(CodePolicyConfig):
     history_reasoning: bool = False
     stream: bool = True
     motion: str = "v1"
+    system_prompt_files: tuple[str, ...] | None = None
+    robot_api: tuple[str, ...] | None = None
 
     def __post_init__(self):
         super().__post_init__()
+        from openrsi.execution.tools.robot_api import select_api
+
+        select_api(self.robot_api)
+        if self.system_prompt_files is not None:
+            from openrsi.config.prompt_sources import read_prompt
+
+            if (
+                not isinstance(self.system_prompt_files, (list, tuple))
+                or not self.system_prompt_files
+            ):
+                raise ValueError("system_prompt_files must be a nonempty list of prompt paths")
+            for source in self.system_prompt_files:
+                read_prompt(source)
         if self.api not in ("openai", "anthropic"):
             raise ValueError("api must be openai or anthropic")
         if self.model_transport == "codex" and self.api != "openai":

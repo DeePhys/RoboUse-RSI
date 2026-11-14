@@ -97,6 +97,15 @@ class CodePolicyConfig:
     def load(cls, path):
         path = Path(path).expanduser().absolute()
         data = load_mapping(path)
+        if "components" in data or "extends" in data or data.get("schema_version") in (2, 3):
+            from openrsi.config.method import prepare_method
+
+            data = prepare_method(path).config
+        from openrsi.config.prompt_sources import instructions_from_file, resolve_prompt_paths
+
+        data = instructions_from_file(
+            resolve_prompt_paths(data, base=path.parent), base=path.parent
+        )
         unknown = set(data) - {f.name for f in fields(cls)}
         if unknown:
             raise ValueError(f"Unknown code-policy settings: {sorted(unknown)}")

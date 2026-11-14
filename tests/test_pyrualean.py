@@ -202,13 +202,20 @@ def configuration(tmp_path, **settings):
     return path
 
 
-def test_real_worker_capture_has_no_actions_or_score(upstream, tmp_path):
+@pytest.mark.parametrize("custom_template", [False, True])
+def test_real_worker_capture_has_no_actions_or_score(upstream, tmp_path, custom_template):
     from openrsi.execution.code.native.pyrualean import run
 
     env, output = FakeEnv(), tmp_path / "capture"
+    template = tmp_path / "controller.md"
+    template.write_text("Custom method strategy.\n{{execution}}\n{{api}}\n{{knowledge}}\n{{task}}")
     result = run(
         env,
-        configuration(tmp_path, instructions="Use explicit policy subgoals."),
+        configuration(
+            tmp_path,
+            instructions="Use explicit policy subgoals.",
+            prompt_file="controller.md" if custom_template else None,
+        ),
         output,
         task="fold_clothes",
         capture_only=True,
@@ -219,6 +226,7 @@ def test_real_worker_capture_has_no_actions_or_score(upstream, tmp_path):
     assert (output / "upstream/card/cam_head.png").is_file()
     prompt = (output / "upstream/prompt.txt").read_text()
     assert "robo" in prompt and "Test the public robot interface." in prompt
+    assert prompt.startswith("Custom method strategy.") == custom_template
     assert "# Experiment instructions\n\nUse explicit policy subgoals." in prompt
     pid = json.loads((output / "policy-process.json").read_text())["pid"]
     with pytest.raises(ProcessLookupError):

@@ -1,0 +1,1 @@
+Pick with both arms together: first close both grippers into fists, then press the two closed grippers onto opposite sides of the target object and lift it with both arms. Do not grasp with a single hand.

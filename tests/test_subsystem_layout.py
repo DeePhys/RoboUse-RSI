@@ -32,12 +32,23 @@ def test_public_analysis_commands_reach_relocated_handlers(
     assert calls == [tmp_path]
 
 
-@pytest.mark.parametrize("manifest", ["subsystem-migration", "method-components-migration"])
+@pytest.mark.parametrize(
+    "manifest", ["subsystem-migration", "method-components-migration", "method-extension-migration"]
+)
 def test_every_relocated_python_module_has_a_discoverable_destination(manifest):
     moves = json.loads((ROOT / f"docs/{manifest}-20261112.json").read_text())["moves"]
     for old, new in moves.items():
         assert (ROOT / new).is_file(), (old, new)
-        assert not (ROOT / old).is_file(), old
+        # The latest split deliberately restores method-owned source paths.
+        restored = json.loads((ROOT / "docs/method-extension-migration-20261112.json").read_text())[
+            "moves"
+        ].values()
+        if (
+            old != new
+            and old not in restored
+            and old != "openrsi/execution/policies/icl/__init__.py"
+        ):
+            assert not (ROOT / old).is_file(), old
         if new.endswith(".py"):
             module = new.removesuffix("/__init__.py").removesuffix(".py").replace("/", ".")
             spec = importlib.util.find_spec(module)
@@ -49,7 +60,7 @@ def test_deployment_catalog_resolves_both_models_and_method_policies():
         module, _ = definition.factory.split(":")
         assert importlib.util.find_spec(module) is not None, definition.factory
     assert POLICIES["icl"].kind == "workflow"
-    assert POLICIES["icl"].factory.startswith("openrsi.execution.policies.icl.")
+    assert POLICIES["icl"].factory.startswith("openrsi.methods.robo_icl.policy:")
 
 
 def test_kernel_rejects_non_api_modules_after_proxy_relocation(tmp_path):
@@ -60,7 +71,7 @@ def test_kernel_rejects_non_api_modules_after_proxy_relocation(tmp_path):
     for proxy in (
         "os",
         "openrsi.execution.code.kernel.worker",
-        "openrsi.orchestration.assembly.emerge",
+        "openrsi.orchestration.assembly.plan_control",
     ):
         with pytest.raises(ValueError, match="robot proxy"):
             Kernel(tmp_path, lambda *args: None, proxy=proxy)

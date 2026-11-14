@@ -9,6 +9,7 @@ from dataclasses import replace
 
 from openrsi.core.decisions import Decision
 from openrsi.core.workflows import AgentRunResult
+from openrsi.evaluation.interfaces import validate_assessment
 
 
 class VerifiedAgentWorkflow:
@@ -38,7 +39,7 @@ class VerifiedAgentWorkflow:
             f.call.id for f in request.feedback if effects.get(f.call.name) in ("motion", "policy")
         ]
         if calls:
-            verification = self.verifier.verify(request, **options)
+            verification = validate_assessment(self.verifier.verify(request, **options))
             self.verifications.append(verification)
             self.last_verification = verification
             self.verified_call_ids = calls

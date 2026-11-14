@@ -1,0 +1,132 @@
+# 组件定义决定实现；roles 只绑定职责，不额外触发一次调用。
+schema_version: 3
+
+defaults:
+  - openrsi/config/presets/tools/libero.yaml
+  - openrsi/config/presets/agents/status_summary.yaml
+
+runner:
+  name: agent
+  config: runtime.yaml
+
+environment:
+  name: libero_pro
+  suite: libero_object_swap
+  task: 2
+  seed: 0
+  max_steps: 10000
+
+model: gpt-6-astra
+
+components:
+  loop:
+    implementation: code
+    protocol: direct
+    workflow:
+      name: sequential
+  controller:
+    implementation: model
+    protocol: tool_call
+    agent:
+      role: operator
+      kind: native_tools
+      max_calls: 1
+      allowed_tools:
+        - read_text_file
+        - write_text_file
+        - list_dir
+        - memory.inspect
+        - segment
+        - pi0_pick
+        - pi0_doubled
+        - move_to
+        - rotate_wrist
+        - rotate_pitch
+        - move_pose
+        - release
+        - set_gripper
+        - view_env_state
+        - back_project
+        - view_camera_meta
+      instructions_file: openrsi/methods/harness_vla/prompts/controller.md
+  history:
+    implementation: code
+    protocol: direct
+    memory:
+      name: full
+      experience:
+        root: data/memory/libero-local
+        initialize_empty: true
+        mode: evaluate
+  vla:
+    implementation: model
+    protocol: direct
+    execution:
+      policies:
+        pi05:
+          role: vla
+          observation_format: libero
+  executor:
+    implementation: code
+    protocol: direct
+    execution:
+      perception:
+        role: perception
+        source_role: primitives
+        cameras:
+          agentview: agentview
+          wrist: wrist
+      skills:
+        - name: pi0_pick
+          policy: pi05
+          max_chunks: 100
+          default_chunks: 24
+          max_steps: 500
+          check_every: chunk
+          stop:
+            arms:
+              panda:
+                pose: eef_pose
+                gripper: gripper_qpos
+                grip_reduction: sum_abs
+            descent: 0.1
+            lift: 0.05
+            closed: 0.06
+            opened: 0
+          stop_parameters:
+            lift_thresh: lift
+            gripper_closed_thresh: closed
+            gripper_open_thresh: opened
+            descent_thresh: descent
+        - name: pi0_doubled
+          policy: pi05
+          max_chunks: 100
+          default_chunks: 20
+          max_steps: 500
+          check_every: chunk
+          stop: null
+          description: Pi0.5 closed-loop contact skill. Inspect native termination after execution; success
+            is never inferred from contact.
+      max_policy_steps: 10000
+      max_decisions: 150
+      max_tool_calls: 150
+  exploration:
+    implementation: code
+    protocol: direct
+    learning:
+      factory: openrsi.methods.harness_vla.campaign:prepare
+      explore_before_execute: false
+      summarize_experience: false
+      attempts: 3
+      distiller_role: distiller
+
+roles:
+  orchestration:
+    - loop
+    - controller
+    - exploration
+  context: history
+  execution:
+    - vla
+    - executor
+  learning: exploration

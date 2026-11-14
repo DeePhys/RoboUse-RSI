@@ -112,13 +112,16 @@ def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=Fal
     (destination / "profile.json").write_text(json.dumps(profile, indent=2) + "\n")
     files = sorted(
         path
-        for layer in ("agent", "runtime", "services", "memory")
+        for layer in ("methods/robo_icl", "runtime", "integrations", "memory")
         for path in (root / "openrsi" / layer).rglob("*.py")
     )
     provenance = {
         "memory_strategy": config.memory_strategy,
-        "memory_backend": "openrsi.memory.trajectory."
-        + ("TrajectoryMemory" if config.memory_strategy == "full" else "AnchoredTrajectoryMemory"),
+        "memory_backend": (
+            "openrsi.memory.trajectory.TrajectoryMemory"
+            if config.memory_strategy == "full"
+            else "openrsi.methods.robo_icl.memory.AnchoredTrajectoryMemory"
+        ),
         "memory_source_sha256": {
             str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in files

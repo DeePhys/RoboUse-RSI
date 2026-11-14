@@ -1,0 +1,104 @@
+# 组件定义决定实现；roles 只绑定职责，不额外触发一次调用。
+schema_version: 3
+
+defaults:
+  - openrsi/config/presets/actions/single.yaml
+
+runner:
+  name: agent
+  config: runtime.yaml
+
+environment:
+  name: libero
+  suite: libero_spatial
+  task: 0
+  seed: 0
+  max_steps: 40
+  resolution: 256
+
+model: gpt-6-astra
+
+components:
+  plan_verifier:
+    implementation: model
+    protocol: direct
+    workflow:
+      control:
+        checks:
+          verifier_role: verifier
+          before_action: true
+          during_execution: true
+          monitor_every_steps: 1
+          monitor_tolerance_rad: 0.01
+          unmonitored_tools: reject
+          instructions_file: openrsi/methods/emerge_policy/prompts/verification.md
+          tool_instructions_file: openrsi/config/prompts/emerge/operational/SKILL.md
+  history_archive:
+    implementation: code
+    protocol: direct
+    workflow:
+      control:
+        context:
+          compact_after: 12
+          history_tail: 2
+  loop:
+    implementation: code
+    protocol: direct
+    workflow:
+      name: sequential
+      control:
+        plan:
+          require_tool_read: true
+          max_steps: 32
+        recovery:
+          strategy: branch
+          max_attempts: 3
+          replan_after: 2
+          max_depth: 8
+        tool_names:
+          create: emerge.plan
+          mode: emerge.mode
+          tool: emerge.tool
+          perceive: emerge.perceive
+        record_name: emerge
+  controller:
+    implementation: model
+    protocol: tool_call
+    agent:
+      role: operator
+      max_calls: 1
+      allowed_tools:
+        - robot.execute_chunk
+        - memory.inspect
+        - plan.read
+        - plan.push
+        - plan.resolve
+        - emerge.plan
+        - emerge.tool
+        - emerge.mode
+        - plan.revise
+        - memory.fact
+      instructions_file: openrsi/methods/emerge_policy/prompts/controller.md
+  history:
+    implementation: code
+    protocol: direct
+    memory:
+      name: full
+  executor:
+    implementation: code
+    protocol: direct
+    execution:
+      max_policy_steps: 30
+      max_decisions: 24
+      max_tool_calls: 24
+
+roles:
+  evaluation: plan_verifier
+  context:
+    - history_archive
+    - controller
+    - history
+  orchestration:
+    - loop
+    - controller
+  execution: executor

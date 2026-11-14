@@ -3,13 +3,16 @@
 from uuid import uuid4
 
 from openrsi.core.decisions import Capability, ToolCall, ToolOutcome
-from openrsi.orchestration.agents.perception import EmergePerception
+from openrsi.orchestration.agents.perception import PerceptionAgent
 from openrsi.utils.io.json import atomic_json
 from openrsi.utils.serialization import plain
 
 
 def register_perception(tools, services, robot, state, root, settings):
-    specialist = EmergePerception(services.role(settings["perception_role"]))
+    specialist = PerceptionAgent(
+        services.role(settings["role"]),
+        **({"instructions": settings["instructions"]} if "instructions" in settings else {}),
+    )
     sequence = 0
 
     def invoke(arguments, context):
@@ -54,13 +57,13 @@ def register_perception(tools, services, robot, state, root, settings):
             result["source_step"],
         )
         if services.recorder is not None:
-            services.recorder.event("runtime", "emerge.perception", data=result)
+            services.recorder.event("runtime", "plan.perception", data=result)
         return ToolOutcome("completed", data=result)
 
     segment = next(s for s in tools.specifications() if s.name == "segment")
     tools.register(
         Capability(
-            "emerge.perceive",
+            settings.get("tool_name", "perception.inspect"),
             "Delegate actual segmentation and spatial summarization in a separate context.",
             {
                 "type": "object",

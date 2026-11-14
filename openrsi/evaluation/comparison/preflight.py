@@ -26,7 +26,7 @@ _SIMULATOR = (
     "imageio_ffmpeg",
 )
 _POLICY_METHOD = {
-    "roboicl": ("h5py", "cv2", "openrsi.execution.policies.icl.policy"),
+    "roboicl": ("h5py", "cv2", "openrsi.methods.robo_icl.policy"),
     "hexashell": (
         "httpx",
         "cv2",

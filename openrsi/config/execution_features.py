@@ -18,10 +18,16 @@ def validate_execution_features(config):
     verification = "emerge" if "emerge" in config else "verification"
     if verification in config:
         s = config[verification]
-        if set(s) - {"verifier_role", "workspace", "max_recoveries", "orchestration"} or not s.get(
-            "verifier_role"
-        ):
-            raise ValueError("Verification requires verifier_role")
+        if set(s) - {"verifier_role", "workspace", "max_recoveries", "orchestration", "evaluator"}:
+            raise ValueError("Unknown verification settings")
+        if "evaluator" in s:
+            from openrsi.config.extensions import validate_extension
+
+            validate_extension(s["evaluator"])
+            if "verifier_role" in s:
+                raise ValueError("Choose evaluator or verifier_role")
+        elif not s.get("verifier_role"):
+            raise ValueError("Verification requires verifier_role or evaluator")
         v = s.get("max_recoveries", 2)
         if type(v) is not int or v < 0:
             raise ValueError("max_recoveries must be nonnegative")
@@ -99,12 +105,11 @@ def validate_execution_features(config):
             raise ValueError("Unknown code_session settings")
         if s.get("publication", "agent") not in ("agent", "external"):
             raise ValueError("publication must be agent or external")
-        if s.get("phase") not in ("playground", "test") or not all(
-            isinstance(s.get(k), str) and s[k] for k in ("knowledge_root", "frozen_root")
-        ):
+        if s.get("phase") not in ("playground", "test"):
             raise ValueError("code_session requires phase and knowledge/frozen paths")
-        if Path(s["knowledge_root"]).resolve() == Path(s["frozen_root"]).resolve():
-            raise ValueError("Working and frozen knowledge must be separate")
+        from openrsi.config.knowledge import knowledge_settings
+
+        knowledge_settings(config)
         timeout = s.get("timeout", 10)
         if (
             type(timeout) not in (int, float)

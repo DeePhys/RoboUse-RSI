@@ -1,0 +1,15 @@
+# 恢复规则与模型验证分别配置，保持各自的参数归属。
+schema_version: 3
+extends: ../emerge_policy/settings.yaml
+components:
+  loop:
+    workflow:
+      control:
+        recovery:
+          strategy: retry
+          max_attempts: 2
+  plan_verifier:
+    workflow:
+      control:
+        checks:
+          during_execution: false

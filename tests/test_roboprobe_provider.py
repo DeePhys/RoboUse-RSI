@@ -20,13 +20,13 @@ from openrsi.core.motion import (
     InfrastructureFailure,
     Observation,
 )
-from openrsi.execution.policies.motion.joint import JointAgentPolicy
 from openrsi.integrations.providers.tool_client import (
     AzureAgentClient,
     _retry_delay_seconds,
     classify_openai_error,
 )
 from openrsi.memory.context.motion_images import encode_jpeg_data_uri
+from openrsi.methods.robo_probe.policy.joint import JointAgentPolicy
 from openrsi.utils.redaction import redact
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1"

@@ -11,17 +11,16 @@ from openrsi.orchestration.workflows.episode import EpisodeWorkflow
 from openrsi.orchestration.workflows.exploration import ExplorationWorkflow
 from openrsi.orchestration.workflows.native_policy import NativePolicyWorkflow
 from openrsi.orchestration.workflows.shell_commands import ShellCommandWorkflow
-from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
 
 class MethodRegistry:
     def __init__(self) -> None:
-        self._factories: dict[str, Callable[..., Workflow]] = {}
+        self._factories: dict[str, Callable[..., Workflow] | str] = {}
 
-    def register(self, name: str, factory: Callable[..., Workflow]) -> None:
+    def register(self, name: str, factory: Callable[..., Workflow] | str) -> None:
         if not isinstance(name, str) or not name or name in self._factories:
             raise ValueError(f"Invalid or duplicate method: {name}")
-        if not callable(factory):
+        if not callable(factory) and not isinstance(factory, str):
             raise TypeError(f"Method factory must be callable: {name}")
         self._factories[name] = factory
 
@@ -46,7 +45,12 @@ class MethodRegistry:
 
     def _resolve(self, name: str) -> Callable[..., Workflow]:
         if name in self._factories:
-            return self._factories[name]
+            factory = self._factories[name]
+            if isinstance(factory, str):
+                from openrsi.utils.plugins import load_factory
+
+                return load_factory(factory)
+            return factory
         if ":" in name:
             module_name, separator, attribute = name.partition(":")
             if (
@@ -72,7 +76,6 @@ class MethodRegistry:
 def builtin_methods():
     from openrsi.orchestration.workflows.campaign import CampaignWorkflow
     from openrsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
-    from openrsi.orchestration.workflows.emerge import EmergeWorkflow
     from openrsi.orchestration.workflows.motion_planning import MotionPlanningWorkflow
 
     registry = MethodRegistry()
@@ -82,7 +85,7 @@ def builtin_methods():
     from openrsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
     registry.register("verified_agent", VerifiedAgentWorkflow)
-    registry.register("emerge", EmergeWorkflow)
+    registry.register("emerge", "openrsi.methods.emerge_policy.workflow:EmergeWorkflow")
     registry.register("embodied_evo", AgentWorkflow)
     registry.register("agent", AgentWorkflow)
     registry.register("shell_commands", ShellCommandWorkflow)
@@ -92,5 +95,8 @@ def builtin_methods():
     registry.register("robot_cells", RobotCellsWorkflow)
     registry.register("exploration", ExplorationWorkflow)
     registry.register("episode", EpisodeWorkflow)
-    registry.register("window_supervision", WindowSupervisionWorkflow)
+    registry.register(
+        "window_supervision",
+        "openrsi.orchestration.workflows.window_supervision:WindowSupervisionWorkflow",
+    )
     return registry

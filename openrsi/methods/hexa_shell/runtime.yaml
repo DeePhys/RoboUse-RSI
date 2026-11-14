@@ -1,0 +1,5 @@
+# 服务连接、角色绑定和资源路径；实验参数在 settings.yaml 中设置。
+policy_python: ../../../.venvs/reference-policy/bin/python
+sam3_checkpoint: ../../../data/checkpoints/sam3/sam3.pt
+model_transport: codex
+reasoning_effort: xhigh

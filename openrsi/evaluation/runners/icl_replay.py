@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from openrsi.execution.policies.icl.policy import ICLAgent
+from openrsi.runtime.launch.policy import load_policy
 from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
 from openrsi.runtime.services.objects import ObjectAdapter
 from openrsi.utils.serialization import plain
@@ -89,13 +89,14 @@ def replay(run, output, strategy="anchored"):
             registry,
         ) as services,
     ):
-        agent = ICLAgent(
+        agent = load_policy(
+            "icl",
             {
                 "provider": "codex",
                 "model": exchanges[0]["request"]["model"],
                 "planner": services.role("planner"),
                 "memory_strategy": strategy,
-            }
+            },
         )
         # Logs contain encoded camera images already; re-encoding would introduce JPEG loss.
         agent.archive[0] = deepcopy(observations[0])

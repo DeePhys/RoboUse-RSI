@@ -17,7 +17,6 @@ from openrsi.execution.tools.robot_cell_schema import TOOLS
 from openrsi.integrations.providers.cell_gateway import AnthropicGateway, Gateway, Reply, read_usage
 from openrsi.memory.context.image_window import Conversation
 from openrsi.robotics.perception.robot_state import parse_obs
-from openrsi.utils.paths import PROJECT_ROOT
 
 
 def check_dependencies():
@@ -55,13 +54,29 @@ class RobotBridge:
 
 
 def task_prompt(host, config):
-    prompt_root = PROJECT_ROOT / "openrsi/config/prompts/robot_cells"
-    system = "\n\n".join(p.read_text() for p in sorted(prompt_root.glob("*.md")))
+    from openrsi.config.prompt_sources import read_prompt
+    from openrsi.utils.paths import PACKAGE_ROOT
+
+    sources = config.system_prompt_files
+    if sources is None:
+        sources = [
+            str(p) for p in sorted((PACKAGE_ROOT / "config/prompts/robot_cells").glob("*.md"))
+        ]
+    system = "\n\n".join(read_prompt(source) for source in sources)
+    from openrsi.execution.tools.robot_api import describe_api
+
+    contract = describe_api(config.robot_api)
+    if "{{robot_api}}" in system:
+        system = system.replace("{{robot_api}}", contract)
+    else:
+        system += "\n\n" + contract
     text = (
         str(host._task())
         + f"\nUp to {config.max_turns} replies and {config.max_wall_seconds / 60:g} minutes."
     )
     used = {}
+    if config.instructions:
+        text += "\n\n## Experiment instructions\n" + config.instructions
     for label, name in (
         ("Explicit task skill", "skill_file"),
         ("Public task scoring description", "score_file"),
@@ -93,6 +108,7 @@ class CellContext:
             log=self.log,
             attach=self.attach,
             speed=SPEEDS[config.motion],
+            robot_api=config.robot_api,
         )
         system, text, used = task_prompt(self.host, config)
         self.conversation = Conversation(

@@ -11,7 +11,7 @@ from openrsi.core.types import Observation
 from openrsi.execution.tools.capabilities import CapabilityRegistry
 from openrsi.execution.tools.perception import register_segmentation
 from openrsi.orchestration.assembly.perception import register_perception
-from openrsi.orchestration.planning.emerge import EmergeState
+from openrsi.orchestration.planning.verified_plan import VerifiedPlan as EmergeState
 
 
 def test_perception_measures_masks_and_uses_independent_context(tmp_path):
@@ -49,7 +49,7 @@ def test_perception_measures_masks_and_uses_independent_context(tmp_path):
         SimpleNamespace(observe=lambda: observation),
         state,
         tmp_path,
-        {"perception_role": "perceiver"},
+        {"role": "perceiver", "tool_name": "emerge.perceive"},
     )
     args = {"queries": [{"text_prompt": "fixture", "camera": "cam_head"}]}
     _, handler = tools.resolve(ToolCall("test", "emerge.perceive", args))

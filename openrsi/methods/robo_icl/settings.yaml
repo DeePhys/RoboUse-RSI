@@ -1,0 +1,39 @@
+# 组件定义决定实现；roles 只绑定职责，不额外触发一次调用。
+schema_version: 3
+
+runner:
+  name: icl
+  config: runtime.yaml
+
+environment:
+  task: align_blocks
+  seed: 0
+  layout: 0
+
+components:
+  history:
+    implementation: code
+    protocol: direct
+    memory:
+      factory: openrsi.methods.robo_icl.memory:AnchoredTrajectoryView
+      count: 12
+      retain_latest: true
+  policy:
+    implementation: model
+    protocol: action_chunk
+    execution:
+      shots: 1
+      provider: codex
+      memory_strategy: anchored
+      memory_capacity: 12
+      reasoning_effort: xhigh
+      action_horizon: 10
+      policy_factory: openrsi.methods.robo_icl.policy:ICLAgent
+      prompt_files:
+        controller: openrsi/methods/robo_icl/prompts/controller.md
+        memory: openrsi/methods/robo_icl/prompts/memory.md
+
+roles:
+  context: history
+  orchestration: policy
+  execution: policy

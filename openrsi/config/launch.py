@@ -56,6 +56,10 @@ class LaunchConfig:
     def load(cls, path, *, overrides=None):
         source = Path(path).expanduser().resolve()
         data = load_mapping(source)
+        if "components" in data or "extends" in data or data.get("schema_version") in (2, 3):
+            from openrsi.config.method import prepare_method
+
+            data = prepare_method(source).config
         unknown = set(data) - {"version", "command", "arguments", "options", "python", "cwd"}
         if unknown:
             raise ValueError(f"Unknown launch fields: {sorted(unknown)}")

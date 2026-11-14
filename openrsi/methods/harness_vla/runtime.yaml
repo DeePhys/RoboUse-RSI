@@ -1,0 +1,90 @@
+# 服务连接、角色绑定和资源路径；实验参数在 settings.yaml 中设置。
+services:
+  model:
+    adapter: native_session
+    settings:
+      python: .venvs/planner/bin/python
+      backend: codex
+      effort: low
+      max_turns: 100
+      timeout: 5000
+  environment:
+    adapter: benchmark
+    settings: {}
+  policy:
+    adapter: local_policy
+    settings:
+      model: pi05_libero_rlinf
+      benchmark: libero_pro
+      model_settings:
+        weights: data/checkpoints/pi05_libero_130
+        device: cuda
+        seed: 0
+        tokenizer: data/tokenizers/paligemma/tokenizer.model
+      python: .venvs/libero-policy/bin/python
+      port: 19151
+      log: runs/services/pi05-libero.log
+      startup_timeout: 600
+  perception:
+    adapter: local_adapter
+    settings:
+      python: .venvs/libero-policy/bin/python
+      adapter: sam3
+      settings:
+        checkpoint: data/checkpoints/sam3/sam3.pt
+        device: cuda
+      methods:
+        - segment
+      read_operations:
+        - segment
+      port: 19152
+      log: runs/services/sam3-libero.log
+      startup_timeout: 300
+  distiller:
+    adapter: codex_structured
+    settings:
+      model: gpt-6-astra
+bindings:
+  operator:
+    service: model
+    operations:
+      - next
+      - finish
+  environment:
+    service: environment
+    operations:
+      - reset
+      - observe
+      - execute
+      - episode_done
+      - result
+      - action_schema
+      - execution_trace
+  primitives:
+    service: environment
+    operations:
+      - view_env_state
+      - back_project
+      - view_camera_meta
+      - camera_frame
+      - back_project_mask
+      - move_to
+      - rotate_wrist
+      - rotate_pitch
+      - move_pose
+      - release
+      - set_gripper
+  vla:
+    service: policy
+    operations:
+      - reset
+      - predict_actions
+  perception:
+    service: perception
+    operation: segment
+  distiller:
+    service: distiller
+    operation: generate
+    profile:
+      effort: high
+      timeout: 360

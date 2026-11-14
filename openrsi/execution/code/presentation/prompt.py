@@ -22,6 +22,7 @@ def build_prompt(
     adapter: RobotAdapter | None = None,
     primitives: str = "full",
     instructions: str = "",
+    prompt_file: str | None = None,
 ) -> str:
     """The code arm's prompt: contract, API reference, knowledge, task card.
 
@@ -42,16 +43,18 @@ def build_prompt(
         robot=robot_words(adapter, primitives),
     )
     reference = api_reference(adapter.robot_cls, primitives=primitives)
-    return "\n\n".join(
-        [
-            contract.rstrip(),
-            "# API reference (the `robo` object)\n\n" + reference,
-            knowledge_text(adapter.knowledge, primitives=primitives).strip(),
-            card.render(),
-            *(
-                ["# Experiment instructions\n\n" + instructions.strip()]
-                if instructions.strip()
-                else []
-            ),
-        ]
-    )
+    sections = {
+        "execution": contract.rstrip(),
+        "api": "# API reference (the `robo` object)\n\n" + reference,
+        "knowledge": knowledge_text(adapter.knowledge, primitives=primitives).strip(),
+        "task": card.render(),
+    }
+    if prompt_file is None:
+        prompt = "\n\n".join(sections.values())
+    else:
+        from openrsi.config.prompt_sources import render_prompt
+
+        prompt = render_prompt(prompt_file, sections)
+    if instructions.strip():
+        prompt += "\n\n# Experiment instructions\n\n" + instructions.strip()
+    return prompt

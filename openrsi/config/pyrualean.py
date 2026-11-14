@@ -7,6 +7,7 @@ from openrsi.config.code_policy import CodePolicyConfig
 
 @dataclass(frozen=True)
 class PyRUALeanConfig(CodePolicyConfig):
+    prompt_file: str | None = None
     services: dict = field(default_factory=dict)
     bindings: dict = field(default_factory=dict)
     policy: dict | None = None
@@ -17,6 +18,10 @@ class PyRUALeanConfig(CodePolicyConfig):
 
     def __post_init__(self):
         super().__post_init__()
+        if self.prompt_file is not None:
+            from openrsi.config.prompt_sources import read_prompt
+
+            read_prompt(self.prompt_file)
         from openrsi.config.services import parse_services
 
         _, roles = parse_services(self.services, self.bindings)

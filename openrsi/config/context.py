@@ -16,6 +16,29 @@ def context_defaults():
 class ReviewPresentation:
     executor_description: str = context_defaults()["review"]["executor_description"]
     return_target: str = context_defaults()["review"]["return_target"]
+    templates: dict | None = None
+
+
+def review_templates(files=None):
+    from openrsi.config.prompt_sources import read_prompt
+
+    templates = dict(context_defaults()["review"])
+    if files is None:
+        return templates
+    if not isinstance(files, dict) or set(files) - {
+        "common",
+        "screen",
+        "judge",
+        "repair",
+        "verification",
+    }:
+        raise ValueError(
+            "Review prompt files support common, screen, judge, repair and verification"
+        )
+    for role, source in files.items():
+        if source is not None:
+            templates[role] = read_prompt(source)
+    return templates
 
 
 @dataclass(frozen=True)

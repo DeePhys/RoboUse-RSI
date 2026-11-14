@@ -133,6 +133,9 @@ def build_icl_parser():
         "--provider", choices=("responses", "codex"), default=command_default("run.icl", "provider")
     )
     ap.add_argument("--memory-capacity", type=int)
+    ap.add_argument("--policy-factory", help="Optional package.module:factory for the ICL policy")
+    ap.add_argument("--memory-selector", help="JSON factory/settings for the memory selector")
+    ap.add_argument("--prompt-files", help="JSON mapping of policy prompt names to documents")
     ap.add_argument(
         "--memory-strategy",
         choices=("full", "anchored"),

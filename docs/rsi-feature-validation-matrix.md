@@ -177,7 +177,7 @@
 
 参考：RPent 0e406bb；Apache-2.0。
 
-当前代码定位：[policy_skill.py](../openrsi/execution/skills/policy.py)、[grasp_stop.py](../openrsi/evaluation/detection/grasp_stop.py)、[corpus.py](../openrsi/memory/storage/corpus.py)、[distillation.py](../openrsi/memory/distillation/experience.py)、[grounded_plan.py](../openrsi/orchestration/agents/grounded_plan.py)、[exploration.py](../openrsi/orchestration/campaign/exploration.py)。
+当前代码定位：[policy_skill.py](../openrsi/execution/skills/policy.py)、[grasp_stop.py](../openrsi/evaluation/detection/grasp_stop.py)、[corpus.py](../openrsi/memory/storage/corpus.py)、[distillation.py](../openrsi/learning/distillation/experience.py)、[grounded_plan.py](../openrsi/orchestration/agents/grounded_plan.py)、[exploration.py](../openrsi/orchestration/campaign/exploration.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_layered_exploration.py](../tests/test_layered_exploration.py)、[test_native_planner.py](../tests/test_native_planner.py)、[test_frozen_terminal.py](../tests/test_frozen_terminal.py)、[test_memory_protocols.py](../tests/test_memory_protocols.py)。
 

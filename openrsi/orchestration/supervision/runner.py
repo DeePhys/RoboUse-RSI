@@ -26,11 +26,10 @@ from openrsi.orchestration.recovery.planning.pipeline import (
     InterventionPipeline,
     InterventionRequest,
 )
-from openrsi.orchestration.recovery.planning.window_review import PlanReviewStrategy
+from openrsi.orchestration.recovery.planning.window_review import validate_judgment
 from openrsi.orchestration.registry import builtin_methods
 from openrsi.orchestration.rules import ConsecutiveRisk
 from openrsi.orchestration.supervision.context import review_payload
-from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 from openrsi.runtime.recording import ExperimentRecorder
 from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 from openrsi.runtime.services.objects import ObjectAdapter
@@ -90,6 +89,9 @@ class WindowSupervisor:
         recorder=None,
         history_config=None,
         examples=None,
+        prompt_templates=None,
+        criteria=None,
+        recovery=None,
     ):
         for name, value, minimum in (
             ("window_chunks", window_chunks, 1),
@@ -98,11 +100,28 @@ class WindowSupervisor:
             if type(value) is not int or value < minimum:
                 raise ValueError(f"{name} must be an integer >= {minimum}")
         ConsecutiveRisk(risk_threshold, confirm_windows)
+        from openrsi.config.window_supervision import validate_extensions
+
+        validate_extensions(
+            {
+                "criteria": criteria,
+                "recovery": recovery,
+                "risk_threshold": risk_threshold,
+                "confirm_windows": confirm_windows,
+            }
+        )
+        self.criteria, self.recovery = criteria, recovery
         if type(bounded) is not bool:
             raise ValueError("bounded must be a boolean")
         if history_config is not None and not isinstance(history_config, ReviewHistory):
             raise ValueError("history_config must be ReviewHistory")
-        self.workflow = workflow if workflow is not None else WindowSupervisionWorkflow()
+        self.workflow = (
+            workflow
+            if workflow is not None
+            else builtin_methods().build(
+                {"name": "window_supervision"}, context_kind="window_supervision"
+            )
+        )
         if self.workflow.context_kind != "window_supervision":
             raise ValueError("WindowSupervisor requires a window_supervision workflow")
         self._pending = None
@@ -121,6 +140,8 @@ class WindowSupervisor:
                     "window_chunks": window_chunks,
                     "confirm_windows": confirm_windows,
                     "risk_threshold": risk_threshold,
+                    "criteria": criteria,
+                    "recovery": recovery,
                 },
             )
             recorder = recording.episode()
@@ -129,6 +150,7 @@ class WindowSupervisor:
         self.presentation = ReviewPresentation(
             executor_description="a frozen robot policy in simulation; it owns ordinary task actions",
             return_target="frozen policy",
+            templates=prompt_templates,
         )
         self.window_chunks = window_chunks
         self.confirm_windows, self.risk_threshold = confirm_windows, risk_threshold
@@ -179,6 +201,13 @@ class WindowSupervisor:
     def history_view(self):
         # Context comes from canonical memory units, not rereading artifact files.
         return review_history(self.memory.records(), **asdict(self.history_config))[0]
+
+    def make_gate(self):
+        from openrsi.config.window_supervision import build_criteria
+
+        return build_criteria(
+            self.criteria, threshold=self.risk_threshold, confirmations=self.confirm_windows
+        )
 
     def _check_active(self):
         if not self._running or get_ident() != self._owner:
@@ -296,7 +325,9 @@ class WindowSupervisor:
         client, payload, options = self.review(
             "judge", snapshot, trigger=trigger, verification=verification
         )
-        result = self._review("judge", client, payload, options)
+        result = validate_judgment(
+            self._review("judge", client, payload, options), verification=verification
+        )
         # A judgment is a zero-action annotation in the same canonical memory.
         # Only public snapshot evidence is retained; prompts are not nested.
         review_observation = replace(
@@ -318,9 +349,12 @@ class WindowSupervisor:
                 provenance="judge",
             )
         )
-        pipeline = InterventionPipeline(
-            (PlanReviewStrategy(lambda request: result, verification=verification),)
+        from openrsi.config.window_supervision import build_recovery
+
+        strategy = build_recovery(
+            self.recovery, review=lambda request: result, verification=verification
         )
+        pipeline = InterventionPipeline((strategy,))
         decision = pipeline.handle(
             InterventionRequest(
                 MonitorResult(
@@ -331,6 +365,24 @@ class WindowSupervisor:
             )
         )
         self.event("verification" if verification else "judgment", step=obs.step, **result)
+        if decision.replan:
+            raise ValueError(
+                "Window supervision supports continue, stop or bounded repair, not replan"
+            )
+        plan = []
+        if decision.action is not None:
+            actions = decision.action.actions
+            if (
+                len(actions) != 1
+                or actions[0].command != "repair_plan"
+                or actions[0].actuator != "robot"
+            ):
+                raise ValueError("Window recovery must return one repair_plan action")
+            plan = actions[0].parameters["plan"]
+            validate_judgment(
+                {"verdict": "repair", "reason": result["reason"], "plan": plan},
+                verification=verification,
+            )
         if decision.terminate:
             self.reason = "expert_stop"
             self.bridge.stop()
@@ -341,7 +393,6 @@ class WindowSupervisor:
             self.event("repair_budget_exhausted", step=obs.step)
             return False
         self.bridge.begin_repair()
-        plan = decision.action.actions[0].parameters["plan"]
         feedback = self.recorder.call(
             "runtime",
             "intervention.execute",
@@ -356,7 +407,7 @@ class WindowSupervisor:
             Interaction(
                 obs,
                 ActionChunk(
-                    (Action("robot", "repair_plan", {"plan": result["plan"]}),),
+                    (Action("robot", "repair_plan", {"plan": plan}),),
                     source="repair",
                     execution_note=json.dumps(feedback),
                 ),
@@ -489,6 +540,7 @@ def run_episode(
     if not required_roles <= bindings.keys():
         raise ValueError(f"Reviewer bindings require {sorted(required_roles)}")
     if not isinstance(supervision, dict) or set(supervision) - {
+        "prompt_files",
         "history",
         "bounded",
         "confirm_windows",
@@ -497,8 +549,16 @@ def run_episode(
         "one_shot",
         "fewshot_bank",
         "window_chunks",
+        "criteria",
+        "recovery",
     }:
         raise ValueError("Unknown native supervision settings")
+    from openrsi.config.context import review_templates
+
+    prompt_templates = review_templates(supervision.get("prompt_files"))
+    from openrsi.config.window_supervision import validate_extensions
+
+    validate_extensions(supervision)
     history_settings = supervision.get("history", {})
     if not isinstance(history_settings, dict) or set(history_settings) - {
         "telemetry_chunks",
@@ -544,6 +604,7 @@ def run_episode(
                 "services": {k: asdict(v) for k, v in services.items()},
                 "bindings": {k: asdict(v) for k, v in bindings.items()},
                 "method": method_spec,
+                "supervision": supervision,
                 "window_chunks": window_chunks,
                 "recording": recording_settings,
                 "experiment": experiment or {"method": "supervised-policy"},
@@ -565,6 +626,9 @@ def run_episode(
                 window_chunks=supervision.get("window_chunks", window_chunks),
                 workflow=workflow,
                 history_config=history_config,
+                prompt_templates=prompt_templates,
+                criteria=supervision.get("criteria"),
+                recovery=supervision.get("recovery"),
                 examples=examples,
                 **{
                     key: supervision[key]

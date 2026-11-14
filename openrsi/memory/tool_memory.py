@@ -3,6 +3,7 @@
 from copy import deepcopy
 from uuid import uuid4
 
+from openrsi.memory.definition.selection import MemorySelector
 from openrsi.memory.definition.unit import ObservationRef
 from openrsi.memory.ingestion.interaction import prepare_interaction
 from openrsi.memory.protocols.capabilities import CapabilityProtocol
@@ -13,7 +14,9 @@ from openrsi.memory.storage.units import MemoryStore
 
 
 class ToolMemory:
-    def __init__(self, selection=None, *, input_protocol=None, output_protocol=None):
+    def __init__(
+        self, selection: MemorySelector | None = None, *, input_protocol=None, output_protocol=None
+    ):
         self.store = MemoryStore()
         self.selection = selection if selection is not None else FullTrajectoryView()
         self.input_protocol = input_protocol or CapabilityProtocol()
@@ -67,3 +70,29 @@ class ToolMemory:
 
     def units(self):
         return self.store.records()
+
+    def read(self, start=0, limit=10, *, include_trace=False):
+        """Read original evidence independently of the decision-time selector."""
+        from openrsi.memory.protocols.interaction import restore_observation
+
+        if type(start) is not int or start < 0 or type(limit) is not int or limit < 1:
+            raise ValueError("History requires a nonnegative start and positive limit")
+        if type(include_trace) is not bool:
+            raise ValueError("include_trace must be boolean")
+        records = self.units()
+        if start > len(records):
+            raise ValueError("History start is past the archive")
+        return tuple(
+            {
+                "index": index,
+                "unit": deepcopy(unit),
+                "observation_before": restore_observation(
+                    self.store.observation(unit.observation_before)
+                ),
+                "observation_after": restore_observation(
+                    self.store.observation(unit.observation_after)
+                ),
+                **({"trace": self.trace(unit.id)} if include_trace else {}),
+            }
+            for index, unit in enumerate(records[start : start + limit], start)
+        )

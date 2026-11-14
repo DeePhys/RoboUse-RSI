@@ -2,10 +2,10 @@
 
 from collections.abc import Mapping
 
+from openrsi.config.memory_selection import build_selector
 from openrsi.evaluation.detection.pipeline import MonitorPipeline, MonitorStrategy
 from openrsi.memory.context.strategies import DirectContextStrategy, ICLContextStrategy
 from openrsi.memory.episode import (
-    AnchoredInteractionMemory,
     EpisodeInteractionMemory,
     InteractionMemory,
 )
@@ -42,9 +42,15 @@ def build_memory(
             maximum, benchmark_protocol=benchmark_protocol, context_protocol=context_protocol
         )
     if strategy == "anchored":
-        return AnchoredInteractionMemory(
-            int(config.memory["capacity"]),
+        return InteractionMemory(
             maximum,
+            selection=build_selector(
+                {
+                    "strategy": "anchored",
+                    "count": int(config.memory["capacity"]),
+                    "maximum": maximum,
+                }
+            ),
             benchmark_protocol=benchmark_protocol,
             context_protocol=context_protocol,
         )

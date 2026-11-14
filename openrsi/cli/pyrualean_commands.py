@@ -11,7 +11,7 @@ from openrsi.utils.paths import PACKAGE_ROOT, PROJECT_ROOT
 def run(argv=None):
     parser = argparse.ArgumentParser(description="Run PyRUA-Lean cells on OpenRSI's RoboDojo host")
     parser.add_argument(
-        "--config", type=Path, default=PACKAGE_ROOT / "methods/pyrualean/settings.json"
+        "--config", type=Path, default=PACKAGE_ROOT / "methods/pyrua_lean/settings.yaml"
     )
     parser.add_argument("--task", default="fold_clothes")
     parser.add_argument("--variant", choices=("standard", "random"), default="standard")

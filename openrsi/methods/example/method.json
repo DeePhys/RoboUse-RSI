@@ -1,8 +1,0 @@
-{
-  "title": "Custom verified agent",
-  "description": "Verified agent composed from shared workflow, recent memory, robot tools and verifier.",
-  "command": [
-    "agent"
-  ],
-  "config_option": "--config"
-}

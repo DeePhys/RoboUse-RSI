@@ -1,0 +1,9 @@
+# 实验只覆盖涉及的组件；同名组件递归合并，null 删除继承项。
+schema_version: 3
+extends: ../harness_vla/settings.yaml
+components:
+  exploration:
+    learning:
+      explore_before_execute: true
+      summarize_experience: true
+      attempts: 3

@@ -1,0 +1,105 @@
+"""YAML recipes retain configuration semantics and editable comments when copied."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from openrsi.config.documents import load_mapping
+from openrsi.config.method import load_method, prepare_method
+from openrsi.methods import catalog
+
+
+@pytest.mark.parametrize("method", [item.name for item in catalog.available()])
+def test_yaml_recipe_and_external_json_produce_the_same_run(method, tmp_path):
+    source = catalog.describe(method).settings_path
+    assert source.suffix == ".yaml"
+    # A resolved recipe keeps declaration-relative paths when saved elsewhere.
+    external = tmp_path / "external.json"
+    external.write_text(json.dumps(load_method(source)))
+    assert prepare_method(source) == prepare_method(external)
+
+
+def test_yaml_child_can_remove_json_parent_values_without_losing_false_or_lists(tmp_path):
+    (tmp_path / "parent.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "components": {
+                    "workflow": {
+                        "factory": "example:Workflow",
+                        "settings": {"enabled": True, "roles": ["a", "b"]},
+                    },
+                    "learning": {"factory": "example:Learning"},
+                },
+            }
+        )
+    )
+    child = tmp_path / "child.yaml"
+    child.write_text("""extends: parent.json
+components:
+  workflow:
+    settings:
+      enabled: false   # This is a switch, not a missing value.
+      roles: [reviewer]
+  learning: null       # Remove the inherited component.
+""")
+    recipe = load_method(child)
+    assert "learning" not in recipe["components"]
+    assert recipe["components"]["workflow"]["settings"] == {"enabled": False, "roles": ["reviewer"]}
+
+
+def test_copy_retains_yaml_comments_and_rebinds_multiline_metadata(tmp_path, monkeypatch):
+    source = catalog.create("seed", root=tmp_path)
+    settings = source / "settings.yaml"
+    settings.write_text(
+        settings.read_text().replace("runner:", "runner:  # Keep deployment separate.")
+    )
+    runtime = source / "runtime.yaml"
+    runtime.write_text(runtime.read_text() + "# Keep my service notes.\n")
+    (source / "method.yaml").write_text(
+        "title: |\n  Temporary name\ndescription: Original description\n"
+    )
+    original_describe = catalog.describe
+
+    def describe(name, *, root=catalog.METHODS_ROOT):
+        return original_describe(name, root=tmp_path if name == "seed" else root)
+
+    monkeypatch.setattr(catalog, "describe", describe)
+    copied = catalog.create("copy", source="seed", root=tmp_path)
+    assert "# Keep deployment separate." in (copied / "settings.yaml").read_text()
+    assert "# Keep my service notes." in (copied / "runtime.yaml").read_text()
+    assert "# 组件定义" in (copied / "settings.yaml").read_text()
+    assert load_mapping(copied / "runtime.yaml")["experiment"]["method"] == "copy"
+    assert load_mapping(copied / "method.yaml")["title"] == "copy"
+    assert "description" in load_mapping(copied / "method.yaml")
+    assert "openrsi.methods.copy.assembly:build" in (copied / "settings.yaml").read_text()
+    assert not list(copied.glob("*.json"))
+
+
+@pytest.mark.parametrize("suffix", [".yaml", ".yml", ".json"])
+def test_catalog_reads_one_configuration_format_and_rejects_ambiguous_copies(tmp_path, suffix):
+    directory = tmp_path / "local"
+    directory.mkdir()
+    # JSON is also valid YAML; the non-JSON syntax is exercised in the other cases above.
+    (directory / f"method{suffix}").write_text(
+        json.dumps({"title": "Local", "description": "Fixture"})
+    )
+    (directory / f"settings{suffix}").write_text('{"schema_version": 1}')
+    assert catalog.available(root=tmp_path)[0].settings_path.suffix == suffix
+    duplicate = ".yaml" if suffix == ".json" else ".json"
+    (directory / f"settings{duplicate}").write_text('{"schema_version": 1}')
+    with pytest.raises(ValueError, match="Keep only one"):
+        catalog.describe("local", root=tmp_path)
+
+
+def test_all_yaml_method_resources_are_included_in_package_data():
+    tomllib = pytest.importorskip("tomllib")
+
+    root = Path(__file__).resolve().parents[1]
+    config = tomllib.loads((root / "pyproject.toml").read_text())
+    patterns = config["tool"]["setuptools"]["package-data"]["openrsi"]
+    packaged = {path for pattern in patterns for path in (root / "openrsi").glob(pattern)}
+    assert set(catalog.METHODS_ROOT.rglob("*.yaml")) <= packaged
+    assert set((root / "openrsi/config/presets").rglob("*.yaml")) <= packaged
+    assert not list(catalog.METHODS_ROOT.rglob("*.json"))

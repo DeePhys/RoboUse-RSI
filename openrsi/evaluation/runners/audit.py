@@ -5,8 +5,8 @@ from pathlib import Path
 
 from openrsi.config.services import parse_services
 from openrsi.memory.context.posthoc import audit_payload
-from openrsi.orchestration.agents import StructuredAgent
 from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
+from openrsi.runtime.services.generation import generate_structured
 
 
 def audit(batch, *, model="gpt-6-astra", reviewer_config=None, reviewer=None):
@@ -32,16 +32,16 @@ def audit(batch, *, model="gpt-6-astra", reviewer_config=None, reviewer=None):
     payload = audit_payload(observations)
     directory = root / "posthoc-judge"
 
-    def review(agent):
+    def review(call):
         directory.mkdir(exist_ok=True)
-        decision = agent.decide(payload, directory=str(directory), timeout=360)
+        result = call(payload, directory=str(directory), timeout=360)
         (directory / "output.json").write_text(
-            json.dumps(decision.result, indent=2, ensure_ascii=False) + "\n"
+            json.dumps(result, indent=2, ensure_ascii=False) + "\n"
         )
-        return decision.result
+        return result
 
     if reviewer is not None:
-        return review(reviewer)
+        return review(lambda payload, **options: reviewer.decide(payload, **options).result)
     if reviewer_config is None:
         definitions = {"review": ServiceSpec("codex_structured", {"model": model})}
         bindings = {"judge": RoleBinding("review", ("generate",), {"effort": "xhigh"})}
@@ -51,4 +51,8 @@ def audit(batch, *, model="gpt-6-astra", reviewer_config=None, reviewer=None):
         if "judge" not in bindings or "generate" not in bindings["judge"].operations:
             raise ValueError("Post-hoc review requires a judge binding supporting generate")
     with ServiceRuntime(definitions, bindings, builtin_registry()) as services:
-        return review(StructuredAgent(services.role("judge")))
+        return review(
+            lambda payload, **options: generate_structured(
+                services.role("judge"), payload, **options
+            )
+        )

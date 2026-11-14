@@ -5,20 +5,20 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from openrsi.config.image_profiles import image_encoding
-from openrsi.config.robots.robodojo_observation import CAMERAS
+from openrsi.config.robots.robodojo_observation import (
+    ARM_POSTURE_GUIDANCE as ARM_POSTURE_GUIDANCE,
+)
+from openrsi.config.robots.robodojo_observation import (
+    ARM_WORKSPACE_GUIDANCE as ARM_WORKSPACE_GUIDANCE,
+)
+from openrsi.config.robots.robodojo_observation import (
+    CAMERAS,
+)
+from openrsi.config.robots.robodojo_observation import (
+    GRIPPER_GUIDANCE as GRIPPER_GUIDANCE,
+)
 
 DEFAULT_REQUEST_TIMEOUT_S = 600
-
-ARM_WORKSPACE_GUIDANCE = (
-    "Use the left arm in the robot's left workspace and the right arm in its right workspace. "
-    "Do not cross the arms."
-)
-ARM_POSTURE_GUIDANCE = "Keep both arms in the selected elbow-up configuration and avoid downward elbow folding. Maintain configuration continuity throughout motion and leave a margin from full arm extension."
-GRIPPER_GUIDANCE = (
-    "Grippers use normalized opening targets: 0 fully closed, 1 fully open; keep 0 while holding. "
-    "This is position control, not a force command. Reported gripper state is the previous "
-    "command, not measured aperture or grasp success; judge retention from RGB."
-)
 
 
 @dataclass(frozen=True)

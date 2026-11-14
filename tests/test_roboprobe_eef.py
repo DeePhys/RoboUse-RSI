@@ -13,8 +13,8 @@ from PIL import Image
 
 from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from openrsi.core.motion import ActionSpec, Observation
-from openrsi.execution.policies.motion.eef import EefAgentPolicy
 from openrsi.integrations.benchmarks.motion.trace import measured_flange_poses
+from openrsi.methods.robo_probe.policy.eef import EefAgentPolicy
 from openrsi.robotics.motion import cartesian as pose
 from openrsi.robotics.representations.eef_docs import ARX_X5_EEF_DOCS
 from openrsi.utils.source_revision import source_revision

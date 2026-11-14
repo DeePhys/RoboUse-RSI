@@ -13,8 +13,8 @@ from openrsi.execution.actions.capabilities import (
     register_primitive,
 )
 from openrsi.execution.tools.capabilities import CapabilityRegistry
-from openrsi.memory.selection.trajectory import AnchoredTrajectoryView
 from openrsi.memory.tool_memory import ToolMemory
+from openrsi.methods.robo_icl.memory import AnchoredTrajectoryView
 from openrsi.orchestration.agents import (
     Decision,
     DecisionInput,

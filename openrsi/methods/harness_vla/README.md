@@ -1,29 +1,47 @@
 # HarnessVLA / RPent
 
-规划器调用冻结的 VLA 与解析运动原语，并读取任务经验。默认设置是已有 LIBERO-PRO 运行方案的可编辑副本；它是一次任务执行，不自动执行探索外循环。
+方法 ID：`harness_vla`。配置入口：[settings.yaml](settings.yaml)；部署配置：[runtime.yaml](runtime.yaml)。
 
-## 本方法的设置
+Agent 调用冻结 VLA 和解析运动原语，并读取任务经验。默认直接执行；探索、总结由配置开关选择。
 
-直接编辑 [settings.json](settings.json)。`method.json` 仅描述已有入口，用于 `openrsi methods list/show`，不启动服务。这里的设置是可编辑的方法起点；`config/` 中已有实验预设继续保留各自的实验条件。
+## 配置组织
 
-| 字段 | 作用 |
+[settings.yaml](settings.yaml) 集中展示实验设置。公共接口通过 `defaults` 导入，方法不再重复填写原语的参数 Schema。
+
+| 想修改什么 | 修改位置 |
 | --- | --- |
-| `agent` / `bindings.operator` | 规划器和调用协议 |
-| `policies` / `services.policy` | 冻结 VLA、权重及动作布局 |
-| `service_tools` / `skills` | 开放的解析原语和组合技能 |
-| `experience` | 经验目录、evaluate/explore 访问模式 |
-| `memory` | 当前任务的交互历史选择 |
+| 环境、任务、模型名称 | `environment`、`model` |
+| 控制 Agent 的指导 | `prompts/controller.md`，由 `components.controller.agent.instructions_file` 选择 |
+| Agent 类型、可见工具、单轮调用数 | `components.controller.agent` |
+| 解析原语接口 | `defaults` 引用的公共 `config/presets/tools/libero.yaml`；自定义接口可引用自己的预设 |
+| VLA 输入适配、感知配置 | `components.vla.execution.policies`、`components.executor.execution.perception` |
+| VLA Skill 时长、停止条件 | `components.executor.execution.skills` |
+| 历史选择、经验目录和访问模式 | `components.history.memory`、`components.history.memory.experience` |
+| 步数、决策和工具调用预算 | `components.executor.execution` |
+| 是否探索、是否总结、探索次数 | `components.exploration.learning` |
+| 权重、设备、服务连接与角色绑定 | `runtime.yaml` |
 
-## 实现与扩展
+目录只保留 settings、runtime、method 三份 YAML。`method.yaml` 是展示信息，不参与运行。
 
-`AgentWorkflow` 组合能力，`execution/policies` 和 `execution/skills` 调用策略，`memory/storage` 和 `memory/context` 提供经验。探索使用 `orchestration/campaign/exploration`；知识提炼位于 `memory/distillation`。没有专用算法的地方直接使用公共实现。
+## 加载与运行
 
-## 使用
+加载器先处理模板继承，以 `runtime.yaml` 为运行基础，再合并工具、Skill 和执行设置。`components.controller.agent` 补充或覆盖 Agent 配置，记忆选择器和经验库分别传给对应模块，最后调用学习配置函数选择实验阶段。修改这些内容不需要复制执行循环。
 
 ```bash
-python -m openrsi agent --config openrsi/methods/harness_vla/settings.json --dry-run
+python -m openrsi methods run harness_vla --dry-run
+python -m openrsi methods create my_harness --from harness_vla
+python -m openrsi methods run my_harness --dry-run
+python -m openrsi methods run my_harness
 ```
 
-VLA、感知模型和经验语料必须与任务匹配。探索、经验冻结和测试需要独立协议；默认小样例不能证明论文效果。探索入口和只读测试见 docs/memory-guided-exploration.md。
+`--dry-run` 校验并显示最终合并配置，不启动模型或仿真。复制方法时，提示词路径和本地扩展工厂会指向新目录。对象递归合并、数组整体替换；详细优先级和扩展接口见 [方法指南](../README.md)。
 
-创建自己的方法见 [示例](../example/README.md)；整体扩展边界见 [方法指南](../README.md)。
+## 探索与总结
+
+`components.exploration.learning` 中的 `explore_before_execute`、`summarize_experience` 默认均为 false。`campaign.py:prepare` 将所选阶段转换成公共 campaign；实际执行、经验提炼、发布、冻结和新会话读取由库实现。
+
+- 两项关闭：直接执行。
+- 开启探索：尝试任务，发布并冻结经验，再用新会话只读执行。
+- 仅开启总结：执行并提炼经验，没有额外测试阶段。
+
+总结产物是经验文本，不自动变成可执行 Skill；关闭总结不会调用提炼模型。默认配置中的同任务重跑不等于未见任务迁移，后者需要显式区分探索和测试任务。VLA、感知模型与经验语料也须与所选任务匹配。

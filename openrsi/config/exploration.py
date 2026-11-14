@@ -40,10 +40,15 @@ def validate_exploration(config):
     if "result" not in bindings[env_role].operations:
         raise ValueError("Exploration needs the environment's authoritative result operation")
     distiller = config.get("distiller", {})
-    if set(distiller) - {"role", "instructions"}:
+    if set(distiller) - {"role", "instructions", "factory", "settings"}:
         raise ValueError("Unknown distiller settings")
-    role = distiller.get("role", run["agent"]["role"])
-    if role not in bindings or "generate" not in bindings[role].operations:
+    role = distiller.get("role", run["agent"].get("role"))
+    reflect = config.get("method", {}).get("settings", {}).get("reflect", True)
+    if "factory" in distiller:
+        from openrsi.config.extensions import validate_extension
+
+        validate_extension(distiller)
+    elif reflect and (role not in bindings or "generate" not in bindings[role].operations):
         raise ValueError("Distiller needs a bound generation service")
     if not isinstance(config.get("reset", {}), dict):
         raise ValueError("reset must be an object")

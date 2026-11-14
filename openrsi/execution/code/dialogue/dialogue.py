@@ -28,6 +28,7 @@ from openrsi.core.recording import current_sink, recording_scope
 from openrsi.execution.code.dialogue.toolkit import ArmToolkit
 from openrsi.execution.code.primitives.cells import ArmResult
 from openrsi.integrations.providers.code_protocol import _resize_png, image_part, openai_tools
+from openrsi.memory.conversation import ConversationMemory
 from openrsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
 
 #: Retries of one chat request on transport / 5xx / 429 errors.
@@ -60,9 +61,16 @@ class _Transcript:
     """The actual ordered input history; storage is provided by runtime."""
 
     def __init__(self, out_dir):
-        self.messages = []
-        self.recorded = self.messages
+        self.memory = ConversationMemory(source="python_cells")
         self._image_index = 0
+
+    @property
+    def messages(self):
+        return self.memory.messages()
+
+    @property
+    def recorded(self):
+        return self.messages
 
     def add(self, message, images=None):
         sent = dict(message)
@@ -75,7 +83,7 @@ class _Transcript:
             parts.extend(image_part(data) for _, data in images)
             self._image_index += len(images)
             sent["content"] = parts
-        self.messages.append(sent)
+        self.memory.append(sent)
 
 
 def _usage_fields(usage: dict[str, Any] | None) -> dict[str, int]:
@@ -356,7 +364,7 @@ def run_openai_agent(
         if calls:
             assistant["tool_calls"] = calls
         reasoning = message.get("reasoning_content") or message.get("reasoning")
-        transcript.messages.append(assistant)
+        transcript.add(assistant)
 
         event(
             "assistant",

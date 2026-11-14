@@ -1,0 +1,26 @@
+# 主 Agent 委托任务，子 Agent 在同一环境运行有界的工具循环。
+schema_version: 3
+extends: context_recent.yaml
+components:
+  controller:
+    agent:
+      instructions_file: null
+      instructions: Delegate concrete robot subtasks through worker.run. Inspect its execution receipts before deciding what to do next. A finished delegation does not prove task success.
+      allowed_tools: [worker.run, memory.inspect]
+  worker:
+    implementation: model
+    protocol: delegation
+    execution:
+      delegates:
+        - name: worker.run
+          description: Execute a bounded robot subtask and return its execution receipts.
+          max_decisions: 5
+          max_tool_calls: 4
+          max_depth: 1
+          agent:
+            role: operator
+            instructions: Complete the task in the trigger using current observations and robot.execute_chunk. Report observed results, not assumed success.
+            allowed_tools: [robot.execute_chunk]
+            max_calls: 1
+roles:
+  execution: [executor, worker]

@@ -1,1 +1,1 @@
-"""Concurrent screening, expert confirmation, takeover and repair verification."""
+"""Concurrent screening, failure confirmation, takeover and repair verification."""

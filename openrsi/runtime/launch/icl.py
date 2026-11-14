@@ -444,6 +444,11 @@ def run_from_options(args):
     if args.reference is not None and args.shots == 0:
         raise ValueError("--reference is only valid with --shots 1")
 
+    sources = getattr(args, "prompt_files", None)
+    if sources is not None:
+        from openrsi.config.prompt_sources import validate_prompt_files
+
+        validate_prompt_files(json.loads(sources))
     data_root = get_data_root(args.data_root)
     results_root = absolute_path(args.results_root)
     sim_python = python_path(args.sim_python)
@@ -462,6 +467,11 @@ def run_from_options(args):
         profile.setdefault("harness_overrides", {})["live_anchor_count"] = 0
     if args.endpoint:
         profile["endpoint"] = args.endpoint
+    selector = getattr(args, "memory_selector", None)
+    if selector is not None:
+        from openrsi.config.memory_selection import build_trajectory_selector
+
+        build_trajectory_selector({"selector": json.loads(selector)})
     api_mode = profile.get("api_mode", "responses")
     if profile.get("launch_blocked_reason") and not (args.dry_run or args.capture_only):
         raise RuntimeError(
@@ -542,8 +552,12 @@ def run_from_options(args):
         "experiment": experiment,
         "arguments": redact(vars(args)),
         "memory_strategy": args.memory_strategy,
-        "memory_backend": "openrsi.memory.trajectory."
-        + ("TrajectoryMemory" if args.memory_strategy == "full" else "AnchoredTrajectoryMemory"),
+        "memory_backend": (
+            "openrsi.memory.trajectory.TrajectoryMemory"
+            if selector or args.memory_strategy == "full"
+            else "openrsi.methods.robo_icl.memory.AnchoredTrajectoryMemory"
+        ),
+        "memory_selector": json.loads(selector) if selector else None,
         "provider": args.provider,
         "robodojo_task": task,
         "layout_file": str(layout_path),
@@ -782,8 +796,20 @@ def run_from_options(args):
 def _policy_environment(
     args, *, profile, data_root, results_root, run_id, output, effort, reference
 ):
+    selector = getattr(args, "memory_selector", None)
+    if selector is not None:
+        from openrsi.config.memory_selection import build_trajectory_selector
+
+        build_trajectory_selector({"selector": json.loads(selector)})
     api_mode = profile.get("api_mode", "responses")
     policy_environment = os.environ.copy()
+    policy_environment.pop("OPENRSI_POLICY_PROMPT_FILES", None)
+    sources = getattr(args, "prompt_files", None)
+    if sources is not None:
+        policy_environment["OPENRSI_POLICY_PROMPT_FILES"] = sources
+    policy_environment.pop("OPENRSI_MEMORY_SELECTOR", None)
+    if selector is not None:
+        policy_environment["OPENRSI_MEMORY_SELECTOR"] = selector
     policy_environment["OPENRSI_CODEX_MODEL"] = args.model
     if profile.get("endpoint") is not None:
         # A selected profile is authoritative. In particular, do not inherit a
@@ -851,6 +877,8 @@ def _launch_commands(
         "--memory-strategy",
         args.memory_strategy,
     ]
+    if getattr(args, "policy_factory", None):
+        server += ["--policy-factory", args.policy_factory]
     client = [
         str(sim_python),
         "-u",

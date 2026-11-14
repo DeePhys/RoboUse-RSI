@@ -1,0 +1,3 @@
+# 服务连接、角色绑定和资源路径；实验参数在 settings.yaml 中设置。
+version: 1
+command: icl

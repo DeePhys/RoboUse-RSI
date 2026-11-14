@@ -1,4 +1,4 @@
-"""Generic trajectory memory; full history by default, explicit anchored sampling."""
+"""Trajectory storage and rendering with an injectable selection policy."""
 
 from copy import deepcopy
 from uuid import uuid4
@@ -6,7 +6,7 @@ from uuid import uuid4
 from openrsi.memory.ingestion.trajectory import prepare_record
 from openrsi.memory.protocols.tool_calls import ToolCallProtocol
 from openrsi.memory.retrieval.units import encode_context
-from openrsi.memory.selection.trajectory import AnchoredTrajectoryView, FullTrajectoryView
+from openrsi.memory.selection.trajectory import FullTrajectoryView
 from openrsi.memory.storage.units import MemoryStore
 
 
@@ -94,22 +94,3 @@ class TrajectoryMemory:
         # Uncommitted provider messages belong to the request, not to durable memory.
         items.extend(deepcopy(list(tail or ())))
         return items, stable
-
-
-class AnchoredTrajectoryMemory(TrajectoryMemory):
-    """Select fixed anchors and optionally the latest chunk, rendering omissions as GAPs."""
-
-    def __init__(
-        self,
-        count=5,
-        fallback_interval=210,
-        retain_latest=False,
-        *,
-        input_protocol=None,
-        output_protocol=None,
-    ):
-        super().__init__(
-            selection=AnchoredTrajectoryView(count, fallback_interval, retain_latest),
-            input_protocol=input_protocol,
-            output_protocol=output_protocol,
-        )

@@ -13,7 +13,6 @@ from pathlib import Path
 
 from openrsi.core.decisions import Capability, ToolOutcome
 from openrsi.execution.code.kernel.host import Kernel, Stop
-from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
 from openrsi.robotics.representations.chunks import native_chunk
 from openrsi.utils.io.json import atomic_json
 from openrsi.utils.serialization import plain
@@ -25,10 +24,11 @@ class PersistentCodeSession:
         robot,
         directory,
         *,
-        knowledge_access,
+        knowledge_access=None,
         allow_reset=False,
-        knowledge_root,
-        frozen_root,
+        knowledge_root=None,
+        frozen_root=None,
+        knowledge=None,
         timeout=10,
         max_executions=10,
         max_steps=20,
@@ -65,12 +65,19 @@ class PersistentCodeSession:
         self.wall_timeout, self.reset_scene = wall_timeout, reset_scene
         self.count = self.steps = self.total_steps = self.resets = 0
         self.last_observation = None
-        self.knowledge = WorkspaceKnowledge(
-            knowledge_root, access=knowledge_access, frozen_root=frozen_root
-        )
+        if knowledge is None:
+            # Compatibility for direct callers; normal assembly injects the store.
+            from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
+
+            knowledge = WorkspaceKnowledge(
+                knowledge_root, access=knowledge_access, frozen_root=frozen_root
+            )
+        elif knowledge_access is not None and knowledge_access != knowledge.access:
+            raise ValueError("Knowledge access disagrees with the injected store")
+        self.knowledge = knowledge
         self.history_context = None
         if context_file is not None:
-            if knowledge_access != "read" or allow_reset:
+            if self.knowledge.access != "read" or allow_reset:
                 raise ValueError("History context is Test-only")
             data = Path(context_file).read_bytes()
             if hashlib.sha256(data).hexdigest() != context_sha256:
@@ -237,7 +244,7 @@ class PersistentCodeSession:
             status = "interrupted"
         return ToolOutcome(status, after.step - before.step, data)
 
-    def register(self, tools):
+    def register(self, tools, *, include_knowledge=True):
         def schema(properties, required):
             return {
                 "type": "object",
@@ -255,35 +262,10 @@ class PersistentCodeSession:
             ),
             self.execute,
         )
-        tools.register(
-            Capability("knowledge.read", "Read the current Skills and Lessons.", schema({}, [])),
-            lambda a, c: ToolOutcome("completed", data={"files": self.knowledge.files()}),
-        )
-        if self.knowledge.access == "write":
-            tools.register(
-                Capability(
-                    "knowledge.write",
-                    "Save a Skill or Lesson.",
-                    schema(
-                        {"path": {"type": "string"}, "content": {"type": "string"}},
-                        ["path", "content"],
-                    ),
-                ),
-                lambda a, c: self._write(a),
-            )
-        if self.knowledge.access == "write" and self.publication == "agent":
-            tools.register(
-                Capability(
-                    "knowledge.freeze",
-                    "Publish an immutable Skills/Lessons snapshot.",
-                    schema({}, []),
-                ),
-                lambda a, c: ToolOutcome("completed", data=self.knowledge.freeze()),
-            )
+        if include_knowledge:
+            from openrsi.execution.tools.knowledge import register_knowledge_tools
 
-    def _write(self, arguments):
-        revision = self.knowledge.write(arguments["path"], arguments["content"])
-        return ToolOutcome("completed", data={"written": arguments["path"], **revision})
+            register_knowledge_tools(tools, self.knowledge, publication=self.publication)
 
     def close(self):
         self.closed = True
@@ -296,6 +278,10 @@ class SessionAgent:
 
     def __init__(self, agent, session):
         self.agent, self.session = agent, session
+
+    @property
+    def policy(self):
+        return self.agent.policy
 
     def decide(self, request, **options):
         from openrsi.core.decisions import Decision

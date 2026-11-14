@@ -46,7 +46,7 @@ def run(argv=None):
     args = parser.parse_args(argv)
     if args.config is None:
         args.config = PACKAGE_ROOT / (
-            "methods/hexashell/settings.json"
+            "methods/hexa_shell/settings.yaml"
             if args.mode == "cells"
             else "config/hexashell.example.json"
         )

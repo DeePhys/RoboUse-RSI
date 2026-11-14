@@ -55,3 +55,27 @@ def create_method(argv=None):
     method = describe(args.name, root=directory.parent)
     print(shlex.join(["openrsi", *method.arguments()]))
     return 0
+
+
+def run(argv=None):
+    from pathlib import Path
+
+    from openrsi.cli.main import main
+    from openrsi.runtime.launch.method import run_method
+
+    parser = argparse.ArgumentParser(
+        description="Run a method's shared recipe and selected extensions."
+    )
+    parser.add_argument("name", nargs="?")
+    parser.add_argument("--config", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args(argv)
+    if bool(args.name) == bool(args.config):
+        parser.error("Choose a method name or --config")
+    path = args.config if args.config else describe(args.name).settings_path
+    result = run_method(path, main, dry_run=args.dry_run, output=args.output)
+    if args.dry_run:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0
+    return result

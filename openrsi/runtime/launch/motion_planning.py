@@ -67,11 +67,34 @@ def build_commands(tasks, *, python, data_root, output, mode="eef", seed=0, max_
     return commands
 
 
-def run_batch(tasks, *, dry_run=False, **settings):
+def run_batch(
+    tasks,
+    *,
+    dry_run=False,
+    policy_factory=None,
+    memory_selector=None,
+    prompt_files=None,
+    **settings,
+):
+    if prompt_files is not None:
+        from openrsi.config.prompt_sources import validate_prompt_files
+
+        validate_prompt_files(prompt_files)
+    if policy_factory is not None:
+        from openrsi.utils.plugins import load_factory
+
+        load_factory(policy_factory)
+    if memory_selector is not None:
+        from openrsi.config.memory_selection import build_index_selector
+
+        build_index_selector(memory_selector)
     commands = build_commands(tasks, **settings)
     if dry_run:
         return {
             "commands": commands,
+            "policy_factory": policy_factory,
+            "memory_selector": memory_selector,
+            "prompt_files": prompt_files,
             "official_robodojo_2100": False,
             "scope": "Explicit layouts only; simulator, assets and provider are not checked.",
         }
@@ -90,6 +113,15 @@ def run_batch(tasks, *, dry_run=False, **settings):
         # Each case receives a new identity from the existing benchmark host.
         environment.pop("ROBODOJO_RUN_ID", None)
         environment.pop("OPENRSI_MOTION_OUTPUT", None)
+        environment.pop("OPENRSI_MOTION_POLICY_FACTORY", None)
+        environment.pop("OPENRSI_MOTION_MEMORY_SELECTOR", None)
+        environment.pop("OPENRSI_POLICY_PROMPT_FILES", None)
+        if prompt_files is not None:
+            environment["OPENRSI_POLICY_PROMPT_FILES"] = json.dumps(prompt_files)
+        if policy_factory is not None:
+            environment["OPENRSI_MOTION_POLICY_FACTORY"] = policy_factory
+        if memory_selector is not None:
+            environment["OPENRSI_MOTION_MEMORY_SELECTOR"] = json.dumps(memory_selector)
         environment["PATH"] = (
             str(Path(command[0]).absolute().parent) + os.pathsep + environment.get("PATH", "")
         )

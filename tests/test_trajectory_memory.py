@@ -9,8 +9,12 @@ from openrsi.config.pipeline import PipelineConfig
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
 from openrsi.memory.context.strategies import ICLContextStrategy
 from openrsi.memory.context.types import ContextRequest
-from openrsi.memory.episode import AnchoredInteractionMemory
-from openrsi.memory.trajectory import AnchoredTrajectoryMemory
+from openrsi.memory.episode import InteractionMemory
+from openrsi.methods.robo_icl.memory import (
+    AnchoredInteractionMemory,
+    AnchoredTrajectoryMemory,
+    AnchoredTrajectoryView,
+)
 from openrsi.orchestration.assembly.pipeline import build_memory
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,7 +103,8 @@ def interaction(start, end):
 def test_pipeline_context_partial_execution_and_rejection_tail():
     config = PipelineConfig.load(ROOT / "openrsi/config/profiles/icl_zero_shot.json")
     memory = build_memory(config, maximum=200)
-    assert isinstance(memory, AnchoredInteractionMemory)
+    assert isinstance(memory, InteractionMemory)
+    assert isinstance(memory.live.output, AnchoredTrajectoryView)
     memory.append(interaction(0, 5))
     memory.append(interaction(5, 5))
     assert memory.context_items(Observation("task", 5))[-1]["receipt"].executed == 0

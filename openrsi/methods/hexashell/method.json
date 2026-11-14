@@ -1,8 +1,0 @@
-{
-  "title": "HexaShell",
-  "description": "Persistent robot cells, shared robot APIs and optional skill guidance.",
-  "command": [
-    "hexashell"
-  ],
-  "config_option": "--config"
-}

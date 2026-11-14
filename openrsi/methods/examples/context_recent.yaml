@@ -1,0 +1,15 @@
+# 实验只覆盖涉及的组件；同名组件递归合并，null 删除继承项。
+schema_version: 3
+extends: ../example/settings.yaml
+assembly: null
+components:
+  loop:
+    workflow:
+      name: sequential
+  history:
+    memory:
+      name: recent
+      count: 3
+  verifier: null
+roles:
+  evaluation: null

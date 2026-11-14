@@ -13,6 +13,9 @@ class MemoryStore:
     def __bool__(self):
         return bool(self._units)
 
+    def __len__(self):
+        return len(self._units)
+
     @property
     def latest_step(self):
         return self._units[-1].end if self._units else 0

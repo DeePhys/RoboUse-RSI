@@ -9,7 +9,7 @@
       "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
       "upstream_license_verified": true,
       "locations": [
-        "openrsi/execution/policies/motion",
+        "openrsi/methods/robo_probe",
         "openrsi/memory/context/motion_images.py",
         "openrsi/robotics/representations/eef_docs.py",
         "openrsi/robotics/motion/joint_targets.py",
@@ -156,7 +156,15 @@
         "openrsi/memory/knowledge/documents.py",
         "openrsi/config/prompts/emerge",
         "openrsi/evaluation/verification/subgoal.py",
-        "openrsi/orchestration/workflows/verified_agent.py"
+        "openrsi/orchestration/workflows/verified_agent.py",
+        "openrsi/orchestration/planning/verified_plan.py",
+        "openrsi/orchestration/agents/planned.py",
+        "openrsi/orchestration/assembly/plan_control.py",
+        "openrsi/evaluation/verification/plan.py",
+        "openrsi/orchestration/agents/perception.py",
+        "openrsi/orchestration/assembly/perception.py",
+        "openrsi/orchestration/planning/control.py",
+        "openrsi/orchestration/planning/prompts.py"
       ]
     }
   ]

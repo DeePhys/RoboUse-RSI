@@ -1,6 +1,6 @@
 # Memory：记忆、知识与上下文
 
-`storage/` 管理存储，`ingestion/` 校验输入，`selection/` 选择历史和示范，`retrieval/` 检索经验，`context/` 组装模型输入，`knowledge/` 管理 Skill/Lesson、快照与发布，`distillation/` 提炼经验和相对计划。通用知识校验与运行中的 Agent 分离；是否探索、何时冻结由工作流决定。
+`storage/` 管理存储，`ingestion/` 校验输入，`selection/` 选择历史和示范，`retrieval/` 检索经验，`context/` 组装模型输入，`knowledge/` 管理 Skill/Lesson、快照与发布。经验提炼和相对计划生成位于独立的 `learning/`。通用知识校验与运行中的 Agent 分离；是否探索、何时冻结由工作流决定。
 
 模块提供记忆算法，不预置历史经验。默认检索空库返回空结果；已有经验须由实验生成或显式导入。
 
@@ -238,3 +238,7 @@ Codex provider 将结构化请求转换为提示文本和图片附件，模型�
 [WorkspaceKnowledge](knowledge/workspace.py) 管理 `skills/` 与 `lessons/` 文本，使用 `access="write"` 或 `access="read"`。写模式可修订工作文件并发布新快照；读模式加载并验证冻结内容，拒绝修改与发布。它不识别 Playground/Test 阶段；阶段到权限的映射属于方法层。快照继续使用 `workspace-session-v1` 协议。
 
 技能文档的frontmatter元数据使用 `metadata: {"openrsi": {"requires": {"bins": ["python"]}}}`；旧项目名称的元数据键不再作为运行协议；遇到非规范元数据会明确报错，避免悄悄丢弃依赖检查。
+
+## 方法扩展
+
+上述 `AnchoredInteractionMemory`、`AnchoredTrajectoryMemory` 当前位于 `openrsi.methods.robo_icl.memory`；anchor 算法属于方法。库中的 `InteractionMemory`、`TrajectoryMemory` 默认使用完整历史，通过 `selection` 注入选择器。Agent 使用的选择器接口见 `definition/selection.py`；方法配置见 `../methods/README.md`。

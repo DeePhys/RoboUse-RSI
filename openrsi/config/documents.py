@@ -12,7 +12,7 @@ def load_mapping(path):
             import yaml
         except ImportError as exc:
             raise ValueError(
-                "YAML configuration requires PyYAML; install openrsi[runtime]"
+                "YAML configuration requires PyYAML; install openrsi with its dependencies"
             ) from exc
         try:
             value = yaml.safe_load(text)

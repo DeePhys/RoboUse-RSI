@@ -8,14 +8,13 @@ from openrsi.config.pipeline import PipelineConfig
 from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
 from openrsi.memory.definition.protocol import UnsupportedMemoryFormat
 from openrsi.memory.definition.unit import ContextView, GapView, MemoryUnit, TypedContent
-from openrsi.memory.episode import AnchoredInteractionMemory
 from openrsi.memory.protocols.interaction import (
     OpenRSIInteractionProtocol,
     StructuredContextProtocol,
 )
 from openrsi.memory.protocols.tool_calls import ToolCallProtocol
 from openrsi.memory.retrieval.units import encode_context
-from openrsi.memory.trajectory import AnchoredTrajectoryMemory
+from openrsi.methods.robo_icl.memory import AnchoredInteractionMemory, AnchoredTrajectoryMemory
 from openrsi.orchestration.assembly.pipeline import build_memory
 
 

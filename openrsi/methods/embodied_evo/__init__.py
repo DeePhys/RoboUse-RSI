@@ -1,1 +1,1 @@
-"""methods / embodied_evo."""
+"""Code-based exploration, reusable knowledge and frozen-knowledge testing."""

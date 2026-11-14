@@ -35,6 +35,7 @@ GROUPS = {
         "list": "method_commands:list_methods",
         "show": "method_commands:show",
         "create": "method_commands:create_method",
+        "run": "method_commands:run",
     },
     "datasets": {"finalize": "dataset_commands:finalize"},
     "screen": {"window": "supervision_commands:screen", "health": "supervision_commands:health"},

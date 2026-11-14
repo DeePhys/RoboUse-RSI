@@ -357,13 +357,10 @@ def test_strict_schema_roundtrip_optional_nested_tool_arguments():
     assert schema["properties"]["arguments"]["required"] == ["count"]
 
 
-def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(tmp_path):
+def exploration_fixture(tmp_path, reflect):
     import re
 
-    from openrsi.config.exploration import validate_exploration
     from openrsi.core.services import AdapterRegistry
-    from openrsi.orchestration.campaign.exploration import ExplorationRunner
-    from openrsi.runtime.services import ServiceRuntime
     from openrsi.runtime.services.objects import ObjectAdapter
 
     corpus = tmp_path / "corpus"
@@ -387,6 +384,7 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
 
     def generate(payload, **options):
         if "reflection" in options["directory"]:
+            assert reflect, "Disabled summarization called the model"
             cell = re.search(r"Current cell: ([^.]+)\.", payload["prompt"]).group(1)
             return {
                 "drafts": [{"filename": "contact.md", "content": note(cell)}],
@@ -421,7 +419,7 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
                 "observe": observe,
                 "execute": execute,
                 "episode_done": lambda _: world["step"] >= 2,
-                "result": lambda _: EpisodeResult(world["attempt"] == 2, world["step"], "finished"),
+                "result": lambda _: EpisodeResult(world["attempt"] >= 2, world["step"], "finished"),
                 "action_schema": lambda _: {},
             },
             exclusive=True,
@@ -430,7 +428,7 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
     )
     config = {
         "cell": "task_s0",
-        "method": {"name": "exploration", "settings": {"attempts": 2}},
+        "method": {"name": "exploration", "settings": {"attempts": 2, "reflect": reflect}},
         "run": {
             "services": {
                 "env": {"adapter": "test_env"},
@@ -464,11 +462,22 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
             "max_decisions": 4,
         },
     }
+    return config, registry, corpus, reads, world
+
+
+@pytest.mark.parametrize("reflect", [True, False])
+def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(tmp_path, reflect):
+    from openrsi.config.exploration import validate_exploration
+    from openrsi.orchestration.campaign.exploration import ExplorationRunner
+    from openrsi.runtime.services import ServiceRuntime
+
+    config, registry, corpus, reads, _ = exploration_fixture(tmp_path, reflect)
     _, definitions, bindings = validate_exploration(config)
     with ServiceRuntime(definitions, bindings, registry) as services:
         result = ExplorationRunner(config, services, tmp_path / "run").run()
     assert result["success"] and len(result["attempts"]) == 2
-    assert "Fresh corpus" in reads[0] and "Contact" in reads[1]
+    assert "Fresh corpus" in reads[0]
+    assert ("Contact" in reads[1]) is reflect
     assert not (corpus / "task-specific/task_s0_a0.json").exists()
     assert (corpus / "task-specific/task_s0_a1.json").exists()
     from openrsi.evaluation.records.experiments import events
@@ -477,6 +486,37 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
     assert any(r["event"] == "memory.appended" and r["data"]["trace"] for r in saved)
     assert (tmp_path / "run/products/task_s0_a1/task_s0_a1_recipe.jsonl").exists()
     assert not (tmp_path / "run/task_s0_a1").exists()
+
+
+@pytest.mark.parametrize("summarize", [True, False])
+def test_harness_recipe_runs_exploration_freezes_and_reuses_experience(
+    tmp_path, monkeypatch, summarize
+):
+    from openrsi.config.method import PreparedMethod
+    from openrsi.methods.harness_vla.campaign import prepare
+    from openrsi.orchestration.campaign.runner import CampaignRunner
+
+    config, registry, _, reads, world = exploration_fixture(tmp_path, summarize)
+    monkeypatch.setattr("openrsi.runtime.services.builtin_registry", lambda: registry)
+    recipe = prepare(
+        PreparedMethod("agent", ("agent",), "--config", config["run"]),
+        explore_before_execute=True,
+        summarize_experience=summarize,
+        attempts=2,
+        distiller_role="operator",
+    )
+    campaign = CampaignRunner(recipe.config, tmp_path / "campaign")
+    result = campaign.run()
+    assert result["status"] == "completed"
+    assert result["evaluation"]["successes"] == 1
+    assert world["attempt"] == 3
+    frozen = tmp_path / "campaign/knowledge/experience/frozen"
+    files = list(frozen.rglob("*"))
+    assert any(p.suffix == ".jsonl" for p in files)
+    assert (frozen / "global/contact.md").exists() is summarize
+    # The new trial reads the frozen corpus, not the exploration conversation.
+    assert ("Contact" in reads[-1]) is summarize
+    campaign.knowledge.verify("experience")
 
 
 def test_reference_memory_and_projection_golden_values():

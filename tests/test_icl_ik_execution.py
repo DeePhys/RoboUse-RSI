@@ -332,7 +332,7 @@ class CurrentRolloutTests(unittest.TestCase):
         self.assertEqual(events[-1][0], "finalize")
 
     def test_zero_step_rejection_receipt_uses_current_model(self):
-        from openrsi.execution.policies.icl.policy import ICLAgent as Model
+        from openrsi.methods.robo_icl.policy import ICLAgent as Model
 
         row = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5]
         response = {

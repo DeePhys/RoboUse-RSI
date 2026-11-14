@@ -18,9 +18,10 @@ from openrsi.core.types import (
 )
 from openrsi.memory.definition.query import MemoryEntry, MemoryQuery, MemoryScope
 from openrsi.memory.definition.unit import TypedContent
-from openrsi.memory.episode import AnchoredInteractionMemory, InteractionMemory
+from openrsi.memory.episode import InteractionMemory
 from openrsi.memory.protocols.interaction import StructuredContextProtocol
 from openrsi.memory.retrieval.experience import retrieve
+from openrsi.methods.robo_icl.memory import AnchoredInteractionMemory
 
 
 def observation(step, value):

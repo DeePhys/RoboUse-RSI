@@ -1,15 +1,70 @@
-"""Read method descriptions and create an editable local method package."""
+"""Discover method recipes and copy their local extensions without copying the core."""
 
 import json
 import keyword
 import os
+import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
 from openrsi.config.documents import load_mapping
+from openrsi.config.method import load_method
 
 METHODS_ROOT = Path(__file__).parent
+METHOD_ALIASES = {
+    "roboicl": "robo_icl",
+    "roboprobe": "robo_probe",
+    "pyrualean": "pyrua_lean",
+    "hexashell": "hexa_shell",
+    "emerge": "emerge_policy",
+}
+
+
+def _document(directory, stem):
+    """Use one source per document; retain support for existing JSON method packages."""
+    paths = [directory / f"{stem}{suffix}" for suffix in (".yaml", ".yml", ".json")]
+    found = [path for path in paths if path.is_file()]
+    if len(found) > 1:
+        raise ValueError(f"Keep only one {stem} configuration in {directory}")
+    if not found:
+        raise FileNotFoundError(paths[0])
+    return found[0]
+
+
+def _rewrite_scalars(path, changes):
+    """Rebind copied scalar values without discarding YAML comments or formatting."""
+    if not changes:
+        return
+    if path.suffix == ".json":
+        data = load_mapping(path)
+        for keys, value in changes.items():
+            parent = data
+            for key in keys[:-1]:
+                parent = parent[key]
+            parent[keys[-1]] = value
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+        return
+
+    import yaml
+
+    text = path.read_text(encoding="utf-8")
+    root = yaml.compose(text, Loader=yaml.SafeLoader)
+    edits = []
+    for keys, value in changes.items():
+        node = root
+        for key in keys:
+            node = next(item for name, item in node.value if name.value == key)
+        if not isinstance(node, yaml.ScalarNode):
+            raise ValueError(f"Expected a scalar at {'.'.join(keys)} in {path}")
+        start, end = node.start_mark.index, node.end_mark.index
+        replacement = json.dumps(value, ensure_ascii=False)
+        if text[start:end].endswith("\n"):
+            replacement += "\n"
+        edits.append((start, end, replacement))
+    for start, end, value in sorted(edits, reverse=True):
+        text = text[:start] + value + text[end:]
+    path.write_text(text, encoding="utf-8")
 
 
 @dataclass(frozen=True)
@@ -17,94 +72,87 @@ class MethodDescription:
     name: str
     title: str
     description: str
-    command: tuple[str, ...]
-    config_option: str
     directory: Path
 
     @property
-    def settings_path(self) -> Path:
-        return self.directory / "settings.json"
+    def settings_path(self):
+        return _document(self.directory, "settings")
 
-    def arguments(self) -> list[str]:
-        return [*self.command, self.config_option, str(self.settings_path)]
+    def arguments(self):
+        return ["methods", "run", self.name]
 
 
-def describe(name: str, *, root: Path = METHODS_ROOT) -> MethodDescription:
+def describe(name, *, root=METHODS_ROOT):
     if not name.isidentifier() or keyword.iskeyword(name):
-        raise ValueError("Method name must be a Python identifier, such as my_method")
+        raise ValueError("Method name must be a Python identifier")
     directory = root / name
-    data = load_mapping(directory / "method.json")
-    required = {"title", "description", "command", "config_option"}
-    if set(data) != required:
-        raise ValueError(f"{name}/method.json requires {sorted(required)}")
-    if any(
-        not isinstance(data[key], str) or not data[key].strip() for key in required - {"command"}
+    if not directory.exists() and name in METHOD_ALIASES:
+        name = METHOD_ALIASES[name]
+        directory = root / name
+    metadata = load_mapping(_document(directory, "method"))
+    if set(metadata) != {"title", "description"} or not all(
+        isinstance(value, str) and value.strip() for value in metadata.values()
     ):
-        raise ValueError(f"Method description fields must be nonempty strings: {name}")
-    command = data["command"]
-    if (
-        not isinstance(command, list)
-        or not command
-        or not all(isinstance(part, str) and part for part in command)
-    ):
-        raise ValueError(f"Method command must be a nonempty string list: {name}")
-    if not data["config_option"].startswith("--"):
-        raise ValueError(f"Method config_option must name a CLI flag: {name}")
-    load_mapping(directory / "settings.json")
-    return MethodDescription(
-        name, data["title"], data["description"], tuple(command), data["config_option"], directory
-    )
+        raise ValueError("Method metadata requires a title and description")
+    load_method(_document(directory, "settings"))
+    return MethodDescription(name, metadata["title"], metadata["description"], directory)
 
 
-def available(*, root: Path = METHODS_ROOT) -> tuple[MethodDescription, ...]:
-    return tuple(
-        describe(path.parent.name, root=root) for path in sorted(root.glob("*/method.json"))
-    )
+def available(*, root=METHODS_ROOT):
+    directories = {
+        path.parent for path in root.glob("*/method.*") if path.suffix in {".yaml", ".yml", ".json"}
+    }
+    return tuple(describe(directory.name, root=root) for directory in sorted(directories))
 
 
-def create(name: str, *, source: str = "example", root: Path = METHODS_ROOT) -> Path:
-    """Copy a component preset; preserve its runner and relative resource locations."""
-    if not name.isidentifier() or keyword.iskeyword(name) or name.startswith("_"):
-        raise ValueError("Choose a public Python identifier, such as my_method")
+def create(name, *, source="example", root=METHODS_ROOT):
+    """Copy settings and method-owned Python, rebinding only this method's imports."""
+    if not re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", name) or keyword.iskeyword(name):
+        raise ValueError("Choose a lowercase snake_case method name, such as my_method")
+    if name in METHOD_ALIASES:
+        raise ValueError(f"{name} is a reserved alias for {METHOD_ALIASES[name]}")
     template = describe(source).directory
-    if any(path.name != "__init__.py" for path in template.rglob("*.py")):
-        raise ValueError(
-            "Copy a settings-only preset; custom Python extensions need explicit ports"
-        )
+    source = template.name
     destination = root / name
-    destination.mkdir()  # Refuse collisions before copying any file.
+    destination.mkdir()
     try:
-        for filename in ("__init__.py", "settings.json", "method.json", "README.md"):
-            shutil.copyfile(template / filename, destination / filename)
-        settings = load_mapping(destination / "settings.json")
-        if "experiment" in settings:
-            settings["experiment"]["method"] = name
-        # These are the fields whose loaders resolve paths relative to the config file.
-        # Launch options and agent corpus paths are relative to the working directory.
-        path_fields = (
-            ("python", "cwd") if "command" in settings else ("policy_python", "sam3_checkpoint")
+        shutil.copytree(
+            template,
+            destination,
+            dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
-        for key in path_fields:
-            value = settings.get(key)
-            if not isinstance(value, str) or not value or Path(value).expanduser().is_absolute():
-                continue
-            if key == "python" and "/" not in value:
-                continue
-            # Resolving symlinks here would replace a venv interpreter with its base Python.
-            target = os.path.abspath(template / value)
-            settings[key] = os.path.relpath(target, destination.absolute())
-        (destination / "settings.json").write_text(
-            json.dumps(settings, indent=2) + "\n", encoding="utf-8"
-        )
-        metadata = load_mapping(destination / "method.json")
-        metadata["title"] = name
-        metadata["description"] = f"Component preset based on {source}; edit settings.json."
-        (destination / "method.json").write_text(
-            json.dumps(metadata, indent=2) + "\n", encoding="utf-8"
-        )
-        readme = (destination / "README.md").read_text(encoding="utf-8")
-        (destination / "README.md").write_text(
-            readme.replace(f"methods/{source}", f"methods/{name}"), encoding="utf-8"
+        for path in destination.rglob("*"):
+            if path.is_file() and path.suffix in {".py", ".json", ".yaml", ".yml", ".md"}:
+                text = path.read_text().replace(
+                    f"openrsi.methods.{source}.", f"openrsi.methods.{name}."
+                )
+                path.write_text(text.replace(f"methods/{source}", f"methods/{name}"))
+        settings_path = _document(destination, "settings")
+        settings = load_mapping(settings_path)
+        if "extends" in settings:
+            target = os.path.abspath(template / settings["extends"])
+            _rewrite_scalars(
+                settings_path, {("extends",): os.path.relpath(target, destination.absolute())}
+            )
+        runtime_path = _document(destination, "runtime")
+        runtime = load_mapping(runtime_path)
+        changes = {}
+        if "experiment" in runtime:
+            changes[("experiment", "method")] = name
+        for key in ("python", "cwd", "policy_python", "sam3_checkpoint"):
+            value = runtime.get(key)
+            if isinstance(value, str) and value and not Path(value).expanduser().is_absolute():
+                if key != "python" or "/" in value:
+                    target = os.path.abspath(template / value)
+                    changes[(key,)] = os.path.relpath(target, destination.absolute())
+        _rewrite_scalars(runtime_path, changes)
+        metadata = {
+            "title": name,
+            "description": f"Method based on {source}; configure or extend its components.",
+        }
+        _rewrite_scalars(
+            _document(destination, "method"), {(key,): value for key, value in metadata.items()}
         )
     except BaseException:
         shutil.rmtree(destination)

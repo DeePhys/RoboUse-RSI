@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.orchestration.planning.emerge import EmergeState
+from openrsi.orchestration.planning.verified_plan import VerifiedPlan as EmergeState
 
 
 def step(goal):
@@ -66,7 +66,7 @@ def test_specialist_context_has_no_main_history_or_tools():
     from test_native_methods import Service
 
     from openrsi.core.types import Observation
-    from openrsi.evaluation.verification.emerge import EmergeVerifier
+    from openrsi.evaluation.verification.plan import PlanVerifier as EmergeVerifier
 
     service = Service(passed())
     verifier = EmergeVerifier(service)
@@ -92,7 +92,10 @@ def test_orchestration_rejects_unsupported_context_and_imagination_before_startu
         validate_config(config)
 
 
-def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(tmp_path, monkeypatch):
+@pytest.mark.parametrize("shared_recipe", [False, True])
+def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(
+    tmp_path, monkeypatch, shared_recipe
+):
     from test_native_methods_recording import Scene, call, finish
 
     from openrsi.config.agent import validate_config
@@ -110,6 +113,12 @@ def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(tmp_p
     )
     cfg = json.loads(Path("openrsi/config/emerge.example.json").read_text())
     cfg["emerge"].update(orchestration={"compact_after": 3, "history_tail": 1}, max_recoveries=3)
+    if shared_recipe:
+        from openrsi.config.method import prepare_method
+
+        cfg.pop("emerge")
+        cfg["method"] = prepare_method("openrsi/methods/emerge_policy/settings.yaml").config["method"]
+        cfg["method"]["settings"]["control"]["context"] = {"compact_after": 3, "history_tail": 1}
     cfg["services"]["model"] = {"adapter": "fixture_model"}
     cfg["recording"] = {"dataset_root": str(tmp_path / "datasets")}
     cfg["max_decisions"] = cfg["max_tool_calls"] = 20
@@ -192,9 +201,10 @@ def test_failed_precondition_blocks_execution_and_monitor_stops_remaining_contro
     from test_native_methods import context
     from test_native_methods_recording import Scene
 
+    from openrsi.config.plan_control import control_settings
     from openrsi.execution.actions.capabilities import RobotCapabilities
     from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-    from openrsi.orchestration.workflows.emerge import EmergeWorkflow
+    from openrsi.orchestration.planning.control import PlanController
     from openrsi.robotics.representations.chunks import native_chunk
 
     scene = Scene()
@@ -204,7 +214,7 @@ def test_failed_precondition_blocks_execution_and_monitor_stops_remaining_contro
     state.plan([step("fixture move")])
     state.load_tool("move", {})
     state.switch("execution")
-    workflow = EmergeWorkflow()
+    workflow = PlanController(control_settings({"checks": {"verifier_role": "verifier"}}))
 
     def verify(stage, observation, goal, **kwargs):
         return {**passed(), "verdict": "failed", "reason": "fixture visible deviation"}

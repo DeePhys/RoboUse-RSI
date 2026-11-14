@@ -1,54 +1,63 @@
-# 用已有组件创建一个方法
+# 从配置和 Python 装配开始创建方法
 
-这个示例通过配置组合四项已有能力：Agent 决策循环、最近交互记忆、直接机器人控制和动作后的独立验证。没有专用算法代码。
+本例组合最近交互、直接机器人动作和动作后验证。[assembly.py](assembly.py) 展示如何通过公共库装配这些组件；执行循环、预算和记录仍由公共运行器负责。
 
 ```bash
 python -m openrsi methods create my_method
-python -m openrsi agent --config openrsi/methods/my_method/settings.json --dry-run
+python -m openrsi methods run my_method --dry-run
 ```
 
-```text
-my_method/
-├── __init__.py       # 包标记
-├── settings.json     # 组件选择、模型、工具、记忆、验证和预算
-├── method.json       # 展示名称、CLI 入口与配置参数
-└── README.md
+在 `settings.yaml` 中选择组件、任务和运行预算，在 `runtime.yaml` 中设置模型服务、环境连接及部署默认值：
+
+- `components.history.memory.count = 3`：只向决策模型返回最近三个完整交互，原始记录全部保留。
+- 将 `components.history.memory` 改为 `{name: full, count: null}`：使用完整历史。
+- `components.verifier.verification.verification.max_recoveries = 0`：验证失败或未知后停止动作。
+- 不需要独立验证时，删除 `components.verifier` 和 `roles.evaluation`，并将 `components.loop.workflow.name` 改为 `sequential`。
+- 在 `components.executor.execution` 中配置 `policies` 或 `code_session`，并在 `settings.yaml` 的 `components.controller.agent.allowed_tools` 中允许对应工具。
+
+默认配置需要 LIBERO 和模型服务；dry-run 不启动它们。工具权限与工具注册是两回事，只写允许调用的名字不会创建能力。
+
+## 阅读和修改装配
+
+`settings.yaml → assembly.factory` 指向 `assembly.py:build`。复制方法时，该路径和方法内部导入会自动指向新目录。删除 `assembly` 字段即可采用公共默认装配，其他组件设置仍然生效。
+
+`build()` 接收已经建立的服务访问对象与选中的工作流，依次创建机器人能力、工具集合、记忆和 Agent，最后返回 `AgentComponents`。它不启动第二套执行循环，也不关闭调用者拥有的服务。
+
+| 修改目标 | 入口 |
+| --- | --- |
+| 提示词、输出格式、工具权限 | `settings.yaml → components.controller.agent`；底层默认值在 `runtime.yaml → agent.policy` |
+| 历史选择 | `settings.yaml → components.history.memory` |
+| 角色专属上下文 | 配置 `context.factory` 或在 `assembly.py` 替换 `build_context`；实现 `build(...) → DecisionInput` |
+| 新能力 | 使用所属子系统的实现，将工具适配器注册到 `tools` |
+| 工作流与验证 | 配置选择，装配阶段调用 `bind_workflow` 注入组件 |
+
+上下文构造器只改变模型收到的信息；Runner 继续把每次实际执行结果写入同一个 memory。不要为了隐藏历史删除底层记录。
+
+## 不依赖代码会话的知识工具
+
+在 `components.history.memory` 中增加 `knowledge`：
+
+```yaml
+knowledge:
+  root: data/my_method/knowledge
+  frozen_root: data/my_method/frozen
+  access: write
+  publication: agent
 ```
 
-## 先改配置
+在 Agent 的 `allowed_tools` 中加入需要的 `knowledge.read`、`knowledge.write`、`knowledge.freeze`。只读测试使用 `access: "read"`，只允许 `knowledge.read`，并准备已有的冻结快照。
 
-`settings.json` 中的关键字段：
+知识工具可以单独使用，也可以与 `code_session` 组合。组合时，代码配置保留 `phase` 和执行预算，知识路径与发布权限只在 `knowledge` 声明；`playground` 对应可写知识，`test` 对应只读知识。旧方法将知识路径写在 `code_session` 的方式仍受支持，不要同时在两处声明。
 
-```json
-{
-  "method": {"name": "verified_agent"},
-  "memory": {"strategy": "recent", "count": 8},
-  "verification": {"verifier_role": "verifier", "max_recoveries": 1}
-}
-```
-
-这只是完整配置的片段，直接编辑现有文件对应字段即可。
-
-- 把 `memory.count` 改为 `3`：模型读取最近三个完整交互，原始记录仍全部保存。计数单位是交互，不是图片或消息条数。
-- 把 `memory` 改为 `{"strategy": "full"}`：读取全部交互；改为 `{"strategy": "anchored", "count": 8}`：选择锚点并保留最新反馈。
-- 把 `verification.max_recoveries` 改为 `0`：首次失败或未知验证后停止继续动作。
-- 若不需要动作后验证，把 `method.name` 改为 `agent`，同时删除 `verification`。模型仍可根据工具反馈继续决策。
-- 修改 `services.model` 和 `bindings.operator/verifier`：更换决策模型或独立验证模型。
-- 在 `policies` 配置 VLA 并允许 `policy.run`，或添加 `code_session` 并允许 `python.execute`，即可使用已有执行能力。字段和权限分别参照 HarnessVLA、EmbodiedEVO 的完整设置。
-
-配置中的 `planning` 注册计划工具；`actions` 注册直接动作工具；`agent.policy.allowed_tools` 决定模型可见的工具。模型不能仅靠声明一个工具名获得未装配的能力。
-
-## 从更接近的方案开始
+需要自定义记忆选择时，在自己的目录增加 `memory.py`，实现 `configure` 和 `build`，由 `components.history.memory.factory` 指向该类。也可从 RoboICL 开始，复用并修改 anchor 算法：
 
 ```bash
-python -m openrsi methods create my_evo --from embodied_evo
-python -m openrsi methods show my_evo
+python -m openrsi methods create my_icl --from robo_icl
+python -m openrsi methods run my_icl --dry-run
 ```
 
-复制后保留源方案的运行协议与资源位置。八种方法各自的设置与组件归属见 [方法指南](../README.md)。并非所有方案都使用 `openrsi agent`；使用 `methods show` 查看实际入口。
+配置格式、继承规则、接口和 HarnessVLA 阶段开关见 [方法指南](../README.md)。公共执行器、预算、记录和环境生命周期不需要复制。
 
-## 需要新增算法时
+## 提示词修改入口
 
-仅当已有组件没有所需行为时再写代码。新增通用能力放入相应子系统；方法自己的少量编排可以用可选 Python 工厂接入，见 [工作流扩展](../../orchestration/workflows/README.md)。创建配置方案不需要继承 `Workflow` 或复制执行循环。
-
-默认设置使用 LIBERO 与模型服务。`--dry-run` 检查配置和装配，不启动模型推理或物理仿真。真实运行前准备对应服务。CPU 验证见 `tests/test_method_packages.py`；它不代表论文成功率。
+主 Agent 的文字在 `prompts/controller.md`，由 `settings.yaml → components.controller.agent.instructions_file` 选择。修改文字无需修改 `assembly.py`；该文件仅用于展示公共组件的装配。
