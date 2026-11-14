@@ -1,5 +1,15 @@
 # 架构图
 
+## 方法组合与机制比较
+
+[宣发图](openrsi-composition.png) 用于 GitHub 首页、项目介绍与演示。左侧以 RoboICL、PyRUA-Lean、HarnessVLA 的局部结构展示公共能力的不同组合；右侧以通用 Agent 的上下文选择为例，展示固定实验条件下替换机制的方式。底部说明共用服务、环境与实验记录。
+
+这是设计示意，不是完整调用图或实验结果。右侧的上下文替换示例使用通用 Agent 接口，不表示可直接给左侧所有方法切换同一个选择器。示意 UI 不是真实界面截图。
+
+图片由内置 imagegen 生成，最终[提示词](openrsi-composition.prompt.txt)随图保存；它不由下面的 SVG 脚本生成。
+
+## 功能概览
+
 [SVG](openrsi-architecture.svg) 用于 GitHub 首页与矢量编辑；[PNG](openrsi-architecture.png) 为 3200 × 1800 的演示图；[PDF](openrsi-architecture.pdf) 用于汇报与排版。三份图均由同一份[脚本](render_architecture.py)生成。
 
 ## 内容与边界

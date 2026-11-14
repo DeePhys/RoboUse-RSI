@@ -1,0 +1,51 @@
+Use case: infographic-diagram
+Asset type: a polished open-source robotics research infrastructure promotional illustration, suitable for a GitHub README hero and a research project website.
+Primary request: visualize what is distinctive about the OpenRSI architecture: shared reusable capabilities can be assembled into different robot-agent methods; functional roles are separate from code/model implementations; one mechanism can be replaced while experiment conditions and evidence stay explicit. Communicate the design through actual miniature compositions, not a directory tree, generic five-layer stack, or five-stage cycle.
+
+Landscape 16:9, high resolution, exceptionally crisp readable typography. Pure white background, generous whitespace, dark navy type, restrained blue, amber, teal, coral, lavender accents. Contemporary premium scientific infographic: vector-like precision with subtle, tasteful dimensional icons, very light panel tints, rounded rectangles, hairline connections, no glow, no neon, no dark background, no gradients behind text. Visually balanced, publication and GitHub quality. All text in English, perfectly spelled, concise. No external company logos, performance numbers, plots claiming measured gains, or unsupported superlatives.
+
+Header, left aligned:
+"OpenRSI"
+"Compose robot agents. Reuse capabilities. Compare mechanisms."
+
+Main area occupies about two-thirds of height. Left approximately 70 percent: a spacious panel titled "Different methods, shared capabilities".
+Inside it, three equally sized compact miniature method cards, laid out horizontally. Use identical reusable visual component symbols across the cards, with tiny distinct outlined "Code" and "Model" tags. Simple sparse connectors convey actual interaction.
+
+First card heading "RoboICL":
+An amber "History" block tagged "Code" leads to ONE central blue-teal "LLM" block tagged "Model".
+Directly on that ONE LLM block, attach two small function labels "Plan" and "Act", clearly showing one model serving both roles, NOT two separate agents.
+Its output goes to a small elegant robot-arm outline.
+Short caption: "One model, multiple roles".
+
+Second card heading "PyRUA-Lean":
+A blue "Coder" block tagged "Model" connects bidirectionally with a teal "Python session" block tagged "Code".
+A very small loop inside the session depicts local observe / act / check, largely icons rather than extra text.
+Session connects to the same robot-arm outline.
+Short caption: "Code with persistent state".
+
+Third card heading "HarnessVLA":
+An amber "Task + global memory" block tagged "Code" feeds a blue "Controller" tagged "Model".
+Controller branches to "Primitives" tagged "Code" and "VLA" tagged "Model", which feed a robot-arm outline.
+Short caption: "Tools and policies together".
+
+Below these three cards, but INSIDE the shared-capabilities panel, one slim common library rail, connected upward with unobtrusive thin assembly lines, explicitly labeled "Shared library". On the rail are five colored, equal-height small chips:
+"Orchestration" (blue), "Context" (amber), "Execution" (teal), "Evaluation" (coral), "Learning" (lavender).
+This rail is a palette of reusable functional responsibilities, NOT five sequential processing stages. Do not draw arrows from one chip to the next. Add small adjacent text "Config + prompts + extensions". The three miniature method cards are illustrations of different compositions, not a claim that they all use every capability.
+
+Right approximately 28 percent: an independent elegant panel titled "Replace one mechanism".
+Subheading in small type "Example: context selection".
+Draw two clearly alternative amber component cards: "Code selector" and "Model selector", with a clean swap symbol between them and one shared connector to the same "Agent + execution" block. Both selectors are alternatives, never a sequence. This is a generic configurable Agent example, not tied to the specific method cards.
+Below, a small lock or equal-sign icon and text:
+"Same task, model, tools & budget".
+Then a short concluding label: "Controlled comparison".
+No implication that merely choosing a tag converts arbitrary implementations automatically.
+
+Across bottom, one continuous shared support band with a pale cool tint, low visual weight:
+First group icon/link text "Models & environments"
+Second group subtle service/cog text "Services & resources"
+Third group receipt/timeline text "Shared experiment records"
+Connect records to a tiny tasteful UI illustration with rows, one camera thumbnail and a code symbol, caption "Inspect inputs, actions & outcomes".
+This band should make common execution support and observable evidence visible without inventing a bus or a global scheduler.
+Small footer: "Code or model implementations. Method-specific workflows."
+
+Overall: a promotional architecture explanation with a strong hero presence, moderate information density, dominant clean miniature method compositions, obvious reusable visual components, abundant margins and precise alignment. All important text legible when downscaled to a README width. Use subtle connectors and clear shared boundaries rather than spaghetti arrows. No redundant long paragraphs, no file paths, no unsupported claims of universal compatibility, no fake benchmark wins.
