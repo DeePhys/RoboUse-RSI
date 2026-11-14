@@ -1,14 +1,20 @@
 {
-  "log_root": "../../../runs/ui-launches",
+  "log_root": "../../runs/ui-launches",
   "experiments": [
     {
       "id": "emerge",
       "label": "EMERGE coordination",
       "cwd": "../..",
       "argv": [
-        "python", "-u", "-m", "openrsi", "agent",
-        "--config", "openrsi/config/emerge.orchestration.example.json",
-        "--results-root", "../runs"
+        ".venv/bin/python",
+        "-u",
+        "-m",
+        "openrsi",
+        "agent",
+        "--config",
+        "openrsi/config/emerge.orchestration.example.json",
+        "--results-root",
+        "runs"
       ],
       "timeout_seconds": 900
     },
@@ -17,9 +23,15 @@
       "label": "EmbodiedEvo frozen Test",
       "cwd": "../..",
       "argv": [
-        "python", "-u", "-m", "openrsi", "agent",
-        "--config", "openrsi/config/embodied_evo.test.example.json",
-        "--results-root", "../runs"
+        ".venv/bin/python",
+        "-u",
+        "-m",
+        "openrsi",
+        "agent",
+        "--config",
+        "openrsi/config/embodied_evo.test.example.json",
+        "--results-root",
+        "runs"
       ],
       "timeout_seconds": 900
     }

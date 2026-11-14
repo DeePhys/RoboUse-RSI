@@ -76,6 +76,9 @@ with build_services(config) as services:
 | `structured_responses` | GenerationInput → 校验后的结构化结果 | endpoint、model；可选 api_key_env（默认 OPENAI_API_KEY）、timeout、network_mode、use_json_schema；profile 支持 effort/max_output_tokens |
 | `codex_actions` | Responses 风格上下文 → act 工具响应 | model、可选 binary；调用时传 directory；profile 可设置 effort/timeout |
 | `codex_structured` | GenerationInput → 校验后的结构化结果 | model、可选 binary；调用时传 directory；profile 可设置 effort/timeout |
+| `native_session` | 持久 SDK 工具会话 | 独立解释器、backend、模型与会话参数，见原生工具指南 |
+| `file_relay` | 共享目录请求与回应 | worker 使用独立模型服务，调用证据通过会话与请求 ID 关联 |
+| `local_adapter` | 本地隔离适配服务 | adapter、python 与服务设置，如 SAM3 |
 | `judge` | SessionInput → JudgeResponse | engine=`api` 或 `qwen`；调用时传 output；continue_session 控制角色会话续接 |
 | `policy_http` | InferenceRequest → InferenceResponse | endpoint；可选 timeout/retries；使用二进制 `/v1/infer` 协议 |
 | `local_pi05` | 同 policy_http，管理本地 LeRobot Pi0.5 进程 | weights、port、log；可选 python、device、timeout、startup_timeout |
@@ -153,3 +156,5 @@ ICL 与监督的实际启动方式见 [配置与启动](../../config/launch/READ
 `ServiceRuntime.close(timeout=30)` 限制等待在途调用的时间，关闭期间拒绝新调用。超时会设置 `CallContext.cancel` 并抛出 `TimeoutError`；调用停止后应再次 `close()`，资源仍归当前 Runtime 持有。适配器在原调用线程执行 `close`，保留仿真器的线程要求。第三方适配器须为自己的网络请求与资源释放设置超时；此接口不会强杀任意 Python 线程。
 
 `local_policy` 在创建日志、临时配置或子进程前检查所选模型的本地权重与 tokenizer 文件。检查实现位于 `integrations/models/preflight.py`；文件存在不等于 GPU、模型依赖及权重内容已经通过加载验证。
+
+原生会话、参考 Pi0.5 和 SAM3 的完整部署示例见 [原生工具指南](../../../docs/native-tool-setup.md)。文件中转的客户端实现为 `integrations/providers/file_relay.py`，worker 调度为 `runtime/file_relay.py`；二者需访问同一个共享目录，不能仅配置服务名就建立远程网络通道。

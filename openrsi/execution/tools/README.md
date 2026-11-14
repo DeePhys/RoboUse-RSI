@@ -5,7 +5,9 @@
 | 文件 | 职责 |
 | --- | --- |
 | `shell_registry.py`、`shell_protocol.py` | Shell 命令契约、参数解析和可选任务工具加载；接收注入的 EpisodeAPI，不启动仿真 |
-| `python_cells/` | Python 工具契约、机器人原语和 backend 接口；cell/program 执行器位于 `execution/code/dialogue` |
+| `robot_cells.py`、`robot_cell_schema.py` | Python cell 工具入口和参数契约；执行器位于 `execution/code` |
+| `context.py`、`knowledge.py` | 工作上下文和知识操作，使用注入的存储与权限 |
+| `access.py`、`delegation.py` | 角色工具可见范围和有界子 Agent 委托 |
 | `capabilities.py` | 通用 Capability 注册与 JSON Schema 校验，保存注入的处理函数 |
 | `registry.py` | 现有环境 RPC 的公开操作白名单与名称映射 |
 | `api.py` | ModelAPI：校验参数后调用注入服务 |
@@ -14,7 +16,7 @@
 | `primitive.py` | 移动、旋转、夹爪及计划执行接口 |
 | `policy.py` | 有界恢复窗口中的 policy 继续执行接口 |
 
-通用注册表可以提供直接动作、感知、原语和 policy 委托。处理函数由 runtime 注入，执行由 runtime 调度。
+通用注册表可以提供直接动作、感知、原语和 policy 委托。处理函数在装配阶段注入，由调用方的执行上下文调度。
 `ModelAPI(service=...)` 是环境公开能力接口，连接由调用方注入；`call_cosmos` 是已有 wire 名称，可以接入不同 policy，并不代表只能调用 Cosmos。
 
 客户端拒绝非有限数值、布尔/字符串坐标、非法夹爪值和负数/非整数像素。服务器仍负责实际动作限幅、剩余预算和权限检查。
@@ -34,6 +36,6 @@ api = connect_tools("http://127.0.0.1:8420")
 
 如何将能力加入 `allowed_tools`、设置策略委托预算，见 [Agent 指南](../../orchestration/agents/README.md)；连接与会话设置见 [服务指南](../../runtime/services/README.md)。
 
-两种代码控制参考预设见 [Shell 工具流程](../../../docs/hexashell.md) 和 [Python cells 流程](../../../docs/pyrualean.md)。流程算法放在 `methods`，进程/超时与记录放在 `runtime`，模型和 benchmark 连接放在 `integrations`。
+两种代码控制参考预设见 [HexaShell](../../methods/hexa_shell/README.md) 和 [PyRUA-Lean](../../methods/pyrua_lean/README.md)。公共流程在 `orchestration`，代码会话和超时在 `execution/code`，记录在 `runtime`；方法目录提供配置与特有机制。
 
 默认 Shell 只加载通用命令。含先验的任务专用工具通过 `python -m openrsi assets task-pack robodojo-shell` 按需准备，保存在核心包之外。下载后还需显式配置 `source_root` 才会加载。工具仍接收 OpenRSI 的 EpisodeAPI，由同一运行流程调度。

@@ -1,6 +1,6 @@
 # CLI：终端适配层
 
-CLI 只解析参数、选择入口、调用实现模块、输出结果和退出码。这里按命令组维护几个文件，不再建立与顶层业务模块同名的子目录。
+CLI 只解析参数、选择入口、调用实现模块、输出结果和退出码。命令入口按用途分组，业务实现位于对应子系统。
 
 ```text
 cli/
@@ -10,6 +10,7 @@ cli/
 ├── run_commands.py          # agent、explore、ICL、批次、监督运行、benchmark 启动
 ├── serve_commands.py        # 模型/环境服务启动、健康与配额检查
 ├── evaluate_commands.py     # 评估、跟踪、定向/分支评估、smoke test
+├── methods_commands.py      # 方法列表、复制、配置预览与运行
 ├── memory_commands.py       # 记忆构建、标注、检索、示范、记账入口
 ├── assets_commands.py       # 模型下载、benchmark 数据准备入口
 ├── analysis_commands.py     # 报告、回放、对照统计、实时界面与记录整理入口
@@ -24,9 +25,11 @@ cli/
 
 ## 使用统一入口
 
-外部使用和仓库内启动器统一采用 `openrsi` 或 `python -m openrsi`（内部启动器也使用 `python -m openrsi.cli.main`）。原有命令名称和参数保持不变：
+外部使用和仓库内启动器统一采用 `openrsi` 或 `python -m openrsi`（内部启动器也使用 `python -m openrsi.cli.main`）。在项目根目录执行，例如：
 
 ```bash
+openrsi methods list
+openrsi methods run robo_icl --dry-run
 openrsi memory select --help
 openrsi serve robocasa --help
 openrsi benchmark robotwin --smoke-test --output runs/smoke/robotwin
@@ -38,7 +41,7 @@ openrsi organize-artifacts runs/<run_id>
 
 `main.py` 将命令映射到 `文件:函数`，例如 `memory select` → `memory_commands:select`。命令函数按需导入业务实现；仅查看帮助不应启动模型或仿真。
 
-原来的 `openrsi.cli.memory.select` 等内部模块入口已删除，调用方应使用统一入口。CLI 内部文件位置不再是运行时启动协议的一部分。`serve robodojo` 供 RoboDojo 工作进程使用，`quota` 供脚本检查模型响应中的配额错误。
+脚本和外部调用应使用上述统一入口，不应依赖内部命令函数的文件位置。`serve robodojo` 供 RoboDojo 工作进程使用，`quota` 供脚本检查模型响应中的配额错误。
 
 旧 `run`、`policy`、`judge` 保留配置/部署语义；`summary` 使用与 `analysis paired` 相同的统计模块。部署流程由 `runtime/launch/` 承载。
 
@@ -71,7 +74,7 @@ bash openrsi/cli/scripts/launch.sh openrsi/config/launch/icl_anchored.yaml --dry
 
 配置格式、覆盖优先级和示例见 [配置驱动运行](../config/launch/README.md)。
 
-`agent --config ...` 和 `explore --config ...` 分别交给对应 Runtime 装配，方法由配置中的 `method` 选择。CLI 不实现决策循环、风险升级或经验发布顺序；自定义流程通过 `openrsi.methods` 扩展入口安装后按名称选用。`explore` 的内部 Agent 流程配置在 `run.method`；各入口不能任意互换方法，详见 [Methods](../methods/README.md)。
+`agent --config ...` 和 `explore --config ...` 分别交给对应运行器装配，方法由配置中的 `method` 选择。CLI 不实现决策循环、风险升级或经验发布顺序；自定义流程通过 `openrsi.methods` 扩展入口安装后按名称选用。`explore` 的内部 Agent 流程配置在 `run.method`；各入口不能任意互换方法，详见 [Methods](../methods/README.md)。
 
 Agent、探索和 policy 评测未指定 `--output` 时，自动创建实验名 / 时间与种子目录；ICL 和 RoboDojo 使用 `--results-root` 作为父目录。可用 `--experiment-name` 指定实验组，详见[实验命名](../runtime/NAMING.md)。
 

@@ -13,7 +13,6 @@
   },
   "status": "robodojo_native_exploration_readback_and_frozen_replay_verified",
   "effect_reproduction_verified": false,
-  "validation_report": "docs/native-tool-validation-20261102.md",
   "pending": [
     "Other benchmark adaptation and matched official multi-seed evaluation",
     "Official published memory corpus comparison",

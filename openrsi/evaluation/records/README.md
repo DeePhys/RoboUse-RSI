@@ -1,4 +1,4 @@
-# 实验分析
+# 实验记录读取与分析
 
 `evaluation/records` 读取已保存的实验记录，提供进度、统计、图表和视频。它不启动仿真、不调用模型，也不控制机器人；任务成功和分数使用运行记录中的结果。
 
@@ -29,7 +29,7 @@ python -m openrsi analysis supervision /path/to/supervised-run
 
 在线监督的输入组织位于 `memory/context/telemetry.py`，遥测规则位于 `evaluation/detection/telemetry.py`，通用图片拼接位于 `utils/image/montage.py`。`runtime/evidence.py` 组合这些功能，供 `cli/tools_commands.py` 调用，沿用原产物名称。
 
-事后模型复审由 `evaluation/runners/audit.py` 编排，使用 `memory/context/posthoc.py` 构造输入，经 `orchestration.agents.StructuredAgent`、`runtime.services` 和 `integrations.providers` 调用模型。保留原 CLI 用法，但只有显式 `--audit` 才调用模型：
+事后模型复审由 `evaluation/runners/audit.py` 编排，使用 `memory/context/posthoc.py` 构造输入，经 `orchestration.agents.StructuredAgent`、`runtime.services` 和 `integrations.providers` 调用模型。只有显式指定 `--audit` 才调用模型：
 
 ```bash
 python -m openrsi analysis supervision /path/to/run --audit

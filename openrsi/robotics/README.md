@@ -8,7 +8,7 @@
 | `motion/` | 关节/末端目标编译、运动路径、IK 和位姿控制 |
 | `representations/` | 动作块、几何/坐标转换和公共机器人操作说明 |
 
-机器人几何、关节通道和控制限制来自 `config/robots`；第三方原生格式在 `integrations/benchmarks` 转换。部分算法仍针对双臂 ARX X5，移动目录不意味着自动支持其他机器人。
+机器人几何、关节通道和控制限制来自 `config/robots`；第三方原生格式在 `integrations/benchmarks` 转换。部分算法仍针对双臂 ARX X5，接入其他机器人需要补充其参数和适配。
 
 方法通过 Execution 使用这些能力。感知代码不反向依赖工具注册，运动学不从代码执行模块读取机器人常量。
 

@@ -1,68 +1,60 @@
-# RoboICL
+# RoboICL：专家示范与交互记忆
 
-方法 ID：`robo_icl`。配置入口：[settings.yaml](settings.yaml)；部署配置：[runtime.yaml](runtime.yaml)。
+`robo_icl` 让模型从专家轨迹、选中的在线历史和当前观测中生成动作块。一次模型调用同时完成局部规划与动作生成；程序负责选择记忆、校验动作和执行。默认配置为 1-shot，不要求生成 Skill/Lesson 或更新模型参数。
 
-本目录配置专家示范与 anchored interaction memory 的组件组合。`settings.yaml` 默认配置 1-shot；改其中的 `components.policy.execution.shots` 为 `0` 就是无示范对照。方法不要求提炼 Skill/Lesson，也不更新模型参数。
+## 准备与运行
 
-## 本方法的设置
-
-实验参数集中在 [settings.yaml](settings.yaml)，服务连接和资源路径位于 [runtime.yaml](runtime.yaml)。`method.yaml` 只保存名称和简介。设置位于 `components.<名称>`，`roles` 绑定五类功能职责；公共接口通过 `defaults` 加载。完整结构见 [配置指南](../README.md)。
-
-本方法的组件：`history`、`policy`。共享职责不会额外发起调用。
-
-| 字段 | 作用 |
-| --- | --- |
-| `components.policy.execution.shots` | 专家轨迹数量，当前支持 0 或 1 |
-| `components.policy.execution.reference` | 可选的已验证专家目录；没有内置 bundle 的任务需要显式填写 |
-| `memory`（settings.yaml） | 选择器工厂与 anchor 参数；运行预算在 execution |
-| `components.policy.execution.action_horizon` | 动作块长度，须与 1-shot 参考的协议匹配 |
-| `environment.task/seed/layout` | 任务及对照条件 |
-
-## 实现与扩展
-
-本方法的主要扩展文件：
-
-- `prompts/controller.md`、`prompts/memory.md`：控制策略与历史片段的解释。
-- `prompt_rendering.py`：仅按配置选择片段并注入公共执行契约，不存放提示词正文。
-- `memory.py`：选择固定 anchor、保留最近动作块；Gap 组装复用公共库。
-- `policy.py`：配置专家示范、上下文选择、提示词和动作约束，继承公共 `ActionDialogue`。
-
-模型通信、预算、重试、观测归档和执行反馈不在本目录实现。公共库承担这些功能：
-
-| 公共组件 | 职责 |
-| --- | --- |
-| `execution/policies/action_dialogue.py` | 动作块决策循环、实际执行回执、完整历史存储 |
-| `execution/policies/model_session.py`、`requests.py` | 模型请求、上下文预算、重试与用量统计 |
-| `integrations/benchmarks/observations/action_dialogue.py` | RoboDojo 观测白名单和跟踪误差 |
-| `integrations/benchmarks/references/robodojo/dialogue.py` | 专家轨迹读取、校验与固定上下文组装 |
-| `runtime/recording/policy.py` | 实验记录与事件归档 |
-
-复制本方法后，通常只需修改 `settings.yaml` 的组件设置或 `memory.py` 的 `schedule()` / `build()`。需要调整交互方式时，修改 `policy.py` 的对应接口：
-
-| 接口 | 扩展内容 |
-| --- | --- |
-| `create_memory()` | 选择本轮会话使用的记忆组件 |
-| `prepare_context()` | 组织固定的专家示范与任务上下文 |
-| `_request_inputs()` | 选择本轮发送的历史，设置稳定上下文的缓存边界 |
-| `_tools()`、`_convert_tensor()` | 定义动作格式，并校验、转换模型输出 |
-
-记忆与策略工厂路径会自动指向复制后的目录；策略工厂在 `components.policy.execution.policy_factory` 中配置。`runtime/launch/icl.py` 负责启动环境和策略服务。
-
-## 使用
+需要 RoboDojo、匹配的仿真环境、可用的视觉语言模型服务，以及动作协议一致的专家轨迹。先按[环境指南](../../../environment/README.md)准备资源，再从仓库根目录运行：
 
 ```bash
 python -m openrsi methods run robo_icl --dry-run
 python -m openrsi methods run robo_icl
+python -m openrsi ui runs
 ```
 
-统一 dry-run 检查配置，不启动模型和环境。运行 1-shot 前必须准备任务对应的专家轨迹，不能把不同动作长度的示范直接拼入。比较时固定任务、seed、layout、模型和预算，检查记录中的示范来源与真正执行的动作。
+预览只检查配置。默认任务为 `align_blocks`；运行其他任务时同时检查示范来源、相机信息、动作长度和任务配置，不能直接拼入不同控制协议的示范。
 
-创建自己的方法见 [示例](../example/README.md)；整体扩展边界见 [方法指南](../README.md)。
+## 修改配置
 
-## 提示词和记忆
+| 修改内容 | [settings.yaml](settings.yaml) 中的位置 |
+| --- | --- |
+| 任务、种子与布局 | `environment.task/seed/layout` |
+| zero-shot / 1-shot | `components.policy.execution.shots`，当前支持 0 或 1 |
+| 专家轨迹目录 | `components.policy.execution.reference`；没有内置 bundle 时显式指定 |
+| anchor 参数 | `components.history.memory.count/retain_latest` |
+| 策略历史容量 | `components.policy.execution.memory_capacity`，与选择器容量一致 |
+| 每次生成的动作长度 | `components.policy.execution.action_horizon` |
+| 模型服务与推理档位 | `components.policy.execution.provider/reasoning_effort` |
+| 控制和记忆 Prompt | `components.policy.execution.prompt_files` |
 
-具体入口、可配置字段和输出格式见 [八种方法的代码核对](../../../docs/method-context-design.md)。这些入口按实际运行协议区分；不支持的组合不会自动降级。
+[runtime.yaml](runtime.yaml) 指定底层启动入口。方法复制、配置继承和额外预算的设置见[方法指南](../README.md)。
 
-## 提示词修改入口
+## 一轮发生什么
 
-`settings.yaml → components.policy.execution.prompt_files` 选择控制和记忆文档。修改 `prompts/controller.md` 调整方法指令，修改 `prompts/memory.md` 调整历史解释；动作格式、数值限制、IK 拒绝语义来自公共执行契约。不要在方法文档中重复硬编码这些数值。
+```text
+固定任务与专家示范 + 选中的历史 / GAP + 当前观测
+  → 模型生成动作块
+  → 执行器校验并执行有效前缀
+  → 实际步数、拒绝原因和新观测进入完整记忆
+  → 选择下一轮上下文
+```
+
+anchor 按实际控制区间保留整段交互，最新片段可单独保留；被省略区间用 GAP 描述，原始档案不变。固定专家示范与在线历史分别组织。具体例子见[记忆选择](../../../docs/examples/memory-selection.md)。
+
+## 修改 Prompt 或算法
+
+- [prompts/controller.md](prompts/controller.md)：控制指令。
+- [prompts/memory.md](prompts/memory.md)：如何解释示范、历史和 GAP。
+- [memory.py](memory.py)：`schedule()` / `build()` 实现方法特有的 anchor 选择。
+- [policy.py](policy.py)：`create_memory()`、`prepare_context()`、`_request_inputs()` 接入记忆、示范与请求；`_tools()`、`_convert_tensor()` 定义动作协议。
+- [prompt_rendering.py](prompt_rendering.py)：选择模板并插入公共执行契约。
+
+共享动作对话在 `execution/policies/action_dialogue.py`，模型请求在 `model_session.py` / `requests.py`，示范校验在 `integrations/benchmarks/references/robodojo/`。自定义选择器无需复制服务、重试、执行预算或记录实现。
+
+## 查看结果与比较
+
+在 UI 的 LLM 详情核对专家图片和实际历史，Runtime 中检查选择记录，Benchmark 中检查真实控制步与评分。预测动作数不一定等于执行动作数，控制器可能拒绝或截断动作块。
+
+比较 1-shot 与 zero-shot 时固定任务、seed、layout、模型、工具和预算，只改变示范设置。示范进入模型输入与示范改善任务表现是两个问题，应分别检查。当前配置不默认启用动作后缀的门控复用；不要将普通动作块执行称为 reuse gate。
+
+[方法扩展](../README.md) · [记录格式](../../runtime/RECORDING.md)

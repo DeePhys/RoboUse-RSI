@@ -4,7 +4,7 @@
 
 | 目录/文件 | 接口职责 |
 | --- | --- |
-| [benchmarks/](benchmarks/README.md) | RoboDojo、RoboCasa、RoboTwin 环境创建、生命周期、观测、控制、评分、状态快照 |
+| [benchmarks/](benchmarks/README.md) | RoboDojo、RoboCasa、RoboTwin、LIBERO 环境创建、生命周期、观测、控制、评分、状态快照 |
 | `benchmarks/references/robodojo/` | RoboDojo 专属示范文件读取、校验和转换 |
 | [models/](models/README.md) | Pi0.5/OpenWAM 等原生模型加载、观测转换、策略 HTTP/RPC 适配和服务端 |
 | `providers/` | Chat、Responses、Codex、Qwen 的请求、响应和服务会话适配 |
@@ -16,7 +16,7 @@
 
 服务适配器遵循 `core.services.ServiceAdapter`。模型生命周期遵循 `core.policy.PolicyModel`；benchmark 使用自己的 session 和 codec 保留原生成功标准。实现均延迟加载，导入模块不会启动模型或仿真器。
 
-新增接入不应在这里实现记忆选择、监控时机或任务循环。可以复用组件中的格式校验；本层不导入 `runtime`、`methods` 或 CLI。
+新增接入不应在这里实现记忆选择、监控时机或任务循环。可以复用公共类型和格式校验；本层不导入 `runtime`、`methods` 或 CLI。
 
 新增接入的基本步骤：实现对应契约，注册加载器或适配器名称，由 Runtime 装配服务与角色。仅注册名称不会补齐模型与机器人的动作转换。内置名称和配置示例见 [服务指南](../runtime/services/README.md)，完整层次见 [架构说明](../README.md)。
 

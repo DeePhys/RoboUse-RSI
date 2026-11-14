@@ -1,12 +1,19 @@
-# 动作与候选组件
+# 运动控制与运动学
 
-| 文件 | 职责 |
+本目录把关节目标或末端目标转换为机器人可执行的控制输入，并提供可达性和运动反馈。调用方负责环境生命周期、动作预算和任务成功判定；本目录不加载模型或启动仿真。
+
+| 入口 | 用途 |
 | --- | --- |
-| [conversion.py](../representations/conversion.py) | 校验双臂动作、增量/绝对位姿转换与动作张量转换 |
-| [chunks.py](../representations/chunks.py) | 将原生动作封装为独立的 ActionChunk 快照 |
-| `pose_control/`、`geometry3d.py` | IK、可达性预检查、接触/净空、抓持受阻与掉落反馈；通过注入的机器人连接执行，不持有仿真进程 |
-| [candidates.py](../../execution/actions/candidates.py) | 请求候选、校验种子/形状/预测图像，按价值选择候选 |
+| `joint_targets.py` | 关节目标处理 |
+| `cartesian.py` | 笛卡尔目标和控制转换 |
+| `x5_kinematics.py` | ARX X5 运动学 |
+| `pose_control/` | 位姿控制、IK、机器人几何及驱动接口 |
+| `shell_motion/` | Shell 机器人操作所需的运动与几何实现 |
+| [representations/conversion.py](../representations/conversion.py) | 动作校验与增量/绝对位姿表示转换 |
+| [representations/chunks.py](../representations/chunks.py) | 动作块快照 |
 
-这些组件不启动模型或仿真器。模型加载位于 `integrations/models/`，原生物理控制位于 `integrations/benchmarks/control/`；候选反复生成与实际执行由 `execution/actions/candidates_run.py` 组织。不同动作协议的维度与夹爪值域保持显式，不做无依据的通用转换。
+使用前需要提供与机器人相符的关节通道、运动限制、坐标约定和执行接口。部分实现针对双臂 ARX X5；更换机器人不能只修改显示名称。原生控制适配见 [Benchmarks](../../integrations/benchmarks/README.md)。
 
-模型接入见 [Models](../../integrations/models/README.md)，控制后端见 [Benchmarks](../../integrations/benchmarks/README.md)，向 LLM 暴露能力见 [Tools](../../execution/tools/README.md)。
+执行策略通过 [Tools](../../execution/tools/README.md) 或代码会话调用这些能力。IK 拒绝、目标未到达和控制异常需要返回调用方；不能只凭函数返回就判断任务成功。动作维度、四元数顺序、单位和夹爪值域由具体协议规定，不能跨协议直接复用数组。
+
+候选策略选择属于 [Execution](../../execution/README.md)，不属于运动学：`execution/actions/candidates.py` 校验和选择候选，`candidates_run.py` 组织生成与执行。

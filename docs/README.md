@@ -1,18 +1,38 @@
-# 文档入口
+# OpenRSI 文档
 
-使用与扩展以当前指南为准。带日期的验证报告保留当时的配置和结果，不表示新版本已重跑同一实验。
+OpenRSI 为机器人 Agent 和自我改进方法提供组件装配、执行、记忆、评估与实验记录。下面按使用目的组织文档；所有命令默认从仓库根目录运行。
 
-| 需求 | 入口 |
+## 开始使用
+
+| 任务 | 文档 |
 | --- | --- |
-| 安装环境与准备模型 | [环境指南](../environment/README.md) |
-| 理解目录和依赖 | [代码架构](../openrsi/README.md) |
-| 理解五类职责与 Code/Model 实现 | [功能组合](functional-composition.md) · [Agent 管理上下文](agent-controlled-functions.md) |
-| 创建或修改方法 | [Methods](../openrsi/methods/README.md) · [配置变体](../openrsi/methods/examples/README.md) |
-| 了解支持范围 | [能力与限制](capabilities.md) · [v0.5 检查记录](v0.5-audit.md) |
-| 查看日志、图像、代码和动作 | [UI](../openrsi/ui/README.md) · [记录格式](../openrsi/runtime/RECORDING.md) |
-| 使用三类训练数据 | [训练数据](../openrsi/runtime/DATASETS.md) |
-| 组织探索、冻结和独立测试 | [研究流程](research-workflows.md) |
-| 验收方法核心机制 | [论文验收条件](rsi-paper-acceptance.md) · [功能检查表](rsi-feature-validation-matrix.md) |
-| 开发与提交检查 | [开发规范](../CONTRIBUTING.md) |
+| 了解项目、预览一个方法 | [项目首页](../README.md) |
+| 安装仿真和模型环境 | [环境准备](../environment/README.md) |
+| 运行八个参考方法或创建自己的方法 | [方法指南](../openrsi/methods/README.md) |
+| 查看模型输入、动作、代码和任务结果 | [检查实验](experiment-inspection.md) · [UI 操作](../openrsi/ui/README.md) |
 
-`archive/` 保存已被当前设计替代的架构审查。`validation/` 和带日期的实验报告是历史证据；报告中标为“本地历史产物”的路径不随仓库发布。迁移 JSON 仍用于定位旧模块并检查目标文件；临时扫描清单、合并过程说明和格式检查快照由 Git 历史保存，不作为当前指南。
+## 配置实验
+
+| 任务 | 文档 |
+| --- | --- |
+| 选择功能组件与 Code / Model 实现 | [功能组合](functional-composition.md) |
+| 改 Prompt、历史选择、监督或探索设置 | [按功能修改的配置示例](../openrsi/methods/examples/README.md) |
+| 用 YAML 启动命令 | [启动配置](../openrsi/config/launch/README.md) · [CLI](../openrsi/cli/README.md) |
+| 配置模型、服务与角色 | [服务与角色](../openrsi/runtime/services/README.md) |
+| 运行 RoboDojo 原生工具、Pi0.5 和 SAM3 | [原生工具环境](native-tool-setup.md) |
+| 配置 LIBERO-PRO | [LIBERO-PRO](libero-pro.md) |
+| 多次探索、冻结经验与独立测试 | [研究流程](research-workflows.md) |
+| 共享推理服务并比较吞吐 | [推理服务复用](inference-acceleration.md) |
+| 在 UI 中启动预定义实验 | [UI 启动配置](ui-experiment-launch.md) |
+
+## 数据与示例
+
+- [记录格式](../openrsi/runtime/RECORDING.md)：调用、附件、实际动作与任务结果。
+- [训练数据](../openrsi/runtime/DATASETS.md)：ShareGPT 和两类 LeRobot 数据的筛选、读取与导出。
+- [微调示例](finetuning.md)：使用导出的图文对话训练 LoRA。
+- [记忆选择示例](examples/memory-selection.md)：完整历史如何转换为模型实际接收的 anchor/GAP 上下文。
+- [机器人控制案例](examples/robot-control.md)：用视频与事件理解直接控制和监督干预。
+
+## 开发
+
+[代码架构](../openrsi/README.md)介绍子系统职责和依赖；[开发规范](../CONTRIBUTING.md)说明接口、代码和文档要求。各子系统 README 提供本模块的使用方式、扩展入口及限制。方法的模型与环境要求写在对应指南中，实验结果从运行记录读取。

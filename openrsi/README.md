@@ -2,7 +2,7 @@
 
 OpenRSI 按能力子系统组织代码。一个子系统集中提供完成一类任务所需的算法、接口、状态和执行机制；方法组合这些能力，共享运行设施管理外部资源和实验记录。
 
-五类功能职责与 Code/Model 实现分别配置；一个组件可以承担多个职责。完整设计与通信边界见 [功能组合](../docs/functional-composition.md)，程序/模型策略与基础操作的关系见 [补充审查](../docs/agent-controlled-functions.md)。
+五类功能职责与 Code/Model 实现分别配置；一个组件可以承担多个职责。完整设计与通信边界见 [功能组合](../docs/functional-composition.md)，模型参与上下文管理的接口见 [Context 指南](memory/context/README.md)。
 
 ```text
 openrsi/
@@ -60,7 +60,7 @@ CLI / config / methods
 
 ## 装配与调用边界
 
-Agent 方法通过 `orchestration/assembly` 创建依赖，返回 `AgentComponents`，随后由公共 `AgentRunner` 执行。`AgentWorkflow` 只推进决策循环和检查恢复预算；控制器、验证器和工具在装配阶段注入。它不再承担组件装配。
+Agent 方法通过 `orchestration/assembly` 创建依赖，返回 `AgentComponents`，随后由公共 `AgentRunner` 执行。`AgentWorkflow` 只推进决策循环和检查恢复预算；控制器、验证器和工具在装配阶段注入。组件装配不属于工作流的职责。
 
 ```text
 settings.yaml / methods.build()
@@ -72,7 +72,7 @@ settings.yaml / methods.build()
 
 `MemoryContext` 负责组织决策输入。自定义上下文不改变完整记忆的保存，也不改变执行器的控制频率。`ToolView` 给不同调用者提供同一工具集合的不同子集，拒绝越权调用，而不是复制功能实现。
 
-知识读写由 `execution/tools/knowledge.py` 包装独立的 `WorkspaceKnowledge`。普通 Agent 可直接获得这些工具；代码执行器接收同一知识对象，不再要求它创建或注册知识工具。旧的代码会话构造参数保留兼容入口。
+知识读写由 `execution/tools/knowledge.py` 包装独立的 `WorkspaceKnowledge`。普通 Agent 可直接获得这些工具；代码执行器接收同一知识对象，由会话按阶段权限访问。
 
 在线验证器只使用注入的生成服务和纯 JSON/schema 校验，不依赖决策 Agent 类或 Runtime 实现。验证器只返回判断；恢复和控制转移由工作流处理。真实控制仍由执行器的所属线程完成。
 
@@ -91,14 +91,10 @@ settings.yaml / methods.build()
 
 边界由 [架构测试](../tests/test_architecture.py) 和各子系统合同测试检查；相对导入、函数内导入也纳入检查。子系统内部仍区分算法与执行机制，并非把两者混成一个类。
 
-## 扩展与迁移
+## 扩展入口
 
-新增通用能力放在所属子系统；方法独有算法、组件选择和参数放在 `methods`，并通过接口接入；外部模型或环境接入放在 `integrations`。需要新的执行操作时，先定义接口和实际预算/回执行为，再让工作流调用。
+新增通用能力放在所属子系统；方法独有算法、组件选择和参数放在 `methods`，并通过接口接入；外部模型或环境接入放在 `integrations`。需要新的执行操作时，先定义接口、预算和回执行为，再让工作流调用。
 
-本次迁移不保留旧 `components.*`、`analysis.*` 或已搬迁 `runtime.*` 的 Python 转发包。仓库内导入、动态加载、worker 启动、配置和许可索引同步迁移。CLI 命令、运行记录格式及现有预设名称保持不变，包括 `openrsi analysis`。
+从 [方法模板](methods/example/README.md) 开始，修改组件设置、角色绑定和提示文件。八种参考方法和 example 共享 schema v3；`methods run <name>` 按配置选择运行器。新增方法不要求新建运行器。
 
-方法扩展调整后的路径见 [迁移表](../docs/method-extension-migration-20261112.json)。九个配置包（八种参考方案及 example）共享 schema v3 `template.yaml`、命名组件和职责绑定；使用 `methods run <name>` 统一启动，实际运行器继续遵守各自协议。
-
-[逐文件迁移映射](../docs/subsystem-migration-20261112.json) · [方法指南](methods/README.md) · [共享运行设施](runtime/README.md) · [外部接入](integrations/README.md) · [记录格式](runtime/RECORDING.md) · [配置与启动](config/launch/README.md)
-
-固定版本的外部 HexaShell 任务包仍按历史提交路径下载和校验。接入层为其生成仅改写导入语句的临时执行副本，原始资产及哈希不变；适配来源写入方法记录，运行结束清理副本。该适配不会注册旧 Python 包别名。
+[方法指南](methods/README.md) · [共享运行设施](runtime/README.md) · [外部接入](integrations/README.md) · [记录格式](runtime/RECORDING.md) · [配置与启动](config/launch/README.md)

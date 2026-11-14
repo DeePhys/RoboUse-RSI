@@ -6,8 +6,9 @@
 | --- | --- |
 | `actions/` | 动作 episode、候选动作执行、能力调用和实际步数记账 |
 | `policies/` | VLA/WAM 绑定、有限预算 rollout、失败反馈 |
-| `policies/icl/` | 专家示范与交互历史驱动的动作块策略、请求预算与反馈 |
-| `policies/motion/` | LLM 直接生成关节/末端目标的闭环策略 |
+| `policies/action_dialogue.py` | 模型生成动作块、执行回执和下一轮决策的公共运行机制 |
+| `policies/model_session.py` | 模型策略的会话状态和生命周期 |
+| `policies/icl/` | 将动作对话接入 ICL rollout；示范和 anchor 规则在 `methods/robo_icl` |
 | `code/shell/` | 持久 shell 会话与机器人命令执行 |
 | `code/kernel/` | 隔离持久 Python worker、RPC、超时、停止和资源清理 |
 | `code/session.py` | 通用持久代码会话、程序产物、知识访问与执行预算 |

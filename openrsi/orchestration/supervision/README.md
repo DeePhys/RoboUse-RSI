@@ -1,6 +1,6 @@
 # RoboCasa / RoboTwin 监督运行
 
-本页介绍 `openrsi supervise` 的 RoboCasa / RoboTwin 实验入口。**RoboDojo 使用另一条原生 Python 路径**，启动配置、实测过程和模型输入输出见 [RoboDojo 监督运行](NATIVE.md)。两个入口的参数、判定枚举和预算分别定义。
+本页介绍 `openrsi supervise` 的 RoboCasa / RoboTwin 实验入口。**RoboDojo 使用另一条原生 Python 路径**，启动配置和模型输入输出见 [RoboDojo 监督运行](NATIVE.md)。两个入口的参数、判定枚举和预算分别定义。
 
 Spotter 六组实验现有显式 `--preset`，原始参数、RoboDojo 适配配置和示范要求见 [六组实验配置](EXPERIMENTS.md)。
 
@@ -35,7 +35,7 @@ export QWEN_PORTS=8301
   --arm treat --max-interventions 8 --action-budget 8 --experiment-name door-supervised
 ```
 
-`pi05`、`cosmos` 对应 RoboCasa；`robotwin` 对应 RoboTwin。RoboDojo 监督已通过 `serve robodojo --rollout supervised` 实跑；本页的 `supervise` 宿主不接收 RoboDojo family，不能直接混用。
+`pi05`、`cosmos` 对应 RoboCasa；`robotwin` 对应 RoboTwin。RoboDojo 监督使用 `serve robodojo --rollout supervised`；本页的 `supervise` 宿主不接收 RoboDojo family，不能直接混用。
 
 服务启动沿用 `openrsi policy <family>`、`openrsi judge` 或自备已兼容的服务。模型路径、Python 环境、API 凭据仍配置在原服务层或本机 `openrsi/config/env.sh` 中；新入口不安装模型、不下载权重，也不在预检时请求模型。`--preflight` 仅验证本地资源，服务在线和真实仿真需实际运行验证。
 
@@ -59,7 +59,7 @@ export QWEN_PORTS=8301
 
 筛查默认使用 Qwen。设 `SCREENER_ENGINE=codex SCREENER_MODEL=gpt-6-astra SCREENER_EFFORT=medium` 可改为本机已登录的 Astra；判定模型由 `--engine` 单独选择。此替换沿用原筛查提示、风险解析、遥测规则和阈值，属于模型替换实验。Codex 不提供 Qwen 的 `max_tokens`、`temperature` 控制；每次筛查的实际模型、参数和调用证据保存在 `screen_w<N>.json` 及 `screen_w<N>_codex/` 中。`--no-screen` 跳过筛查，不调用上述模型。
 
-本批连接异常配置为 `SCREENER_TIMEOUT=180` 秒、`QUOTA_TRIES=1`、`QUOTA_WAIT=30` 秒，分别控制筛查超时和配额重试；`CODEX_FALLBACK_AFTER=0` 关闭独立 API 回退。这些是异常处理设置，不是轨迹步数或干预预算。
+可设置连接异常参数，例如 `SCREENER_TIMEOUT=180` 秒、`QUOTA_TRIES=1`、`QUOTA_WAIT=30` 秒，分别控制筛查超时和配额重试；`CODEX_FALLBACK_AFTER=0` 关闭独立 API 回退。这些参数控制异常处理，不是轨迹步数或干预预算。
 
 - 普通窗口先筛查。默认连续两次报警才进入判定；新的空抓规则命中可立即复核。网络错误、解析错误直接请求复核，不能充当正常结果。
 - 判定返回 `ok`、`intervene` 或 `giveup`。只有 `intervene` 且预算允许才打开动作窗口。无效判定保存原始响应并使 lane 报错，不能默认为 `ok`。
@@ -85,4 +85,4 @@ export QWEN_PORTS=8301
 
 `tests/test_supervision.py` 通过本地 HTTP 测试端点运行真实 driver。此处仍使用成对实验 shell 驱动，不接受 `methods` 的 `window_supervision` 配置；后者用于 RoboDojo 原生 Python 窗口监督。
 
-这些测试覆盖正常放行、连续报警、接管修复、验证时阻止重复动作、无效判定报错、异步超前边界和模型输入的真值隔离。HTTP 测试端点是确定性替身；它们验证程序行为，不能证明真实模型质量或论文成功率。详细记录位于 `runs/spotter-integration/2026-10-30/`。
+这些测试覆盖正常放行、连续报警、接管修复、验证时阻止重复动作、无效判定报错、异步超前边界和模型输入的真值隔离。HTTP 测试端点是确定性替身；它们验证程序行为，不能证明真实模型质量或论文成功率。真实实验应另外保留模型来源、环境、预算与原生评分，见 [实验比较](EXPERIMENTS.md)。

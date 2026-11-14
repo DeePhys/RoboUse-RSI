@@ -1,12 +1,12 @@
-# 流程方法
+# 工作流接口与扩展
 
 `orchestration/workflows` 实现可替换的通用流程算法：规定何时决策、执行、检测、干预、提炼经验和开始下一次尝试。流程用 Python 的循环、条件分支和状态变量表达；单项能力与其执行机制放在所属子系统，流程通过执行接口组合这些能力。
 
 | 要改变什么 | 扩展位置 |
 | --- | --- |
 | 怎样检索记忆、识别失败、生成干预计划 | 对应子系统的算法 |
-| 检测频率、升级条件、恢复顺序、经验提炼时机 | `methods` 的流程或局部规则 |
-| 新的执行操作、并发能力、预算与记录机制 | `core` 定义接口，`runtime` 实现 |
+| 检测频率、升级条件、恢复顺序、经验提炼时机 | 工作流设置或规则扩展，由 `methods` 选择 |
+| 新的执行操作、并发能力、预算与记录机制 | `core` 定义契约，所属子系统实现执行上下文 |
 | 模型 API、策略权重加载、benchmark 原生调用 | `integrations` |
 
 ## 流程如何运行
@@ -16,9 +16,9 @@
 ```text
 配置 method.name / method.settings
     → registry 创建 Workflow，检查 context_kind
-    → Runtime 调用 workflow.run(self)
+    → 运行器调用 workflow.run(context)
     → Workflow 调用 context 提供的操作
-    → Runtime 校验、执行、记录并返回结果
+    → 执行上下文校验、执行、记录并返回结果
     → Workflow 根据结果继续、切换分支或结束
 ```
 
@@ -36,7 +36,7 @@
 | [workflows/shell_commands.py](shell_commands.py) | 持续 shell 会话取命令、执行与结束 | `start / next_command / execute / finish` |
 | [workflows/native_policy.py](native_policy.py) | 独立策略进程与主线程仿真交替运行 | `start / next_action / execute / finish` |
 | [workflows/code_dialogue.py](code_dialogue.py) | 代码对话的询问、反馈、提醒与终止顺序 | `ask / remember / execute / nudge`，以及预算与终止状态 |
-| [policies.py](../rules.py) | 局部流程规则，目前为连续风险确认 | `ConsecutiveRisk.update(verdict)` |
+| [rules.py](../rules.py) | 局部流程规则，目前为连续风险确认 | `ConsecutiveRisk.update(verdict)` |
 | [registry.py](../../orchestration/registry.py) | 内置方法注册、扩展包加载、上下文匹配检查 | `register / build` |
 
 ### Agent：决策—工具—反馈
@@ -44,20 +44,24 @@
 `AgentWorkflow.run()` 的主体就是：
 
 ```python
-while True:
-    decision = context.decide()
-    if isinstance(decision, AgentRunResult):
-        return decision
-    result = context.execute(decision)
-    if result is not None:
-        return result
+from openrsi.core.workflows import AgentRunResult
+
+
+def run(context):
+    while True:
+        decision = context.decide()
+        if isinstance(decision, AgentRunResult):
+            return decision
+        result = context.execute(decision)
+        if result is not None:
+            return result
 ```
 
 `AgentRunResult` 来自 `core.workflows`。`decide()` 获取观测和记忆、调用 Agent，并检查取消、环境终止与决策预算；`execute()` 校验当前决定、执行工具并记录真实反馈。具体职责由对应子系统的执行上下文实现，方法负责让它们依次发生。
 
 同一流程可以调用直接动作、运动原语和 `policy.run`，也可以调用配置的 `pi0_pick` 等技能。流程没有写死“先抓取、再搬运、最后释放”；工具选择由 Agent 根据现场和记忆决定。
 
-例如 [LIBERO-PRO 成功轨迹](../../../docs/libero-pro-validation-20261102.md) 选择 `method.name: agent`：LLM 读取已有经验、定位物体、委托 Pi0.5 抓取，再调用原语搬运与释放。该次运行没有启用经验提炼外循环。
+[LIBERO-PRO 配置](../../../docs/libero-pro.md) 使用 `method.name: agent`，允许模型选择 VLA 与运动原语。是否增加经验提炼，由外层探索配置决定。
 
 ### Episode：执行前后检测
 
@@ -70,7 +74,7 @@ while True:
     → 否则按检测结果终止或执行恢复动作 → 下一轮
 ```
 
-`check_before`、`check_after` 控制检查时机。执行前的重规划回到循环开头，并受 Runtime 的重规划预算限制；执行后的恢复动作单独执行和记录。检测组件判断风险，干预组件生成响应，方法决定如何接续流程。
+`check_before`、`check_after` 控制检查时机。执行前的重规划回到循环开头，并受执行上下文的重规划预算限制；执行后的恢复动作单独执行和记录。检测组件判断风险，干预组件生成响应，方法决定如何接续流程。
 
 动作来源只需实现 `ActionPolicy.predict_actions()`，可以是 LLM 或 VLA。MonitorPipeline 的 off/passive/active 模式决定检测结果是否会触发干预。
 
@@ -100,15 +104,15 @@ attempt：运行一次任务并取得真实评分
     → 成功且 stop_on_success？结束：下一次尝试
 ```
 
-参数为 `attempts / stop_on_success / reflect / publish`。成功尝试也先经过启用的提炼、发布步骤，再退出循环；循环在尝试前后检查取消。调用 `publish` 不代表所有草稿都能发布，产物验证与发布条件由 Runtime 和记忆组件执行。
+参数为 `attempts / stop_on_success / reflect / publish`。成功尝试也先经过启用的提炼、发布步骤，再退出循环；循环在尝试前后检查取消。调用 `publish` 不代表所有草稿都能发布，产物验证与发布条件由 Learning 和 Memory 执行。
 
-`ExplorationRunner.attempt()` 装配内部 Agent 流程。外层决定何时再次尝试，内层决定该次任务中如何交替决策与执行。跨任务队列由新增 Campaign 上下文提供；迁移效果的自动对照评测仍未实现。
+`ExplorationRunner.attempt()` 装配内部 Agent 流程。外层决定何时再次尝试，内层决定该次任务中如何交替决策与执行。跨任务队列由 Campaign 上下文提供；迁移效果的自动对照评测仍未实现。
 
 ## 用配置选择方法
 
-HexaShell 最新预设通过 `openrsi hexashell` 运行：外层 `native_policy` 协调仿真主线程与策略进程，内层 `robot_cells` 决定 LLM → Python cell → 工具反馈 → 图像裁剪的顺序。配置的 `cell_method` 可选择自定义流程；工具、模型服务与日志由 Runtime 装配。旧 Shell 方式通过 `--mode shell` 显式选择，其流程名为 `shell_commands`。见 [HexaShell](../../../docs/hexashell.md)。
+HexaShell 最新预设通过 `openrsi hexashell` 运行：外层 `native_policy` 协调仿真主线程与策略进程，内层 `robot_cells` 决定 LLM → Python cell → 工具反馈 → 图像裁剪的顺序。配置的 `cell_method` 可选择自定义流程；工具、模型服务与日志由 Runtime 装配。旧 Shell 方式通过 `--mode shell` 显式选择，其流程名为 `shell_commands`。见 [HexaShell](../../methods/hexa_shell/README.md)。
 
-PyRUA-Lean 提供 `pyrualean` 工作流与 `native_policy` 上下文：独立策略进程运行 OpenRSI 内的 Python cells、感知与运动学，仿真主线程按序执行它发出的原生关节动作。`start / next_action / execute / finish` 的顺序由 Workflow 决定，预算、去重、进程清理与评分由 Runtime 负责。通过 `openrsi pyrualean` 或 `serve robodojo --rollout pyrualean` 运行，不能混用 `agent` 或 `shell` 上下文。可通过 `policy` 配置开放 `robo.pi0_pick`，复用统一 VLA 服务与动作记录。见 [PyRUA-Lean](../../../docs/pyrualean.md)。
+PyRUA-Lean 提供 `pyrualean` 工作流与 `native_policy` 上下文：独立策略进程运行 OpenRSI 内的 Python cells、感知与运动学，仿真主线程按序执行它发出的原生关节动作。`start / next_action / execute / finish` 的顺序由 Workflow 决定，预算、去重、进程清理与评分由 Runtime 负责。通过 `openrsi pyrualean` 或 `serve robodojo --rollout pyrualean` 运行，不能混用 `agent` 或 `shell` 上下文。可通过 `policy` 配置开放 `robo.pi0_pick`，复用统一 VLA 服务与动作记录。见 [PyRUA-Lean](../../methods/pyrua_lean/README.md)。
 
 不同运行入口需要不同的执行上下文：
 
@@ -166,7 +170,7 @@ workflow = registry.build({"name": "one_decision"}, context_kind="agent")
 
 `execute()` 只接受当前尚未执行的决定。方法不能绕过调用去重、真实步数校验、工具预算、取消或线程约束。
 
-在方法的共享配置中，用 `components.workflow.factory` 指向 `openrsi.methods.my_method.workflow:Workflow`；底层原生配置仍使用 `method.name`。`python -m openrsi methods create my_method` 默认生成配置和说明；需要独有流程时再添加可选工作流，见 [可运行示例](../../methods/example/README.md)。加载器仍检查 `context_kind`；Agent 装配会在启动服务前检查验证和角色编排所需的接口。
+在方法的共享配置中，用 `components.<组件名>.workflow.factory` 指向 `openrsi.methods.my_method.workflow:Workflow`；底层原生配置仍使用 `method.name`。`python -m openrsi methods create my_method` 默认生成配置和说明；需要独有流程时再添加可选工作流，见 [可运行示例](../../methods/example/README.md)。加载器仍检查 `context_kind`；Agent 装配会在启动服务前检查验证和角色编排所需的接口。
 
 若将方法发布为独立扩展包，可在扩展包的 `pyproject.toml` 注册：
 
@@ -179,17 +183,17 @@ one_decision = "my_rsi.workflows:OneDecision"
 
 ## 当前扩展边界
 
-方法能够重组的粒度取决于执行接口。Agent 的 `execute()` 已经包含工具执行与记忆写入，不能只修改 Workflow 就把两者任意拆开；Agent 上下文也没有后台监督操作。若研究需要新的操作或并发方式，应先扩展 `core` 契约及 Runtime，再编写调用它的方法。
+方法能够重组的粒度取决于执行接口。Agent 的 `execute()` 已经包含工具执行与记忆写入，不能只修改 Workflow 就把两者任意拆开；Agent 上下文也没有后台监督操作。若研究需要新的操作或并发方式，应先扩展 `core` 契约及所属子系统的执行上下文，再编写调用它的方法。
 
-各子系统职责见 [代码架构](../../README.md)，执行机制见 [Runtime](../../runtime/README.md)，外层经验流程见 [记忆驱动的规划与探索](../../../docs/memory-guided-exploration.md)。
+各子系统职责见 [代码架构](../../README.md)，执行机制见 [Runtime](../../runtime/README.md)，外层经验流程见 [记忆驱动的规划与探索](../../methods/harness_vla/README.md)。
 
-运动规划流程由 `workflows/motion_planning.py` 的 `MotionPlanningWorkflow` 提供，使用 `motion_planning` context：`done → observe → decide → execute`。Runtime 提供仿真和记录能力；关节或末端目标编译位于 robotics，可分别替换。参见 [接入说明](../../../docs/roboprobe-integration.md)。
+运动规划流程由 `workflows/motion_planning.py` 的 `MotionPlanningWorkflow` 提供，使用 `motion_planning` context：`done → observe → decide → execute`。Runtime 提供仿真和记录能力；关节或末端目标编译位于 robotics，可分别替换。参见 [接入说明](../../methods/robo_probe/README.md)。
 
-Shell 工具预设见 [HexaShell](../../../docs/hexashell.md)，Python cells 预设见 [PyRUA-Lean](../../../docs/pyrualean.md)。名称保留用于标识参考配置；公开方法的实现归入 OpenRSI，不在运行时导入第三方方法项目。两者复用统一实验记录和 RoboDojo 控制适配器。
+Shell 工具预设见 [HexaShell](../../methods/hexa_shell/README.md)，Python cells 预设见 [PyRUA-Lean](../../methods/pyrua_lean/README.md)。名称保留用于标识参考配置；公开方法的实现归入 OpenRSI，不在运行时导入第三方方法项目。两者复用统一实验记录和 RoboDojo 控制适配器。
 
-## EMERGE / EmbodiedEvo 预设
+## 多角色与知识更新
 
-`emerge`、`embodied_evo` 复用 AgentContext 的决策—执行契约。`orchestration/assembly` 根据配置装配独立 verifier 或持久代码/知识工具；两个名字表示参考方法预设，不另起服务或日志框架。EMERGE 的显式角色编排由专用预设启用；EmbodiedEvo 的 RoboDojo Playground 已支持刚体同场景 reset，冻结知识可供独立测试使用。具体 Campaign、环境限制和已验证范围由预设及接入说明确定，目录迁移不新增论文复现结论。具体流程与未实现部分见 [接入说明](../../../docs/emerge-embodied-evo.md)。
+[EMERGE-Policy](../../methods/emerge_policy/README.md) 配置角色协作、计划与验证恢复；[EmbodiedEVO](../../methods/embodied_evo/README.md) 配置持久代码和知识读写。两者使用公共 Agent 执行接口，各自的提示、阶段和权限仍由方法配置决定。
 
 外层 Campaign 的配置、内外层方法独立选择和 Trial 执行器扩展见[研究流程](../../../docs/research-workflows.md)。它不假定所有内层方法拥有相同运行上下文；内置适配 Agent 与 Exploration，其他宿主通过显式执行器接入。
 
@@ -199,6 +203,6 @@ Shell 工具预设见 [HexaShell](../../../docs/hexashell.md)，Python cells 预
 
 工作流通过 `context.decide(prepare=callback)` 取得当前观测、已选历史、反馈和本轮服务选项。回调返回新的 `DecisionInput` 继续规划，或返回 `Decision` 提前停止；执行上下文仍负责取消、预算、执行身份和日志。此操作为同步准备阶段，不提供后台监督。
 
-`execution/code/configuration.py::code_session_options()` 把 Playground/Test 转换为 `knowledge_access` 和 `allow_reset`；存储与代码会话不再读取阶段名称。RoboDojo Playground 的刚体同场景 reset 由宿主提供；cloth/fluid 不支持该快照重置，其他后端不能仅凭权限设置获得重置能力。
+`execution/code/configuration.py::code_session_options()` 把 Playground/Test 转换为 `knowledge_access` 和 `allow_reset`；存储与代码会话使用这些明确权限。RoboDojo Playground 的刚体同场景 reset 由宿主提供；cloth/fluid 不支持该快照重置，其他后端不能仅凭权限设置获得重置能力。
 
 `code_dialogue` 与模型 transport 解耦：更换流程时实现相同 context，重用 Execution 的请求重试、图片处理和代码执行，以及共享记录机制。`verification` 能力通过 `configure_verification` 接口装配，不要求用户工作流继承某个参考方法类。 验证结果会跨 `plan.read/push/resolve` 等只读操作保留，并携带被验证的调用、控制步与 `fresh` 标记；后续动作会重新验证，每条轨迹开始时清空。

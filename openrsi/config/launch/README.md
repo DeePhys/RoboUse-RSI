@@ -1,6 +1,6 @@
 # 配置驱动运行
 
-日常运行修改 YAML 方案，不需要修改 CLI Python 文件。
+本指南说明如何用 YAML 保存一条 CLI 启动命令。若要组合方法组件，先阅读 [Methods](../../methods/README.md)；本格式只负责选择命令和参数。以下命令从已安装 OpenRSI 的项目根目录执行。
 
 ```bash
 # 预览，不启动子进程、模型或仿真
@@ -16,7 +16,7 @@ openrsi launch --config openrsi/config/launch/icl_anchored.yaml --set action_hor
 bash openrsi/cli/scripts/launch.sh openrsi/config/launch/icl_anchored.yaml --dry-run
 ```
 
-没有安装 `openrsi` 可执行命令时，用 `.venv/bin/python -m openrsi.cli.main` 替代。YAML 需要 PyYAML（包含在项目 runtime 依赖中）；常规 CLI 和 JSON 配置不因此增加依赖。
+没有安装 `openrsi` 可执行命令时，用 `.venv/bin/python -m openrsi.cli.main` 替代。YAML 解析使用项目依赖中的 PyYAML。
 
 ## 格式
 
@@ -89,13 +89,13 @@ run:
 
 ## 示例
 
-- `memory_guided_robodojo.yaml`：启动通用 Agent 与经验探索外循环；内部组件配置见 `config/experiments/memory_guided_exploration.yaml`，依赖和复现边界见 [方法指南](../../../docs/memory-guided-exploration.md)。
+- `memory_guided_robodojo.yaml`：启动通用 Agent 与经验探索外循环；内部组件配置见 `config/experiments/memory_guided_exploration.yaml`，依赖和复现边界见 [HarnessVLA 指南](../../methods/harness_vla/README.md)。
 - `icl_anchored.yaml`：Codex、xhigh、anchor 记忆、10 步动作窗口。
 - `icl_batch.yaml`：独立 ICL 批次；前四个位置参数依次为轨迹数、推理档位、记忆策略、动作窗口。
 - `supervised_policy.yaml`：RoboCasa 的 `supervise pi05` 同步监督示例；策略和筛查服务需按原流程准备。RoboDojo 使用 [原生监督入口](../../orchestration/supervision/NATIVE.md)，不是该方案。
 - `robocasa_smoke.yaml`：通过 benchmark 入口运行 RoboCasa smoke test。
 - `policy_server.yaml`：读取现有模型定义并启动服务；先修改模型配置中的权重路径。
 
-这些示例用于明确配置形式，不表示本轮已经运行过对应仿真或模型。
+运行前需要按目标命令准备服务、权重、资产和解释器；外层预览通过不代表这些资源已经可用。
 
 `launch` 配置选择要执行的命令，`method` 配置选择目标执行器的流程，两者不是同一层。可替换方法的配置位置和支持范围见 [Methods 指南](../../methods/README.md)。

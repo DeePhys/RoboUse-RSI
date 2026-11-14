@@ -36,13 +36,13 @@ def test_public_analysis_commands_reach_relocated_handlers(
     "manifest", ["subsystem-migration", "method-components-migration", "method-extension-migration"]
 )
 def test_every_relocated_python_module_has_a_discoverable_destination(manifest):
-    moves = json.loads((ROOT / f"docs/{manifest}-20261112.json").read_text())["moves"]
+    moves = json.loads((ROOT / f"tests/fixtures/migrations/{manifest}.json").read_text())["moves"]
     for old, new in moves.items():
         assert (ROOT / new).is_file(), (old, new)
         # The latest split deliberately restores method-owned source paths.
-        restored = json.loads((ROOT / "docs/method-extension-migration-20261112.json").read_text())[
-            "moves"
-        ].values()
+        restored = json.loads(
+            (ROOT / "tests/fixtures/migrations/method-extension-migration.json").read_text()
+        )["moves"].values()
         if (
             old != new
             and old not in restored

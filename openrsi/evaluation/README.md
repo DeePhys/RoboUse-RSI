@@ -16,8 +16,8 @@
 
 错误、超时或缺失评分不能算作已评分的任务失败；结果保留未知值。加速评测要求完整配对并同时报告成功率、执行状态和工作量，不以未完成的运行计算加速倍数。
 
-失败诊断的模型输入使用 `memory/context/diagnosis.py`，模型检测在 `detection/vlm.py`；将诊断转换为修复行动的流程在 `orchestration/recovery`。目前不新增空的 `diagnosis/` 目录。
+失败诊断的模型输入使用 `memory/context/diagnosis.py`，模型检测在 `detection/vlm.py`；将诊断转换为修复行动的流程在 `orchestration/recovery`。诊断输入与诊断后的行动分别归属 Context 和 Orchestration。
 
-原 `openrsi analysis ...` CLI 保持可用；对应 Python 模块已迁入本子系统。
+从项目根目录运行 `python -m openrsi analysis status runs` 查看进度；离线分析命令和所需记录格式见下方指南。
 
 [记录读取](records/README.md) · [加速评测](../../docs/inference-acceleration.md) · [记录格式](../runtime/RECORDING.md)

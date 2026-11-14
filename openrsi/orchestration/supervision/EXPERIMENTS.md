@@ -1,10 +1,10 @@
-# Spotter 六组实验
+# Spotter 监督实验配置
 
-配置对照本地原 Spotter 的 `README_zh.md`「复现论文结果」和「配置参考」，版本见 `licenses/Spotter-NOTICE.txt`。代码仍按 OpenRSI 原有 config、memory、context、methods、runtime、integrations 分工；运行不依赖原 Spotter 目录。
+本文介绍六种监督条件的配置、示范要求与结果比较。来源版本见 [Spotter 来源说明](../../../licenses/Spotter-NOTICE.txt)。运行前按对应 benchmark 的监督指南准备模型、环境和服务；运行不依赖原 Spotter 仓库。
 
 ## RoboCasa / RoboTwin
 
-现有 `supervise` 入口新增六个显式预设：
+`supervise` 提供六个显式预设：
 
 | 表中条件 | `--preset` | 差异 |
 | --- | --- | --- |
@@ -85,6 +85,6 @@ python -m openrsi analysis supervision-compare --manifest comparison.json
 python -m openrsi ui runs
 ```
 
-前者生成清单同名 HTML，比较结束状态、成功判定和各角色调用数；后者查看每轮交互、图像和控制数据。旧 transcript / shell 日志专用查看器不再移植。
+前者生成清单同名 HTML，比较结束状态、成功判定和各角色调用数；后者查看每轮交互、图像和控制数据。
 
-验证以本次合并回归为准。配置覆盖六个条件不代表已完成六组真实模型评测，也不表示已经复现论文成功率。
+比较时固定任务、种子、策略权重与预算，并分别记录模型调用协议。配置名称表示实验条件，论文成功率需要通过相应任务集上的实际运行验证。

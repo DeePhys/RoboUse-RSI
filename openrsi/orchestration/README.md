@@ -18,3 +18,7 @@
 工作流由 `orchestration.registry` 注册；参考方法通过配置选择，也可接入自己的编排。阶段权限会转换为代码会话和知识存储的明确约束；测试期不能写入冻结知识。
 
 [工作流与扩展接口](workflows/README.md) · [方法装配](../methods/README.md) · [Memory](../memory/README.md) · [Execution](../execution/README.md)
+
+## 使用入口
+
+从项目根目录运行 `python -m openrsi methods run emerge_policy --dry-run`，查看角色和工作流的装配结果。实际运行前按 [方法说明](../methods/emerge_policy/README.md) 配置模型服务和环境。需要自定义流程时，从 [方法模板](../methods/example/README.md) 选择已有工作流，再按接口扩展必要的操作。

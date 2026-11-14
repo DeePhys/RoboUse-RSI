@@ -1,17 +1,12 @@
-# RoboScope Kit inference acceleration
+# 共享策略服务与并发评测
 
-OpenRSI uses [RoboScope Kit](https://github.com/MINT-SJTU/RoboScope-Kit) to share a
-policy process across native RSI workflows and coordinate concurrent evaluation.
-The integration targets model lifetime, request transport, and evaluation throughput.
-It does not claim faster model kernels, quantization, compilation, or a changed Pi05 model.
+OpenRSI 通过 [RoboScope Kit](https://github.com/MINT-SJTU/RoboScope-Kit) 复用策略进程，并以有界队列调度多个实验。本指南介绍安装、比较配置和报告含义；测量对象是模型生命周期、传输与端到端吞吐，不是模型内核、量化或精度变化。
 
-## Installation
+## 安装
 
-The supported package is `roboscope-kit==0.8.0b33` (Python 3.11 or newer). Its source
-fallback is the exact revision `9174d1b6fb557c0285deb4b3d7d28cc66e2f4ba4` of the upstream
-repository, with the package under `packages/roboscope-kit`.
+需要已配置好的控制器、策略和 RoboDojo 仿真环境，见 [环境安装](../environment/README.md)。集成固定使用 `roboscope-kit==0.8.0b33`，源码回退版本为 `9174d1b6fb557c0285deb4b3d7d28cc66e2f4ba4` 下的 `packages/roboscope-kit`。
 
-Run the installer for each interpreter that imports the integration:
+从项目根目录，为实际导入集成的各解释器安装：
 
 ```bash
 bash environment/setup-roboscope.sh
@@ -19,248 +14,67 @@ bash environment/setup-roboscope.sh .venvs/reference-policy/bin/python
 OPENRSI_SETUP_NATIVE_FFMPEG=1 bash environment/setup-roboscope.sh .venvs/robodojo/bin/python
 ```
 
-The default interpreter is `.venv/bin/python`. The installer requires an existing
-virtual environment with its validated NumPy version. It installs Kit without
-dependency resolution, installs MessagePack only when missing, and checks that
-Torch, torchvision, NumPy, Triton, and NVIDIA package versions remain unchanged.
-It does not change RoboDojo sources or install another simulator. Environments
-that inherit simulator packages still need Kit available to their own interpreter.
+默认使用 `.venv/bin/python`。脚本要求已有虚拟环境，以 `--no-deps` 安装 Kit，仅在缺少时补装 MessagePack，并检查 Torch、torchvision、NumPy、Triton 和 NVIDIA 包版本没有改变。FFmpeg 选项仅在缺少可执行文件时链接已有的 `imageio-ffmpeg` 二进制。
 
-Native RoboDojo evaluation invokes `ffmpeg` by name. The optional environment
-flag above creates a missing `bin/ffmpeg` link to the binary already bundled with
-`imageio-ffmpeg`; existing executables are preserved. Episode `PATH` includes the
-selected simulator and policy interpreter directories, plus `machine.bin_paths`.
-Set `machine.benchmark_root` to the RoboDojo source checkout containing
-`env/global_configs.py` and `third_party/IsaacLab`; it is exported as `ROBODOJO_ROOT`.
-It defaults to `machine.data_root` for installations that keep source and assets together.
+OpenRSI 保留自己的 RoboDojo 宿主与原生评分；安装此传输组件不等于安装上游 Kit 的 benchmark runner，也不会应用其仿真器补丁。
 
-Before claiming queue work, both normal runs and dry runs import the selected
-methods' dependencies in their actual interpreters, discover Isaac packages
-without booting them, and check FFmpeg and the benchmark source tree. A missing
-dependency stops the comparison before episodes are consumed. The local model
-environment needed these additional packages for the non-VLA methods:
-`h5py==3.16.0`, `transforms3d==0.4.2`, `httpx==0.28.1`, `httpcore==1.0.9`,
-`anyio==4.14.2`, and `h11==0.16.0`. They were installed only where missing with
-`--no-deps`; existing Torch and NumPy versions were preserved.
+## 比较的含义
 
-Kit's upstream benchmark runner is a separate integration: its RoboDojo manifest
-requires Kit's simulator patches and `XPolicyLab/policy/RoboScopeKit/deploy.py`.
-The OpenRSI acceleration comparison retains OpenRSI's existing benchmark host,
-task scoring, and native method execution. Installing this transport does not
-make an unpatched RoboDojo checkout an upstream Kit benchmark runtime.
+两组都使用相同 Kit RPC、策略权重和方法设置：
 
-## Method scope
-
-The comparison includes the existing eight reference workflows: RoboICL, Spotter,
-RPent / Harness VLA, RoboProbe, HexaShell, PyRUA-Lean, EMERGE, and EmbodiedEvo.
-Each retains its own planner, tools, observations, action contract, memory, and
-recording. Method names denote the existing OpenRSI integrations, whose reproduction
-limits are described in the [paper acceptance baseline](rsi-paper-acceptance.md).
-
-The evaluator selects `emerge_policy_robodojo.yaml`, the verified-policy EMERGE
-preset, rather than the explicit multi-role orchestration preset. For EmbodiedEvo
-it adapts `embodied_evo.example.json` to one attached RoboDojo Playground run with
-fresh knowledge storage and the instructions from `embodied_evo.robodojo.example.json`.
-The native host supports same-scene reset for rigid objects; cloth/fluid reset
-is unsupported. The evaluator does not schedule a full Playground/Freeze/Test
-campaign. Throughput results therefore cover these selected
-presets, not every capability of the integrated methods. Keep the same preset in
-both arms when adding a different workflow to the comparison.
-
-Only methods and configurations that call a VLA use the shared Pi05 service.
-RPent and EMERGE delegate VLA subtasks; Spotter supervises a frozen policy;
-PyRUA-Lean can enable policy delegation. RoboICL, RoboProbe, HexaShell, and
-EmbodiedEvo can operate through LLM actions or code without Pi05. Their inclusion
-measures end-to-end workflow throughput and does not imply that Kit accelerates
-their external LLM provider. Preserve whether policy delegation is enabled in
-each comparison arm.
-
-A shared model does not imply shared episode state: reset, task instruction,
-random state, and request identity must remain scoped to the caller's episode.
-Queued concurrent requests must not reorder actions within an episode. Kit's
-batch API alone is not evidence of a vectorized model implementation; report
-native model batching only when the adapter actually implements it.
-
-## Comparison protocol
-
-Both arms use the same Kit RPC integration and policy weights:
-
-| Arm | Evaluation scheduling | Policy lifetime |
+| 条件 | 调度 | 策略生命周期 |
 | --- | --- | --- |
-| Baseline | Serial cases | A private policy service for each case that needs it |
-| Accelerated | Concurrent cases through a bounded queue | One shared Pi05 service |
+| `off` | 逐条串行 | 每条需要 VLA 的实验启动自己的策略服务 |
+| `on` | 有界并发 | 每个方法阶段共享一个 Pi0.5 服务 |
+| `compare` | 两组配对，方法之间交替组别顺序 | 分别采用上述设置 |
 
-This comparison measures the combined effect of shared model lifetime and
-concurrent scheduling. It does not isolate Kit RPC against the earlier transport,
-or attribute all elapsed-time changes to model inference. Record the requested
-and actual concurrency; GPU memory can limit a machine to one simulator even
-when requests share a policy service.
+因此比较的是共享模型与并发调度的组合效果，不是 Kit RPC 相对旧传输的单因素比较。`workers`、`policy_workers` 和 `sam3_workers` 限制实际并发；若显存只允许一个仿真器，就不能声称获得仿真重叠收益。
 
-The local 24 GB GPU configuration keeps SAM3 on CUDA and limits methods that
-load SAM3 to one simulator (`sam3_workers: 1`). It also caps VLA methods at one
-simulator (`policy_workers: 1`): measured native simulator memory is about 8 GiB
-and Pi0.5 occupies about 7.4 GiB, leaving too little margin for two simulators.
-Methods without either model request two workers (`workers: 2`). Both arms use
-the same SAM3 model and device. For a method capped
-at one worker, any improvement from the accelerated arm must come from the
-measured service lifetime and overhead; there is no simulator overlap to claim.
+共享策略不共享 episode 状态。任务指令、随机状态、reset 和请求身份仍按调用者隔离，同一 episode 内的动作不能乱序。批量请求接口本身也不证明模型进行了向量化推理。
 
-Match tasks, layouts, seeds, model versions, prompts, method budgets, memory
-snapshots, and scoring in both arms. Keep cold startup, model load, policy request
-latency, simulator execution, and total wall time distinguishable where measured.
-Report per-method success and execution status alongside throughput. A timeout,
-policy failure, missing recording, or incomplete counterpart is not a successful
-timing sample. Do not infer speedup from a dry run or an unfinished comparison.
+## 配置方法与资源
 
-## Running and reporting
+复制 [配置示例](../openrsi/config/experiments/acceleration_8methods.local.json) 为 `runs/acceleration-config.json`。源文件含机器相关路径，必须逐项修改后使用：
 
-The supplied [local configuration](../openrsi/config/experiments/acceleration_8methods.local.json)
-uses the existing Pi05 checkpoint, SAM3 checkpoint, RoboDojo assets, and Codex
-binary under `/home/xiongzx/projects`. It compares all eight methods on
-`stack_bowls`, seed 0, layouts 0 and 1, with a 200-step budget and up to 20 model
-decisions. That is 32 episodes across two arms, a small throughput comparison
-rather than a full task-suite success-rate evaluation. The model is
-`gpt-6-astra` with `medium` reasoning in both arms.
+| 配置 | 内容 |
+| --- | --- |
+| `output` | 未占用的结果目录 |
+| `cases` | 明确的 task、seed、layout |
+| `machine` | 解释器、模型服务、资产、端口、模型与推理档位 |
+| `machine.benchmark_root` | 含 `env/global_configs.py` 与 `third_party/IsaacLab` 的 RoboDojo 源码根目录 |
+| `machine.data_root` | 仿真资产根目录；不要混同模型权重目录 |
+| `policy` | `pi05_rlinf` 及 checkpoint、tokenizer、动作排列等设置 |
+| `max_steps` | 控制步上限 |
+| `case_timeout_seconds / startup_timeout_seconds` | 轨迹与服务启动超时 |
 
-Run these commands from the repository root. Edit the `machine` paths and
-`policy.settings` when moving to another machine. Use a fresh `output` directory
-for a changed configuration; the original HarnessVLA output remains separate.
+Pi0.5 `59999` 的动作排列配置见 [参考模型指南](native-tool-setup.md)。两个比较组必须保持相同的权重、精度、工具、SAM3 设备、提示、记忆、任务、种子和预算。
 
-### Acceleration switch
+此运行器支持八种方法的特定配置，使用范围见 [各方法指南](../openrsi/methods/README.md)。只有实际调用 VLA 的配置才使用共享 Pi0.5；纯 LLM 或代码动作的吞吐变化不意味着外部 LLM 推理被加速。
 
-Use `--acceleration on` or `--acceleration off` to evaluate only the selected
-mode. The same optional top-level configuration field is `"acceleration": "on"`
-or `"acceleration": "off"`. The CLI overrides the configuration file. If neither
-specifies a mode, the default is `compare`, preserving the existing paired run.
-`--acceleration compare` explicitly requests both arms.
+EMERGE 使用 `emerge_policy_robodojo.yaml` 的验证恢复预设；EmbodiedEVO 使用附着 RoboDojo 的单次 Playground，不自动安排完整冻结与测试。刚体可同场景 reset，布料和流体不支持该快照重置。比较其他工作流时应同时修改两组配置。
 
-| Selection | Cases executed | Scheduling and model lifetime |
-| --- | --- | --- |
-| `on` | Accelerated arm only | Configured parallelism, bounded by `workers`, `policy_workers`, and `sam3_workers`; one Pi05 service per method phase where used |
-| `off` | Baseline arm only | One worker; a private Pi05 service per episode where used |
-| `compare` (default) | Both arms | Alternating arm order across methods, with paired speedup reporting |
-
-For the supplied eight-method, two-layout configuration, `on` and `off` each
-run 16 episodes; `compare` runs 32. Turning acceleration off disables shared
-model lifetime and concurrent episodes in this evaluator. Both modes still use
-the Kit queue/RPC integration and require its dependencies. This option applies
-to `evaluate acceleration`; it does not change ordinary native launch commands.
-Model weights, precision, method budgets, and scoring are unchanged by the switch.
+## 运行与恢复
 
 ```bash
-# Enable acceleration, using a fresh output directory.
-.venv/bin/python -m openrsi evaluate acceleration \
-  --config openrsi/config/experiments/acceleration_8methods_retest.local.json \
-  --acceleration on --output runs/acceleration-on --dry-run
-
-# Disable acceleration, using a separate output directory.
-.venv/bin/python -m openrsi evaluate acceleration \
-  --config openrsi/config/experiments/acceleration_8methods_retest.local.json \
-  --acceleration off --output runs/acceleration-off --dry-run
+python -m openrsi evaluate acceleration --config runs/acceleration-config.json --acceleration compare --dry-run
+python -m openrsi evaluate acceleration --config runs/acceleration-config.json --acceleration compare
 ```
 
-Remove `--dry-run` to start the selected run. `--output` overrides the configured
-directory. When using YAML (including generic `launch` recipe options), quote
-the values as `acceleration: "on"` or `acceleration: "off"` so YAML does not parse
-them as booleans. Only the strings `on`, `off`, and `compare` are accepted.
+预览会在所选解释器中检查方法依赖、Isaac 包、FFmpeg 和源码位置，但不启动模型或仿真。预览通过仅表示启动条件通过检查。真正执行前应确保 GPU 容量足够，避免与已有仿真争用资源。
 
-A single-mode run can finish successfully without a comparison arm. Its report
-records `acceleration`, `requested_modes`, and `single_mode_run`; speedup and
-time reduction remain unset. Task failure or budget exhaustion with a valid score
-still counts as completed execution; an execution error produces a nonzero exit.
-Resume requires the same effective mode and output directory. Older snapshots
-without the new field retain their `compare` behavior. Switching modes requires
-a new output directory; results from separate runs are not automatically paired.
-`--report` reads the recorded mode and cannot be combined with mode/output overrides.
-
-### Paired comparison and reports
+只运行一个条件时，使用 `--acceleration on` 或 `--acceleration off`，并为其指定独立的 `--output`。CLI 覆盖配置；省略时默认 `compare`。YAML 中必须写字符串 `acceleration: "on"` 或 `"off"`，避免被解析为布尔值。两种模式均需安装 Kit。
 
 ```bash
-.venv/bin/python -m openrsi evaluate acceleration --config openrsi/config/experiments/acceleration_8methods.local.json --dry-run
-.venv/bin/python -m openrsi evaluate acceleration --config openrsi/config/experiments/acceleration_8methods.local.json
-.venv/bin/python -m openrsi evaluate acceleration --config openrsi/config/experiments/acceleration_8methods.local.json --resume
-.venv/bin/python -m openrsi evaluate acceleration --report runs/acceleration-8methods-20261110-v3
+python -m openrsi evaluate acceleration --config runs/acceleration-config.json --resume
+python -m openrsi evaluate acceleration --report runs/<比较输出目录>
 ```
 
-Dry-run validates and displays the planned comparison without launching models
-or simulators. Use resume to retain completed cases and continue interrupted
-work according to the controller's recorded state. The report must distinguish
-completed measurements from pending or failed cases. Resuming retains task
-scores but disables speedup reporting because interrupted timing is not a
-continuous paired measurement.
+恢复要求有效配置、模式和输出目录与原运行一致，保留已完成任务。更换模式或参数应使用新目录。`--report` 读取已记录的模式，不能同时覆盖模式或输出；不同独立运行不会自动配对。
 
-`version: 1` identifies the configuration schema. `cases` contains explicit
-`task`, `seed`, and `layout` values. `max_steps` bounds simulator execution;
-`case_timeout_seconds` and `startup_timeout_seconds` bound case execution and
-service startup. The `machine` section selects interpreters, assets, model,
-reasoning effort, ports, and native workflow budgets. `policy` selects the
-shared `pi05_rlinf` model and its unchanged model settings. The controller
-records the resolved configuration and requires an identical one for resume.
+## 阅读报告
 
-On a machine already running HarnessVLA, stop its existing batch controller
-cleanly before starting a GPU comparison. Keep its batch configuration and result
-directory intact for its own `launch-batch --resume` command. Do not terminate
-processes by broad name matching or reuse its active result directory.
+同时报告任务成功率、执行状态、实际控制步、模型调用量和墙钟耗时。正常完成且有评分的任务失败仍是有效执行；超时、策略异常、记录缺失或对照未完成不能充当成功的计时样本。
 
-## Local validation (2026-11-10)
+单条件运行保留 `acceleration`、`requested_modes`、`single_mode_run`，不填写配对加速倍数。恢复过的比较保留任务结果，但禁用加速报告，因为中断后的时间不是连续配对测量。模型请求重试不重放机器人动作，重试耗时计入总时间；无法取得的 token 用量保留未知。
 
-The targeted acceleration, service, native-method and launcher regression run
-passed 108 tests using `.venvs/reference-policy/bin/python`. Ruff and shell syntax
-checks passed. This does not claim the entire repository test suite passed: the
-minimal controller environment lacks several optional dependencies, and the
-existing UI changes have separate architecture-test failures.
-
-A real saved `stack_bowls` observation was replayed through the pinned Kit server
-and the existing 3.35B Pi0.5 checkpoint. Model loading took about 20.0 seconds;
-four `[50,14]` action requests took 0.292, 0.115, 0.112 and 0.127 seconds including
-RPC. Interleaved episodes with identical seeds produced bit-identical matching
-action chunks, while each episode's second request advanced its RNG state.
-These are integration checks, not an end-to-end speedup measurement. Evidence is
-under `runs/acceleration-validation/inference-result.json`.
-
-The native RoboDojo capture check produced 90 camera records with nonzero RGB
-images under `runs/acceleration-validation/native-capture-4/camera/`. The earlier
-startup attempts are retained for diagnosis and excluded from the fresh `-v3`
-comparison. Original HarnessVLA results remain under
-`runs/rpent-generalization-control`; its controller stopped with `interrupted`
-status and no surviving owned processes.
-
-## Failure analysis and repair validation (2026-11-11)
-
-The initial `runs/acceleration-8methods-20261110-v3` comparison finished with
-22 scored executions and 10 execution errors; none of the scored executions
-achieved the task. Of the 22 task failures, 17 reached 200 control steps, four
-EmbodiedEvo runs exhausted 20 decisions at 18 control steps, and one RoboProbe
-run ended at 183 steps. These endpoints do not establish why the underlying
-robot policy failed the task. Detailed case records and repair mappings are in
-`runs/acceleration-validation/previous-run-failure-analysis.json`.
-
-| Method | Execution errors | Cause | Repair |
-| --- | ---: | --- | --- |
-| RoboICL | 4 | The 20-decision limit raised an exception before final score/receipts were saved. IK guards shortened action chunks, so actual execution was 167–190 steps. | Finalize at the configured decision limit, score the actual environment state, and record `budget_exhausted`, actual steps and dialogue turns. No padded actions or fabricated success. |
-| HexaShell | 4 | Both pinned robot geometry files were missing; import-only preflight missed the asset check. | Restore `X5A.urdf` and `robot_model.npz` using the checked-in manifest; verify size/SHA256 during preflight and native worker startup. |
-| EMERGE | 2 | Layout 0 planner calls timed out at 360 seconds. One failed log also shows an unrelated remote plugin catalogue HTTP 503. | Disable unused plugin discovery for structured model calls; allow one 180-second attempt retry inside the same 360-second total deadline, retaining all attempt evidence. |
-
-The exact remote cause of the EMERGE stalls is not proven. Both previously
-failed inputs were replayed unchanged, including model, reasoning effort,
-schema and 21 hash-verified images, and succeeded on the first attempt in
-16.02 and 11.26 seconds. Evidence is in the `emerge-*-timeout-replay-20261111`
-directories under `runs/acceleration-validation` (the baseline directory is
-`emerge-timeout-replay-20261111`). Timeout retries do not replay robot actions;
-failed-attempt token usage remains explicitly unknown and all wall time counts.
-
-The retest configuration is
-`openrsi/config/experiments/acceleration_8methods_retest.local.json`, targeting
-`runs/acceleration-8methods-20261111-v4`. It preserves the original task,
-layouts, seed, model, control/decision budgets and worker caps. Repairs apply
-equally to both arms; the three repaired methods run first. Small repair smoke runs are separate from the 32-episode
-comparison and must not be included in its speedup results. Reports now expose
-executed step/LLM-call totals and warn about differing work between arms.
-LLM-call counts denote logical service operations; individual transport attempts
-and incomplete token accounting after timeouts are retained in `attempts.json`.
-
-The repair regression suite passed 129 tests and six subtests in the selected
-policy interpreter. The recorded summary, verified asset receipts and both
-previous-input replays are in
-`runs/acceleration-validation/repair-validation-20261111.json`. This is not a
-claim that the entire repository test suite was run.
+若两组实际步数或调用次数不同，应同时解释工作量差异。冷启动、模型加载、策略请求、仿真执行和总时间有记录时应分开报告；不能仅根据一组更早失败就认定系统更快。

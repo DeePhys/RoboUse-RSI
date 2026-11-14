@@ -52,16 +52,6 @@ ActionPolicy.predict_actions(context) → ActionChunk → ExecutionReceipt
 
 历史 `observation/v1` 记录仍能恢复公共字段，但其中旧的 `environment_state` 整体丢弃，不再恢复到公共观测。旧字段内部的预算也不推断迁移；新的预算通过明确的 `episode_step_limit` 保存。
 
-## Python 接口迁移
-
-- `EpisodeRunner(agent=...)` → `EpisodeRunner(policy=...)`；`ActionPolicy.decide()` → `predict_actions()`。
-- `EpisodeRunner.from_services(agent_role=...)` → `policy_role=...`；默认角色名仍为 `planner`。
-- `ServiceAgent` → `ServiceActionPolicy`。
-- 重复的 `benchmark.protocol.Benchmark/BenchmarkCodec` 定义移除，使用 `core.ports.Environment/EnvironmentCodec`。
-- `SessionInput`、`JudgeResponse` 在 `integrations/providers/judge_contracts.py`；文件读取与会话续接只在该服务边界提供。
-- `InterventionError` → `PrimitiveExecutionError`。
-- `Observation.environment_state` 移除；原生数据使用显式接口，步数预算使用 `episode_step_limit`。
-- 未使用的 `Camera`、`Gripper`、`JSONRecord`、`ScreenResult` 已删除。没有保留旧 Python 转发入口；CLI 用法保持不变。
 
 ## 实验事件契约
 

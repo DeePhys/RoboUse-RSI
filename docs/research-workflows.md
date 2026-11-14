@@ -4,10 +4,10 @@ OpenRSI 将“如何改进方法”与“如何执行当前任务”分开。一
 
 ```mermaid
 flowchart TD
-    C[配置与 CLI] --> O[methods：外层 Campaign]
-    O --> R[runtime：创建独立 Trial]
-    R --> I[methods：内层 Agent / Exploration]
-    I --> A[components：决策、记忆、计划、检测、工具]
+    C[配置与 CLI] --> O[Orchestration：外层 Campaign]
+    O --> R[CampaignRunner：创建独立 Trial]
+    R --> I[Orchestration：内层 Agent / Exploration]
+    I --> A[公共子系统：决策、记忆、计划、检测、工具]
     A --> S[runtime/services → integrations：模型与 benchmark]
     S --> E[真实评分与统一交互记录]
     E --> O
@@ -23,11 +23,11 @@ flowchart TD
 | 选择下一场景、尝试次数、何时冻结与测试 | `orchestration/workflows/campaign.py` | `trial / freeze / finish` |
 | 单场景尝试、反思、经验发布 | `orchestration/workflows/exploration.py` | `attempt / reflect / publish` |
 | 决策、原语调用与反馈 | 内层方法、`orchestration/agents` | 现有 Agent 契约 |
-| 计划分支、知识读写、候选评分 | `components` | 可复用算法和工具 |
+| 计划分支、知识读写、候选评分 | `orchestration/planning`、`memory`、`execution/tools` | 可复用算法和工具 |
 | 运行隔离、取消、资源释放、日志 | `orchestration/campaign/runner.py` 及各 Trial 执行器 | `core/campaign.py` |
 | 模型和环境协议 | `integrations` | 现有服务与 benchmark 适配器 |
 
-没有新增顶层 experiments、skills 或独立论文方法包。代码不会附带学习好的任务程序、历史记忆或模型资产。
+运行前需要准备内层方法的模型、仿真资产和服务；项目不附带已学习的任务程序或历史记忆。
 
 ## 启动跨场景流程
 
@@ -100,7 +100,7 @@ planning:
 
 对应服务必须实现 `{observation, candidate} → prediction` 和 `{observation, candidate, prediction} → {score, reason?}`。同时开放 `plan.imagine`。它逐个预测、评分，返回最高分候选，**不会执行候选**；结果带 `predicted: true`，控制步为 0。服务请求走统一记录链路，不能把预测图像当作真实机器人训练帧。
 
-这里是通用候选评估接口，尚未接入 EMERGE 官方 Cosmos/Robometer 的条件输入和评分来源约束；其已核对 WAM 核心是 best-of-N 候选择优，不应将通用接口或多步树搜索视为等价复现。未配置模型服务时该工具不会出现。原有 WAM 候选 rollout 保留自己的动作协议；后续应共享候选与评分契约，避免重复实现。
+这里是通用候选评估接口，尚未接入 EMERGE 官方 Cosmos/Robometer 的条件输入和评分来源约束；其已核对 WAM 核心是 best-of-N 候选择优，不应将通用接口或多步树搜索视为等价复现。未配置模型服务时该工具不会出现。原有 WAM 候选 rollout 保留自己的动作协议；比较候选选择机制时，需要同时核对输入、评分和实际执行协议。
 
 ## 扩展方法与执行器
 
@@ -115,9 +115,9 @@ my_cells = "my_package.runtime:CellsTrial"
 
 执行器实现 `validate(config)` 与 `run(config, directory, *, reset, cancel)`，必须负责生命周期、统一交互记录和原生评分，并返回含布尔 `success` 的结果。只有被配置选中的插件会加载。可以在 Python 中通过 `CampaignRunner(..., executors={...})` 注入执行器。
 
-现有独立 PyRUA/HexaShell 仿真宿主尚未提供内置 Campaign 执行器，不能把名称填入 `executor` 就视为已接通。PyRUA 离线候选程序的生成、筛选、改写算法仍需依据其公开实现核对；本次增加的外层接口不等于复现了该算法。
+现有独立 PyRUA/HexaShell 仿真宿主尚未提供内置 Campaign 执行器，不能把名称填入 `executor` 就视为已接通。PyRUA 离线候选程序的生成、筛选、改写算法仍需依据其公开实现核对；外层 Campaign 接口本身不实现该算法。
 
-## 数据与验收
+## 输出与结果检查
 
 ```text
 runs/<实验>/<运行>/
@@ -134,7 +134,7 @@ runs/<实验>/<运行>/
 
 LLM 图文训练数据、LeRobot 数据继续由原有导出器集中保存，不复制进 Campaign 索引。UI 可读取各 Trial 的原有日志；目前没有新增 Campaign 总览页面。禁止覆盖已有 Campaign 输出，也不提供自动断点重执行，以免重复机器人动作。
 
-`tests/test_campaign.py` 使用确定性执行器及真实 Agent/记录链路检查跨场景知识共享、新测试会话、冻结校验、取消与模型声明不能冒充成功；`tests/test_planning.py` 检查恢复分支、计划状态恢复及预测不会执行动作。这些属于架构验收，未运行官方世界模型，不构成论文效果复现。
+`tests/test_campaign.py` 使用确定性执行器及真实 Agent/记录链路检查跨场景知识共享、新测试会话、冻结校验、取消与模型声明不能冒充成功；`tests/test_planning.py` 检查恢复分支、计划状态恢复及预测不会执行动作。这些测试验证程序行为；知识是否有效仍需独立任务和对照实验。
 
 ## 组合方法与知识协议
 

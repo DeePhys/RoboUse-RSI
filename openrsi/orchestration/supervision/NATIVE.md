@@ -2,17 +2,7 @@
 
 这条流程让 Pi0.5 执行动作，LLM 按窗口检查任务进展。连续出现风险后，LLM 用当前观测判定是否干预；OpenRSI 执行有限的修复原语，交回策略，再复核一次。执行、筛查和判定是不同角色，筛查与判定可以共用一个模型服务。
 
-Spotter 的 short/full context、1-shot 和无 screener 判定已接入本入口，六份可编辑配置见 [实验配置](EXPERIMENTS.md)。这些新增组合通过离线闭环测试；下述旧实测记录仅对应当时的 Pi0.5 + Codex 配置。
-
-已用 **RoboDojo + Pi0.5 + Codex / `gpt-6-astra`** 实跑检测、干预、交回和复核闭环。最近的抓剪刀轨迹发生两次干预，但最终任务失败；流程可运行与任务成功分别记录。完整过程及模型输入输出见 [监督运行实测案例](../../../docs/examples/supervision-20261031/README.md)。
-
-| 想了解什么 | 对应内容 |
-| --- | --- |
-| 运行 RoboDojo + Pi0.5 + LLM | 本页的启动步骤与配置 |
-| 运行 RoboCasa / RoboTwin 监督实验 | [另一套监督入口](README.md)，参数与本页不同 |
-| 筛查、干预和复核实际看到了什么 | [抓剪刀实测案例](../../../docs/examples/supervision-20261031/README.md) |
-| 记忆单元与采样方式 | [Memory 指南](../../memory/README.md) |
-| 服务定义与角色绑定 | [Services 指南](../../runtime/services/README.md) |
+Spotter 的 short/full context、1-shot 和无 screener 条件见 [实验配置](EXPERIMENTS.md)。本页给出底层监督入口；通过方法配置使用时见 [Spotter](../../methods/spotter/README.md)。RoboCasa/RoboTwin 使用 [另一套入口](README.md)，参数不能混用。
 
 ## 启动一条轨迹
 
@@ -42,7 +32,7 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venvs/pi05/bin/python -m openrsi.cli.ma
 
 ### 2. 配置筛查与判定模型
 
-为这条轨迹使用一个新的结果目录。下面让两个角色都使用 `xhigh`，与实测案例一致：
+为这条轨迹使用一个新的结果目录。下面让两个角色都使用 `xhigh`，可按实验要求分别调整：
 
 ```bash
 mkdir -p runs/my-supervised-trial
@@ -76,7 +66,7 @@ JSON
 
 要做 no-screener 实验，设置 `screening: false, judge_without_screen: true`，每个执行窗口直接进入 judge，修复后窗口仍只允许验证。仅设置 `screening: false` 保留原来的“关闭监督”语义。
 
-角色可以绑定不同服务，适配器必须支持本流程的 `prompt / images / schema → 结构化 JSON` 契约。`structured_chat` 对接 Qwen，支持 `enable_thinking: false`；`structured_responses` 对接 GPT Responses；`codex_structured` 使用本机 Codex。三者均有离线接口测试，真实仿真实测记录仍只涵盖上面的 Codex 组合。`chat_http` 的消息合同不同，不能直接替换。
+角色可以绑定不同服务，适配器必须支持本流程的 `prompt / images / schema → 结构化 JSON` 契约。`structured_chat` 对接 Qwen，支持 `enable_thinking: false`；`structured_responses` 对接 GPT Responses；`codex_structured` 使用本机 Codex。调用时必须提供与所选服务匹配的地址、模型和凭据。`chat_http` 的消息合同不同，不能直接替换。
 
 ### 3. 启动仿真与监督循环
 
@@ -116,7 +106,7 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 
 筛查在后台进行，策略最多超前执行一个窗口。达到边界后等待筛查结果；筛查线程只处理已复制的证据，不调用仿真。判定和修复使用当前状态，而不是直接在旧筛查帧上执行计划。
 
-例如实测的第 4、5 个筛查窗口分别是 30–40、40–50 步；处理第二次报警时，策略已经执行到第 60 步，因此专家看的是第 50、60 步图像。它在第 60 步决定修复，而不是回到第 50 步。全程没有场景回滚。
+例如第 4、5 个筛查窗口若分别是 30–40、40–50 步；处理第二次报警时，策略已经执行到第 60 步，因此专家看的是第 50、60 步图像。它在第 60 步决定修复，而不是回到第 50 步。全程没有场景回滚。
 
 修复后调用策略 `reset()`，丢弃干预前的待执行预测；这不是重置仿真。策略从修复后的观测重新生成动作。下一窗口绕过普通筛查，直接由 `judge` 复核；复核 schema 只允许 `continue / stop`，计划必须为空，不能立刻再次干预。`continue` 表示允许策略继续，不等于确认修复成功。
 
@@ -126,9 +116,9 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 | --- | --- | --- |
 | 策略动作数 | 示例为每 chunk 10 步 | 策略配置 `settings.horizon` |
 | 每个监督窗口 | 默认 1 个 chunk | CLI `--window-chunks` |
-| 筛查升级条件 | 连续 2 次 `risk >= 7`；低风险清零连续计数 | `WindowSupervisor` 构造参数，当前 CLI 未暴露 |
-| 后台超前 | 最多 1 个策略窗口 | 当前 `run_episode()` 的运行方式 |
-| 整条轨迹干预次数 | 最多 2 次 | `WindowSupervisor.max_interventions`，当前 CLI 未暴露 |
+| 筛查升级条件 | 默认连续 2 次 `risk >= 7`；低风险清零连续计数 | reviewer 的 `supervision.confirm_windows / risk_threshold` |
+| 后台超前 | `bounded: true` 最多超前 1 窗；false 同步等待 | reviewer 的 `supervision.bounded` |
+| 整条轨迹干预次数 | 构造默认 2 次，方法配置可以覆盖 | reviewer 的 `supervision.max_interventions` |
 | 单次修复 | 最多 4 个原语、40 个控制步 | `config/control/supervision.py` |
 | 原语 | `nudge / rotate / gripper`，显式选择左右臂 | 判定 schema 与执行桥接 |
 | 平移 / 旋转幅度 | 向量范数最多 0.05 m / 0.35 rad | 共享修复约束 |
@@ -152,7 +142,7 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 
 本路径使用 `InteractionMemory()` 保存完整的策略窗口、修复交互和零动作 judge 注释。未配置历史选项时，`recent_memory` 仍取最近6条执行交互摘要，字段是 `start / end / source / executed / feedback`。`supervision.history.telemetry_chunks` 可改变该长度；普通策略窗口的 `feedback` 为空，修复交互携带执行反馈。筛查与判定也记录在事件和调用文件中。
 
-`keep_recent_turns > 0` 时，judge 还接收首轮及近期判定的图片和决定，较旧轮保留截短文本；screen 不接收 judge 历史与示范。此选择不采用 ICL 时间采样或 GAP，也不发送完整策略动作数组。运行时从进程内统一记忆取上下文，`memory.json` 是结束时的导出文件。旧默认配置第77步的输入见 [案例中的复核请求](../../../docs/examples/supervision-20261031/README.md#修复后的复核)。
+`keep_recent_turns > 0` 时，judge 还接收首轮及近期判定的图片和决定，较旧轮保留截短文本；screen 不接收 judge 历史与示范。此选择不采用 ICL 时间采样或 GAP，也不发送完整策略动作数组。运行时从进程内统一记忆取上下文，`memory.json` 是结束时的导出文件。在 UI 中选择对应模型请求即可检查实际保留的证据。
 
 ## 结果与文件
 
@@ -178,20 +168,7 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 
 参数是包含 `trajectory/` 的父目录。输出位于 `visualization/`，包括 `three-cameras.mp4`、`keyframes.jpg`、`screening.png`，并生成 `summary.json`。视频由已记录观测帧合成，不代表实际运行的墙钟时间。加 `--audit` 会额外调用模型做事后审查；它不属于在线筛查，也不会修改原来的动作或分数。
 
-## 实测结果与实现位置
-
-2026-10-31 的 `general_pickup` 实测要求“把薄荷绿色剪刀拿起 10 cm”：
-
-| 统计 | 结果 |
-| --- | --- |
-| 总控制步数 | 200 = 183 策略步 + 17 修复步 |
-| 策略窗口 / 记忆单元 | 19 / 21（19 个策略窗口 + 2 次修复） |
-| 在线模型调用 | 23 = 15 次筛查 + 6 次普通判定 + 2 次修复后复核 |
-| 修复与复核 | 60→67，77 步复核；107→117，127 步复核 |
-| 预算拦截 | 157、177、197 步，共 3 次 |
-| 最终结果 | `benchmark_terminal`，score=0，success=false |
-
-两次修复都释放或撤离了模型判断为错误目标的物体，但交回后策略仍再次接近错误目标。这条记录证明监督调度与预算约束走通，不证明干预提高了成功率。
+## 实现与扩展边界
 
 | 职责 | 文件 |
 | --- | --- |
@@ -204,4 +181,4 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 | 原语调用与实际仿真动作 | `execution.tools.ModelAPI.execute_plan`、`orchestration/recovery/execution/robodojo_supervision.py` |
 | Pi0.5 模型加载与推理 | `integrations/models/pi05_flash.py` |
 
-运行编排由 OpenRSI 实现，第三方仅提供模型和 benchmark；不导入 Spotter 或 RoboICL 方法包。当前原生修复分支未接入 VLA 委托修复、多轮交互规划、在线经验学习或完整像素反投影规划。监督另一个 LLM 执行的通用闭环也尚未由这条轨迹验证。
+运行编排由 OpenRSI 实现，第三方仅提供模型和 benchmark；不导入 Spotter 或 RoboICL 方法包。当前原生修复分支未接入 VLA 委托修复、多轮交互规划、在线经验学习或完整像素反投影规划。该入口以窗口策略为被监督对象，不提供任意 Agent 图的后台监督。

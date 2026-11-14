@@ -1,10 +1,10 @@
 # 原生工具会话与参考模型
 
-这套配置让 LLM 在一个持久 SDK 会话里读取经验、调用 SAM3 定位、委托 Pi0.5 或执行运动原语。OpenRSI 的 runtime 执行动作并返回真实回执；SDK 管理模型会话和上下文压缩。第三方只提供 SDK、模型和 benchmark，不导入 RPent。
+这套配置让 LLM 在一个持久 SDK 会话里读取经验、调用 SAM3 定位、委托 Pi0.5 或执行运动原语。OpenRSI 的执行器执行动作并返回真实回执；SDK 管理模型会话和上下文压缩。第三方只提供 SDK、模型和 benchmark，不导入 RPent。
 
 ## 依赖与下载
 
-需要 Linux、NVIDIA GPU、本机 Codex 登录，以及已配置好的 RoboDojo / Isaac Sim 5.1 环境。仿真准备见 [环境指南](../environment/README.md)。本机 RTX 4090 24GB 同时运行仿真、Pi0.5 和 SAM3 时约占 23GB 显存。
+需要 Linux、NVIDIA GPU、本机 Codex 登录，以及已配置好的 RoboDojo / Isaac Sim 5.1 环境。仿真准备见 [环境指南](../environment/README.md)。仿真、Pi0.5 和 SAM3 会共同占用显存，应为三个进程预留资源。
 
 源码固定版本见 [model-sources.json](../environment/model-sources.json) 和 [benchmark-sources.json](../environment/benchmark-sources.json)。将源码检出到清单中的目录，分别准备 Python 3.11 环境。以下命令从项目根目录运行：
 
@@ -45,7 +45,7 @@ cp data/checkpoints/pi05_robodojo_59999_jax/assets/arx_x5_sim/norm_stats.json \
   data/checkpoints/pi05_robodojo_59999_torch/RoboDojo/arx_x5/norm_stats.json
 ```
 
-这里 `pi05_aloha` 是转换器使用的网络结构配置；推理使用 `pi05_robodojo_arx_x5`。配置里的 tokenizer 指向 `data/tokenizers/paligemma/tokenizer.model`，应使用官方 PaliGemma tokenizer（本机已验证 MD5 `1420adc9856720a559e8a87284b195e2`），不更换词表。
+这里 `pi05_aloha` 是转换器使用的网络结构配置；推理使用 `pi05_robodojo_arx_x5`。配置里的 tokenizer 指向 `data/tokenizers/paligemma/tokenizer.model`，应使用官方 PaliGemma tokenizer（对应 MD5 `1420adc9856720a559e8a87284b195e2`），不更换词表。
 
 **checkpoint 的排列需要显式配置。** 指定 `59999` 的训练状态、动作与归一化统计采用 `[左臂6, 左夹爪1, 右臂6, 右夹爪1]`。参考 RLinf 接口默认却按 `[左臂6, 右臂6, 左夹爪1, 右夹爪1]` 处理。本项目示例设置 `checkpoint_layout: interleaved`，在适配边界重排输入/输出，并将增量动作 mask 修正为 `(6,-1,6,-1)`。权重和网络不变。`grouped` 保留字面参考行为用于诊断，不能用于该 checkpoint 的有效结果比较。
 
@@ -72,7 +72,7 @@ PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m openrsi serve robodojo \
 
 `max-steps` 是上限，仍服从任务自己的限制。`general_pickup` 原生上限为 200 步。新运行使用新的结果目录，避免覆盖审计文件。
 
-只读复用：取探索配置中的 `run` 内容，设 `experience.mode: evaluate`，不加外层探索流程。运行前后会核对经验库快照。冻结计划和重放的配置方法见 [记忆驱动指南](memory-guided-exploration.md#感知与冻结计划)。
+只读复用：取探索配置中的 `run` 内容，设 `experience.mode: evaluate`，不加外层探索流程。运行前后会核对经验库快照。下文给出冻结计划与重放示例；探索开关和双层记忆配置见 [HarnessVLA](../openrsi/methods/harness_vla/README.md)。
 
 ## 服务边界
 
@@ -112,4 +112,4 @@ Path("runs/pickup-replay.yaml").write_text(yaml.safe_dump(config, sort_keys=Fals
 PYCONFIG
 ```
 
-沿用上面的宿主命令，将 `--agent-config` 改为 `runs/pickup-replay.yaml`，并使用新的 `--results-root`。本机完整实测计划与配置另存为 `runs/rpent-parity-20261102/pickup-plan.json` 和 `runs/rpent-parity-20261102/replay.yaml`。重放复用同一 capability 执行器，`GroundedPlanAgent` 不调用规划模型。
+沿用上面的宿主命令，将 `--agent-config` 改为 `runs/pickup-replay.yaml`，并使用新的 `--results-root`。重放复用同一 capability 执行器，`GroundedPlanAgent` 不调用规划模型。

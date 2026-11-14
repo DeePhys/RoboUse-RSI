@@ -167,7 +167,7 @@ roles:
 
 提示词正文位于 prompts/*.md。支持的模板使用 `{{name}}`，不执行 Python；切换为内联 `instructions` 时将继承的 `instructions_file` 设为 null。修改提示词不会自动改变工具能力；Schema、权限和数值约束来自实际注册。
 
-## 验证与范围
+## 运行与比较的边界
 
 默认方法保持各自的工作流、模型调用和探索设置。组合新机制应另建实验，不改写参考方法的含义。新工厂先通过接口和行为测试，再在相同模型、工具、环境、seed 和预算下比较任务效果、时间和调用成本。
 
@@ -177,33 +177,4 @@ roles:
 
 [context_agent_managed.yaml](examples/context_agent_managed.yaml) 接入 WorkingContext：主 Agent 调用 context.read / context.replace 编辑工作文档，memory.read 读取完整经历，knowledge.write 保存自己总结的 Skill/Lesson。workspace 是程序提供的操作能力，模型负责何时编辑、如何整理；没有强制新增一次整理模型请求。
 
-这与 context_model_selection.yaml 的独立模型筛选不同。原始记忆、任务和当前观测不能由 context.replace 改写；详见 [功能策略与实现边界](../../docs/agent-controlled-functions.md)。
-
-## 原有路径的调整
-
-八种方法统一使用以下目录和方法 ID。`methods list`、`methods show` 输出标准名称；旧名仍可用于 `methods run/show` 和 `methods create --from`，复制后的工厂和资源引用会绑定到新方法。
-
-| 论文名称 | 目录 / 方法 ID | 兼容旧名 |
-| --- | --- | --- |
-| RoboICL | `robo_icl` | `roboicl` |
-| RoboProbe | `robo_probe` | `roboprobe` |
-| PyRUA-Lean | `pyrua_lean` | `pyrualean` |
-| HexaShell | `hexa_shell` | `hexashell` |
-| HarnessVLA | `harness_vla` | — |
-| EMERGE-Policy | `emerge_policy` | `emerge` |
-| Spotter | `spotter` | — |
-| EmbodiedEVO | `embodied_evo` | — |
-
-兼容别名只用于方法目录查询，不创建旧目录或旧 Python 包。外部配置中的 `openrsi.methods.<旧名>` 工厂、`methods/<旧名>/...` 路径和 `extends` 需要改用标准名称。底层后端命令、协议标识、已有环境目录和记录字段不属于方法 ID，不随目录改名。
-
-方法内部文件也按职责统一。旧的外部配置如引用以下文件或工厂，需要同步更新；仓库内引用已更新：
-
-| 原路径 | 当前路径 |
-| --- | --- |
-| `example/build.py` / `example.build:build` | `example/assembly.py` / `example.assembly:build` |
-| `harness_vla/workflow.py` / `harness_vla.workflow:prepare` | `harness_vla/campaign.py` / `harness_vla.campaign:prepare` |
-| `roboicl/prompts.py`、`roboprobe/prompts.py` | `robo_icl/prompt_rendering.py`、`robo_probe/prompt_rendering.py` |
-| `hexashell/prompts/01_rules.md`、`02_world.md`、`03_api.md` | `hexa_shell/prompts/` 下的 `rules.md`、`world.md`、`api.md` |
-| `hexashell/prompts/04_seeing.md`、`05_acting.md`、`06_checking.md` | `hexa_shell/prompts/` 下的 `perception.md`、`actions.md`、`verification.md` |
-
-配置示例的新旧文件名见 [配置示例](examples/README.md)。
+这与 context_model_selection.yaml 的独立模型筛选不同。原始记忆、任务和当前观测不能由 context.replace 改写；详见 [工作上下文接口](../memory/context/README.md)。

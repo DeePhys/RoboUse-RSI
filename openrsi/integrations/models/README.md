@@ -4,7 +4,7 @@
 
 Pi0.5、OpenWAM 及 RoboTwin 模型适配放在本目录；`observation.py` 等文件转换输入格式；`service.py`、`http.py` 负责进程或远程策略连接；`servers/` 提供协议服务端。
 
-模型兼容性不代表任意 checkpoint 都能执行该任务。通用动作校验与转换在 `robotics/motion/`，任务循环和模型调用预算在 Runtime。ICL 使用通用记忆与上下文组件，经 `execution/policies/icl/` 组装，不属于需要权重的原生模型。
+模型兼容性不代表任意 checkpoint 都能执行该任务。动作表示转换在 `robotics/representations/`，控制算法在 `robotics/motion/`，任务循环与执行预算由 Orchestration 和 Execution 负责。RoboICL 使用模型服务、示范与上下文选择，不是这里加载的原生策略权重。
 
 ## 模型注册名
 

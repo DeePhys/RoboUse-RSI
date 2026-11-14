@@ -60,7 +60,7 @@ Run:
         --checkpoint <checkpoints>/pi05-robocasa-H50
 
   Run it from the repository root (the module lives in rpc/). The venv is the
-  Python 3.12 one with lerobot installed; see docs/upstream/README.md section 4.2.
+  Python 3.12 one with lerobot installed; see environment/README.md.
 """
 
 from __future__ import annotations

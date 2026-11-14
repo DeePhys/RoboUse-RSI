@@ -22,3 +22,13 @@ HarnessVLA 的 `components.exploration.learning.distiller` 可以选择 `{role: 
 Learning 的功能还可以由正在执行任务的 Agent 承担：读取交互经历，生成或修订 Skill/Lesson，再调用 knowledge.write。这条路径使用 memory/knowledge 的权限、版本和冻结机制，不强制调用独立 ExperienceLearner，也不经过其特定的草稿 frontmatter 校验。knowledge.write 本身仅保存内容；生成与修订内容的决策才是 Learning。
 
 例如 EmbodiedEVO 使用这条路径。主 Agent 同时维护上下文和知识的示例见 [context_agent_managed.yaml](../methods/examples/context_agent_managed.yaml)。程序和模型都可以调用相同操作，不要求五个功能各自拥有独立 Agent。
+
+## 配置与运行
+
+从项目根目录预览探索与提炼配置：
+
+```bash
+python -m openrsi methods run --config openrsi/methods/examples/learning_exploration.yaml --dry-run
+```
+
+实际运行需要模型、环境和可写知识目录。准备阶段产生的草稿、发布知识和测试结果应分开保存；如何启用探索、冻结并复用知识，见 [HarnessVLA](../methods/harness_vla/README.md)。

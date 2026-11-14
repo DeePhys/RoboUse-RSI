@@ -77,25 +77,3 @@ distiller:
 ```
 
 `MyLearner(services=..., **settings)` 实现 `extract(evidence, *, cell, images=(), **options)`。返回值遵守 [Learning](../../learning/README.md) 的草稿协议，并经过同一发布检查。这里的 factory 是用户需要实现的扩展，不是包内预置类。默认不填 distiller 时继续使用 distiller_role 指向的模型服务。
-
-## 文件名迁移
-
-仅调整示例文件名；继承关系、参数和运行协议保持原义。外部命令使用旧文件名时，按下表修改路径。
-
-| 原文件名 | 当前文件名 |
-| --- | --- |
-| `agent-prompt.yaml` | [orchestration_prompt.yaml](orchestration_prompt.yaml) |
-| `code-agent.yaml` | [orchestration_code_agent.yaml](orchestration_code_agent.yaml) |
-| `delegated-task.yaml` | [orchestration_delegation.yaml](orchestration_delegation.yaml) |
-| `workflow-recovery.yaml` | [orchestration_recovery.yaml](orchestration_recovery.yaml) |
-| `agent-managed-context.yaml` | [context_agent_managed.yaml](context_agent_managed.yaml) |
-| `model-context.yaml` | [context_model_selection.yaml](context_model_selection.yaml) |
-| `memory-recent.yaml` | [context_recent.yaml](context_recent.yaml) |
-| `memory-anchors.yaml` | [context_anchors.yaml](context_anchors.yaml) |
-| `memory-indices.yaml` | [context_indices.yaml](context_indices.yaml) |
-| `knowledge-readonly.yaml` | [context_readonly_knowledge.yaml](context_readonly_knowledge.yaml) |
-| `execution-python-cells.yaml` | [execution_python_cells.yaml](execution_python_cells.yaml) |
-| `execution-robot-api.yaml` | [execution_robot_api.yaml](execution_robot_api.yaml) |
-| `code-evaluation.yaml` | [evaluation_code_verifier.yaml](evaluation_code_verifier.yaml) |
-| `verification-supervision.yaml` | [evaluation_supervision.yaml](evaluation_supervision.yaml) |
-| `learning-exploration.yaml` | [learning_exploration.yaml](learning_exploration.yaml) |

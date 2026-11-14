@@ -10,7 +10,7 @@
 
 组件可以使用 Code 或 Model 实现，同一个组件可以承担多类职责。五个功能框不表示必须创建五个 Agent，也不规定运行顺序；方法决定实际工作流。
 
-这是首页的功能与架构概览，不是完整目录或 Python 导入图。Core、配置和 CLI 等辅助目录见[代码架构](../../openrsi/README.md)；具体组合的兼容要求见[功能组合](../functional-composition.md)，功能状态见[支持清单](../capabilities.md)。
+这是首页的功能与架构概览，不是完整目录或 Python 导入图。Core、配置和 CLI 等辅助目录见[代码架构](../../openrsi/README.md)；具体组合的兼容要求见[功能组合](../functional-composition.md)，方法设置与使用范围见[方法指南](../../openrsi/methods/README.md)。
 
 ## 重新生成
 

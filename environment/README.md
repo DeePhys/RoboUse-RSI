@@ -16,7 +16,7 @@
 | `restore-benchmark-sources.py` | 只反向移除已知历史补丁，恢复固定版本的上游源码；冲突则停止 |
 | `migrations/` | 已退役补丁的反向迁移依据；新安装不应用 |
 | `llamafactory-requirements.in` / `llamafactory-resolved.txt` / `finetuning-sources.json` | 独立 LoRA 环境的依赖与源码/模型版本 |
-| `check-finetuning.py` / `check-lora-adapter.py` | 用官方转换器检查截断，验证保存的 adapter 并重新加载推理；见 [微调实测](../docs/qwen3-vl-lora-smoke.md) |
+| `check-finetuning.py` / `check-lora-adapter.py` | 用官方转换器检查截断，验证保存的 adapter 并重新加载推理；见 [对话微调指南](../docs/finetuning.md) |
 | `setup-benchmarks.py` | 默认只校验源码；`--prepare` 初始化 RoboDojo 及嵌套子模块、移除旧补丁，然后校验上游原始源码 |
 | `smoke-unified.py` | `models` 检查模型组件；`sim` 检查 RoboDojo 的基础物理与相机 |
 
@@ -75,7 +75,7 @@ OPENRSI_ROBODOJO_VENV=/absolute/path/to/sim51 bash environment/install-robodojo.
 
 ## RoboDojo 布料环境
 
-`fold_clothes` 使用 `.venvs/robodojo-cloth`（Python 3.11 / Isaac Sim 5.1），与共享 `.venv`、Pi0.5 模型环境相互独立。已验证衣物场景初始化和三路 RGB 采集，并完成直控与 Pi0.5 监督各一条 200 步短轨迹，得分分别为 0 和 20/100，均未完成任务；见[实测报告](../docs/fold-clothes-validation-2026-11-02.md)。
+`fold_clothes` 使用 Python 3.11 / Isaac Sim 5.1，可使用上面的 RoboDojo 环境，或通过以下脚本创建 `.venvs/robodojo-cloth`。完整任务需要布料资产、可用 GPU 和已接受的 NVIDIA 许可；基础相机检查不能替代任务评测。
 
 ```bash
 bash environment/install-robodojo-cloth.sh
@@ -92,13 +92,6 @@ bash environment/install-robodojo-cloth.sh
 
 版本要求见 [NVIDIA 5.1 安装说明](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_python.html)；该版的 [Prims API 文档](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/py/source/extensions/isaacsim.core.prims/docs/index.html) 仍包含 `SingleClothPrim`。
 
-## 历史记录
-
-旧安装笔记、RoboICL 试跑笔记及三份验证输出已原样归档至
-本机 `runs/environment-history/2026-10-30/`，
-附原路径与 SHA256 清单。它们属于历史记录，旧入口和命令可能已失效。
-归档位于 Git 忽略的 `runs/`，仅保存在本机。这些记录不代表后续代码重构已重新完成 GPU 验证。
-
 
 ## RoboTwin / RoboCasa 兼容环境
 
@@ -111,7 +104,7 @@ RoboCasa v0.2 依赖，与共享 Python 3.12 / NumPy 2.3 环境不兼容，因�
 - `apply-robotwin-compat.py`：应用 RoboTwin 官方要求的 MPLib 调整，不修改共享下载缓存。
 - `benchmark-sources.json`：RoboTwin、RoboCasa、robosuite 和 RoboTwin cuRobo 的源码版本。
 - `install-benchmark.sh`：在已准备源码和编译工具的情况下，安装或恢复单个 benchmark 环境。
-- `.tools/cuda-12.1`：本机 RoboTwin cuRobo 的编译工具；不替换系统 CUDA。
+- CUDA 编译工具：按 RoboTwin/cuRobo 的版本要求准备，并将安装脚本使用的路径指向它。
 
 ```bash
 bash environment/install-benchmark.sh robotwin
@@ -126,16 +119,7 @@ bash environment/install-benchmark.sh robocasa
 `.venvs/<benchmark>/bin/python`；不存在时回退共享 `.venv`。
 直接在 Python 中调用 `load_benchmark` 时，须使用相应兼容解释器。
 
-本机资源安装和验证记录位于 `runs/benchmark-install/2026-10-30/`。
-RoboTwin 验证选择官方 `handover_block`（无需随机纹理库），RoboCasa 选择 `OpenSingleDoor`。
-这些检查不代表全部任务、策略效果或完整 benchmark 分数。
-
-RoboCasa v0.2 必须使用对应旧版资产；2026-10-30 安装时检查到的 Hugging Face `robocasa/robocasa-assets` 快照中，
-Objaverse XML 已改为新版结构，不能直接混用。本机从固定版本
-`Tej3/robocasa-v02-kitchen-assets@6710dc77871f283c94a06cf097be157c41bfe3e3`
-恢复旧版文件，镜像清单标注来源为 v0.2 官方 Box 下载地址。逐文件核对 ZIP CRC32，
-本地 SHA256 清单位于 `data/robocasa/downloads/v02-*-installed.json`；只下载差异，
-没有把远程 ZIP 的公布 SHA256 当作本机已完成的整包校验。
+RoboCasa v0.2 必须使用对应版本的资产。新版 Objaverse XML 的结构与旧版不兼容；准备资产时同时核对源码版本、资产来源和下载校验结果。不要仅凭目录同名混用不同发布版本。
 
 ## 原生工具会话与参考模型
 
@@ -143,7 +127,7 @@ Objaverse XML 已改为新版结构，不能直接混用。本机从固定版本
 
 ## LIBERO-PRO 参考环境
 
-使用独立 `.venvs/libero-pro`（Python 3.11 / MuJoCo 3.3.0 / robosuite 1.5.2）和 `.venvs/libero-policy`，源码固定版本见 [清单](libero-reference-sources.json)。官方 Pi0.5 已在沙拉酱入篮任务跑通完整轨迹。[安装命令与验证记录](../docs/libero-pro-validation-20261102.md)。不要用该环境替换现有 RoboDojo 或 RoboCasa 环境。
+使用独立 `.venvs/libero-pro`（Python 3.11 / MuJoCo 3.3.0 / robosuite 1.5.2）和 `.venvs/libero-policy`，源码固定版本见 [清单](libero-reference-sources.json)。配置与启动见 [LIBERO-PRO 指南](../docs/libero-pro.md)。不要用该环境替换现有 RoboDojo 或 RoboCasa 环境。
 
 ## 训练数据写入环境
 

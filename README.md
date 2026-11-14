@@ -53,7 +53,7 @@
 | [**Spotter**](openrsi/methods/spotter) | 在策略执行旁运行监督，确认异常后接管、修复并交回控制 |
 | [**EmbodiedEVO**](openrsi/methods/embodied_evo) | 在探索中积累 Skill/Lesson，冻结知识后交给新的 coding agent 读取使用 |
 
-这些是参考实现入口，接入范围与论文完整复现分别验收。当前支持程度见[能力清单](docs/capabilities.md)，方法特有的机制与效果要求见[验收基线](docs/rsi-paper-acceptance.md)。
+各方法 README 说明所需环境、可配置机制和实现边界。运行参考配置可以研究这些机制；论文效果复现还需匹配原实验的模型、工具、数据与预算。
 
 ## 快速开始
 
@@ -82,7 +82,7 @@ python -m openrsi methods run robo_icl --dry-run
 python -m openrsi methods run robo_icl
 ```
 
-当前包含 RoboDojo、RoboCasa、RoboTwin、LIBERO 与 LIBERO-PRO 的接入，以及 LLM/VLM、Pi0.5、OpenWAM 等模型接口。具体方法与环境的兼容范围见[支持表](docs/capabilities.md)，服务连接方式见[服务指南](openrsi/runtime/services/README.md)。
+当前包含 RoboDojo、RoboCasa、RoboTwin、LIBERO 与 LIBERO-PRO 的接入，以及 LLM/VLM、Pi0.5、OpenWAM 等模型接口。环境接口与控制约定见[Benchmark 指南](openrsi/integrations/benchmarks/README.md)，服务连接方式见[服务指南](openrsi/runtime/services/README.md)。
 
 ### 3. 打开实验界面
 
@@ -154,7 +154,7 @@ python -m openrsi methods run \
 | 安装环境、准备资产与服务 | [环境](environment/README.md) · [服务](openrsi/runtime/services/README.md) |
 | 理解系统设计、编写方法 | [架构](openrsi/README.md) · [功能组合](docs/functional-composition.md) · [方法与示例](openrsi/methods/README.md) |
 | 探索、经验提炼与独立测试 | [研究流程](docs/research-workflows.md) · [Learning](openrsi/learning/README.md) |
-| 查看支持范围与验证证据 | [能力清单](docs/capabilities.md) · [验收基线](docs/rsi-paper-acceptance.md) · [v0.5 检查记录](docs/v0.5-audit.md) |
+| 理解输入、执行反馈与结果 | [检查实验](docs/experiment-inspection.md) · [记录格式](openrsi/runtime/RECORDING.md) |
 | 开发与贡献 | [开发规范](CONTRIBUTING.md) · [完整文档索引](docs/README.md) |
 
 ## 来源与许可

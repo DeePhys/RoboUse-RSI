@@ -15,7 +15,7 @@ python -m openrsi methods run my_method --dry-run
 - 不需要独立验证时，删除 `components.verifier` 和 `roles.evaluation`，并将 `components.loop.workflow.name` 改为 `sequential`。
 - 在 `components.executor.execution` 中配置 `policies` 或 `code_session`，并在 `settings.yaml` 的 `components.controller.agent.allowed_tools` 中允许对应工具。
 
-默认配置需要 LIBERO 和模型服务；dry-run 不启动它们。工具权限与工具注册是两回事，只写允许调用的名字不会创建能力。
+以上命令从项目根目录执行；创建操作会写入 `openrsi/methods/my_method/`，请使用未占用的名称。默认配置需要 LIBERO 和模型服务；dry-run 不启动它们。工具权限与工具注册是两回事，只写允许调用的名字不会创建能力。
 
 ## 阅读和修改装配
 
@@ -47,7 +47,7 @@ knowledge:
 
 在 Agent 的 `allowed_tools` 中加入需要的 `knowledge.read`、`knowledge.write`、`knowledge.freeze`。只读测试使用 `access: "read"`，只允许 `knowledge.read`，并准备已有的冻结快照。
 
-知识工具可以单独使用，也可以与 `code_session` 组合。组合时，代码配置保留 `phase` 和执行预算，知识路径与发布权限只在 `knowledge` 声明；`playground` 对应可写知识，`test` 对应只读知识。旧方法将知识路径写在 `code_session` 的方式仍受支持，不要同时在两处声明。
+知识工具可以单独使用，也可以与 `code_session` 组合。组合时，代码配置保留 `phase` 和执行预算，知识路径与发布权限只在 `knowledge` 声明；`playground` 对应可写知识，`test` 对应只读知识。知识路径不要同时在 `knowledge` 和 `code_session` 两处声明。
 
 需要自定义记忆选择时，在自己的目录增加 `memory.py`，实现 `configure` 和 `build`，由 `components.history.memory.factory` 指向该类。也可从 RoboICL 开始，复用并修改 anchor 算法：
 

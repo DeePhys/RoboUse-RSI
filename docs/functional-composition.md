@@ -4,7 +4,7 @@ OpenRSI 的五个功能是 Orchestration、Context、Execution、Evaluation 和 
 
 这样组织是为了复用执行、反馈、记忆和记录能力，并在相同任务、模型、工具和预算下替换单个机制。配置一致性和接口测试只能证明装配行为；机制是否提高任务表现，需要实际对照实验。
 
-补充审查与实际调用边界见 [由程序或模型决定功能策略](agent-controlled-functions.md)。
+本文面向需要组合或替换组件的开发者。配置可先通过 `python -m openrsi methods run <方法名> --dry-run` 检查；模型和仿真资源须按所选方法另行准备。
 
 ## 三个设计维度
 
@@ -37,7 +37,7 @@ openrsi/
 └── config/         配置继承、组件编译、接口与绑定校验
 ```
 
-Context 的代码继续位于 `memory/`，避免同时建立两套存储和上下文系统。Learning 的提炼实现已从 `memory/distillation/` 移至 `learning/distillation/`。探索阶段何时调用学习由 Orchestration 决定；Learning 生成草稿，Memory 检查发布权限并管理版本。保存一份文本不意味着它成为可执行 Skill，也不意味着完成模型参数训练。
+Context 的代码位于 `memory/`，Learning 的提炼实现位于 `learning/distillation/`。探索阶段何时调用学习由 Orchestration 决定；Learning 生成草稿，Memory 检查发布权限并管理版本。保存一份文本不意味着它成为可执行 Skill，也不意味着完成模型参数训练。
 
 依赖上，Memory 不依赖 Learning、执行器或编排；Learning 可以使用记忆协议和记录读取接口，但不启动环境。Agent 装配层注入服务、工具和存储，核心算法不导入具体参考方法。架构测试同时检查函数内导入和相对导入。
 
@@ -114,13 +114,13 @@ ModelContext 只选择已有证据，不改写原始记录；它接收历史选�
 | HexaShell | 模型 coder + 程序 API、图像窗口和持久会话 | API 权限来自实际注册；不自动开启知识学习 |
 | HarnessVLA | 模型 controller + 程序工具执行 + 模型 VLA + 程序经验存储 | 探索、总结开关保持原值；不混入其他参考方法的工作流 |
 | EMERGE | 模型 controller / verifier + 程序计划恢复、历史管理和工具 | 当前历史整理是程序实现；模型通过工具写事实，不虚构独立记忆模型 |
-| Spotter | 程序并行编排与阈值规则 + 模型评审 + 策略执行 | 不改成每个动作前串行验证 |
+| Spotter | 程序窗口编排与阈值规则 + 模型评审 + 策略执行 | 按窗口筛查和接管；同步或有界异步由配置选择 |
 | EmbodiedEVO | 模型 controller 同时编排与写知识 + 程序会话、存储、冻结 | fresh agent / 只读测试继续由既有阶段协议约束 |
 
-## 验收和扩展范围
+## 扩展范围
 
-- 原有九个方法包及十个配置示例，编译后的运行参数与迁移前逐项比较；职责标注不改变原配置。
-- 行为测试检查多职责不重复调用、程序 Agent 无需生成服务、模型选历史不修改存储、程序验证不伪报成功、学习输出校验，以及程序/模型任务委托的真实执行回执。
-- 新增示例见 [配置示例](../openrsi/methods/examples/README.md)，可先 `--dry-run` 检查最终配置和绑定。
+自定义 Agent、ContextBuilder、Evaluator 和任务委托接入通用 `agent` 运行协议。原生工具会话自行维护历史，不能附加 ModelContext 或 WorkingContext；ICL、native cells、motion、window supervision 保留各自协议。不兼容的组合需要实现适配器，不能只更改配置名称。
 
-自定义 Agent、ContextBuilder、Evaluator 和任务委托当前接入通用 `agent` 运行协议。原生工具会话自己维护历史，不能附加 ModelContext 或 WorkingContext；ICL、native cells、motion、window supervision 保留自己的调用协议。不兼容的组合应扩展适配器，不能只更改名称。组件级独立成本归因、任意图调度及真实模型效果评测不由这次配置迁移自动完成。
+主 Agent 自主管理上下文的操作、版本和预算见 [Context 指南](../openrsi/memory/context/README.md)。方法可以复用公共基础操作，再通过 Prompt、规则或自定义工厂决定如何使用；一个功能由谁决策，应根据实际调用关系判断，而不只看 `implementation` 标签。
+
+[配置示例](../openrsi/methods/examples/README.md)提供程序 Agent、模型上下文、程序验证器和任务委托。组件级成本归因、任意计算图调度和完整模型参数训练不属于当前配置装配器的能力。

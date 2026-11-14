@@ -24,11 +24,11 @@ Agent 是可替换的决策组件：读取任务、观测和历史，返回工�
 | `memory/tool_memory.py` | 工具交互写入现有 `MemoryStore`，使用 full/anchor/recent 视图 |
 
 ```text
-runtime 构造 DecisionInput
+Runner 构造 DecisionInput
   → Agent 调用 context 组装信息
   → 注入的服务经 integrations 请求模型
   → Agent 返回 Decision
-  → runtime 校验并执行能力调用
+  → Runner 校验并执行能力调用
   → 保存实际反馈和新观测到 memory
   → 下一轮 DecisionInput
 ```
@@ -83,7 +83,7 @@ Agent 决定“下一次调用哪个工具、参数是什么”；`orchestration
 
 VLA 在一次委托开始和结束时重置预测缓存，避免在原语操作之后继续使用旧动作。委托指令传入策略观测，不改写环境任务指令。环境成功判定仍使用原任务。
 
-当前执行循环是同步、单线程拥有环境的实现。取消通过 `threading.Event` 协作进行：VLA 在控制步边界检查取消；已有同步原语完成或自身中断后归还控制。正在阻塞的模型请求受服务 timeout 约束，不承诺立即中断进程或网络请求。新通用循环不自动提供旧监督器的后台筛查调度。
+当前执行循环是同步、单线程拥有环境的实现。取消通过 `threading.Event` 协作进行：VLA 在控制步边界检查取消；已有同步原语完成或自身中断后归还控制。正在阻塞的模型请求受服务 timeout 约束，不承诺立即中断进程或网络请求。通用 Agent 循环不提供后台筛查调度。
 
 ## 原语清单与开放范围
 
@@ -97,7 +97,7 @@ VLA 在一次委托开始和结束时重置预测缓存，避免在原语操作�
 | `state()` | 读取机器人当前状态 | 公共 ModelAPI，RPC 名为 `read_state` |
 | `render()` | 获取相机图像 | 公共 ModelAPI |
 | `unproject(row, col, camera)` | 根据深度和相机标定，把像素转换成三维位置 | 公共 ModelAPI；需要后端提供深度/标定 |
-| `segment(text_prompt, camera)` | SAM3 文本分割，返回 mask 中心像素与置信度 | 可选独立服务；需安装依赖和权重，真实模型尚未验证 |
+| `segment(text_prompt, camera)` | SAM3 文本分割，返回 mask 中心像素与置信度 | 可选独立服务；需安装依赖和权重，后端需支持该操作 |
 | `view_env_state` / `back_project` | RoboDojo 当前观测与标定深度查询 | `serve robodojo --rollout agent` 的可配置 service_tools |
 | `locate` / `locate_region(bbox)` | 查询图像区域的三维中心、范围和最高表面点 | RoboTwin 的计划操作 / 后端方法 |
 
@@ -150,7 +150,7 @@ VLA 在一次委托开始和结束时重置预测缓存，避免在原语操作�
 
 - **通用 Agent**：Python 可通过 `register_primitive()` 绑定运动操作，通过 `CapabilityRegistry.register()` 绑定感知等能力。CLI 的 `primitives` 配置目前只接受公共白名单中标为 `motion` 的操作；不是上述所有能力都能直接填进该配置。策略委托单独通过 `policies` 配置启用。
 - **RoboDojo ICL 直控**：LLM 使用 `act` 提交动作序列，经转换和 IK 执行，不直接选择 `move_to`、`nudge` 等命名原语。
-- **RoboDojo 原生窗口监督**：修复计划仅开放 `nudge / rotate / gripper`，由 `execute_plan` 执行；没有开放任意策略委托或快照回滚。已有剪刀监督实跑使用这条路径，见[监督运行指南](../supervision/NATIVE.md)。
+- **RoboDojo 原生窗口监督**：修复计划仅开放 `nudge / rotate / gripper`，由 `execute_plan` 执行；没有开放任意策略委托或快照回滚。配置与运行见[监督运行指南](../supervision/NATIVE.md)。
 - **其他恢复流程**：RoboCasa/RoboTwin 等已有后端支持更多计划操作；具体 schema、参数和预算仍由对应执行器限制。
 
 因此，公共工具白名单、benchmark 已实现的控制能力，以及某次实验实际允许调用的工具，是三个不同范围。
@@ -222,7 +222,7 @@ CLI 保存每轮模型输入输出（由服务适配器负责）、`result.json`
 
 ## Qwen 检测、GPT 干预
 
-RoboDojo 窗口监督由 `WindowSupervisionWorkflow` 决定筛查和复核顺序，Runtime 保留有界后台筛查与主线程执行。检测和专家调用使用统一 `StructuredAgent`。`openrsi serve robodojo --rollout supervised --reviewer-config ...` 可分别绑定 `screen` 和 `judge`。
+RoboDojo 窗口监督由 `WindowSupervisionWorkflow` 决定筛查和复核顺序，监督运行器负责有界后台筛查与主线程执行。检测和专家调用使用统一 `StructuredAgent`。`openrsi serve robodojo --rollout supervised --reviewer-config ...` 可分别绑定 `screen` 和 `judge`。
 
 配置见 [reviewers.example.json](../../config/reviewers.example.json)：
 
@@ -233,19 +233,19 @@ judge  → codex_structured → GPT
 
 这两个适配器接收同一种 `prompt / images / schema` 请求，并在返回前校验 JSON。Qwen 需已运行兼容的多模态 chat endpoint；示例中的模型别名和端口需与部署一致。模型服务是否支持原生 JSON schema 约束可通过 `use_json_schema` 配置；即使关闭服务端约束，本地仍校验返回结果。同一个服务可绑定多个角色，角色指令与上下文不自动合并。
 
-## 记忆与旧 ICL 路径
+## 记忆与动作对话
 
 工具交互复用 `MemoryUnit`，通过 `CapabilityProtocol` 转换为 proposal、feedback、execution 和前后观测引用。完整执行记录保留在存储中；full/anchor 只决定本轮导出的上下文。
 
 一次 `policy.run` 是一个上层交互，其内部控制步使用 `parent_call_id` 和 trace ID 关联。默认上下文给出执行摘要、前后观测和 trace 引用，需要细节时再查询。原语执行的细粒度反馈由原语控制器提供，runtime 不把整个原语伪装成一个已执行控制步。
 
-原有 RoboDojo ICL 策略的特殊上下文、回执和 RPC 生命周期仍由 `execution/policies/icl/` 保留，以维持已有实验的输入输出语义；通用 `orchestration/agents` 只负责一次决策，不承载该策略的运行状态。原来的 `openrsi icl` 命令继续使用该策略适配器。新 Agent 循环不宣称已数值复现旧轨迹，也不把旧单体策略作为通用 Agent 的基类。
+RoboICL 的提示、示范与 anchor 规则在 `methods/robo_icl/`，公共动作对话在 `execution/policies/action_dialogue.py`。通用 Agent 只负责决策，不接管动作对话的独立运行状态。选择入口与支持的扩展接口见 [方法指南](../../methods/README.md)。
 
-## 验证范围
+## 运行与扩展
 
 `tests/test_agent_capabilities.py` 覆盖原语 → VLA → 直接动作的同一轨迹、真实步数记忆、委托截断、取消、零步拒绝、部分执行后异常、重复调用防重放、中途接管、full/anchor 视图、服务角色配置、图像协议和 CLI dry-run。测试使用确定性环境与模型响应，不代表新路径已完成真实 GPU benchmark 或在线模型的效果验证。
 
-文件经验、抓取技能、探索与冻结相对计划的组合配置见 [记忆驱动的规划与探索](../../../docs/memory-guided-exploration.md)。
+文件经验、抓取技能、探索与冻结相对计划的组合配置见 [HarnessVLA](../../methods/harness_vla/README.md)。
 
 `native_tools.py` 将持久 provider 工具会话接到相同的 Decision 接口。它每次只返回一个已注册工具调用，由 runtime 执行后传回真实反馈；任务终止时也会交付最后一次回执。`agent.kind: native_tools` 采用 provider 自身的会话上下文，不能再叠加 `anchored/recent` 采样。安装和完整示例见 [原生会话指南](../../../docs/native-tool-setup.md)。
 

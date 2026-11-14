@@ -1,52 +1,68 @@
-# Context：模型输入组织
+# Context：构造模型输入
 
-`context` 把已选择的观测、记忆、能力描述和指令组织成模型可读的输入。它不读取记忆源文件、不检索历史、不加载模型、不执行动作，也不调用模型 API。
+本模块把当前观测、历史交互、知识和工具说明组织为模型输入。它既包含纯程序渲染器，也提供通过注入服务工作的模型历史选择器，以及由调用者编辑的工作上下文。模型连接和请求协议由服务与接入层处理。
+
+## 选择实现
+
+| 实现 | 谁决定保留什么 | 行为 |
+| --- | --- | --- |
+| 普通 ContextBuilder | 预先配置的程序选择器 | 渲染已选择的历史、当前观测与工具契约 |
+| `context/model.py:ModelContext` | 独立模型调用 | 从给定候选交互中选择原始索引；不改写证据 |
+| `context/working.py:WorkingContext` | 当前 Agent 或调用程序 | 编辑工作文档；未覆盖的交互继续进入下一轮输入 |
+
+同名类型需要按模块区分：`context/types.py` 的 `ModelContext` 是语义数据；`context/model.py` 的 `ModelContext` 是模型选择构造器。工作流的 `run(context)` 则接收可执行操作接口，服务的 `CallContext` 表示调用身份，它们都不是提示词。
+
+## 输入和格式
 
 ```text
-integrations      → 当前观测、模型适配后的输入
-memory           → 已选择的历史、已校验的参考示例
-config           → 指令模板、图像规格、展示设置
-                         ↓
-                      context
-                         ↓
-                  agent → 注入的服务 → 模型请求
+观测 + 已选历史 + 任务/角色指令 + 允许的工具
+  → ContextBuilder
+  → DecisionInput / GenerationInput
+  → 服务适配器 → 实际模型请求
 ```
 
-## 与流程中的 context 区分
+通用结构化生成使用 `GenerationInput(prompt, images, schema)`。动作对话保留有顺序的观测、工具调用、回执和 GAP；代码控制保留提交的代码、标准输出、异常及请求图片；原生 SDK 会话由供应商维护自己的消息历史。共享记忆单元不要求所有模型使用同一种 wire 格式。
 
-本模块的上下文是模型输入数据。`methods` 的 `run(context)` 参数则是 子系统运行器提供的执行接口，可以调用 `decide()`、`execute()` 等操作；它不是 `ModelContext`，也不会作为提示直接发给 LLM。流程安排何时决策，Runtime 获取观测和记忆，最后由本模块组织输入。见 [方法调用关系](../../orchestration/workflows/README.md#流程如何运行)。
+系统指令和工具契约来自配置及实际注册接口；方法 Prompt 位于 `methods/<name>/prompts/`。修改历史选择与改变历史的展示格式属于两个独立步骤。图片顺序、观测来源和执行区间必须在转换后可追溯。
 
-## 文件职责
+## 由模型选择历史
 
-| 文件 | 职责 |
+```bash
+python -m openrsi methods run --config openrsi/methods/examples/context_model_selection.yaml --dry-run
+```
+
+该示例先保留完整候选历史，再让独立模型选择索引。模型不能找回已被上游 recent/anchor 过滤的记录，也不能更改原始交互。每次选择增加模型调用与成本，运行记录会保存选择和实际输入。
+
+## 由 Agent 编辑工作上下文
+
+[context_agent_managed.yaml](../../methods/examples/context_agent_managed.yaml) 展示一个 Agent 同时规划、整理上下文和写知识的配置。`WorkingContext` 提供工作文档，`ToolMemory` 保留完整交互，两者分开存储。
+
+| 工具 | 行为 |
 | --- | --- |
-| `types.py`、`strategies.py` | `ContextRequest → ModelContext`；组织当前观测或普通 ICL 上下文。历史选取及 anchor/gap 策略仍属于 memory。 |
-| `decision.py` | 根据可用工具与决策规则构建指令、图片附件和输出 schema。 |
-| `orchestration/supervision/context.py`（子系统外） | 为筛查、判定、干预后复查组织证据；执行者描述由调用方传入，风险阈值使用 runtime 的实际值。当前 repair schema 对应双臂 nudge/rotate/gripper 能力。 |
-| `reference_messages.py` | 把 memory 已准备好的参考记录渲染成观测、工具调用、执行回执、结果观测和 gap。 |
-| `observation_images.py`、`camera_prompt.py` | 摄像头附件的顺序、说明、校准矩阵呈现。 |
-| `image_budget.py` | 估算与检查上下文图片数量预算。 |
-| `cache.py` | 返回稳定文本的缓存边界位置，不修改历史，不写供应商缓存字段。 |
-| `telemetry.py`、`robocasa_telemetry.py` | 按观测格式排版遥测表格及传入的检测结果；不运行检测、不读取环境变量。 |
-| `screening.py`、`diagnosis.py` | 组织注入模型的风险筛查与失败原因诊断输入，不连接服务。 |
-| `experience.py`、`examples.py`、`annotation.py`、`attempts.py` | 渲染已加载的经验、示例、标注任务及失败尝试，不读取记忆文件、不检索、不连接服务。 |
-| `posthoc.py` | 为已保存轨迹组织事后评审输入。 |
+| `context.read()` | 读取正文、episode、版本、已覆盖索引和字符预算 |
+| `context.replace(content, episode_id, expected_revision, through)` | 原子替换工作正文，声明已处理档案前缀 `[0, through)` |
+| `memory.read(start=0, limit=10, include_trace=false)` | 按原始索引读回交互及前后观测 |
+| `memory.inspect(call_id)` | 查看一次工具调用的详细 trace |
+| `knowledge.write(path, content)` | 在允许写入的知识库保存 Skill/Lesson |
 
-## 与相邻模块的边界
+例如，已有 12 条交互时提交 `through=12`，下一轮使用新正文和第 12 条之后的新交互。早期原始记录仍可读回。工作正文标为调用者撰写，不能覆盖系统规则、当前观测、工具权限或真实评分。
 
-- **memory / integrations**：记忆组件负责选择历史；`integrations/benchmarks/references/robodojo/reference_prepare.py` 负责 RoboDojo 源数据校验、结果帧读取、动作转换及回执准备；渲染前完成这些操作。context 不主动回读文件。`ICLContextStrategy` 的事件标志是上下文元数据，不执行记忆筛选。
-- **模型适配**：`integrations/models/observation.py` 把规范观测转为 policy 输入。
-- **utils**：`utils/image/processing.py` 提供参数化的 JPEG 编解码、缩略图与拼图；`utils/image/calibration.py` 校验相机矩阵。
-- **config**：`defaults/context.json` 保存监督提示和遥测展示默认值；`image_profiles.py` 定义图像规格；`control/supervision.py` 提供提示、判定校验和执行预算共同使用的 repair 约束。
-- **detection / runtime**：runtime 选取遥测窗口并调用 detection，把检测结果显式传给 renderer；筛查结果由 detection 校验，修复计划由 intervention 校验。
-- **模型协议适配**：`integrations.providers.responses_protocol.to_wire_payload()` 在请求副本上把 `cache_boundaries` 编码成供应商字段，不污染记忆或可复用上下文。
+版本、episode、索引或长度校验失败时，正文保持原样。episode reset 同时清空工作文档。`max_chars` 只限制文档字符数；尚未整理的交互仍可能增长，编辑也消耗工具与决策预算。
 
-## 输入契约
+```bash
+python -m openrsi methods run --config openrsi/methods/examples/context_agent_managed.yaml --dry-run
+```
 
-`ModelContext` 是带观测、示例和交互历史的语义上下文，不是 HTTP 请求。决策、监督和事后评审构建器统一返回 `core.model_input.GenerationInput`（`prompt / images / schema`）；模型选择、密钥和推理强度属于服务配置。
+真实运行前配置环境与模型服务，并在 `allowed_tools` 中开放需要的工具。WorkingContext 使用 full 档案，不能同时启用其他历史截断；它和独立 ModelContext 是不同构造器，不叠加。程序 Agent 也可调用这些接口；需要统一审计记录时使用工具调用路径。
 
-已有工具调用式 ICL 保留有顺序的观测／调用／回执消息结构，不把它压成单个文本提示。其 API 编码由 integrations 接管。`integrations.providers.judge_contracts.SessionInput` 用于已有单图会话服务，显式携带续接句柄，和无状态结构化生成分开定义。
+## 图像与公开请求
 
-## 迁移
+`observation_images.py`、`camera_prompt.py` 处理相机与标定呈现；`image_budget.py`、`image_window.py` 处理图像预算；`reference_messages.py` 组织动作对话与 GAP。`cache.py` 只描述稳定前缀边界，供应商字段由接入层在请求副本中生成。
 
-删除了没有调用方的 `history.py`。模型观测转换现位于 `integrations/models/observation.py`，原 `judge.py` 的输入类型为 `integrations.providers.judge_contracts.SessionInput`；两个缓存边界文件合并成 `cache.py`。仓库调用方已同步更新，不保留旧 Python 导入转发层，CLI 命令不受影响。
+`screening.py`、`diagnosis.py`、`posthoc.py` 为风险、诊断和事后评审组织证据；相应判断由 Evaluation 完成。图片编码复用 `utils/image/`，上下文不读取仿真特权真值。
+
+## 使用范围
+
+自定义 ContextBuilder、ModelContext 和 WorkingContext 接入通用结构化 Agent。原生工具 SDK 会话、ICL、native cells 和窗口监督各自维护输入协议，不能直接附加这一构造器；应在相应方法接口中扩展。`--dry-run` 只检查装配，真实模型的选择或摘要质量需通过任务实验判断。
+
+[方法配置](../../methods/README.md) · [Memory](../README.md) · [服务与角色](../../runtime/services/README.md) · [记录格式](../../runtime/RECORDING.md)

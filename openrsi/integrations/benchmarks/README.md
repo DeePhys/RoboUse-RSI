@@ -30,7 +30,7 @@ Session 不根据环境名称分支。RoboTwin 的 `setup_demo`、RoboCasa 的�
 ## 控制能力与方法策略
 
 ```text
-Runtime 恢复执行组件
+Orchestration 恢复执行组件
   ├─ Intervention：计划检查、自动修正等既有方法规则
   ├─ Benchmark Control：IK、伺服、夹爪等原生能力
   ├─ Benchmark Observations：图像、状态、反投影
@@ -50,7 +50,7 @@ Runtime 恢复执行组件
 
 原生插值、IK 求解、任务物理与评分仍由 RoboDojo 提供。`evaluation/runners/robodojo.py` 为当前环境绑定 OpenRSI rollout，并负责策略异常后的证据保存和中断评分标记。默认失败中止；只有显式配置才对健康的当前状态进行中断评分。使用独立仿真进程，资源根目录必须在任务模块导入前配置。
 
-固定版本的 RoboDojo / IsaacLab 源码保持不变；Python 3.11 / Sim 5.1 环境在启动前检查。Sim 6 暂不支持，不再通过源码补丁兼容。安装与旧补丁移除见 [环境说明](../../../environment/README.md)。
+固定版本的 RoboDojo / IsaacLab 源码保持不变；Python 3.11 / Sim 5.1 环境在启动前检查。Sim 6 暂不支持，不再通过源码补丁兼容。安装和依赖版本见 [环境说明](../../../environment/README.md)。
 
 ## 相邻功能归属
 
@@ -70,8 +70,8 @@ Runtime 恢复执行组件
 
 `load_benchmark("libero_pro", settings={"suite": "libero_object_swap", "task": 2, "seed": 0})` 使用独立 Python 3.11 环境，连接固定版本 RLinf 的 LIBERO-PRO benchmark。`libero.py` 管生命周期；codec 输出统一观测和评分；`control/libero*` 提供 OSC 原语、公共相机和标定反投影。模型图像与标定图像的方向分别处理，原生 `terminated` 才表示成功。
 
-[安装、配置、316 步成功轨迹与边界](../../../docs/libero-pro-validation-20261102.md)。
+安装、配置和控制协议见 [LIBERO-PRO 指南](../../../docs/libero-pro.md)。
 
 ## 标准 LIBERO
 
-`name: libero` 使用 `libero_standard.py`，提供 suite/task/seed、7D OSC、overview/wrist 两视图和原生成功判定，控制步复用统一记录器与 LeRobot 导出。`LIBERO_ROOT` 指定外部安装，模型、资产及依赖不打包。它与既有 `libero_pro` 分开注册。使用方法见 [EMERGE / EmbodiedEvo](../../../docs/emerge-embodied-evo.md)。
+`name: libero` 使用 `libero_standard.py`，提供 suite/task/seed、7D OSC、overview/wrist 两视图和原生成功判定，控制步复用统一记录器与 LeRobot 导出。`LIBERO_ROOT` 指定外部安装，模型、资产及依赖不打包。它与既有 `libero_pro` 分开注册。使用方法见 [EMERGE-Policy](../../methods/emerge_policy/README.md) 和 [EmbodiedEVO](../../methods/embodied_evo/README.md)。

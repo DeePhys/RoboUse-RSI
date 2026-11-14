@@ -2,11 +2,23 @@
 
 方法 ID：`emerge_policy`。配置入口：[settings.yaml](settings.yaml)；部署配置：[runtime.yaml](runtime.yaml)。
 
-主 Agent 维护计划和恢复分支，独立验证角色提供执行前、执行中、执行后的证据。默认配置启用完整历史整合和逐步监控；感知委托需显式配置。
+主 Agent 维护计划和恢复分支，独立验证角色提供执行前、执行中、执行后的证据。默认配置启用历史整合和逐步监控；感知委托需显式配置。
+
+## 准备与运行
+
+默认配置使用 LIBERO spatial task 0 和结构化模型服务。先按[环境指南](../../../environment/README.md)安装仿真与资产，再在 [runtime.yaml](runtime.yaml) 设置 operator/verifier 服务。两者可使用同一模型服务，但分别调用并记录。
+
+```bash
+python -m openrsi methods run emerge_policy --dry-run
+python -m openrsi methods run emerge_policy
+python -m openrsi ui runs
+```
+
+RoboDojo 需要对应的双臂动作或策略委托接口。VLA 委托示例见 [emerge_policy_robodojo.yaml](../../config/experiments/emerge_policy_robodojo.yaml)；该示例的工作流与默认完整计划控制配置分别选择。
 
 ## 配置入口
 
-[settings.yaml](settings.yaml) 选择共享 `AgentWorkflow`，通过 `workflow.control` 启用计划控制。不再由方法目录实现执行循环、状态存储或角色调用。
+[settings.yaml](settings.yaml) 选择共享 `AgentWorkflow`，通过 `workflow.control` 启用计划控制。执行循环、状态存储和角色调用由公共库提供。
 
 | 文件 | 修改内容 |
 | --- | --- |
@@ -43,14 +55,13 @@
 
 远程原语内部的每一步不经过本地执行器，无法逐步监控。`checks.unmonitored_tools` 默认 `reject`；显式选择 `boundary` 后，这些原语仅做调用前后检查，经本地执行器运行的 VLA 动作仍按步监控。
 
-## 使用
+## 过程与结果
 
-```bash
-python -m openrsi methods run emerge_policy --dry-run
-python -m openrsi methods run emerge_policy
-```
+模型建立计划，读取工具说明并选择执行模式后才获得动作权限。子目标推进要求同一活动目标的通过证据；恢复分支通过后返回父目标，父目标仍须独立验证。`unknown` 不算通过。
 
-配置试运行不代表原论文效果复现。真实运行需要可用的环境和模型服务；状态、恢复和验证记录位于运行目录的 `method-state/emerge/`。
+状态和证据保存于 episode 的 `method-state/emerge/`，UI 展示当前计划、验证结论和恢复栈。验证是模型判断，整体成功以 benchmark 评分为准。独立专家调用是等待式调用；当前历史整理是程序处理，不额外建立一个记忆模型。
+
+可选感知角色使用实际分割与几何测量。RoboDojo 的 RGB-D 反投影与 VGGT 不是同一实现，使用时应在配置和实验中注明。当前不提供 Cosmos/Robometer 候选评分链；通用 imagination 接口不能替代该模型链。
 
 ## 提示词修改入口
 

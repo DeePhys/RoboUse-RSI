@@ -1,4 +1,6 @@
-# 实验记录与训练数据
+# 实验记录格式
+
+本指南说明记录结构、写入约定和扩展接口。只想检查一次运行时，可先阅读 [实验检查指南](../../docs/experiment-inspection.md)。
 
 运行目录默认采用 `runs/<实验名>/<时间-seed>/`，详见[实验命名](NAMING.md)。
 
@@ -60,7 +62,7 @@ runs/<run_id>/
 
 调用完成只更新自己的文件；无关调用不重写。实验结束时，尚未返回的调用标记为 `interrupted` 或 `incomplete`，不会假装得到输出。隐藏的 `.recording.lock`、`.recording-sequence`、类别下的 `.recording-index` 和 `.artifact-index.json` / `.artifact.lock` 是内部计数、关联和去重状态，不是另一套日志。附件使用 `image-000001.png`、`array-000001.npy`、`source-000001.txt` 等名称，在各类型目录内按首次保存顺序编号；SHA-256 留在引用元数据中校验与去重，相同内容共用一份文件。
 
-历史 JSONL 和附件仍兼容读取，不自动修改既有实验。显式附加到历史运行时沿用其 JSONL 布局，但也不再自动生成阅读副本。旧的 formatted / dialogue 副本导出模块已移除；已有文件不受影响，程序读取历史 JSONL 或新的交互文件。
+历史 JSONL 和附件仍兼容读取，不自动修改既有实验。显式附加到历史运行时沿用其 JSONL 布局，但也不再自动生成阅读副本。读取器直接使用历史 JSONL 或当前交互文件，不依赖额外阅读副本。
 
 将已结束实验的日志和附件改为顺序命名：
 
@@ -155,6 +157,6 @@ UI 默认播放同一轨迹的拼接预览；LeRobot v3 训练数据仍保存独
 
 事件与文件契约在 `core/recording.py` 和 `core/recording_format.py`；写入在 `runtime/recording/__init__.py` / `runtime/recording/interactions.py`；统一读取在 `evaluation/records/interaction_records.py`，离线分析与实时界面均复用它。历史附件整理在 `runtime/recording_migration.py`。接入层用 `core.recording.record_evidence()` 报告公开请求和响应，不直接创建实验目录。新增算法继续通过运行层记录，不需要各自再设计日志格式。
 
-日志写入与后处理已拆分：`runtime/recording/__init__.py` 管写入生命周期，`artifacts.py` 管附件，`interactions.py` 管单轮交互，`finalize.py` 在结束后协调媒体与训练导出。纯原子 JSON 写入和敏感字段脱敏位于 `utils/io/json.py`、`utils/redaction.py`，媒体与数据集模块无需反向依赖记录器。
+日志写入与后处理的实现：`runtime/recording/__init__.py` 管写入生命周期，`artifacts.py` 管附件，`interactions.py` 管单轮交互，`finalize.py` 在结束后协调媒体与训练导出。纯原子 JSON 写入和敏感字段脱敏位于 `utils/io/json.py`、`utils/redaction.py`，媒体与数据集模块无需反向依赖记录器。
 
 正常导出只接受当前训练格式，不再自动升级已经导出的旧格式。格式不受支持时保留原始日志和数据并报告错误；当前格式重复终结仍为幂等操作。
