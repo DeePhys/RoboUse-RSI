@@ -1,0 +1,75 @@
+Use case: precise-object-edit.
+Asset type: OpenRSI scientific system architecture figure for a paper Method section.
+Input image: openrsi-system-design-v4.png is the edit target.
+
+Primary request: rebalance ONLY the three panels in the upper row inside Execution architecture. The Component interfaces panel is cramped vertically, while State stores is too wide and sparse. Fix the information density and grid alignment. Retain the rest of this approved image.
+
+LAYOUT CHANGE:
+Keep these three panels in one aligned row, with identical top and bottom edges, matching corner radii, equal horizontal gaps, shared title baseline, and consistent internal padding.
+Redistribute their available width in approximately 50:28:22 proportions: Component interfaces gets significantly MORE width; Workflow keeps enough width for its diagram; State stores becomes NARROWER.
+At the supplied 1536x1024 scale the row spans approximately x96 to1438, y264 to464. Suggested new panel widths are 640,370,276 with 28-pixel gaps. These are layout guidance; preserve readable proportions.
+Do not enlarge their vertical height at the expense of the runners below. Solve the dense Component content through internal layout, not smaller type.
+
+COMPONENT INTERFACES — THIS IS THE IMPORTANT CHANGE:
+The title remains "Component interfaces", aligned with the other two titles.
+Under the title, use a deliberate TWO-COLUMN INTERIOR instead of one cramped stack.
+Left approximately 60%: four separate left-aligned monospace API rows with comfortable, even vertical spacing:
+ContextBuilder.build()
+Agent.decide()
+verify()
+ExperienceLearner.extract()
+Each line fits on one line, without clipping or squeezing. Use a uniform readable body size, regular weight. Align their left edges. Thin light row separators are optional.
+Right approximately 36%, separated by a subtle short vertical hairline and a generous gutter:
+Two small "Code" and "Model" alternative pills placed side by side at the top of this inset area.
+Under them, the caption "Implement the required contract" with natural two-line wrapping.
+Below, with breathing room, "One instance may bind multiple roles", naturally wrapped into two lines.
+This right inset is a supporting annotation inside the SAME component panel, not a fifth API or an independent subsystem. No new arrow, no extra heading, no new words.
+The four API rows occupy most of the body's height, with equal padding above and below. The annotation block has balanced spacing. Keep it away from the panel bottom. Remove the old two cramped lines beneath the API list; those exact texts now live exclusively in the right inset.
+Do not shrink all the typography; keep body size comparable with Workflow and State stores. Do not center all API rows; use left alignment to make the list scan cleanly.
+
+WORKFLOW:
+Keep exact heading, blue accent and contents:
+Sequence · Recover · Phase
+the existing branching diagram
+run(context)
+Keep a compact centered diagram and aligned content starting at the same vertical position as the first content row in its neighbors. Run(context) remains inside this panel.
+
+STATE STORES:
+Keep exact heading "State stores", amber accent and only these three entries:
+Interaction memory
+Knowledge versions
+Frozen snapshots (with a small lock)
+Use the reduced width to make this compact. Three neatly spaced LEFT-ALIGNED rows, equal padding, thin separators, no oversized icon or stretched gaps. Set row positions in a balanced grid relative to the neighboring API rows. The narrower panel should no longer feel like a large empty box. Do not add more labels to fill space.
+
+CONNECTORS:
+Re-anchor the existing three dotted Assembly binding branches to the new panel positions.
+Keep the invoke arrow upward into Component interfaces, the control arrow from Workflow down to runners, and the read / write double arrow between State stores and runners. Adjust ONLY their horizontal positions to align with the resized panels and preserve meaning. No crossing text.
+
+STRICT INVARIANTS OUTSIDE THIS ROW:
+Keep title, top Method specification / Assembly band, navy Execution architecture parent, teal Protocol-specific runners area with exactly four peer cells, Shared infrastructure with its two rows, compact full-width Experiment records FOOTER, dashed evidence collector on the right and bottom legend.
+Do NOT move recording back into a side card.
+Keep every existing technical label, all arrow directions and architecture meanings.
+Preserve the restrained navy/teal/purple/blue/amber palette, white background, clean vector-like paper-figure style. No additional color bands, shadows, decoration, gradients, invented mechanisms or missing interfaces.
+Deliver ONE final image, same landscape aspect ratio, with the central three-card row visibly more regular and density-balanced.
+
+Final connector correction (edit the first generated v5 image):
++Use case: precise-object-edit.
+Edit target: the attached OpenRSI architecture diagram with Component interfaces in two columns.
+
+Make ONLY TWO TINY CONNECTOR CORRECTIONS. Keep every other pixel, panel position, width, label, typography, color, and arrow unchanged. Preserve the exact new 50:28:22 three-panel layout.
+
+1. The leftmost dotted "instantiate / bind" branch from Assembly is truncated at the dark navy Execution architecture header. Extend that existing vertical dotted branch continuously downward across the navy header and light gap, ending with a small downward arrowhead at the TOP BORDER of Component interfaces. Its x coordinate is about 330 on the 1536px reference, and its endpoint is y264. Use light contrasting dots only over the navy header so it remains visible, dark dots on the light gap. Do not let it end at the visual parent. Match the two already-correct dotted branches that enter Workflow and State stores. It is one existing branch, not an extra branch.
+
+2. The vertical solid "read / write" connection between State stores and Protocol-specific runners must have TWO arrowheads, one UPWARD into the bottom border of State stores and one DOWNWARD into the top border of Protocol-specific runners. Add the missing upper arrowhead. Current x is about1236, upper endpoint y464, lower endpoint y503. This is a double-headed read/write link, not only a downward arrow.
+
+Do not touch any other content. Do not reposition or reflow the figure. Keep bottom horizontal Experiment records footer. Keep the evidence collector arrow only into records. Deliver the corrected image with the same aspect ratio.
+
+Final routing adjustment (avoid the parent heading):
++Use case: precise-object-edit.
+Edit the attached OpenRSI figure with the widened two-column Component interfaces panel. Make ONE LOCAL routing correction, and preserve absolutely everything else.
+
+The dotted Assembly binding connector into Component interfaces currently crosses the white text "Execution architecture" around x405. There is also an obsolete short downward dotted stub near x330. Remove BOTH the old truncated stub at x330 and the vertical dotted segment at x405, restoring the clean navy header and complete unobscured title beneath them.
+
+Replace those two unwanted segments with ONE single vertical dotted branch at x650 (in the EMPTY part of the navy header to the RIGHT of the entire "Execution architecture" title). It starts at the existing horizontal dotted instantiate/bind line at y186, crosses only blank navy background around y203–245, and ends with one downward arrowhead at the top border of Component interfaces at y264. Its x coordinate must be around650, safely within the panel that spans x96–746, well right of the header text. Use pale dots on navy and dark dots on pale background.
+
+Keep the existing horizontal dotted line intact. Keep the other two binding branches to Workflow and State stores intact. Preserve the corrected DOUBLE-HEADED read/write arrow. Do not change any labels, widths, content, footer, colors, other connectors or typography. No new branches. Only the single connector into Component interfaces moves to x650 so no text is crossed. Same 1536x1024 landscape composition.
