@@ -143,6 +143,7 @@ def build_icl_parser():
     )
     ap.add_argument("--endpoint")
     ap.add_argument("--shots", type=int, choices=[0, 1], required=True)
+    ap.add_argument("--max-steps", type=int, help="Cap robot steps within the native task budget")
     ap.add_argument("--seed", type=int, default=command_default("run.icl", "seed"))
     ap.add_argument("--layout", type=int, default=command_default("run.icl", "layout"))
     ap.add_argument(

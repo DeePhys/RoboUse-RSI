@@ -441,6 +441,8 @@ def run_from_options(args):
 
     if min(args.seed, args.layout, args.gpu) < 0:
         raise ValueError("seed/layout/gpu must be nonnegative")
+    if args.max_steps is not None and args.max_steps < 1:
+        raise ValueError("max-steps must be positive")
     if args.reference is not None and args.shots == 0:
         raise ValueError("--reference is only valid with --shots 1")
 
@@ -909,6 +911,8 @@ def _launch_commands(
         "--kit_args",
         "--enable isaacsim.replicator.behavior --enable isaacsim.sensors.camera",
     ]
+    if args.max_steps is not None:
+        client += ["--max-steps", str(args.max_steps)]
     if args.capture_only:
         client.append("--capture-only")
         server = []
