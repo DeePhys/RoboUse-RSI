@@ -4,7 +4,7 @@
 
 OpenRSI 已完成一条真实成功轨迹：`libero_object_swap / task 2 / seed 0`，任务语言为 **Pick the salad dressing and place it in the basket**。仿真器在第 **316 个动作步**返回 `terminated=true`、`truncated=false`。只有一个 episode，没有重置或重新尝试。
 
-[视频：全局相机 + 腕部相机](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/trajectory.mp4) · [关键帧](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/keyframes.jpg) · [原生评分](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/benchmark-result.json)
+视频：全局相机 + 腕部相机（本地历史产物：`runs/libero-pro-reference-20261102/object-swap-task2-seed0/trajectory.mp4`） · 关键帧（本地历史产物：`runs/libero-pro-reference-20261102/object-swap-task2-seed0/keyframes.jpg`） · 原生评分（本地历史产物：`runs/libero-pro-reference-20261102/object-swap-task2-seed0/benchmark-result.json`）
 
 视频包含初始状态和每个实际动作步，按 20 fps 导出；不包含 LLM 等待时间。图片和视频保存在本机 `runs/`，不会随源码自动上传。
 
@@ -93,12 +93,12 @@ python -m openrsi assets download --manifest openrsi/config/assets/libero_percep
 | 公共观测、动作回执、真实评分 | [LIBERO codec](../openrsi/integrations/benchmarks/codecs/libero.py) |
 | OSC 移动、旋转、夹爪；深度投影 | [控制原语](../openrsi/integrations/benchmarks/control/libero.py)、[服务桥接](../openrsi/integrations/benchmarks/control/libero_bridge.py) |
 | 官方 Pi0.5 的 8 维状态与 7 维动作适配 | [pi05_libero.py](../openrsi/integrations/models/pi05_libero.py) |
-| 可配置的抓取/接触技能、SAM3 调用 | [policy_skill.py](../openrsi/runtime/policy_skill.py)、[perception_tools.py](../openrsi/runtime/perception_tools.py) |
-| 模型实际请求、全部工具调用与反馈 | [native-session](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/native-session) |
-| 每一步的动作、观测、终止标记 | [environment-trace.json](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/environment-trace.json) |
-| 32 次工具调用及对应物理步数 | [tool-sequence.json](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/tool-sequence.json) |
-| 读取了哪些记忆、前后快照 | [experience.json](../runs/libero-pro-reference-20261102/object-swap-task2-seed0/experience.json) |
-| 汇总验证 | [validation.json](../runs/libero-pro-reference-20261102/validation.json) |
+| 可配置的抓取/接触技能、SAM3 调用 | [policy_skill.py](../openrsi/execution/skills/policy.py)、[perception_tools.py](../openrsi/orchestration/assembly/perception.py) |
+| 模型实际请求、全部工具调用与反馈 | native-session（本地历史产物：`runs/libero-pro-reference-20261102/object-swap-task2-seed0/native-session`） |
+| 每一步的动作、观测、终止标记 | environment-trace.json（本地历史产物：`runs/libero-pro-reference-20261102/object-swap-task2-seed0/environment-trace.json`） |
+| 32 次工具调用及对应物理步数 | tool-sequence.json（本地历史产物：`runs/libero-pro-reference-20261102/object-swap-task2-seed0/tool-sequence.json`） |
+| 读取了哪些记忆、前后快照 | experience.json（本地历史产物：`runs/libero-pro-reference-20261102/object-swap-task2-seed0/experience.json`） |
+| 汇总验证 | validation.json（本地历史产物：`runs/libero-pro-reference-20261102/validation.json`） |
 
 OpenRSI 不导入或运行 RPent 框架。参考原语和提示词保留 Apache-2.0 来源声明；第三方只提供 benchmark、模型及 SDK。Pi0.5 图像保持训练要求的 180° 旋转；展示和深度投影使用标定方向，两者在适配边界转换。
 

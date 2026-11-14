@@ -80,7 +80,7 @@ flowchart TD
 
 **这个案例验证了“检测 → 专家 → 实际执行 → 交回策略 → 复核”。** 修复反馈影响了后续计划：5 cm 上抬失败后，专家改为 2 cm，并成功执行。但“局部动作执行成功”不等于“目标选择纠正”或“任务完成”。本条共执行 191 个策略动作和 9 个修复控制步，没有无干预对照，不能把较晚的正确目标接近归因于修复。
 
-证据：[监督结果](../runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/result.json)；[完整事件日志](../runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/events.jsonl)；[第二次专家输入](../runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/010-judge/prompt.txt)；[专家输出](../runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/010-judge/output.json)；[干预后复核](../runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/011-judge/output.json)。
+证据：监督结果（本地历史产物：`runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/result.json`）；完整事件日志（本地历史产物：`runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/events.jsonl`）；第二次专家输入（本地历史产物：`runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/010-judge/prompt.txt`）；专家输出（本地历史产物：`runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/010-judge/output.json`）；干预后复核（本地历史产物：`runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/trajectory/supervision/011-judge/output.json`）。
 
 ## ICL 对齐积木的执行过程
 
@@ -129,7 +129,7 @@ GPT 每次返回 `actions` 和 `execution_note`。每一行动作有 14 个数�
 
 从实际动作意图记录看，过程包括：接近并调整三角尺抓取姿态，闭合夹爪，进行水平推动，判断积木已基本对齐，松开三角尺，然后逐步撤回并复位。原生环境最终在 **135 步**判定成功，得分 **100**。共 14 次 GPT 决策；最后一轮只执行到环境终止，因此不是 140 个控制步。动作意图用于解释规划过程，成功结论来自环境评分。
 
-证据：[服务调用审计](../runs/services-robodojo/20261030_114148_xhigh_h10/service-audit.json)；[原生结果](../runs/services-robodojo/20261030_114148_xhigh_h10/20261030_114149_112039_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred10_exec10_livek25_taskdoc-robodojo-public-2026-09-23/result.json)；[第 8 轮实际动作](../runs/services-robodojo/20261030_114148_xhigh_h10/20261030_114149_112039_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred10_exec10_livek25_taskdoc-robodojo-public-2026-09-23/astra/codex/request-0008-34b30fc9/action.json)；[第 12 轮实际输入](../runs/services-robodojo/20261030_114148_xhigh_h10/20261030_114149_112039_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred10_exec10_livek25_taskdoc-robodojo-public-2026-09-23/astra/codex/request-0012-7a1742f8/prompt.txt)。
+证据：服务调用审计（本地历史产物：`runs/services-robodojo/20261030_114148_xhigh_h10/service-audit.json`）；原生结果（本地历史产物：`runs/services-robodojo/20261030_114148_xhigh_h10/20261030_114149_112039_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred10_exec10_livek25_taskdoc-robodojo-public-2026-09-23/result.json`）；第 8 轮实际动作（本地历史产物：`runs/services-robodojo/20261030_114148_xhigh_h10/20261030_114149_112039_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred10_exec10_livek25_taskdoc-robodojo-public-2026-09-23/astra/codex/request-0008-34b30fc9/action.json`）；第 12 轮实际输入（本地历史产物：`runs/services-robodojo/20261030_114148_xhigh_h10/20261030_114149_112039_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred10_exec10_livek25_taskdoc-robodojo-public-2026-09-23/astra/codex/request-0012-7a1742f8/prompt.txt`）。
 
 **运行版本需要区分：** 这条历史轨迹已接入 OpenRSI 的 ServiceRuntime 和记忆策略，但审计中仍明确记载 `rollout_owner: pinned RoboICL`。它是迁移阶段的真实成功记录，不能改写为后来已清理第三方方法调用的纯 OpenRSI 版本又完成了一次相同验证。实验也明确标注不是论文官方结果复现。
 
@@ -340,7 +340,7 @@ MemoryUnit
 
 本次文档主案例采用后来每轮 10 步的另一条轨迹，其第 10 和第 12 轮输入没有实际 GAP 历史块，只有 instructions 对 GAP 语义的说明。配置写了 anchored，或者搜索输入找到了 GAP 这个词，都不足以证明某轮实际压缩了历史。
 
-早期 5 步版的结果为 **117 步、24 次决策、原生得分 100、IK 拒绝 0 次**。它与 10 步版是两条独立轨迹，不能合并计数。[早期版本汇总](../runs/roboicl-codex/20261029_195304_xhigh/summary.json)；[早期第 10 轮输入](../runs/roboicl-codex/20261029_195304_xhigh/20261029_195304_242021_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred5_exec5_livek25_taskdoc-robodojo-public-2026-09-23/astra/codex/request-0010-6bab55f0/prompt.txt)；[早期第 12 轮输入](../runs/roboicl-codex/20261029_195304_xhigh/20261029_195304_242021_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred5_exec5_livek25_taskdoc-robodojo-public-2026-09-23/astra/codex/request-0012-078ec3bf/prompt.txt)。
+早期 5 步版的结果为 **117 步、24 次决策、原生得分 100、IK 拒绝 0 次**。它与 10 步版是两条独立轨迹，不能合并计数。早期版本汇总（本地历史产物：`runs/roboicl-codex/20261029_195304_xhigh/summary.json`）；早期第 10 轮输入（本地历史产物：`runs/roboicl-codex/20261029_195304_xhigh/20261029_195304_242021_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred5_exec5_livek25_taskdoc-robodojo-public-2026-09-23/astra/codex/request-0010-6bab55f0/prompt.txt`）；早期第 12 轮输入（本地历史产物：`runs/roboicl-codex/20261029_195304_xhigh/20261029_195304_242021_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred5_exec5_livek25_taskdoc-robodojo-public-2026-09-23/astra/codex/request-0012-078ec3bf/prompt.txt`）。
 
 ### 记忆保存在哪里，是否每轮读取之前的文件
 
@@ -376,8 +376,8 @@ ICL 案例说明，在选定的对齐积木布局中，GPT 可以结合视觉、
 - [抓剪刀干预前后关键帧](media/scissors-and-icl/scissors-intervention.jpg)
 - [ICL 10 步版三视角录像](media/scissors-and-icl/icl-three-cameras.mp4)
 - [ICL 10 步版关键帧](media/scissors-and-icl/icl-keyframes.jpg)
-- [剪刀实验参数](../runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/run.json)
-- [ICL 实验参数](../runs/services-robodojo/20261030_114148_xhigh_h10/20261030_114149_112039_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred10_exec10_livek25_taskdoc-robodojo-public-2026-09-23/run.json)
-- [五任务完整报告](../runs/supervised-robodojo/five-tasks-2026-10-30/report.txt)
+- 剪刀实验参数（本地历史产物：`runs/supervised-robodojo/five-tasks-2026-10-30/general_pickup/run.json`）
+- ICL 实验参数（本地历史产物：`runs/services-robodojo/20261030_114148_xhigh_h10/20261030_114149_112039_align_blocks_0shot_s0_standard_l0_reasoning-xhigh_outdefault_pred10_exec10_livek25_taskdoc-robodojo-public-2026-09-23/run.json`）
+- 五任务完整报告（本地历史产物：`runs/supervised-robodojo/five-tasks-2026-10-30/report.txt`）
 
 剪刀录像按记录帧每秒 2 帧慢放，ICL 录像为保存视频的 4 倍慢放；两者都不是模型调用的真实墙钟时间，不能直接按视频时长比较运行效率。更早的 114 步剪刀轨迹因专家主动停止而结束，属于另一条实验，本总结未把它的步数与最近这条 200 步轨迹混合。

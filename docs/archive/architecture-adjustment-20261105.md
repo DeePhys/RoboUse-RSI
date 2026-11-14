@@ -1,5 +1,7 @@
 # OpenRSI 架构审查后的调整
 
+> 历史审查记录，描述当时版本。当前架构见 [代码架构](../../openrsi/README.md)，当前支持边界见 [功能支持](../capabilities.md)。
+
 基于 [全盘架构审查](architecture-review-20261105.md)，在 `xzx/user/openrsi_v0.3` 的现有工作区上实施。保留修改前已有工作，不改第三方源码，不引入模型、benchmark 资产或历史知识。本次未提交或推送 Git。
 
 ## 调整后的职责

@@ -134,7 +134,7 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 | 自动恢复整个运行 | ⬜ | 计划快照不等于恢复模型会话、仿真状态与执行位置 |
 | 自动对照与完整复现评测 | 🟡 | 已有功能验收基线与部分真实 case；多任务、多种子和八方案完整验收待补齐 |
 
-完整细分、已有证据和未实现项见[功能支持与验证范围](docs/capabilities.md)。最新架构回归为 **1,167 项测试通过，另有 6 项子测试通过**；这是单元/集成验证，不等于重新跑过模型和仿真任务，见[验证记录](docs/architecture-adjustment-20261105.md)。
+完整细分、已有证据和未实现项见[功能支持与验证范围](docs/capabilities.md)。当前检查范围和结果见 [v0.5 检查记录](docs/v0.5-audit.md)。单元、集成和浏览器测试不等于重新跑过真实模型和仿真任务。
 
 ### 八个参考方案
 
@@ -166,11 +166,13 @@ LLM/VLM 可通过 Responses、Chat Completions 兼容服务、本机 Codex 或�
 
 ## 文档导航
 
+完整索引见 [文档入口](docs/README.md)，旧架构审查位于 `docs/archive/`。
+
 | 想了解什么 | 文档 |
 | --- | --- |
 | 安装、仿真依赖与资源准备 | [环境指南](environment/README.md) |
 | YAML 配置、CLI 与启动预览 | [配置与启动](openrsi/config/launch/README.md) · [CLI](openrsi/cli/README.md) |
-| 目录职责与架构边界 | [代码架构](openrsi/README.md) · [最新调整](docs/architecture-adjustment-20261105.md) |
+| 目录职责与架构边界 | [代码架构](openrsi/README.md) · [功能组合](docs/functional-composition.md) |
 | 自定义流程和可复用算法 | [Methods](openrsi/methods/README.md) · [子系统架构](openrsi/README.md) |
 | Agent 原语、动作与策略委托 | [Agent 指南](openrsi/orchestration/agents/README.md) |
 | 记忆输入、选择与完整拼接案例 | [Memory 指南](openrsi/memory/README.md) |

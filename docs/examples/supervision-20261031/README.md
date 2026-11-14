@@ -2,7 +2,7 @@
 
 本文保存 2026-10-31 的真实运行记录。当前流程编排已移至 [Methods](../../../openrsi/methods/README.md)，执行与记录仍由 Runtime 承担；本页数据不代表新版本重新运行的结果。
 
-本案例来自 **2026-10-31 重构后 OpenRSI 的 RoboDojo 实跑**。Pi0.5 负责普通动作，Codex / `gpt-6-astra` 负责筛查与判定，两种角色均使用 `xhigh`。运行方法见 [RoboDojo 监督指南](../../../openrsi/runtime/supervision/NATIVE.md)。
+本案例来自 **2026-10-31 重构后 OpenRSI 的 RoboDojo 实跑**。Pi0.5 负责普通动作，Codex / `gpt-6-astra` 负责筛查与判定，两种角色均使用 `xhigh`。运行方法见 [RoboDojo 监督指南](../../../openrsi/orchestration/supervision/NATIVE.md)。
 
 任务为 `general_pickup`，seed=0、layout=0，实际指令是 **“Pick up the mint green scissors by 10 cm.”**。策略多次接近或抓取错误目标，监督流程两次接管执行修复，再交还策略并复核；最终仍未拿起目标剪刀。
 

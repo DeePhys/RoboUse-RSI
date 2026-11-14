@@ -33,7 +33,7 @@ RoboDojo 此任务原生上限为 500 步，本次将上限收紧到 200 步。�
 - 模型依次尝试接近袖口、夹持并向内折袖、重新抓取衣摆和向肩部提拉。实际画面中衣服被收拢、产生褶皱，但没有达到评分条件。后期模型多次无法确认衣摆跟随夹爪，说明生成折叠计划不等于建立有效夹持。
 - 模型请求累计耗时约 **57.7 分钟**；这是推理耗时，不是仿真动作时长。
 
-[直控三视角视频](../runs/fold-clothes-architecture-20261102/direct/visualization/episode-1-three-cameras-slow.mp4) · [关键帧](../runs/fold-clothes-architecture-20261102/direct/visualization/episode-1-keyframes.jpg) · [机器可读汇总](../runs/fold-clothes-architecture-20261102/direct/summary.json)
+直控三视角视频（本地历史产物：`runs/fold-clothes-architecture-20261102/direct/visualization/episode-1-three-cameras-slow.mp4`） · 关键帧（本地历史产物：`runs/fold-clothes-architecture-20261102/direct/visualization/episode-1-keyframes.jpg`） · 机器可读汇总（本地历史产物：`runs/fold-clothes-architecture-20261102/direct/summary.json`）
 
 ## 监督结果
 
@@ -45,7 +45,7 @@ RoboDojo 此任务原生上限为 500 步，本次将上限收紧到 200 步。�
 
 实际画面中，Pi0.5 依次处理左右袖口，得到可计分的部分折叠。筛查多将局部动作解释为抓取或折叠准备，允许继续执行。这条记录说明监督链路可以运行；它不能证明监控在真实失败时能及时升级，也不能说明干预能提高叠衣服成功率。
 
-[监督三视角视频](../runs/fold-clothes-architecture-20261102/supervised/visualization/three-cameras.mp4) · [关键帧](../runs/fold-clothes-architecture-20261102/supervised/visualization/keyframes.jpg) · [筛查曲线](../runs/fold-clothes-architecture-20261102/supervised/visualization/screening.png) · [机器可读汇总](../runs/fold-clothes-architecture-20261102/supervised/summary.json)
+监督三视角视频（本地历史产物：`runs/fold-clothes-architecture-20261102/supervised/visualization/three-cameras.mp4`） · 关键帧（本地历史产物：`runs/fold-clothes-architecture-20261102/supervised/visualization/keyframes.jpg`） · 筛查曲线（本地历史产物：`runs/fold-clothes-architecture-20261102/supervised/visualization/screening.png`） · 机器可读汇总（本地历史产物：`runs/fold-clothes-architecture-20261102/supervised/summary.json`）
 
 ## 本次发现与修复
 

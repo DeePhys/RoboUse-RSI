@@ -1,6 +1,6 @@
 # C01–C30 共用能力验收记录
 
-> 后续架构调整已修复通用模型缺文件预检、异常 Trial 账本，并向 LIBERO-PRO 原生构造传入显式控制频率。下表保留本次原始验收结果；频率修复仅通过配置与记录接口测试，仍需新的真实轨迹导出验收。详见 [架构调整记录](architecture-adjustment-20261105.md)。原 `current_limit` 测试中的 C01/C25/C27 已改为正向验收断言。
+> 后续架构调整已修复通用模型缺文件预检、异常 Trial 账本，并向 LIBERO-PRO 原生构造传入显式控制频率。下表保留本次原始验收结果；频率修复仅通过配置与记录接口测试，仍需新的真实轨迹导出验收。详见 [架构调整记录](archive/architecture-adjustment-20261105.md)。原 `current_limit` 测试中的 C01/C25/C27 已改为正向验收断言。
 
 
 日期：2026-11-05。按[功能矩阵](rsi-feature-validation-matrix.md#matrix-c)逐项检查，结论覆盖当前有未提交改动的工作区；不能仅靠HEAD重建此次代码。分支：`xzx/user/openrsi_v0.3`，HEAD：`01c93cd31a965dbeb3ff99366302a1435dbc32d8`。

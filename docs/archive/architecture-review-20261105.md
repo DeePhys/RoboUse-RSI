@@ -1,5 +1,7 @@
 # OpenRSI 全盘架构审查
 
+> 历史审查记录，描述当时版本。当前架构见 [代码架构](../../openrsi/README.md)，当前支持边界见 [功能支持](../capabilities.md)。
+
 审查日期：2026-11-05。分支：`xzx/user/openrsi_v0.3`。基线 HEAD：`01c93cd31a965dbeb3ff99366302a1435dbc32d8`，**包含当前未提交的代码变更**。本次只新增审查材料，没有移动、删除或修改运行代码。
 
 > 本报告保留审查时的代码快照与问题描述。之后的实施、接口迁移及未完成事项见 [架构调整记录](architecture-adjustment-20261105.md)。报告中的旧源码路径是审查时位置。
@@ -28,13 +30,13 @@
 | 本地生成目录 | 检查 `data/runs/build/.venv/.venvs/.tools/egg-info/__pycache__` 的用途与版本管理边界，不遍历模型张量和历史轨迹内容 |
 | 验证 | 本轮 43 项针对性测试通过，1 个第三方 pytest 插件弃用警告；没有调用模型或运行仿真轨迹 |
 
-全文件 AST、导入和定义清点是完整的；人工深入阅读集中于入口、核心调用链、跨层边界、大文件、重复实现和既有失败反例。**这不是对 5,587 个定义逐个执行后的功能正确性证明**，也不是八篇论文的完整复现验收。单独的论文验收要求见 [论文功能验收表](rsi-paper-acceptance.md)。
+全文件 AST、导入和定义清点是完整的；人工深入阅读集中于入口、核心调用链、跨层边界、大文件、重复实现和既有失败反例。**这不是对 5,587 个定义逐个执行后的功能正确性证明**，也不是八篇论文的完整复现验收。单独的论文验收要求见 [论文功能验收表](../rsi-paper-acceptance.md)。
 
 本地证据：
 
-- [逐文件职责与建议清单](../runs/architecture-review/20261105/files.csv)：路径、规模、定义入口、静态调用方、职责、建议、问题编号、SHA256。
-- [全部 Python 定义索引](../runs/architecture-review/20261105/definitions.csv)：类/函数/方法/嵌套定义及行号；其中的模块归类不等于逐函数动态验收。
-- [依赖边](../runs/architecture-review/20261105/dependencies.csv)、[循环与重复函数](../runs/architecture-review/20261105/dependency-findings.txt)、[测试输出](../runs/architecture-review/20261105/tests.log)、[版本快照](../runs/architecture-review/20261105/snapshot.json)。
+- [逐文件职责与建议清单](../../runs/architecture-review/20261105/files.csv)：路径、规模、定义入口、静态调用方、职责、建议、问题编号、SHA256。
+- [全部 Python 定义索引](../../runs/architecture-review/20261105/definitions.csv)：类/函数/方法/嵌套定义及行号；其中的模块归类不等于逐函数动态验收。
+- [依赖边](../../runs/architecture-review/20261105/dependencies.csv)、[循环与重复函数](../../runs/architecture-review/20261105/dependency-findings.txt)、[测试输出](../../runs/architecture-review/20261105/tests.log)、[版本快照](../../runs/architecture-review/20261105/snapshot.json)。
 
 上述 CSV 和日志位于 Git 忽略的 `runs/`，供本地复查，不作为框架代码或内置实验资源发布。计数为生成本报告前的快照，不包含本报告自身。
 
@@ -65,11 +67,11 @@ P1 表示优先影响功能组合、验收或数据完整性；P2 表示职责�
 
 ### A01：Core 中仍有具体机器人的实现
 
-[core/motion.py](../openrsi/core/motion.py) 的 `JOINT_CHANNELS` 固定为左右臂各 6 关节加 1 夹爪；`RoboDojoActionSpec.__post_init__()` 用这套通道宽度校验。`ActionSpace.decode()` 直接产生这套 joint 字段。它们已被动作和 Agent 组件使用，因此不能直接整体挪到 integrations，否则会制造组件对适配层的反向依赖。
+[core/motion.py](../../openrsi/core/motion.py) 的 `JOINT_CHANNELS` 固定为左右臂各 6 关节加 1 夹爪；`RoboDojoActionSpec.__post_init__()` 用这套通道宽度校验。`ActionSpace.decode()` 直接产生这套 joint 字段。它们已被动作和 Agent 组件使用，因此不能直接整体挪到 integrations，否则会制造组件对适配层的反向依赖。
 
 建议保留通用 `ActionSpec/ActionLayout` 契约，将通道作为构造参数；由 RoboDojo 适配器和 robot profile 提供 14 维布局。`MotionPlan/MotionOutcome` 可以继续保留；它们携带推理与编译反馈，不应仅因和 `ActionChunk` 都含动作就强行合成一个类型。
 
-[core/robot_results.py](../openrsi/core/robot_results.py) 的 `Move/Grip/Thing/Status` 等返回结构有共享价值，但约 512 行中包含大量 `__repr__` 文案与格式化。数据类型留在公共契约；面向模型的文本呈现逐步移到 `components/tools` 的 formatter。不得因移动文案改变模型实际看到的信息。
+[core/robot_results.py](../../openrsi/core/robot_results.py) 的 `Move/Grip/Thing/Status` 等返回结构有共享价值，但约 512 行中包含大量 `__repr__` 文案与格式化。数据类型留在公共契约；面向模型的文本呈现逐步移到 `components/tools` 的 formatter。不得因移动文案改变模型实际看到的信息。
 
 ### A02：感知与 Tools 存在真实的反向依赖
 
@@ -116,15 +118,15 @@ robot_pixels() → tools._opening(state, arm)
 
 两个宿主也需要拆职责：
 
-- [runtime/hosts/robocasa.py](../openrsi/runtime/hosts/robocasa.py)，2,564 行：`RecoveryEnvService` 同时处理环境构造、原生状态、恢复、policy、harness advance、报告。
-- [runtime/hosts/robotwin.py](../openrsi/runtime/hosts/robotwin.py)，1,820 行：包含 `_PolicyClient`、图像写入、GPU 配置、seed cache、原生 observation、RPC 和 episode 控制。
-- [runtime/evaluation/branching.py](../openrsi/runtime/evaluation/branching.py)，2,888 行：还包含 `VisualVerifierClient` HTTP 请求、快照、采样调度、视频和结果输出。
+- [runtime/hosts/robocasa.py](../../openrsi/runtime/hosts/robocasa.py)，2,564 行：`RecoveryEnvService` 同时处理环境构造、原生状态、恢复、policy、harness advance、报告。
+- [runtime/hosts/robotwin.py](../../openrsi/runtime/hosts/robotwin.py)，1,820 行：包含 `_PolicyClient`、图像写入、GPU 配置、seed cache、原生 observation、RPC 和 episode 控制。
+- [runtime/evaluation/branching.py](../../openrsi/evaluation/runners/branching.py)，2,888 行：还包含 `VisualVerifierClient` HTTP 请求、快照、采样调度、视频和结果输出。
 
 原生环境构造/状态/动作转换进入 integrations；模型请求进入 providers/transport；分支选择规则进入 methods；预算、调度、资源与记录留 runtime。优先合并已确认相同的实现，再迁移其他逻辑，避免一次性改写仿真行为。
 
 ### A10：机器人数据格式应由环境契约保证
 
-[integrations/benchmarks/recording.py](../openrsi/integrations/benchmarks/recording.py) 的 `control_frequency()` 依次猜测 `additional_info.frequency`、`control_freq/control_frequency/frequency`。`core.Environment` 和 `Observation` 没有要求明确的频率或统一传感器描述。
+[integrations/benchmarks/recording.py](../../openrsi/integrations/benchmarks/recording.py) 的 `control_frequency()` 依次猜测 `additional_info.frequency`、`control_freq/control_frequency/frequency`。`core.Environment` 和 `Observation` 没有要求明确的频率或统一传感器描述。
 
 当前 LIBERO-PRO 包装器没有暴露这里需要的频率；已有真实验收暴露 LeRobot/视频导出缺口，本轮 `test_c25_current_limit_libero_wrapper_has_no_frequency_contract` 再次确认该限制。标准 LIBERO 和 LIBERO-PRO 是不同适配器，不能把标准 LIBERO 的修复视为两者均完成。
 
@@ -134,7 +136,7 @@ robot_pixels() → tools._opening(state, arm)
 
 ### A04：流程算法与执行机制尚未完全分开
 
-明确的反例是 [methods/workflows/code_dialogue.py](../openrsi/methods/workflows/code_dialogue.py)：
+明确的反例是 [methods/workflows/code_dialogue.py](../../openrsi/orchestration/workflows/code_dialogue.py)：
 
 - `_resize_png/image_part/openai_tools` 编码图片和 provider 工具格式。
 - `_execute_with_deadline()` 创建计时器并直接调用 `ArmToolkit.execute_tool()`。
@@ -143,13 +145,13 @@ robot_pixels() → tools._opening(state, arm)
 
 注入 `transport` 是进步，但没有消除混合职责。方法应表达“何时询问、何时运行代码、如何反馈、何时结束”；Provider 管 wire 编码和传输，Runtime 管 deadline、调用和记账。
 
-[runtime/icl/policy.py](../openrsi/runtime/icl/policy.py) 的 1,291 行 `ICLAgent` 也混合消息构建、记忆选择、请求预算、恢复请求和动作解析。已有通用 memory/context/actions 应继续复用，把剩余决策策略迁到组件/方法，不需要新增 `roboicl` 专属实现包。
+[runtime/icl/policy.py](../../openrsi/methods/robo_icl/policy.py) 的 1,291 行 `ICLAgent` 也混合消息构建、记忆选择、请求预算、恢复请求和动作解析。已有通用 memory/context/actions 应继续复用，把剩余决策策略迁到组件/方法，不需要新增 `roboicl` 专属实现包。
 
-[runtime/supervision/driver.sh](../openrsi/runtime/supervision/driver.sh) 有 2,586 行，实际承担成对实验、筛查/判断/干预、异步窗口、知识提炼和结果聚合。它是**仍在使用的完整流程**，不是删掉就能消除的兼容包装。先逐项将其能力映射到 Python 方法与 Campaign，完成等价验收后才退休旧路径。
+[runtime/supervision/driver.sh](../../openrsi/orchestration/supervision/driver.sh) 有 2,586 行，实际承担成对实验、筛查/判断/干预、异步窗口、知识提炼和结果聚合。它是**仍在使用的完整流程**，不是删掉就能消除的兼容包装。先逐项将其能力映射到 Python 方法与 Campaign，完成等价验收后才退休旧路径。
 
 ### A06：配置加载器不应创建组件
 
-[config/pipeline.py](../openrsi/config/pipeline.py) 标注为 dependency-free，却导入 context/detection/intervention/memory，并实现 `build_context/build_memory/build_monitor/build_intervention`。`config/planning.py` 为校验 `max_depth` 实例化 `PlanStack`。其他配置也导入组件甚至 benchmark 适配器。
+[config/pipeline.py](../../openrsi/config/pipeline.py) 标注为 dependency-free，却导入 context/detection/intervention/memory，并实现 `build_context/build_memory/build_monitor/build_intervention`。`config/planning.py` 为校验 `max_depth` 实例化 `PlanStack`。其他配置也导入组件甚至 benchmark 适配器。
 
 层级上存在 `components → config` 和 `config → components` 两个方向；**这不等于发现了 Python 导入即失败的模块循环**，但让配置层无法作为纯数据入口使用。
 
@@ -162,9 +164,9 @@ robot_pixels() → tools._opening(state, arm)
 
 ### A07：Knowledge、Plan 和 Method preset 尚有耦合
 
-[runtime/campaign_knowledge.py](../openrsi/runtime/campaign_knowledge.py) 明确要求：`skills_lessons` 必须为 `agent` executor 且含 `embodied_evo` 配置，随后改写 `phase/publication`。所以 `WorkspaceKnowledge` 类虽然已通用化，外层装配仍不能直接把同一知识系统交给其他方法。
+[runtime/campaign_knowledge.py](../../openrsi/memory/knowledge/publication.py) 明确要求：`skills_lessons` 必须为 `agent` executor 且含 `embodied_evo` 配置，随后改写 `phase/publication`。所以 `WorkspaceKnowledge` 类虽然已通用化，外层装配仍不能直接把同一知识系统交给其他方法。
 
-[runtime/agent_run.py](../openrsi/runtime/agent_run.py) 在 verification 路径检查 `isinstance(workflow, VerifiedAgentWorkflow)`；[config/native_methods.py](../openrsi/config/native_methods.py) 强制特定方法名与配置块配对。这会限制用户用新 workflow 组合现有验证和持久代码能力。
+[runtime/agent_run.py](../../openrsi/orchestration/assembly/agent.py) 在 verification 路径检查 `isinstance(workflow, VerifiedAgentWorkflow)`；[config/native_methods.py](../../openrsi/config/agent.py) 强制特定方法名与配置块配对。这会限制用户用新 workflow 组合现有验证和持久代码能力。
 
 建议增加的是**共享协议**，不是第三套知识存储：
 
@@ -193,13 +195,13 @@ Snapshot metadata: protocol/version/digest/source trials/access
 问题在于它们不共享足够明确的基础能力：
 
 - Agent 决策/工具预算、ICL 请求预算、code cell deadline、Shell deadline 分散实现。
-- [runtime/services/core.py](../openrsi/runtime/services/core.py) 的 `close()` 等待所有 active calls 结束，没有统一取消和总关闭期限；不能据此假设所有服务都能及时停止。
+- [runtime/services/core.py](../../openrsi/runtime/services/core.py) 的 `close()` 等待所有 active calls 结束，没有统一取消和总关闭期限；不能据此假设所有服务都能及时停止。
 - 通用 `LocalPolicyAdapter` 在宿主预检缺失权重前即可尝试启动子进程；已有 `local_pi05` 路径会提前拒绝，行为不一致。
 - Campaign 内置 executor 只有 `agent/exploration`；虽然已有插件点，但其他运行链不会因为有 registry 就自动支持外层研究循环。
 
 建议在现有 core/runtime 中收敛 `RunContext/Budget/CancelToken/Outcome` 的最小协议：一次实验身份、控制步/调用/时间预算、单写者执行权、取消、原生评分、记录 sink。各流程保留自己的 context 扩展。方法注册、服务注册和 trial executor 是不同注册域，应分别保留。
 
-[runtime/campaign.py](../openrsi/runtime/campaign.py) 的 `trial()` 只有成功返回后才追加 `TrialResult`；异常时只保存父 Campaign error。应让每次实际启动的 trial 都有 `completed/error/interrupted/unscored` 等状态，`success` 允许未知，保留已经执行的证据。未知不应强制算成任务失败，也不应直接从运行账本消失。
+[runtime/campaign.py](../../openrsi/orchestration/campaign/runner.py) 的 `trial()` 只有成功返回后才追加 `TrialResult`；异常时只保存父 Campaign error。应让每次实际启动的 trial 都有 `completed/error/interrupted/unscored` 等状态，`success` 允许未知，保留已经执行的证据。未知不应强制算成任务失败，也不应直接从运行账本消失。
 
 ### A09：记录层应有独立的终结流程
 

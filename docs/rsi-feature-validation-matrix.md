@@ -324,7 +324,7 @@
 
 参考：EMERGE d6d0a2e；已记录Apache文本与元数据冲突。
 
-当前代码定位：[subgoal.py](../openrsi/evaluation/verification/subgoal.py)、[plan_stack.py](../openrsi/orchestration/planning/state.py)、[planning.py](../openrsi/execution/tools/planning.py)、[planning.py](../openrsi/orchestration/planning/tools.py)、[candidates.py](../openrsi/execution/actions/candidates.py)、[candidate_loop.py](../openrsi/execution/actions/candidates_run.py)、[emerge.py](../openrsi/orchestration/workflows/emerge.py)。
+当前代码定位：[subgoal.py](../openrsi/evaluation/verification/subgoal.py)、[plan_stack.py](../openrsi/orchestration/planning/state.py)、[planning.py](../openrsi/execution/tools/planning.py)、[planning.py](../openrsi/orchestration/planning/tools.py)、[candidates.py](../openrsi/execution/actions/candidates.py)、[candidate_loop.py](../openrsi/execution/actions/candidates_run.py)、[emerge.py](../openrsi/methods/emerge_policy/workflow.py)。
 
 相关已有测试（不代表下列每行都已覆盖）：[test_native_methods.py](../tests/test_native_methods.py)、[test_planning.py](../tests/test_planning.py)、[test_execution_layers.py](../tests/test_execution_layers.py)、[test_native_methods_recording.py](../tests/test_native_methods_recording.py)。
 

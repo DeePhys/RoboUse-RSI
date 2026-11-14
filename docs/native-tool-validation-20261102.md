@@ -23,7 +23,7 @@ Pick up the mint green scissors by 10 cm.
 | 模型下载 | Pi0.5 经 Hugging Face 镜像、SAM3 经 ModelScope，大权重下载显式不使用环境代理 |
 | 设备 | RTX 4090 24GB；仿真与两个模型隔离进程、共享 GPU |
 
-下载长度和实际 SHA256 在本机 [assets-receipt.json](../runs/rpent-parity-20261102/assets-receipt.json)，转换日志为 [conversion.log](../runs/rpent-parity-20261102/conversion.log)。模型源码、checkpoint revision 和依赖版本均有固定清单。
+下载长度和实际 SHA256 在本机 assets-receipt.json（本地历史产物：`runs/rpent-parity-20261102/assets-receipt.json`），转换日志为 conversion.log（本地历史产物：`runs/rpent-parity-20261102/conversion.log`）。模型源码、checkpoint revision 和依赖版本均有固定清单。
 
 ### 必须修正的 checkpoint 接口差异
 
@@ -35,9 +35,9 @@ OpenRSI 设置 `checkpoint_layout: interleaved`，只修正适配边界的排列
 
 | 运行 | LLM 工具调用 | 物理步数 | 原生评分 | 证据 |
 | --- | ---: | ---: | --- | --- |
-| 探索与发布 | 6 | 68 | success，1.0 | [result.json](../runs/rpent-parity-20261102/pickup-explore-2/agent/general_pickup_l0_s0_a0/result.json) |
-| 新会话只读复用 | 9 | 68 | success，1.0 | [result.json](../runs/rpent-parity-20261102/pickup-readback/agent/result.json) |
-| 冻结计划重放 | 0；执行器调用 3 个工具 | 68 | success，1.0 | [result.json](../runs/rpent-parity-20261102/pickup-replay/agent/result.json) |
+| 探索与发布 | 6 | 68 | success，1.0 | result.json（本地历史产物：`runs/rpent-parity-20261102/pickup-explore-2/agent/general_pickup_l0_s0_a0/result.json`） |
+| 新会话只读复用 | 9 | 68 | success，1.0 | result.json（本地历史产物：`runs/rpent-parity-20261102/pickup-readback/agent/result.json`） |
+| 冻结计划重放 | 0；执行器调用 3 个工具 | 68 | success，1.0 | result.json（本地历史产物：`runs/rpent-parity-20261102/pickup-replay/agent/result.json`） |
 
 首次探索的实际顺序：
 
@@ -56,7 +56,7 @@ pi0_pick()
 
 ### 经验发布与读取
 
-外层提炼生成一条全局经验，并发布成功任务的 audit 与 MemoryUnit recipe。发布报告：[publication.json](../runs/rpent-parity-20261102/pickup-explore-2/agent/general_pickup_l0_s0_a0/publication.json)。经验重点是：任务终止时，工具局部抓取标志不应覆盖外部 benchmark 的最终裁决。它仅有一次证据，不宣称跨任务规律。
+外层提炼生成一条全局经验，并发布成功任务的 audit 与 MemoryUnit recipe。发布报告：publication.json（本地历史产物：`runs/rpent-parity-20261102/pickup-explore-2/agent/general_pickup_l0_s0_a0/publication.json`）。经验重点是：任务终止时，工具局部抓取标志不应覆盖外部 benchmark 的最终裁决。它仅有一次证据，不宣称跨任务规律。
 
 新的 LLM 会话实际读取了：
 
@@ -66,7 +66,7 @@ memory/global/terminal-verdict-over-pick-diagnostics.md
 memory/task-specific/general_pickup_l0_s0_a0.json
 ```
 
-读取路径、内容哈希和评测前后快照均在 [experience.json](../runs/rpent-parity-20261102/pickup-readback/agent/experience.json)。库指纹前后相同：
+读取路径、内容哈希和评测前后快照均在 experience.json（本地历史产物：`runs/rpent-parity-20261102/pickup-readback/agent/experience.json`）。库指纹前后相同：
 
 ```text
 085b0d6f38a7e624fb9bef2da85dcfa40b4bb1a1c429731a9e5ca6664038ea70
@@ -76,7 +76,7 @@ memory/task-specific/general_pickup_l0_s0_a0.json
 
 ### 冻结计划与无 LLM 重放
 
-[实际冻结计划](../runs/rpent-parity-20261102/pickup-plan.json) 的完整内容：
+实际冻结计划（本地历史产物：`runs/rpent-parity-20261102/pickup-plan.json`） 的完整内容：
 
 ```json
 {
@@ -111,10 +111,10 @@ memory/task-specific/general_pickup_l0_s0_a0.json
 
 | 内容 | 本机文件 |
 | --- | --- |
-| 探索视频 | [trajectory.mp4](../runs/rpent-parity-20261102/pickup-explore-2/agent/general_pickup_l0_s0_a0/trajectory.mp4) |
-| 读取经验后的轨迹 | [trajectory.mp4](../runs/rpent-parity-20261102/pickup-readback/agent/trajectory.mp4) |
-| 无 LLM 重放视频 | [trajectory.mp4](../runs/rpent-parity-20261102/pickup-replay/agent/trajectory.mp4) |
-| 重放最终三视角 | [final-frame.png](../runs/rpent-parity-20261102/pickup-replay/agent/final-frame.png) |
+| 探索视频 | trajectory.mp4（本地历史产物：`runs/rpent-parity-20261102/pickup-explore-2/agent/general_pickup_l0_s0_a0/trajectory.mp4`） |
+| 读取经验后的轨迹 | trajectory.mp4（本地历史产物：`runs/rpent-parity-20261102/pickup-readback/agent/trajectory.mp4`） |
+| 无 LLM 重放视频 | trajectory.mp4（本地历史产物：`runs/rpent-parity-20261102/pickup-replay/agent/trajectory.mp4`） |
+| 重放最终三视角 | final-frame.png（本地历史产物：`runs/rpent-parity-20261102/pickup-replay/agent/final-frame.png`） |
 | 原生模型输入、工具回执与用量 | 各 LLM 运行的 `agent/native-session/`；探索运行位于对应 attempt 目录下 |
 | 完整动作与观测 | 每轮 `memory.json`、`observations.json`、`trace-*.json`、`arrays/` |
 
@@ -128,7 +128,7 @@ RoboDojo 本地的上述闭环已完成；RPent 官方 RoboDojo 入口目前本�
 
 ## 补充任务与代码检查
 
-使用修正后的同一模型配置，额外运行了 `put_bottles_into_dustbin / layout 0`。LLM 先对粉色瓶子发出 12 个 chunk 的委托（600 步），再使用原始指令继续；最终达到 700 步上限，原生 `success=false / score=0.0`。它没有触发 `move_to / place_in_bin`，因此不能用这条轨迹证明混合控制分支或多物体任务成功：[实际结果](../runs/rpent-parity-20261102/bottles-native-2/agent/result.json)。这条是有效负结果，与前面的错误排列诊断分开记录。
+使用修正后的同一模型配置，额外运行了 `put_bottles_into_dustbin / layout 0`。LLM 先对粉色瓶子发出 12 个 chunk 的委托（600 步），再使用原始指令继续；最终达到 700 步上限，原生 `success=false / score=0.0`。它没有触发 `move_to / place_in_bin`，因此不能用这条轨迹证明混合控制分支或多物体任务成功：实际结果（本地历史产物：`runs/rpent-parity-20261102/bottles-native-2/agent/result.json`）。这条是有效负结果，与前面的错误排列诊断分开记录。
 
 代码验证共 348 项测试和 6 项子测试通过（全套 344 项，另加 4 项下载边界测试），Ruff 通过，wheel 构建成功并确认包含新增模型、原生会话、实验配置和下载 manifest。新增回归覆盖状态/动作夹爪排列、终止回执交付、成功终止动作的冻结条件、无代理断点下载、Range 忽略时重启和内容校验。依赖的完整解析记录在 `environment/reference-policy-resolved.txt`。
 
@@ -140,4 +140,4 @@ RoboDojo 本地的上述闭环已完成；RPent 官方 RoboDojo 入口目前本�
 | 保持当前位姿、闭合右夹爪、交给 Pi0.5 | `move_to` 因已经到位执行 0 步；`set_gripper(+1)` 执行 1 步并返回 closed | 66 步成功；只验证路由和夹爪交接，不验证 IK 移动 |
 | 右手上移 3cm、开夹爪、交给 Pi0.5 | IK 实际执行 1 步，目标误差 3.1mm；`set_gripper(-1)` 执行 1 步并返回 open | 达到 200 步上限失败；接口调用通过，不能宣称改变起始位姿后的策略效果已复现 |
 
-第二条的目标 z 为 `0.9515000`，实测 z 为 `0.9483724`，`reached=true`，`ik_error=null`。原始结果分别在 [primitive-handoff](../runs/rpent-parity-20261102/primitive-handoff/agent/result.json) 和 [ik-handoff](../runs/rpent-parity-20261102/ik-handoff/agent/result.json)。所有验收与补充任务的机器可读汇总见 [validation.json](../runs/rpent-parity-20261102/validation.json)。
+第二条的目标 z 为 `0.9515000`，实测 z 为 `0.9483724`，`reached=true`，`ik_error=null`。原始结果分别在 primitive-handoff（本地历史产物：`runs/rpent-parity-20261102/primitive-handoff/agent/result.json`） 和 ik-handoff（本地历史产物：`runs/rpent-parity-20261102/ik-handoff/agent/result.json`）。所有验收与补充任务的机器可读汇总见 validation.json（本地历史产物：`runs/rpent-parity-20261102/validation.json`）。

@@ -22,7 +22,7 @@
 | 结束原因 | Agent 决策预算耗尽；本条没有后续物理恢复动作 |
 | 提炼与发布 | 1 条全局失败经验；未发布成功任务 audit/recipe |
 
-[实际配置](../runs/memory-guided-robodojo-20261102/explore.yaml)与公共示例不同：本次将决策预算压到 4 次，用来检查完整流程；公共示例默认允许 12 次。它们都不是官方完整评测配置。
+实际配置（本地历史产物：`runs/memory-guided-robodojo-20261102/explore.yaml`）与公共示例不同：本次将决策预算压到 4 次，用来检查完整流程；公共示例默认允许 12 次。它们都不是官方完整评测配置。
 
 ## 工具调用顺序
 
@@ -61,11 +61,11 @@ Use the right gripper to grasp the mint green scissors immediately right of the 
 
 模型提炼并发布了：
 
-[verify_pickup_from_grasp_and_target_motion.md](../runs/memory-guided-robodojo-20261102/corpus/global/verify_pickup_from_grasp_and_target_motion.md)
+verify_pickup_from_grasp_and_target_motion.md（本地历史产物：`runs/memory-guided-robodojo-20261102/corpus/global/verify_pickup_from_grasp_and_target_motion.md`）
 
 这条经验记录“末端升高不能单独证明抓取成功”，引用本轮 cell，confidence 为 `single-shot`。文档保留了局限：没有动作后的目标深度测量，不能确定机械失败原因，也不能把建议的恢复办法描述为已验证有效。
 
-[发布报告](../runs/memory-guided-robodojo-20261102/exploration/agent/general_pickup_l0_s0_a0/publication.json)中 `task: false`，成功动作配方未进入任务记忆库。发布后的库指纹：
+发布报告（本地历史产物：`runs/memory-guided-robodojo-20261102/exploration/agent/general_pickup_l0_s0_a0/publication.json`）中 `task: false`，成功动作配方未进入任务记忆库。发布后的库指纹：
 
 ```text
 06e4ae70095a0c45a732d9407c0efc61551b438b6edb9db1f3be0985795ec507
@@ -73,7 +73,7 @@ Use the right gripper to grasp the mint green scissors immediately right of the 
 
 随后启动了新的 RoboDojo 环境进行只读复用。首个 LLM 请求收到 `429 Too Many Requests`，因此 **LLM 实际检索新经验这一项尚未通过**，也没有执行新动作。
 
-另行使用同一个注册工具接口读取真实索引和上述经验叶文档，两个读取都成功，哈希一致；写入已发布文档被拒绝，库的前后指纹相同。这是工具层回读验证，不是另一次成功的 LLM 轨迹：[本地回读结果](../runs/memory-guided-robodojo-20261102/tool-readback/result.json)。
+另行使用同一个注册工具接口读取真实索引和上述经验叶文档，两个读取都成功，哈希一致；写入已发布文档被拒绝，库的前后指纹相同。这是工具层回读验证，不是另一次成功的 LLM 轨迹：本地回读结果（本地历史产物：`runs/memory-guided-robodojo-20261102/tool-readback/result.json`）。
 
 ## 本地记录与视频
 
@@ -81,13 +81,13 @@ Use the right gripper to grasp the mint green scissors immediately right of the 
 
 | 内容 | 路径 |
 | --- | --- |
-| 探索总结果 | [agent/result.json](../runs/memory-guided-robodojo-20261102/exploration/agent/result.json) |
-| 四次实际模型输入输出 | [general_pickup_l0_s0_a0/](../runs/memory-guided-robodojo-20261102/exploration/agent/general_pickup_l0_s0_a0/) 下 `decision-0001` 至 `decision-0004` |
+| 探索总结果 | agent/result.json（本地历史产物：`runs/memory-guided-robodojo-20261102/exploration/agent/result.json`） |
+| 四次实际模型输入输出 | general_pickup_l0_s0_a0/（本地历史产物：`runs/memory-guided-robodojo-20261102/exploration/agent/general_pickup_l0_s0_a0`） 下 `decision-0001` 至 `decision-0004` |
 | 反思输入、输出与模型用量 | 同目录 `reflection/` |
 | 原生结果与发布报告 | 同目录 `result.json`、`publication.json` |
 | 记忆、观测与物理动作 | 同目录 `memory.json`、`observations.json`、`trace-*.json`、`arrays/` |
-| 三相机视频 | [trajectory.mp4](../runs/memory-guided-robodojo-20261102/exploration/agent/trajectory.mp4) |
-| 只读评测限流日志 | [readback.log](../runs/memory-guided-robodojo-20261102/readback.log) |
+| 三相机视频 | trajectory.mp4（本地历史产物：`runs/memory-guided-robodojo-20261102/exploration/agent/trajectory.mp4`） |
+| 只读评测限流日志 | readback.log（本地历史产物：`runs/memory-guided-robodojo-20261102/readback.log`） |
 
 视频由真实 80 步的观测图像生成，以 10 fps 展示，不表示仿真实际耗时或模型推理速度。
 
