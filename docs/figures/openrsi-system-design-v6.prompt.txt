@@ -1,0 +1,66 @@
+Use case: precise-object-edit.
+Asset type: final GitHub README and scientific-paper system architecture image.
+Input image: openrsi-system-design-v5.png is the EDIT TARGET and exact geometry/content reference.
+
+Primary request: repair the uneven fills, cloudy color patches, mottled backgrounds, faint gradients and color variation introduced by successive raster edits. Produce a pristine FLAT COLOR version of the exact same diagram. Preserve the approved layout completely. This is a color/finish cleanup, not an architecture redesign.
+
+Treat the result like a freshly exported vector diagram with SOLID fills and crisp antialiased lines. Background RGB white. Every pixel well inside any one flat region must have the SAME fill color; change color only at actual shapes, text or strokes. Remove ALL paper texture, grain, cloudiness, lighting effects, watercolor patches, soft glows, gradient washes, shading, transparency variation, smudges and bloom. No photorealism. No shadows. No embossed borders. Clean digital flat illustration.
+
+Use this controlled palette consistently:
+- Canvas and all white child-card interiors: #FFFFFF.
+- Body text and all dark arrows: #172B45.
+- Execution architecture header AND Assembly header: solid #203B59.
+- Protocol-specific runners header: solid #31817D.
+- Method specification band and Shared infrastructure background: solid #EDF2F7.
+- Execution architecture body: solid #F6F8FA.
+- Protocol-specific runners body: solid #F0F7F5.
+- Experiment records heading: solid #677A8E; its content background white.
+- Component interfaces accent and outline: solid #8966B1.
+- Workflow accent and outline: solid #448BC9.
+- State stores accent and outline: solid #C28D3C.
+- Secondary lines: consistent #A5B6C7.
+- Code/Model pill fills: solid #F0EAF7.
+Only crisp edge antialiasing may use intermediate colors; no interior tint variation.
+
+Keep these geometry decisions precisely:
+Landscape about 3:2, ideally high-resolution 3072x2048 with clean readable text.
+Compact top Method specification plus Assembly.
+Dark-navy Execution architecture parent.
+Three aligned upper panels around 50:28:22 widths; Component interfaces is WIDE with its four API rows on the LEFT and Code/Model notes in a RIGHT inset. Workflow is medium width. State stores is narrow. Same top/bottom edges and title baselines.
+Four equal runner protocol cells in one row, not linked to each other.
+Shared infrastructure with two rows.
+Compact HORIZONTAL Experiment records strip at bottom. No recording sidebar.
+Small legend below.
+
+Preserve ALL existing labels verbatim, including punctuation and functions:
+Title OpenRSI system architecture.
+Method specification; Configuration; Prompts; Python factories; Named components · Role bindings · Protocol selection.
+Assembly; Resolve · Validate · Instantiate; configure; instantiate / bind.
+Execution architecture.
+Component interfaces; ContextBuilder.build(); Agent.decide(); verify(); ExperienceLearner.extract(); Code; Model; Implement the required contract; One instance may bind multiple roles.
+Workflow; Sequence · Recover · Phase; run(context).
+State stores; Interaction memory; Knowledge versions; Frozen snapshots (small lock).
+invoke; control; read / write.
+Protocol-specific runners; Budgets · Cancellation · Execution receipts.
+Agent / tools with Agent <-> ToolAccess.
+Action dialogue with Policy -> Action chunks.
+Code cells with Coder <-> Python session.
+Supervision with Policy <-> Supervisor and Take over / Return.
+Backend-specific contracts and sessions.
+service calls; results; evidence.
+Shared infrastructure; Runtime services; ServiceRuntime; Resources & lifecycle; Robotics APIs; Perception · Motion · Policy calls.
+External adapters; LLM / VLM; VLA / WAM; Simulators / Robots.
+Experiment records; ExperimentRecorder; ArtifactStore; Calls · Receipts · Outcomes.
+Legend: Runtime call / data; Assembly binding; Experiment evidence.
+
+Preserve semantic arrows:
+- Dotted assembly branches enter all THREE upper child panels. The component branch crosses EMPTY navy header space right of the full "Execution architecture" title (around x634 in a 1536 reference), never through text. Make it continuous from the top binding line to the panel, without a dangling gap.
+- invoke points up into Component interfaces.
+- control points down from Workflow into runners.
+- read / write has TWO ARROWHEADS, up into State stores and down into runners.
+- service calls goes down, results goes up.
+- Runtime services points down to External adapters.
+- Dashed evidence branches from runners and Runtime services join at the far right, then point ONLY INTO Experiment records footer. No arrow back to execution.
+No line may cross a label.
+
+Important: keep proportions, information density and all words. Do not simplify the diagram, add components or shrink text. Flat solid colors should look obviously even at large zoom. Deliver one finished clean final image.

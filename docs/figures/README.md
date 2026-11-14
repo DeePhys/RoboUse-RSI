@@ -7,7 +7,7 @@ Introduction 的功能概览解释系统提供什么能力，Method 的系统架
 | 位置 | 图的内容 | 文件 |
 | --- | --- | --- |
 | Introduction | 五类功能职责及其关系，说明组合和复用的目的 | [功能概览](openrsi-architecture.svg) |
-| Method / System Design | 方法定义、接口与组件装配、工作流、运行协议、状态及实验记录 | [系统架构](openrsi-system-design-v5.png) |
+| Method / System Design | 方法定义、接口与组件装配、工作流、运行协议、状态及实验记录 | [系统架构](openrsi-system-design-v6.png) |
 
 Method 图以公共接口和运行对象为主体，不按目录重新罗列五类功能。实线表示运行时调用或数据传递，点线表示装配绑定，虚线表示实验证据记录。左侧接口举例对应通用 Agent 扩展入口；动作对话、代码会话和监督后端保留各自的接口及会话约束。图中的运行协议是可用机制，不能理解为固定流水线；状态存储也不等于所有后端使用同一种历史格式。
 
@@ -15,9 +15,9 @@ Method 图以公共接口和运行对象为主体，不按目录重新罗列五�
 
 信息组织参考 [RLinf 论文图 4](https://arxiv.org/pdf/2509.15965)的编程接口、运行抽象与执行机制表达；图中内容依据 OpenRSI 代码重新组织，不包含 RLinf 的调度和分布式 Worker 机制。图片由内置 imagegen 生成，最后校正服务到记录器的证据箭头；[生成与修订提示词](openrsi-system-design.prompt.txt)随图保存。
 
-[当前版](openrsi-system-design-v5.png) 通过容器嵌套和明暗对比突出运行机制：方法定义与装配位于顶部，接口、工作流、状态和运行协议组成中间的主体，共享设施在其下方。接口、工作流和状态三个面板采用约 5:3:2 的宽度比例，保持等高与标题对齐；接口面板内部将 API 列表和实现说明分成两列，避免文字拥挤。实验记录采用底部横向通栏，运行协议和运行服务的证据沿右侧虚线汇入。深色标题表示父级区域，白色卡片表示内部对象；四种运行协议保持并列。这些区域是阅读分组，不额外规定软件分层或执行阶段，记录通栏也不表示执行的最后一步。图片由内置 imagegen 编辑生成，[编辑提示词](openrsi-system-design-v5.prompt.txt)随图保存。
+[当前版](openrsi-system-design-v6.png) 已用于[首页 README](../../README.md#代码架构)。它统一标题栏、面板底色和边框配色，减轻多次图像编辑产生的斑驳与渐变，通过容器嵌套和明暗对比突出运行机制：方法定义与装配位于顶部，接口、工作流、状态和运行协议组成中间的主体，共享设施在其下方。接口、工作流和状态三个面板采用约 5:3:2 的宽度比例，保持等高与标题对齐；接口面板内部将 API 列表和实现说明分成两列，避免文字拥挤。实验记录采用底部横向通栏，运行协议和运行服务的证据沿右侧虚线汇入。深色标题表示父级区域，白色卡片表示内部对象；四种运行协议保持并列。这些区域是阅读分组，不额外规定软件分层或执行阶段，记录通栏也不表示执行的最后一步。图片由内置 imagegen 编辑生成，[编辑提示词](openrsi-system-design-v6.prompt.txt)随图保存。
 
-保留的参照版本：[初版](openrsi-system-design.png)、[配色调整版](openrsi-system-design-v2.png)及其[提示词](openrsi-system-design-v2.prompt.txt)、[侧栏版](openrsi-system-design-v3.png)及其[提示词](openrsi-system-design-v3.prompt.txt)、[通栏版](openrsi-system-design-v4.png)及其[提示词](openrsi-system-design-v4.prompt.txt)。
+保留的参照版本：[初版](openrsi-system-design.png)、[配色调整版](openrsi-system-design-v2.png)、[侧栏版](openrsi-system-design-v3.png)、[通栏版](openrsi-system-design-v4.png)、[布局调整版](openrsi-system-design-v5.png)。各版的编辑提示词保存在同名 `.prompt.txt` 文件中。
 
 ## 代码架构与方法装配
 
