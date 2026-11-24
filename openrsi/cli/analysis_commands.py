@@ -116,31 +116,45 @@ def ui(argv=None):
     from openrsi.utils.paths import PROJECT_ROOT
 
     parser = argparse.ArgumentParser(
-        description="实时查看实验；指定 launch-manifest 后可从 UI 启动预配置实验。"
+        description="Inspect experiments in the RoboUse-RSI workspace; optionally launch presets."
     )
     parser.add_argument(
         "root",
         type=Path,
         nargs="?",
         default=PROJECT_ROOT / "runs",
-        help="实验目录或包含实验的 runs 目录",
+        help="Experiment directory or runs directory containing experiments",
     )
     parser.add_argument("--port", type=int, default=command_default("analysis.ui", "port"))
     parser.add_argument(
-        "--launch-manifest", type=Path, help="允许在 UI 启动此文件中预配置的有限预算实验"
+        "--allow-editor-embedding",
+        action="store_true",
+        help="Allow the read-only workspace in the VS Code desktop browser",
+    )
+    parser.add_argument(
+        "--launch-manifest",
+        type=Path,
+        help="Allow launching bounded experiment presets from this file",
     )
     args = parser.parse_args(argv)
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")
+    if args.allow_editor_embedding and args.launch_manifest:
+        parser.error("--allow-editor-embedding cannot be combined with --launch-manifest")
     try:
         launcher = None
         if args.launch_manifest:
             from openrsi.runtime.ui_experiments import ExperimentLauncher
 
             launcher = ExperimentLauncher(args.launch_manifest)
-        serve(args.root, args.port, launcher=launcher)
+        serve(
+            args.root,
+            args.port,
+            launcher=launcher,
+            allow_editor_embedding=args.allow_editor_embedding,
+        )
     except (OSError, ValueError) as exc:
-        parser.exit(1, f"无法启动实验界面: {exc}\n")
+        parser.exit(1, f"Could not start the RoboUse-RSI workspace: {exc}\n")
     return 0
 
 

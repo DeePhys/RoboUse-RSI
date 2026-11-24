@@ -33,9 +33,20 @@ def _files(root, identifiers, categories=None):
 
     for identifier in identifiers:
         directory = contained(root, f"episodes/{identifier}")
+        checked = set()
         for category in categories or sorted(CATEGORIES):
+            # interaction_paths only lists direct children of these fixed
+            # directories. Validate their ancestry once per snapshot, rather
+            # than resolving the same run/episode path for every interaction.
+            for parent in (directory / category, directory / "diagnostics"):
+                if parent not in checked:
+                    contained(root, parent)
+                    checked.add(parent)
             for path in interaction_paths(directory, category):
-                contained(root, path.relative_to(root))
+                # A linked file still needs its own target containment check;
+                # read_interaction also rejects links within the run.
+                if path.is_symlink():
+                    contained(root, path)
                 yield identifier, category, path
 
 

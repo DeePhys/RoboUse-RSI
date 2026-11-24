@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import gzip
 import hashlib
 import json
 import mimetypes
@@ -16,14 +17,41 @@ from openrsi.ui.conversations import conversations
 from openrsi.ui.presentation import EventPresentation
 
 STATIC = Path(__file__).with_name("static")
+VERSIONED_STATIC = {
+    **{
+        f"/{version}/{name}": f"{version}/{name}"
+        for version in ("ui2", "ui3", "ui4")
+        for name in ("index.html", "app.js", "style.css")
+    },
+    "/ui2/": "ui2/index.html",
+    "/ui3/": "ui3/index.html",
+    "/ui4/": "ui4/index.html",
+    "/ui4/role-content.js": "ui4/role-content.js",
+    "/role-content.js": "ui4/role-content.js",
+    "/ui-shared/data.js": "ui-shared/data.js",
+    "/ui-shared/common.css": "ui-shared/common.css",
+}
+
+
+def _is_loopback_host(host):
+    """Accept a loopback authority independently of an SSH tunnel's local port."""
+    if not isinstance(host, str):
+        return False
+    match = re.fullmatch(
+        r"(?:127\.0\.0\.1|localhost|\[::1\])(?::([0-9]{1,5}))?", host, re.IGNORECASE | re.ASCII
+    )
+    return bool(match and (match[1] is None or 1 <= int(match[1]) <= 65535))
 
 
 class DashboardServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, root, port=8765, *, launcher=None):
+    def __init__(self, root, port=8765, *, launcher=None, allow_editor_embedding=False):
+        if allow_editor_embedding and launcher is not None:
+            raise ValueError("Editor embedding is available only in read-only mode")
         self.experiments = LiveExperiments(root)
         self.launcher = launcher
+        self.allow_editor_embedding = allow_editor_embedding
         super().__init__(("127.0.0.1", port), DashboardHandler)
 
     @property
@@ -32,7 +60,7 @@ class DashboardServer(ThreadingHTTPServer):
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
-    server_version = "OpenRSI"
+    server_version = "RoboUse-RSI"
 
     def log_message(self, format, *args):
         pass  # Polls are not experiment logs; keep the launching terminal quiet.
@@ -41,16 +69,43 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "no-referrer")
+        ancestors = (
+            "'self' vscode-webview: vscode-file://vscode-app"
+            if self.server.allow_editor_embedding
+            else "'none'"
+        )
         self.send_header(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' blob:; style-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'",
+            "default-src 'self'; img-src 'self' blob:; style-src 'self'; "
+            f"script-src 'self'; object-src 'none'; frame-ancestors {ancestors}",
         )
         super().end_headers()
 
     def json_response(self, value, status=200):
-        body = json.dumps(value, ensure_ascii=False).encode()
+        body = json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+        encodings = {}
+        for entry in self.headers.get("Accept-Encoding", "").split(","):
+            name, *parameters = entry.strip().lower().split(";")
+            quality = 1.0
+            for parameter in parameters:
+                key, _, raw = parameter.strip().partition("=")
+                if key == "q":
+                    try:
+                        quality = float(raw)
+                    except ValueError:
+                        quality = 0.0
+            encodings[name] = quality
+        compressed = None
+        if len(body) >= 1024 and 0 < encodings.get("gzip", encodings.get("*", 0)) <= 1:
+            candidate = gzip.compress(body, compresslevel=1)
+            if len(candidate) < len(body):
+                compressed = candidate
+                body = candidate
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Vary", "Accept-Encoding")
+        if compressed is not None:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -95,10 +150,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.json_response({"error": str(exc)}, 400)
 
     def dispatch(self):
-        if self.headers.get("Host") not in {
-            f"127.0.0.1:{self.server.server_port}",
-            f"localhost:{self.server.server_port}",
-        }:
+        hosts = self.headers.get_all("Host", [])
+        if len(hosts) != 1 or not _is_loopback_host(hosts[0]):
             self.json_response({"error": "Local access only"}, 403)
             return
         url = urlsplit(self.path)
@@ -112,8 +165,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.json_response(self.server.launcher.view() if self.server.launcher else None)
         elif url.path == "/api/runs":
             self.json_response(store.discover())
+        elif url.path == "/api/research":
+            from openrsi.ui.research import ResearchCampaigns
+
+            research = ResearchCampaigns(store.root)
+            self.json_response(
+                research.detail(get("campaign")) if get("campaign") else research.discover()
+            )
+        elif url.path == "/api/capabilities":
+            from openrsi.ui.capabilities import capabilities
+
+            root, manifest = store.run(get("run", "."))
+            self.json_response(capabilities(root, manifest, get("episode")))
         elif url.path == "/api/events":
-            snapshot = store.snapshot(get("run", "."), get("episode"), get("cursor"))
+            # Start with a small page for the first image, then fill history with
+            # larger bounded batches instead of rescanning for every 150 rows.
+            limit = 600 if get("batch") == "history" else 150
+            snapshot = store.snapshot(get("run", "."), get("episode"), get("cursor"), limit=limit)
             root, _ = store.run(get("run", "."))
             presenter = EventPresentation(root)
             views = {}
@@ -122,9 +190,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     views[row["event_id"]] = presenter.describe(row)
                 except (OSError, ValueError, TypeError, KeyError) as exc:
                     views[row["event_id"]] = {
-                        "title": "事件预览不可用",
+                        "title": "Event preview unavailable",
                         "summary": str(exc),
-                        "status": "读取异常",
+                        "status": "Read error",
                         "images": [],
                     }
             snapshot["presentations"] = views
@@ -200,6 +268,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
         elif url.path == "/api/file":
             self.send_file(store.attachment(get("run", "."), get("path", "")))
+        elif url.path in VERSIONED_STATIC:
+            self.send_file(STATIC / VERSIONED_STATIC[url.path])
         elif url.path in {
             "/",
             "/app.js",
@@ -209,6 +279,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
             "/method-state.js",
             "/experiments.js",
             "/style.css",
+            "/framework.js",
+            "/playback-sync.js",
+            "/framework.css",
+            "/favicon.svg",
         }:
             self.send_file(STATIC / ("index.html" if url.path == "/" else url.path[1:]))
         else:
@@ -263,14 +337,16 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 remaining -= len(block)
 
 
-def serve(root, port=8765, *, launcher=None):
-    with DashboardServer(root, port, launcher=launcher) as server:
+def serve(root, port=8765, *, launcher=None, allow_editor_embedding=False):
+    with DashboardServer(
+        root, port, launcher=launcher, allow_editor_embedding=allow_editor_embedding
+    ) as server:
         print(
-            f"OpenRSI 实验界面: {server.url}\n读取目录: {server.experiments.root}\n"
+            f"RoboUse-RSI experiment workspace: {server.url}\nRecording directory: {server.experiments.root}\n"
             + (
-                "Ctrl+C 关闭界面，并停止本界面启动的实验。"
+                "Ctrl+C closes the workspace and stops experiments launched by it."
                 if launcher
-                else "Ctrl+C 关闭界面，实验继续运行。"
+                else "Ctrl+C closes the workspace. Experiments continue running."
             ),
             flush=True,
         )

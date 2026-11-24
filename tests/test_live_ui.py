@@ -149,6 +149,9 @@ def test_http_live_calls_artifacts_and_static_assets(server, recording):
         "/policy-content.js",
         "/cell-content.js",
         "/style.css",
+        "/framework.css",
+        "/framework.js",
+        "/role-content.js",
     ]:
         status, headers, body = request(server, path)
         assert status == 200 and body
@@ -229,8 +232,8 @@ def test_human_titles_preserve_tool_request_feedback_and_reset_meaning(recording
         operation="next",
         output_ref=recording.blob({"kind": "call", "name": "pi0_pick"}),
     )
-    assert request_view["title"] == "请求工具 · VLA 抓取"
-    assert "后续工具反馈" in request_view["summary"]
+    assert request_view["title"] == "Tool request · VLA grasp"
+    assert "subsequent tool feedback" in request_view["summary"]
     feedback = describe(
         "llm",
         "sdk.event",
@@ -238,23 +241,27 @@ def test_human_titles_preserve_tool_request_feedback_and_reset_meaning(recording
             "item": {"type": "mcpToolCall", "tool": "pi0_pick", "result": {"task_success": True}}
         },
     )
-    assert feedback["title"] == "工具反馈 · VLA 抓取"
+    assert feedback["title"] == "Tool feedback · VLA grasp"
     assert feedback["content"]["result"]["task_success"] is True
     assert (
         describe(
             "llm", "sdk.event", payload={"item": {"type": "agentMessage", "text": "需要抓取剪刀"}}
         )["title"]
-        == "模型说明"
+        == "Model notes"
     )
     assert (
-        describe("llm", "sdk.event", method="thread/tokenUsage/updated")["title"] == "模型用量更新"
+        describe("llm", "sdk.event", method="thread/tokenUsage/updated")["title"]
+        == "Model token usage updated"
     )
     ended = describe(
         "llm", "sdk.event", method="turn/completed", payload={"turn": {"status": "interrupted"}}
     )
-    assert ended["status"] == "已中断"
-    assert describe("policy", "call.started", operation="reset")["title"] == "策略状态重置"
-    assert describe("benchmark", "call.started", operation="reset")["title"] == "重置仿真场景"
+    assert ended["status"] == "Interrupted"
+    assert describe("policy", "call.started", operation="reset")["title"] == "Policy state reset"
+    assert (
+        describe("benchmark", "call.started", operation="reset")["title"]
+        == "Reset simulation scene"
+    )
 
 
 def test_image_preview_references_verified_rasters_and_sdk_base64(server, recording):
@@ -310,7 +317,7 @@ def test_http_llm_pairs_calls_and_returns_unchanged_cursor(server, recording):
     assert len(snapshot["items"]) == 1
     view = snapshot["items"][0]["interaction"]
     assert view["input"] == {"prompt": "task"} and view["output"] == {"text": "done"}
-    assert view["status"] == "已返回" and view["usage"] is None
+    assert view["status"] == "Returned" and view["usage"] is None
     next_page = json.loads(
         request(server, "/api/llm?" + urlencode({"run": "run", "cursor": snapshot["cursor"]}))[2]
     )
@@ -395,6 +402,7 @@ def test_live_robot_transition_shows_only_post_action_observation(recording):
     assert len(view["images"]) == 1
     assert view["images"][0]["reference"]["artifact_ref"] == after["artifact_ref"]
     assert [v["step"] for v in view["observations"]] == [9, 10]
+    assert [v["phase"] for v in view["observations"]] == ["before", "after"]
     assert view["observations"][0]["images"][0]["reference"] == before
 
 
@@ -512,7 +520,7 @@ def test_shell_progress_reaches_http_before_session_finishes(server, recording, 
             request(server, "/api/llm?" + urlencode({"run": "run", "cursor": before["cursor"]}))[2]
         )
         view = changed["items"][0]["interaction"]
-        assert view["status"] == "运行中"
+        assert view["status"] == "Running"
         assert view["output"]["public_events"] == [first]
         assert changed["sessions"][0]["status"] == "running"
         assert changed["sessions"][0]["usage"] is None
@@ -533,7 +541,7 @@ def test_shell_progress_reaches_http_before_session_finishes(server, recording, 
         )
     after = json.loads(request(server, "/api/llm?run=run")[2])
     assert len(after["items"]) == 1
-    assert after["items"][0]["interaction"]["status"] == "已返回"
+    assert after["items"][0]["interaction"]["status"] == "Returned"
     assert after["items"][0]["interaction"]["output"]["public_events"] == [first, second]
     assert after["sessions"][0]["usage"]["input_tokens"] == 50
     # The session contains observable public telemetry, not invented training rounds.

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161e29">
+  <meta name="description" content="RoboUse-RSI research workspace. Inspect real campaign trials, frozen knowledge and benchmark evaluations.">
+  <title>RoboUse-RSI · Research workspace · UI 3.0</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ui3/style.css">
+  <script type="module" src="/ui3/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/ui3/" aria-label="RoboUse-RSI research workspace"><span class="brand-mark">R</span><span>RoboUse<span class="mint">-RSI</span><small>Research workspace <span class="version">3.0</span></small></span></a>
+    <nav class="primary-nav" aria-label="Workspace"><a href="/ui2/"><span aria-hidden="true">▱</span>Experiments</a><button id="compare-nav"><span aria-hidden="true">⌁</span>Compare</button><a class="active" href="/ui3/" aria-current="page"><span aria-hidden="true">▧</span>Campaigns</a></nav>
+    <section class="method-section"><div class="section-label">Methods<button id="clear-method" class="text-button" hidden>Clear</button></div><div id="methods" class="method-list" aria-label="Filter by method"></div></section>
+    <section class="campaign-section"><div class="section-label">Campaigns<span id="campaign-count">0</span></div><div id="campaign-list" class="campaign-list"><p class="sidebar-empty">Loading campaigns…</p></div></section>
+    <footer class="sidebar-footer"><span class="dot"></span><span>Local workspace · Read only</span><a href="/">Current UI</a></footer>
+  </aside>
+  <main>
+    <header class="topbar"><div class="breadcrumb">Campaigns <span>/</span><strong id="breadcrumb-title">Research workspace</strong></div><div class="topbar-actions"><span id="connection" class="connection" role="status">Connecting</span><button id="refresh" class="icon-button" aria-label="Refresh research records" title="Refresh">↻</button></div></header>
+    <section class="page-heading"><div class="identity"><div class="title-line"><span id="benchmark" class="badge benchmark" hidden></span><h1 id="title">Your research, connected.</h1><span id="heading-method" class="badge method-badge" hidden></span></div><p id="subtitle">Inspect trials, trace knowledge, and evaluate recorded outcomes.</p></div><span id="campaign-status" class="status-pill" hidden></span></section>
+    <div id="notice" class="notice" role="status" hidden></div>
+    <div id="error" class="notice error" role="alert" hidden></div>
+    <div class="mobile-selectors"><label>Collection<select id="mobile-campaign" aria-label="Select campaign or experiment collection"></select></label><label>Method<select id="mobile-method" aria-label="Filter research by method"></select></label></div>
+    <div class="workspace">
+      <div class="center-column">
+        <section id="phases" class="phase-strip" aria-label="Recorded research phases"></section>
+        <section class="main-panel panel">
+          <div class="tab-bar" role="tablist" aria-label="Research views"><button id="tab-trials" class="tab active" role="tab" aria-controls="view-trials" aria-selected="true" data-tab="trials">Trials<span id="trials-tab-count"></span></button><button id="tab-knowledge" class="tab" role="tab" aria-controls="view-knowledge" aria-selected="false" data-tab="knowledge">Knowledge<span id="knowledge-tab-count"></span></button><button id="tab-evaluation" class="tab" role="tab" aria-controls="view-evaluation" aria-selected="false" data-tab="evaluation">Evaluation</button></div>
+          <section id="view-trials" role="tabpanel" aria-labelledby="tab-trials" class="view">
+            <div class="table-tools"><p id="trial-summary" class="table-summary">Loading trial records…</p><div class="search-tools"><label class="search"><span aria-hidden="true">⌕</span><input id="trial-search" type="search" aria-label="Search trials" placeholder="Search trials…"></label><details id="filters" class="filters"><summary><span aria-hidden="true">☷</span> Filters<span id="filter-count" hidden></span></summary><div class="filter-popover"><label>Phase<select id="phase-filter"><option value="">All phases</option><option value="playground">Playground</option><option value="test">Test</option><option value="trial">Trial</option><option value="standalone">Independent</option></select></label><label>Outcome<select id="outcome-filter"><option value="">All outcomes</option><option value="success">Succeeded</option><option value="unsuccessful">Unsuccessful</option><option value="error">Execution error</option><option value="running">Running</option><option value="unscored">Not evaluated</option></select></label><button id="reset-filters" class="secondary">Reset filters</button></div></details></div></div>
+            <div class="table-scroll"><table class="trials-table"><thead><tr><th>Trial</th><th>Task</th><th>Layout / seed</th><th>Phase</th><th>Outcome</th><th class="numeric">Duration</th></tr></thead><tbody id="trial-rows"></tbody></table></div><div id="trial-empty" class="empty-state" hidden></div><div class="table-footer"><span id="table-note">Select a trial to inspect its recorded result.</span><span id="shown-count"></span></div>
+          </section>
+          <section id="view-knowledge" role="tabpanel" aria-labelledby="tab-knowledge" class="view" hidden><div class="view-heading"><h2>Frozen knowledge</h2><p>Published snapshots and their recorded source trials.</p></div><div id="knowledge-view"></div></section>
+          <section id="view-evaluation" role="tabpanel" aria-labelledby="tab-evaluation" class="view" hidden><div class="view-heading"><h2>Benchmark evaluation</h2><p>Reported outcomes with explicit scored-trial denominators.</p></div><div id="evaluation-view"></div></section>
+        </section>
+        <div id="overview-grid" class="overview-grid"><section class="panel overview-card"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">▤</span>Knowledge artifacts</h2><button id="view-all-knowledge" class="text-button">View all</button></div><div id="artifact-overview"></div></section><section class="panel overview-card"><div class="card-heading"><h2><span class="heading-icon" aria-hidden="true">▥</span>Evaluation</h2><button id="view-all-evaluation" class="text-button">Details</button></div><div id="evaluation-overview"></div></section></div>
+        <footer class="workspace-footer"><span id="source-note">Reading workspace records</span><span id="last-updated">Waiting for records</span></footer>
+      </div>
+      <aside id="inspector" class="panel inspector" aria-label="Selected record details" tabindex="-1"><div class="inspector-heading"><span class="eyebrow">SELECTED RECORD</span><h2 id="inspector-title">Trial details</h2></div><div id="inspector-body" class="inspector-body"><div class="empty-state">Select a trial or knowledge snapshot to inspect its records.</div></div></aside>
+    </div>
+  </main>
+</body>
+</html>

@@ -3,25 +3,26 @@ const $ = id => document.getElementById(id);
 const categories = {
   llm: {
     name: 'LLM',
-    sub: '完整交互 · 输入 / 输出 / 用量',
+    sub: 'Messages, responses & token usage',
     icon: '✳'
   },
   policy: {
     name: 'Policy',
-    sub: '底层策略 · 输入 / 预测动作',
+    sub: 'Observations & predicted actions',
     icon: '⌁'
   },
   benchmark: {
     name: 'Benchmark',
-    sub: '仿真环境 · 观测 / 执行 / 评分',
+    sub: 'Observations, actions & task outcomes',
     icon: '◇'
   },
   runtime: {
     name: 'Runtime',
-    sub: '流程调度 · 记忆 / 检测 / 控制权',
+    sub: 'Orchestration, memory & interventions',
     icon: '⇄'
   },
 };
+const panelCategories = ['llm', 'policy'];
 const state = {
   runs: [],
   key: null,
@@ -38,16 +39,17 @@ const state = {
   role: '',
   error: '',
   listError: '',
+  directoryErrors: 0,
   more: false
 };
 const statusLabels = {
-  running: '运行中',
-  completed: '已结束',
-  error: '运行出错',
-  budget_exhausted: '预算耗尽',
-  interrupted: '已中断',
-  incomplete: '未完成',
-  not_started: '尚未开始'
+  running: 'Running',
+  completed: 'Finished',
+  error: 'Execution error',
+  budget_exhausted: 'Budget exhausted',
+  interrupted: 'Interrupted',
+  incomplete: 'Incomplete',
+  not_started: 'Not started'
 };
 const llmState = {
   cursor: '',
@@ -64,24 +66,28 @@ const viewState = {
   models: new Map(),
   observations: new Map(),
   frame: null,
-  latest: true
+  latest: false,
+  position: null,
+  publishedPosition: '',
+  sceneFrames: [],
+  scrubbing: null
 };
 const roleNames = {
-  operator: '规划',
-  planner: '规划',
-  screen: '筛查',
-  judge: '判定',
-  expert: '专家',
+  operator: 'Planning',
+  planner: 'Planning',
+  screen: 'Screening',
+  judge: 'Judgment',
+  expert: 'Expert',
   vla: 'VLA',
-  policy: '策略',
-  environment: '环境',
-  executor: '执行',
-  primitives: '原语'
+  policy: 'Policy',
+  environment: 'Environment',
+  executor: 'Execution',
+  primitives: 'Primitives'
 };
 const typeLabels = {
-  'call.started': '调用开始',
-  'call.completed': '调用完成',
-  'call.failed': '调用失败'
+  'call.started': 'Call started',
+  'call.completed': 'Call completed',
+  'call.failed': 'Call failed'
 };
 
 function node(tag, cls, text) {
@@ -91,18 +97,67 @@ function node(tag, cls, text) {
   return el;
 }
 
+const timeFormatter = new Intl.DateTimeFormat('en-US', {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false});
+const dateFormatter = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false});
+const dayFormatter = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+
 function time(value) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString('zh-CN', {
-    hour12: false
-  });
+  return Number.isNaN(date.getTime()) ? '—' : timeFormatter.format(date);
 }
 
 function date(value) {
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('zh-CN', {
-    hour12: false
-  });
+  return Number.isNaN(d.getTime()) ? '—' : dateFormatter.format(d);
+}
+
+function recordingDay(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return 'Date unavailable';
+  return dayFormatter.format(d);
+}
+
+function taskTitle(manifest) {
+  const task = manifest.experiment?.task;
+  if (typeof task !== 'string' || !task.trim()) return manifest.name || state.key;
+  const title = task.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+  return title ? title.charAt(0).toUpperCase() + title.slice(1) : manifest.name || state.key;
+}
+
+function methodTitle(manifest) {
+  const source = manifest.experiment?.method ?? manifest.method;
+  const name = typeof source === 'object' && source !== null ? source.name : source;
+  if (typeof name !== 'string' || !name.trim()) return 'Method not recorded';
+  const labels = {
+    roboprobe: 'RoboProbe',
+    roboicl: 'RoboICL', icl: 'RoboICL',
+    pyrualean: 'PyRUA-Lean',
+    hexashell: 'HexaShell',
+    harnessvla: 'HarnessVLA', rpent: 'HarnessVLA',
+    emerge: 'EMERGE-Policy', emergepolicy: 'EMERGE-Policy',
+    spotter: 'Spotter', windowsupervision: 'Spotter', supervisedpolicy: 'Spotter',
+    embodiedevo: 'EmbodiedEVO',
+    direct: 'Direct'
+  };
+  return labels[name.toLowerCase().replace(/[\s_-]+/g, '')] || name.trim();
+}
+
+function updateHeading(manifest) {
+  const title = taskTitle(manifest);
+  const benchmark = typeof manifest.experiment?.benchmark === 'string' ? manifest.experiment.benchmark.trim() : '';
+  const benchmarkNames = {
+    robodojo: 'RoboDojo',
+    robocasa: 'RoboCasa',
+    robocasa365: 'RoboCasa365',
+    robotwin: 'RoboTwin',
+    libero: 'LIBERO'
+  };
+  $('run-benchmark').textContent = benchmarkNames[benchmark.toLowerCase()] || benchmark;
+  $('run-benchmark').hidden = !benchmark;
+  $('run-title').textContent = title;
+  $('run-title').title = state.key;
+  $('run-identifier').textContent = methodTitle(manifest);
+  $('run-identifier').hidden = false;
 }
 
 function fileURL(run, path) {
@@ -122,18 +177,24 @@ async function api(path, params = {}) {
 
 function connection(ok) {
   $('connection').className = 'connection ' + (ok ? 'online' : 'offline');
-  $('connection').textContent = ok ? (state.paused ? '界面更新已暂停 · 不影响实验' : '日志连接正常') : '连接中断 · 自动重试';
+  $('connection').textContent = ok ? (state.paused ? 'Updates paused · Experiments continue' : 'Logs connected') : 'Disconnected · Retrying';
 }
 
 function notices() {
-  const values = [state.listError, state.error].filter(Boolean);
-  $('notice').hidden = !values.length;
-  $('notice').textContent = values.join(' · ');
+  const warning = state.directoryErrors > 0 && state.listError;
+  $('notice').hidden = !warning;
+  $('notice-summary').textContent = `${state.directoryErrors} ${state.directoryErrors === 1 ? 'recording needs' : 'recordings need'} attention`;
+  $('notice-details').textContent = warning || '';
+  if (!warning) $('notice').open = false;
+  const errors = [!state.directoryErrors ? state.listError : '', state.error].filter(Boolean);
+  $('connection-error').hidden = !errors.length;
+  $('connection-error').textContent = errors.join(' · ');
 }
-for (const [key, spec] of Object.entries(categories)) {
-  state.events[key] = [];
+for (const key of Object.keys(categories)) state.events[key] = [];
+for (const key of panelCategories) {
+  const spec = categories[key];
   const panel = node('section', 'panel ' + key);
-  panel.setAttribute('aria-label', spec.name + ' 日志');
+  panel.setAttribute('aria-label', spec.name + ' logs');
   const header = node('div', 'panel-header'),
     title = node('div', 'panel-name');
   title.append(node('span', 'category-icon', spec.icon));
@@ -161,41 +222,73 @@ for (const [key, spec] of Object.entries(categories)) {
 }
 
 function drawRuns() {
-  const query = $('run-search').value.toLowerCase();
-  $('runs').replaceChildren();
-  const runs = state.runs.filter(run => (run.key + ' ' + run.manifest.name).toLowerCase().includes(query));
+  const query = $('run-search').value.trim().toLowerCase();
+  const runs = state.runs.filter(run => [run.key, run.manifest.name, taskTitle(run.manifest)].join(' ').toLowerCase().includes(query));
   $('run-count').textContent = state.runs.length;
+  const signature = JSON.stringify([state.key, query, runs.map(run => [run.key, run.manifest.name, run.manifest.created_at, run.manifest.experiment?.seed, run.result?.execution?.status])]);
+  if ($('runs').dataset.signature === signature) return;
+  const focused = document.activeElement?.closest('.run-item')?.dataset.key;
+  const scrollTop = $('runs').scrollTop,
+    scrollLeft = $('runs').scrollLeft;
+  $('runs').dataset.signature = signature;
+  $('runs').replaceChildren();
+  const groups = new Map();
   for (const run of runs) {
+    const day = recordingDay(run.manifest.created_at);
+    if (!groups.has(day)) {
+      const group = node('section', 'run-group');
+      group.append(node('h3', 'run-day', day));
+      groups.set(day, group);
+      $('runs').append(group);
+    }
     const b = node('button', 'run-item' + (run.key === state.key ? ' active' : ''));
-    b.append(node('strong', '', run.manifest.name), node('small', '', date(run.manifest.created_at) + (run.manifest.experiment?.seed != null ? ` · seed ${run.manifest.experiment.seed}` : '')));
+    const created = new Date(run.manifest.created_at);
+    const clock = Number.isNaN(created.getTime()) ? 'Time unavailable' : created.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false
+    });
+    b.append(node('strong', '', run.manifest.name), node('small', '', clock + (run.manifest.experiment?.seed != null ? ` · seed ${run.manifest.experiment.seed}` : '')));
     const s = run.result?.execution?.status;
-    b.append(node('span', 'run-state', (s === 'running' ? '● ' : '○ ') + (statusLabels[s] || '等待记录')));
-    b.title = run.key;
+    const status = statusLabels[s] || s || 'Awaiting records';
+    if (s !== 'completed') b.append(node('span', 'run-state status-' + (s || 'unknown'), status));
+    b.dataset.key = run.key;
+    if (run.key === state.key) b.setAttribute('aria-current', 'true');
+    b.setAttribute('aria-label', `${run.manifest.name} · ${date(run.manifest.created_at)} · ${status}`);
+    b.title = `${run.key} · ${status}`;
     b.addEventListener('click', () => selectRun(run.key));
-    $('runs').append(b);
+    groups.get(day).append(b);
   }
-  if (!runs.length) $('runs').append(node('p', 'muted', query ? '没有匹配的实验。' : '此目录暂无新版实验记录。启动实验后会自动出现。'));
+  if (!runs.length) $('runs').append(node('p', 'muted', query ? 'No matching experiments.' : 'No experiments yet. Recorded runs will appear here automatically.'));
+  if (focused)[...$('runs').querySelectorAll('.run-item')].find(button => button.dataset.key === focused)?.focus({
+    preventScroll: true
+  });
+  $('runs').scrollTop = scrollTop;
+  $('runs').scrollLeft = scrollLeft;
 }
 async function refreshRuns() {
   try {
     const data = await api('/api/runs');
     state.runs = data.runs;
+    state.directoryErrors = data.errors.length;
     $('root').textContent = data.root;
     $('root').title = data.root;
-    state.listError = data.errors.length ? `${data.errors.length} 个实验目录无法读取：${data.errors[0].error}` : '';
+    state.listError = data.errors.length ? `${data.errors.length} experiment ${data.errors.length === 1 ? 'directory' : 'directories'} could not be read: ${data.errors[0].error}` : '';
     drawRuns();
     notices();
     if (!state.key && state.runs.length) {
       const requested = new URLSearchParams(location.search).get('run');
       if (requested && !state.runs.some(r => r.key === requested)) {
-        $('run-title').textContent = '等待指定实验';
-        $('run-subtitle').textContent = requested + ' · 记录生成后自动显示';
+        $('run-title').textContent = 'Waiting for the requested experiment';
+        $('run-identifier').hidden = true;
+        $('run-subtitle').textContent = requested + ' · Records will appear automatically';
       } else {
         selectRun(requested || state.runs[0].key);
       }
     }
     if (!state.key) connection(true);
   } catch (error) {
+    state.directoryErrors = 0;
     state.listError = error.message;
     notices();
     connection(false);
@@ -216,44 +309,54 @@ function resetStream() {
   viewState.models.clear();
   viewState.observations.clear();
   viewState.frame = null;
-  viewState.latest = true;
+  viewState.latest = false;
+  viewState.position = null;
+  viewState.publishedPosition = '';
+  viewState.sceneFrames = [];
+  viewState.scrubbing = null;
   drawScene();
   state.generation++;
   state.cursor = '';
   state.lastSequence = -1;
   state.counts = {};
   state.more = false;
+  state.executionStatus = null;
+  state.episodeStatuses = {};
   for (const key of Object.keys(categories)) state.events[key] = [];
   state.error = '';
   $('last-event').textContent = '—';
   $('total').textContent = '0';
-  $('role').replaceChildren(new Option('全部角色', ''));
+  $('role').replaceChildren(new Option('All roles', ''));
   state.role = '';
+  updateFilters();
   state.selected = null;
   $('detail-dialog').close();
   drawPanels();
   notices();
   clearTimeout(state.timer);
+  document.dispatchEvent(new Event('rsi:records-updated'));
   state.timer = setTimeout(poll, 0);
 }
 
 function selectRun(key) {
   state.key = key;
   state.episode = '';
-  $('episode').replaceChildren(new Option('全部轨迹', ''));
+  $('episode').replaceChildren(new Option('All trajectories', ''));
   state.search = '';
   $('event-search').value = '';
   resetStream();
   drawRuns();
   const run = state.runs.find(r => r.key === key);
-  $('run-title').textContent = run ? run.manifest.name : key;
-  $('run-subtitle').textContent = key;
+  updateHeading(run?.manifest || {
+    name: key
+  });
+  $('run-subtitle').textContent = 'Loading recording…';
   $('media-button').disabled = false;
   history.replaceState(null, '', '?' + new URLSearchParams({
     run: key
   }));
-  $('execution').textContent = '读取中';
-  $('verdict').textContent = '尚未评分';
+  $('execution').textContent = 'Loading';
+  $('verdict').textContent = 'Not evaluated';
   $('recording-status').textContent = '';
   $('recording-status').hidden = true;
 }
@@ -261,23 +364,25 @@ function selectRun(key) {
 function updateOverview(data) {
   const options = data.manifest.episodes || [];
   if (JSON.stringify([...$('episode').options].slice(1).map(o => o.value)) !== JSON.stringify(options)) {
-    $('episode').replaceChildren(new Option('全部轨迹', ''), ...options.map((id, index) => new Option(`轨迹 ${index + 1}`, id)));
+    $('episode').replaceChildren(new Option('All trajectories', ''), ...options.map((id, index) => new Option(`Trajectory ${index + 1}`, id)));
     $('episode').value = state.episode;
   }
   const result = state.episode ? data.episodes.find(e => e.episode_id === state.episode) || {} : data.result;
   const execution = result.execution?.status;
-  $('execution').textContent = statusLabels[execution] || execution || '等待记录';
+  state.executionStatus = execution;
+  state.episodeStatuses = Object.fromEntries(data.episodes.map(episode => [episode.episode_id, episode.execution?.status]));
+  $('execution').textContent = statusLabels[execution] || execution || 'Awaiting records';
   $('execution').className = execution === 'error' ? 'negative' : execution === 'running' ? 'positive' : '';
   const success = result.task?.success;
-  $('verdict').textContent = success === true ? (!state.episode && options.length > 1 ? '至少一条成功' : '成功') : success === false ? '未成功' : '尚未评分';
+  $('verdict').textContent = success === true ? (!state.episode && options.length > 1 ? 'At least one succeeded' : 'Succeeded') : success === false ? 'Unsuccessful' : 'Not evaluated';
   $('verdict').className = success === true ? 'positive' : success === false ? 'negative' : '';
-  $('run-subtitle').textContent = `${date(data.manifest.created_at)}${data.manifest.experiment?.seed != null ? ` · seed ${data.manifest.experiment.seed}` : ''} · ${options.length} 条轨迹`;
-  $('run-title').title = state.key;
+  $('run-subtitle').textContent = `${date(data.manifest.created_at)}${data.manifest.experiment?.seed != null ? ` · seed ${data.manifest.experiment.seed}` : ''} · ${options.length} ${options.length === 1 ? 'trajectory' : 'trajectories'}`;
+  updateHeading(data.manifest);
   const recording = data.manifest.recording || {};
   const storageErrors = [];
-  if (recording.finalization_error) storageErrors.push(`训练数据生成失败，原始交互记录已保留：${recording.finalization_error}`);
-  if (recording.media_export?.status === 'error') storageErrors.push(`视频预览生成失败：${recording.media_export.reason || '未记录原因'}`);
-  $('recording-status').textContent = storageErrors.join('；');
+  if (recording.finalization_error) storageErrors.push(`Dataset export failed; original interaction logs preserved: ${recording.finalization_error}`);
+  if (recording.media_export?.status === 'error') storageErrors.push(`Video preview export failed: ${recording.media_export.reason || 'No reason recorded'}`);
+  $('recording-status').textContent = storageErrors.join('; ');
   $('recording-status').hidden = storageErrors.length === 0;
   $('total').textContent = Object.values(state.counts).reduce((a, b) => a + b, 0).toLocaleString();
   const run = state.runs.find(r => r.key === state.key);
@@ -294,16 +399,18 @@ async function poll() {
     };
     if (state.episode) params.episode = state.episode;
     if (state.cursor) params.cursor = state.cursor;
-    const data = await api('/api/events', params);
-    const dialogues = await api('/api/llm', {
-      run: state.key,
-      ...(state.episode ? {
-        episode: state.episode
-      } : {}),
-      ...(llmState.cursor ? {
-        cursor: llmState.cursor
-      } : {})
-    });
+    if (state.more) params.batch = 'history';
+    // The model window is independent of event pagination. Fetch it in parallel
+    // on entry, then resume its live polling after the history backlog is read.
+    const readDialogues = !state.more || !llmState.cursor;
+    const [data, dialogues] = await Promise.all([
+      api('/api/events', params),
+      readDialogues ? api('/api/llm', {
+        run: state.key,
+        ...(state.episode ? {episode: state.episode} : {}),
+        ...(llmState.cursor ? {cursor: llmState.cursor} : {})
+      }) : Promise.resolve({unchanged: true})
+    ]);
     if (generation !== state.generation || state.paused) return;
     if (!dialogues.unchanged) {
       llmState.cursor = dialogues.cursor;
@@ -323,9 +430,11 @@ async function poll() {
     state.more = data.more;
     for (const reset of data.resets) {
       state.events[reset.category] = state.events[reset.category].filter(e => e.episode_id !== reset.episode_id);
-      if (reset.category === 'benchmark')
+      if (reset.category === 'benchmark') {
+        if (viewState.scrubbing?.some(frame => frame.event.episode_id === reset.episode_id)) viewState.scrubbing = null;
         for (const [key, frame] of viewState.observations)
           if (frame.event.episode_id === reset.episode_id) viewState.observations.delete(key);
+      }
     }
     for (const [id, view] of Object.entries(data.presentations || {})) viewState.presentations.set(id, view);
     for (const event of data.events) {
@@ -334,12 +443,11 @@ async function poll() {
       for (const observation of view.observations || (view.observation ? [view] : [])) {
         if (!observation.images?.length) continue;
         const identity = event.episode_id + ':' + observation.step;
-        viewState.observations.set(identity, {
+        storeObservation({
           identity,
           event,
           view: observation
         });
-        if (viewState.observations.size > 500) viewState.observations.delete(viewState.observations.keys().next().value);
       }
       if (!state.events[event.category]) continue;
       state.events[event.category].push(event);
@@ -364,13 +472,13 @@ async function poll() {
         state.selected = null;
       } else if (JSON.stringify(selected) !== JSON.stringify(state.selected)) showEvent(selected, true);
     }
-    const roles = [...new Set(Object.values(state.events).flat().map(e => e.role).filter(Boolean))].sort();
+    const roles = [...new Set([...llmState.items, ...state.events.policy].map(e => e.role).filter(Boolean))].sort();
     for (const role of roles)
       if (![...$('role').options].some(o => o.value === role)) $('role').add(new Option(roleNames[role] || role, role));
     updateOverview(data);
     drawMethodState(data.method_state);
     if (data.events.length || data.resets.length || !dialogues.unchanged) {
-      drawPanels();
+      drawPanels({llm: !dialogues.unchanged});
       drawScene();
       drawCells();
     }
@@ -378,10 +486,13 @@ async function poll() {
     for (const id of viewState.presentations.keys())
       if (!retained.has(id)) viewState.presentations.delete(id);
     if (viewState.models.size > 5000) viewState.models.delete(viewState.models.keys().next().value);
-    state.error = dialogues.errors?.length ? `LLM 交互读取异常：${dialogues.errors[0]}` : data.errors.length ? `${data.errors.length} 条日志读取异常：${data.errors[0].stream} @ ${data.errors[0].offset}：${data.errors[0].error}` : '';
+    state.error = dialogues.errors?.length ? `Could not read model interactions: ${dialogues.errors[0]}` : data.errors.length ? `${data.errors.length} log entries could not be read: ${data.errors[0].stream} @ ${data.errors[0].offset}: ${data.errors[0].error}` : '';
     notices();
     connection(true);
-    $('sync-time').textContent = `${data.more ? '正在读取历史 · ' : '已同步 · '}${time(Date.now())}`;
+    $('sync-time').textContent = `${data.more ? 'Loading history · ' : 'Synced · '}${time(Date.now())}`;
+    document.dispatchEvent(new CustomEvent('rsi:records-updated', {
+      detail: {events: data.events, resets: data.resets}
+    }));
   } catch (error) {
     if (generation === state.generation) {
       state.error = error.message;
@@ -398,68 +509,68 @@ async function poll() {
 }
 
 function tokenText(usage) {
-  if (!usage) return '本次用量未提供';
+  if (!usage) return 'Usage not reported';
   return [
-    ['input_tokens', '输入'],
-    ['output_tokens', '输出'],
-    ['cached_input_tokens', '缓存命中']
+    ['input_tokens', 'Input'],
+    ['output_tokens', 'Output'],
+    ['cached_input_tokens', 'Cached input']
   ].filter(([key]) => typeof usage[key] === 'number').map(([key, label]) => `${label} ${usage[key].toLocaleString()}`).join(' · ') + ' tokens';
 }
 
 function dialogueTitle(event) {
   const view = event.interaction;
-  return Number.isInteger(view.turn) && view.turn > 0 ? `第 ${view.turn} 次调用 · ${view.title}` : view.title;
+  return Number.isInteger(view.turn) && view.turn > 0 ? `Call ${view.turn} · ${view.title}` : view.title;
 }
 
 function dialoguePreview(value, input = false) {
-  if (value === null || value === undefined) return input ? '未保存输入' : '等待模型返回';
+  if (value === null || value === undefined) return input ? 'Input not recorded' : 'Awaiting model response';
   if (typeof value === 'string') return value.slice(0, 160);
-  if (value.artifact_ref) return '已保存完整内容，点击查看';
+  if (value.artifact_ref) return 'Full content saved. Select to inspect.';
   if (Array.isArray(value.public_events)) {
     const latest = [...value.public_events].reverse().find(e => e.item?.text || e.item?.command);
     const item = latest?.item;
-    return item ? (item.text || item.command).slice(0, 160) : `已收到 ${value.public_events.length} 条会话事件`;
+    return item ? (item.text || item.command).slice(0, 160) : `${value.public_events.length} session events received`;
   }
-  if (value.start) return '任务说明、可用工具与初始观测';
-  if (Array.isArray(value.feedback)) return value.feedback.length ? `新增工具反馈 · ${value.feedback.length} 项，沿用此前会话` : '继续已有会话';
-  if (value.kind === 'call') return '请求工具 · ' + (value.calls?.map(call => call.name || call.function?.name || '工具').join('、') || value.name || '工具');
+  if (value.start) return 'Task instructions, tools & initial observations';
+  if (Array.isArray(value.feedback)) return value.feedback.length ? `${value.feedback.length} new tool results · Continuing session` : 'Continuing session';
+  if (value.kind === 'call') return 'Tool request · ' + (value.calls?.map(call => call.name || call.function?.name || 'Tool').join(', ') || value.name || 'Tool');
   if (typeof value.text === 'string') return value.text.slice(0, 160);
   if (typeof value.content === 'string') return value.content.slice(0, 160);
-  if (value.messages) return `${value.messages.length} 条有序消息`;
-  return input ? '结构化输入，点击查看完整内容' : '结构化响应，点击查看完整内容';
+  if (value.messages) return `${value.messages.length} ordered messages`;
+  return input ? 'Structured input · Select for full details' : 'Structured response · Select for full details';
 }
 
 function drawDialogues() {
   const box = $('llm-events'),
     scroll = box.scrollTop,
     rows = llmState.items.filter(matches);
-  $('llm-count').textContent = `${llmState.truncated ? '当前窗口 · ' : ''}${rows.length} 次交互`;
-  $('llm-count').title = `已读取 ${state.counts.llm || 0} 条底层事件`;
+  $('llm-count').textContent = `${llmState.truncated ? 'Current window · ' : ''}${rows.length} interactions`;
+  $('llm-count').title = `${state.counts.llm || 0} source events loaded`;
   const usage = $('llm-usage');
   usage.replaceChildren();
   for (const [index, session] of llmState.sessions.entries()) {
     if (!session.usage) continue;
-    const text = (llmState.sessions.length > 1 ? `会话 ${index+1} 累计 · ` : '会话累计 · ') + tokenText(session.usage);
+    const text = (llmState.sessions.length > 1 ? `Session ${index+1} total · ` : 'Session total · ') + tokenText(session.usage);
     usage.append(node('p', '', text));
   }
-  if (llmState.sessions.some(s => s.usage)) usage.append(node('small', '', 'SDK 提供会话累计用量，不按工具决策分摊。'));
+  if (llmState.sessions.some(s => s.usage)) usage.append(node('small', '', 'Usage is reported per session, not per tool decision.'));
   if (llmState.truncated) {
-    const notice = node('small', 'history-window-notice', '当前仅显示近期部分交互，较早交互未加载；首条不一定是第 1 次调用。');
-    notice.title = '加载上限为 600 条底层事件或 8 MiB；调用轮次沿用原始记录。';
+    const notice = node('small', 'history-window-notice', 'Showing recent interactions. Earlier history is not loaded; the first item may not be call 1.');
+    notice.title = 'Limited to 600 source events or 8 MiB. Call numbers follow the original records.';
     usage.append(notice);
   }
   usage.hidden = !usage.childNodes.length;
   box.replaceChildren();
-  if (!rows.length) box.append(node('div', 'empty', state.search || state.role ? '没有匹配的交互' : '等待模型交互'));
+  if (!rows.length) box.append(node('div', 'empty', state.search || state.role ? 'No matching interactions' : 'Awaiting model interactions'));
   for (const event of rows) {
     const view = event.interaction;
     const button = node('button', 'event dialogue' + (state.selected?.event_id === event.event_id ? ' selected' : ''));
     const top = node('div', 'event-top');
-    top.append(node('time', '', time(event.timestamp)), node('span', 'event-name', dialogueTitle(event)), node('span', 'event-type' + (view.status === '失败' ? ' failed' : ''), view.status));
+    top.append(node('time', '', time(event.timestamp)), node('span', 'event-name', dialogueTitle(event)), node('span', 'event-type' + (view.status === 'Failed' ? ' failed' : ''), view.status));
     button.append(top);
     for (const [label, value] of [
-        ['模型输入', dialoguePreview(view.input, true)],
-        ['模型输出', dialoguePreview(view.output)]
+        ['Model input', dialoguePreview(view.input, true)],
+        ['Model output', dialoguePreview(view.output)]
       ]) {
       const line = node('div', 'dialogue-preview');
       line.append(node('span', '', label), node('span', '', value));
@@ -468,7 +579,7 @@ function drawDialogues() {
     const bottom = node('div', 'event-bottom');
     if (view.role) bottom.append(node('span', 'role-tag', view.role));
     if (Number.isInteger(view.step)) bottom.append(node('span', 'role-tag', `step ${view.step}`));
-    bottom.append(node('span', 'event-preview', [view.model, view.native ? '用量见会话累计' : tokenText(view.usage)].filter(Boolean).join(' · ')));
+    bottom.append(node('span', 'event-preview', [view.model, view.native ? 'See session token usage' : tokenText(view.usage)].filter(Boolean).join(' · ')));
     if (typeof view.duration_ms === 'number') bottom.append(node('span', '', (view.duration_ms / 1000).toFixed(2) + 's'));
     button.append(bottom);
     button.addEventListener('click', () => showDialogue(event));
@@ -483,56 +594,56 @@ function showDialogue(event, refresh = false) {
   state.selected = event;
   const view = event.interaction,
     run = state.key;
-  $('detail-category').textContent = 'LLM · 完整交互';
+  $('detail-category').textContent = 'LLM · Full interaction';
   $('detail-title').textContent = dialogueTitle(event);
   const meta = $('detail-meta');
   meta.replaceChildren();
   for (const [label, value] of [
-      ['时间', date(event.timestamp)],
-      ['轨迹', event.episode_id],
-      ['控制步', view.step],
-      ['角色', view.role],
-      ['模型', view.model],
-      ['状态', view.status],
-      ['耗时', typeof view.duration_ms === 'number' ? (view.duration_ms / 1000).toFixed(2) + 's' : null],
-      ['Token', view.native ? '会话级统计，无法准确归属到本轮' : tokenText(view.usage)]
+      ['Time', date(event.timestamp)],
+      ['Trajectory', event.episode_id],
+      ['Control step', view.step],
+      ['Role', view.role],
+      ['Model', view.model],
+      ['Status', view.status],
+      ['Duration', typeof view.duration_ms === 'number' ? (view.duration_ms / 1000).toFixed(2) + 's' : null],
+      ['Token', view.native ? 'Session total; cannot attribute usage to this call' : tokenText(view.usage)]
     ])
     if (value != null) meta.append(node('dt', '', label), node('dd', '', value));
   const body = $('detail-body');
   body.replaceChildren();
   if (view.note) body.append(node('p', 'event-explanation', view.note));
-  const outputLabel = view.output?.kind === 'call' || view.output?.type === 'function_call' || view.output?.type === 'tool_use' || view.output?.tool_calls?.length ? '模型输出：工具调用' : '模型输出';
+  const outputLabel = view.output?.kind === 'call' || view.output?.type === 'function_call' || view.output?.type === 'tool_use' || view.output?.tool_calls?.length ? 'Model output: tool calls' : 'Model output';
   for (const [label, value] of [
-      ['模型输入', view.input],
+      ['Model input', view.input],
       [outputLabel, view.output]
     ]) {
     const section = node('section', 'dialogue-section');
     section.append(node('h3', '', label));
-    section.append(value == null ? node('p', 'muted', label === '模型输入' ? '当前记录中没有保存输入。' : view.status === '等待响应' ? '正在等待模型响应，本条记录将在返回后更新。' : '未记录模型返回。') : renderLLMContent(value, run, label, label === '模型输入' ? {
+    section.append(value == null ? node('p', 'muted', label === 'Model input' ? 'No input was saved in this record.' : view.status === 'Awaiting response' ? 'Awaiting a model response. This record updates when it arrives.' : 'No model response recorded.') : renderLLMContent(value, run, label, label === 'Model input' ? {
       imageContext: view.input_image_context || []
     } : {}));
     body.append(section);
   }
   if (view.messages.length) {
     const section = node('section', 'dialogue-section');
-    section.append(node('h3', '', '模型说明'), renderLLMContent(view.messages, run, '模型说明'));
+    section.append(node('h3', '', 'Model notes'), renderLLMContent(view.messages, run, 'Model notes'));
     body.append(section);
   }
   if (view.feedback.length) {
     const section = node('section', 'dialogue-section');
-    section.append(node('h3', '', '工具返回：执行结果'), node('p', 'muted', '这里显示工具执行后返回的数据；上方的模型输出是发起调用的请求。'), renderLLMContent(view.feedback, run, '工具返回'));
+    section.append(node('h3', '', 'Tool results: execution feedback'), node('p', 'muted', 'Execution results returned by the tools. The model output above contains the tool requests.'), renderLLMContent(view.feedback, run, 'Tool results'));
     body.append(section);
   }
   if (view.error) body.append(node('p', 'negative', view.error));
   const session = llmState.sessions.find(s => s.session_id === view.session && s.episode_id === event.episode_id);
-  if (session?.usage) body.append(node('p', 'session-total', '会话累计 · ' + tokenText(session.usage)));
+  if (session?.usage) body.append(node('p', 'session-total', 'Session total · ' + tokenText(session.usage)));
   $('developer-details').open = false;
   $('developer-body').replaceChildren(renderValue({
     interaction_events: view.sources,
     session_events: session?.events || []
-  }, '原始事件', run, 3, true));
+  }, 'Source events', run, 3, true));
   $('related').disabled = !event.operation_id;
-  $('copy-event').textContent = '复制关联事件 JSON';
+  $('copy-event').textContent = 'Copy related events as JSON';
   if (!refresh) $('detail-dialog').showModal();
   else {
     $('detail-dialog').scrollTop = oldScroll;
@@ -549,7 +660,7 @@ function getView(event) {
   };
   const view = viewState.presentations.get(event.event_id) || {
     title: event.data?.operation || event.event,
-    status: typeLabels[event.event] || '记录',
+    status: typeLabels[event.event] || 'Record',
     images: []
   };
   return {
@@ -559,13 +670,13 @@ function getView(event) {
   };
 }
 const cameraNames = {
-  overview: '头部相机',
-  cam_head: '头部相机',
-  left_hand: '左腕相机',
-  cam_left_wrist: '左腕相机',
-  right_hand: '右腕相机',
-  cam_right_wrist: '右腕相机',
-  montage: '多相机拼图'
+  overview: 'Head camera',
+  cam_head: 'Head camera',
+  left_hand: 'Left wrist camera',
+  cam_left_wrist: 'Left wrist camera',
+  right_hand: 'Right wrist camera',
+  cam_right_wrist: 'Right wrist camera',
+  montage: 'Camera montage'
 };
 
 function imageURL(item, run) {
@@ -583,22 +694,24 @@ function imageURL(item, run) {
   });
 }
 
-function imageTile(item, run) {
+function imageTile(item, run, {loading = 'lazy'} = {}) {
   const figure = node('figure', 'image-tile'),
     button = node('button', 'image-open'),
     image = node('img');
-  const label = cameraNames[item.label] || item.label || '观测图像';
-  image.src = imageURL(item, run);
+  const label = cameraNames[item.label] || item.label || 'Observation image';
   image.alt = label;
-  image.loading = 'lazy';
-  button.setAttribute('aria-label', '放大 ' + label);
-  const error = node('span', 'image-load-error', '图像不可用');
+  image.loading = loading;
+  image.src = imageURL(item, run);
+  button.setAttribute('aria-label', 'Enlarge ' + label);
+  const inspect = node('span', 'image-inspect', 'Inspect image');
+  inspect.setAttribute('aria-hidden', 'true');
+  const error = node('span', 'image-load-error', 'Image unavailable');
   error.hidden = true;
   image.addEventListener('error', () => {
     error.hidden = false;
     image.hidden = true;
   });
-  button.append(image, error);
+  button.append(image, error, inspect);
   figure.append(button, node('figcaption', '', label));
   button.addEventListener('click', () => {
     $('image-title').textContent = label;
@@ -613,39 +726,186 @@ $('full-image').addEventListener('error', () => {
   $('image-error').hidden = false;
 });
 
-function drawScene() {
-  const frames = [...viewState.observations.values()].sort((a, b) => a.event.sequence - b.event.sequence);
+function storeObservation({identity, event, view}) {
+  // The timeline needs every recorded frame, independently of the recent-event
+  // window. Keep only ordering metadata and image references, not event payloads.
+  const previous = viewState.observations.get(identity);
+  const order = previous && (Date.parse(event.timestamp) - Date.parse(previous.event.timestamp) ||
+    event.sequence - previous.event.sequence);
+  // A later transition repeats its before image. It must not move the original
+  // observation forward in time, or decision/execute stages become one frame off.
+  if (previous && order >= 0) return;
+  viewState.observations.set(identity, {
+    identity,
+    phase: view.phase || 'observation',
+    event: {
+      episode_id: event.episode_id,
+      sequence: event.sequence,
+      timestamp: event.timestamp,
+      event_id: event.event_id
+    },
+    view: {step: view.step, images: view.images}
+  });
+}
+
+function publishScenePosition() {
+  const frame = viewState.observations.get(viewState.frame) ||
+    viewState.sceneFrames.find(item => item.identity === viewState.frame) || null;
+  viewState.publishedPosition = JSON.stringify([state.key, frame?.identity, frame?.event.event_id, viewState.latest]);
+  document.dispatchEvent(new CustomEvent('rsi:scene-position', {detail: {frame, follow: viewState.latest}}));
+}
+
+function chooseSceneFrame(identity, follow = false) {
+  viewState.position = null;
+  viewState.frame = identity;
+  viewState.latest = follow;
+  drawScene(false);
+  publishScenePosition();
+}
+
+globalThis.RoboUseScene = {
+  getFrames: () => [...viewState.observations.values()],
+  getSelected: () => viewState.observations.get(viewState.frame) || null,
+  // Failed images are complete too, so one unavailable camera cannot stall
+  // playback forever. An empty observation also has nothing left to load.
+  isReady: () => [...$('scene-images').querySelectorAll('img')].every(image => image.complete),
+  setFrame(frame) {
+    const selected = viewState.observations.get(frame?.identity);
+    if (!selected) return false;
+    viewState.position = null;
+    viewState.frame = selected.identity;
+    viewState.latest = false;
+    viewState.scrubbing = null;
+    drawScene(false);
+    // Programmatic playback already moved the framework. Mark this camera
+    // position as published so a later poll does not masquerade as a user seek.
+    viewState.publishedPosition = JSON.stringify([state.key, selected.identity, selected.event.event_id, false]);
+    return true;
+  },
+  setPosition(step, {follow = false} = {}) {
+    const previous = viewState.position;
+    if (previous && ['id', 'episode_id', 'timestamp', 'sequence'].every(key => previous[key] === step[key]) &&
+        viewState.latest === follow) return;
+    viewState.position = step;
+    viewState.latest = follow;
+    viewState.scrubbing = null;
+    drawScene(false);
+  }
+};
+
+function updateSceneLoading(signature) {
+  const images = $('scene-images');
+  // A request from a frame we have left must not overwrite the current status.
+  if (images.dataset.frame !== signature) return;
+  const pending = !RoboUseScene.isReady();
+  images.setAttribute('aria-busy', String(pending));
+  $('scene-note').textContent = images.dataset.note + (pending ? ' · Loading cameras…' : '');
+}
+
+function drawScene(notify = true) {
+  const frames = viewState.scrubbing || [...viewState.observations.values()].sort((a, b) =>
+    Date.parse(a.event.timestamp) - Date.parse(b.event.timestamp) ||
+    String(a.event.episode_id).localeCompare(String(b.event.episode_id)) ||
+    a.event.sequence - b.event.sequence || a.view.step - b.view.step);
+  viewState.sceneFrames = frames;
   const chooser = $('frame-select');
+  const seek = $('frame-seek');
+  seek.max = Math.max(0, frames.length - 1);
+  seek.disabled = frames.length < 2;
+  $('latest-frame').setAttribute('aria-pressed', String(viewState.latest));
+  $('latest-frame').textContent = viewState.latest ? 'Pause cameras' : 'Follow latest';
   if (!frames.length) {
-    chooser.replaceChildren(new Option('暂无观测', ''));
-    $('scene-step').textContent = '等待图像';
-    $('scene-images').replaceChildren(node('p', 'muted', '本次实验的相机画面会显示在这里。'));
+    chooser.replaceChildren(new Option('No observations', ''));
+    chooser.dataset.frames = '';
+    seek.value = 0;
+    seek.style.setProperty('--scene-progress', '0%');
+    seek.setAttribute('aria-valuetext', 'No observations loaded');
+    $('frame-position').textContent = '0 / 0 loaded';
+    $('scene-step').textContent = 'Awaiting images';
+    $('scene-images').replaceChildren(node('p', 'muted', 'Camera views will appear as observations are recorded.'));
     $('scene-images').dataset.frame = '';
-    $('scene-note').textContent = '收到记录中的观测后自动显示，可点击图片放大。';
+    $('scene-images').setAttribute('aria-busy', 'false');
+    $('scene-note').textContent = 'Recorded camera views appear here. Select an image to inspect it.';
     $('previous-frame').disabled = $('next-frame').disabled = true;
     return;
   }
-  if (viewState.latest || !frames.some(f => f.identity === viewState.frame)) viewState.frame = frames.at(-1).identity;
+  if (viewState.position && globalThis.RoboUsePlayback) {
+    viewState.frame = RoboUsePlayback.frameForStep(frames, viewState.position)?.identity || null;
+  } else if (viewState.latest) viewState.frame = frames.at(-1).identity;
+  else if (!frames.some(f => f.identity === viewState.frame)) viewState.frame = frames[0].identity;
   const index = frames.findIndex(f => f.identity === viewState.frame),
     selected = frames[index];
   const episodeIds = [...new Set(frames.map(f => f.event.episode_id))];
-  chooser.replaceChildren(...frames.map(f => new Option((episodeIds.length > 1 ? `轨迹 ${episodeIds.indexOf(f.event.episode_id)+1} · ` : '') + `第 ${f.view.step} 步`, f.identity)));
+  const frameKeys = frames.map(f => f.identity).join('\n');
+  if (chooser.dataset.frames !== frameKeys) {
+    chooser.replaceChildren(...frames.map(f => new Option((episodeIds.length > 1 ? `Trajectory ${episodeIds.indexOf(f.event.episode_id)+1} · ` : '') + `Step ${f.view.step}`, f.identity)));
+    chooser.dataset.frames = frameKeys;
+  }
+  if (!selected) {
+    chooser.selectedIndex = -1;
+    seek.value = 0;
+    seek.style.setProperty('--scene-progress', '0%');
+    seek.setAttribute('aria-valuetext', 'No observation recorded yet for this step');
+    $('frame-position').textContent = `0 / ${frames.length} loaded`;
+    $('scene-step').textContent = 'No observation yet';
+    $('scene-note').textContent = 'No observation recorded yet for this trajectory at the selected stage.';
+    $('scene-images').replaceChildren(node('p', 'muted', 'No camera frame is available at this point in the recorded flow.'));
+    $('scene-images').dataset.frame = '';
+    $('scene-images').setAttribute('aria-busy', 'false');
+    $('previous-frame').disabled = true;
+    $('next-frame').disabled = false;
+    return;
+  }
   chooser.value = selected.identity;
-  $('scene-step').textContent = `第 ${selected.view.step} 步`;
-  $('scene-note').textContent = `${viewState.latest ? '跟随最新记录' : '正在回看历史观测'} · ${time(selected.event.timestamp)} · 点击图片放大`;
-  $('latest-frame').setAttribute('aria-pressed', String(viewState.latest));
+  seek.value = index;
+  seek.style.setProperty('--scene-progress', `${frames.length > 1 ? index / (frames.length - 1) * 100 : 0}%`);
+  seek.setAttribute('aria-valuetext', `Observation ${index + 1} of ${frames.length} loaded · ${chooser.selectedOptions[0].textContent}`);
+  $('frame-position').textContent = `${index + 1} / ${frames.length} loaded`;
+  $('scene-step').textContent = `Step ${selected.view.step}`;
+  $('scene-images').dataset.note = `${viewState.latest ? 'Following latest observation' : 'Viewing recorded observation'} · ${time(selected.event.timestamp)}`;
   $('previous-frame').disabled = index === 0;
   $('next-frame').disabled = index === frames.length - 1;
   const signature = state.key + ':' + selected.identity + ':' + selected.event.event_id;
   if ($('scene-images').dataset.frame !== signature) {
-    $('scene-images').replaceChildren(...selected.view.images.map(image => imageTile(image, state.key)));
+    $('scene-images').replaceChildren(...selected.view.images.map(image => imageTile(image, state.key, {loading: 'eager'})));
     $('scene-images').dataset.frame = signature;
+    for (const image of $('scene-images').querySelectorAll('img')) {
+      image.addEventListener('load', () => updateSceneLoading(signature), {once: true});
+      image.addEventListener('error', () => updateSceneLoading(signature), {once: true});
+    }
   }
+  updateSceneLoading(signature);
+  const position = JSON.stringify([state.key, selected.identity, selected.event.event_id, viewState.latest]);
+  if (notify && !viewState.position && position !== viewState.publishedPosition) publishScenePosition();
 }
-$('frame-select').addEventListener('change', () => {
-  viewState.frame = $('frame-select').value;
-  viewState.latest = false;
+function beginSceneScrub() {
+  if ($('frame-seek').disabled || viewState.scrubbing) return;
+  viewState.scrubbing = viewState.sceneFrames.slice();
+  chooseSceneFrame(viewState.frame);
+}
+function endSceneScrub() {
+  if (!viewState.scrubbing) return;
+  viewState.scrubbing = null;
   drawScene();
+}
+$('frame-seek').addEventListener('pointerdown', beginSceneScrub);
+$('frame-seek').addEventListener('input', () => {
+  const selected = viewState.sceneFrames[Number($('frame-seek').value)];
+  if (!selected) return;
+  chooseSceneFrame(selected.identity);
+});
+$('frame-seek').addEventListener('keydown', event => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'].includes(event.key)) beginSceneScrub();
+});
+$('frame-seek').addEventListener('keyup', endSceneScrub);
+$('frame-seek').addEventListener('change', endSceneScrub);
+$('frame-seek').addEventListener('blur', endSceneScrub);
+$('frame-seek').addEventListener('lostpointercapture', endSceneScrub);
+window.addEventListener('pointerup', endSceneScrub);
+window.addEventListener('pointercancel', endSceneScrub);
+window.addEventListener('blur', endSceneScrub);
+$('frame-select').addEventListener('change', () => {
+  chooseSceneFrame($('frame-select').value);
 });
 for (const [id, delta] of [
     ['previous-frame', -1],
@@ -656,8 +916,7 @@ for (const [id, delta] of [
   chooser.dispatchEvent(new Event('change'));
 });
 $('latest-frame').addEventListener('click', () => {
-  viewState.latest = true;
-  drawScene();
+  chooseSceneFrame(viewState.frame, !viewState.latest);
 });
 
 function matches(event) {
@@ -666,22 +925,25 @@ function matches(event) {
   return (JSON.stringify(event) + JSON.stringify(getView(event))).toLowerCase().includes(state.search.toLowerCase());
 }
 
-function drawPanels() {
-  for (const key of Object.keys(categories)) {
+function drawPanels({llm = true} = {}) {
+  for (const key of panelCategories) {
     if (key === 'llm') {
-      drawDialogues();
+      if (llm) drawDialogues();
+      else $('llm-count').title = `${state.counts.llm || 0} source events loaded`;
       continue;
     }
     const box = $(key + '-events'),
       scroll = box.scrollTop;
     const rows = state.events[key].filter(matches);
-    $(key + '-count').textContent = key === 'policy' ? `${rows.length} 次交互` : (state.search || state.role ? `${rows.length} / ` : '') + (state.counts[key] || 0).toLocaleString();
+    $(key + '-count').textContent = key === 'policy' ? `${rows.length} interactions` : (state.search || state.role ? `${rows.length} / ` : '') + (state.counts[key] || 0).toLocaleString();
     box.replaceChildren();
     if (!rows.length) {
       const finished = state.runs.find(r => r.key === state.key)?.result?.execution?.status === 'completed';
       const empty = node('div', 'empty');
-      empty.append(node('strong', '', state.search || state.role ? '没有匹配的事件' : finished && key === 'policy' ? '本次未记录底层策略调用' : '等待 ' + categories[key].name + ' 日志'));
-      empty.append(node('span', '', finished && key === 'policy' ? '直接 Python / 几何运动可在 Runtime 与 Benchmark 查看' : state.key ? '该类事件产生后会自动显示' : '选择实验，或启动一个使用新版记录格式的任务'));
+      empty.append(node('strong', '', state.search || state.role ? 'No matching events' : finished && key === 'policy' ? 'No separate policy calls recorded' : 'Awaiting ' + categories[key].name + ' logs'));
+      empty.append(node('span', '', state.search || state.role ? 'Adjust the search or role filter to see saved interactions.' : finished && key === 'policy' ?
+        ($('framework') ? 'Model-generated actions appear in LLM and Execution above. This panel shows separately recorded policy calls.' :
+          'Model-generated actions appear in LLM. This panel shows separately recorded policy calls.') : state.key ? 'Events will appear as they are recorded.' : 'Select an experiment to inspect its activity.'));
       box.append(empty);
     }
     for (const event of rows) {
@@ -690,13 +952,13 @@ function drawPanels() {
         bottom = node('div', 'event-bottom');
       const view = getView(event);
       top.append(node('time', '', time(event.timestamp)), node('span', 'event-name', view.title));
-      const type = node('span', 'event-type' + (view.status === '失败' ? ' failed' : ''), view.status);
+      const type = node('span', 'event-type' + (view.status === 'Failed' ? ' failed' : ''), view.status);
       top.append(type);
       if (view.role) bottom.append(node('span', 'role-tag', view.role));
       const d = event.data || {};
-      const brief = [view.model, view.step !== null && view.step !== undefined ? `第 ${view.step} 步` : '', view.summary].filter(Boolean).join(' · ');
+      const brief = [view.model, view.step !== null && view.step !== undefined ? `Step ${view.step}` : '', view.summary].filter(Boolean).join(' · ');
       bottom.append(node('span', 'event-preview', brief));
-      if (view.images?.length) bottom.append(node('span', 'image-badge', `${view.images.length} 张图`));
+      if (view.images?.length) bottom.append(node('span', 'image-badge', `${view.images.length} images`));
       if (typeof d.duration_ms === 'number') bottom.append(node('span', '', (d.duration_ms / 1000).toFixed(2) + 's'));
       b.append(top, bottom);
       b.title = [view.title, view.summary].filter(Boolean).join(' · ');
@@ -711,7 +973,7 @@ const protocolKeys = new Set(['id', 'event_id', 'run_id', 'episode_id', 'operati
 function renderValue(value, label, run, depth = 0, raw = false) {
   if (!raw && value?.type === 'image' && value.data?.artifact_ref) return imageTile({
     reference: value.data,
-    label: '模型收到的图像',
+    label: 'Images received by the model',
     encoding: value.data.encoding === 'base64' ? 'raster' : 'base64'
   }, run);
   if (!raw && value && typeof value === 'object' && value.artifact_ref) return renderArtifact(value, label, run);
@@ -729,7 +991,7 @@ function renderValue(value, label, run, depth = 0, raw = false) {
         if (!raw && protocolKeys.has(key)) metadata[key] = item;
         else children.append(renderValue(item, key, run, depth + 1, raw));
       }
-      if (Object.keys(metadata).length) children.append(renderValue(metadata, '开发字段 · 调用标识', run, 3, true));
+      if (Object.keys(metadata).length) children.append(renderValue(metadata, 'Developer fields · Call identifiers', run, 3, true));
     };
     details.addEventListener('toggle', () => {
       if (details.open) build();
@@ -747,7 +1009,7 @@ function renderArtifact(ref, label, run) {
   const box = node('div', 'attachment'),
     url = fileURL(run, ref.artifact_ref);
   box.append(node('div', 'attachment-label', `${label}${ref.shape ? ' · ' + ref.shape.join(' × ') : ''}`));
-  const link = node('a', '', '下载附件');
+  const link = node('a', '', 'Download attachment');
   link.href = url;
   link.target = '_blank';
   link.rel = 'noopener';
@@ -759,24 +1021,24 @@ function renderArtifact(ref, label, run) {
       encoding: 'raster'
     }, run));
   } else if (ref.encoding === 'json' || ref.encoding === 'text' || /\.(txt|json)$/.test(ref.artifact_ref)) {
-    const button = node('button', 'secondary', '展开完整内容');
+    const button = node('button', 'secondary', 'Show full content');
     button.addEventListener('click', async () => {
       button.disabled = true;
-      button.textContent = '读取中…';
+      button.textContent = 'Loading…';
       try {
         const response = await fetch(url, {
           signal: AbortSignal.timeout(15000)
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        if (Number(response.headers.get('Content-Length')) > 4 * 1024 * 1024) throw new Error('附件超过 4 MiB，请下载查看');
+        if (Number(response.headers.get('Content-Length')) > 4 * 1024 * 1024) throw new Error('Attachment exceeds 4 MiB. Download to inspect.');
         const bytes = await response.arrayBuffer();
         if (ref.sha256 && window.crypto?.subtle) {
           const digest = await crypto.subtle.digest('SHA-256', bytes);
           const hex = [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, '0')).join('');
-          if (hex !== ref.sha256) throw new Error('附件校验失败');
+          if (hex !== ref.sha256) throw new Error('Attachment checksum mismatch');
         }
         const text = new TextDecoder().decode(bytes);
-        box.append(renderValue(ref.encoding === 'json' || ref.artifact_ref.endsWith('.json') ? JSON.parse(text) : text, '内容', run));
+        box.append(renderValue(ref.encoding === 'json' || ref.artifact_ref.endsWith('.json') ? JSON.parse(text) : text, 'Content', run));
         button.remove();
       } catch (error) {
         button.textContent = error.message;
@@ -784,7 +1046,7 @@ function renderArtifact(ref, label, run) {
       }
     });
     box.append(button);
-    if ((label === '输入' || label === '输出') && ref.encoding === 'json') queueMicrotask(() => button.click());
+    if ((label === 'Input' || label === 'Output') && ref.encoding === 'json') queueMicrotask(() => button.click());
   }
   box.append(link);
   return box;
@@ -805,11 +1067,11 @@ function showEvent(event, refresh = false) {
   const meta = $('detail-meta');
   meta.replaceChildren();
   for (const [label, value] of [
-      ['时间', date(event.timestamp)],
-      ['角色', view.role || '未指定'],
-      ['状态', view.status],
-      ['模型', view.model],
-      ['控制步', view.step]
+      ['Time', date(event.timestamp)],
+      ['Role', view.role || 'Unspecified'],
+      ['Status', view.status],
+      ['Model', view.model],
+      ['Control step', view.step]
     ]) {
     if (value !== undefined && value !== null) meta.append(node('dt', '', label), node('dd', '', String(value)));
   }
@@ -822,42 +1084,42 @@ function showEvent(event, refresh = false) {
     body.append(gallery);
   }
   if (view.content !== null && view.content !== undefined) body.append(event.category === 'policy' ? renderPolicyContent(view.content, run, {
-    label: '交互内容'
-  }) : renderValue(view.content, '交互内容', run));
+    label: 'Interaction content'
+  }) : renderValue(view.content, 'Interaction content', run));
   const data = event.data || {};
   if (event.category === 'policy') {
     const operation = data.operation || '';
     body.append(Object.hasOwn(data, 'input_ref') ? renderPolicyContent(data.input_ref, run, {
-      label: '策略输入',
+      label: 'Policy input',
       operation
-    }) : node('p', 'muted', '当前记录窗口中没有保存策略输入。'));
+    }) : node('p', 'muted', 'No policy input saved in the current history window.'));
     body.append(Object.hasOwn(data, 'output_ref') ? renderPolicyContent(data.output_ref, run, {
-      label: '策略输出',
+      label: 'Policy output',
       operation,
       actions: ['predict_actions', 'predict_action', 'get_action'].includes(operation)
-    }) : node('p', 'muted', event.event === 'call.started' ? '策略正在执行，返回后会自动显示输出。' : event.event === 'call.failed' ? '调用失败，未返回策略输出。' : '当前记录窗口中没有保存策略输出。'));
+    }) : node('p', 'muted', event.event === 'call.started' ? 'Policy is running. Output will appear when it returns.' : event.event === 'call.failed' ? 'Call failed without policy output.' : 'No policy output saved in the current history window.'));
     if (event.event === 'call.failed') body.append(renderPolicyContent({
       error_type: data.error_type,
       error: data.error
     }, run, {
-      label: '调用失败',
+      label: 'Call failed',
       operation
     }));
   } else {
-    if (Object.hasOwn(data, 'input_ref')) body.append(renderValue(data.input_ref, '输入', run));
-    if (Object.hasOwn(data, 'output_ref')) body.append(renderValue(data.output_ref, '输出', run));
+    if (Object.hasOwn(data, 'input_ref')) body.append(renderValue(data.input_ref, 'Input', run));
+    if (Object.hasOwn(data, 'output_ref')) body.append(renderValue(data.output_ref, 'Output', run));
   }
   if (!Object.hasOwn(data, 'input_ref') && !Object.hasOwn(data, 'output_ref') && view.content == null && event.event !== 'call.failed') {
     const technical = new Set(['session_id', 'service_id', 'request_id', 'operation_id', 'parent_operation_id', 'model', 'adapter', 'settings', 'options', 'visibility', 'method', 'kind', 'payload', 'source']);
     const publicData = Object.fromEntries(Object.entries(data).filter(([key]) => !technical.has(key)));
     if (Object.keys(publicData).length) body.append(event.category === 'policy' ? renderPolicyContent(publicData, run, {
-      label: '记录内容'
-    }) : renderValue(publicData, '记录内容', run));
+      label: 'Record contents'
+    }) : renderValue(publicData, 'Record contents', run));
   }
   $('developer-details').open = false;
-  $('developer-body').replaceChildren(renderValue(event.policyCall?.sources || event, '完整原始事件', run, 3, true));
+  $('developer-body').replaceChildren(renderValue(event.policyCall?.sources || event, 'Full source event', run, 3, true));
   $('related').disabled = !event.operation_id;
-  $('copy-event').textContent = '复制原始 JSON';
+  $('copy-event').textContent = 'Copy raw JSON';
   if (!refresh) $('detail-dialog').showModal();
   else {
     $('detail-dialog').scrollTop = oldScroll;
@@ -871,14 +1133,15 @@ $('related').addEventListener('click', () => {
   $('role').value = '';
   $('event-search').value = state.search;
   $('detail-dialog').close();
+  updateFilters();
   drawPanels();
 });
 $('copy-event').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(JSON.stringify(state.selected.interaction?.sources || state.selected.policyCall?.sources || state.selected, null, 2));
-    $('copy-event').textContent = '已复制';
+    $('copy-event').textContent = 'Copied';
   } catch {
-    $('copy-event').textContent = '复制失败，请选中文本复制';
+    $('copy-event').textContent = 'Copy failed. Select and copy the text.';
   }
 });
 $('run-search').addEventListener('input', drawRuns);
@@ -888,17 +1151,57 @@ $('event-search').addEventListener('input', () => {
 });
 $('role').addEventListener('change', () => {
   state.role = $('role').value;
+  updateFilters();
   drawPanels();
 });
 $('episode').addEventListener('change', () => {
   state.episode = $('episode').value;
   resetStream();
 });
+
+function updateFilters() {
+  const count = Number(Boolean(state.episode)) + Number(Boolean(state.role));
+  $('filter-count').textContent = count;
+  $('filter-count').hidden = !count;
+  $('activity-filters').classList.toggle('has-filters', count > 0);
+  $('clear-filters').disabled = !count;
+}
+$('clear-filters').addEventListener('click', () => {
+  if (state.episode) {
+    $('episode').value = '';
+    $('episode').dispatchEvent(new Event('change'));
+  } else {
+    state.role = '';
+    $('role').value = '';
+    updateFilters();
+    drawPanels();
+  }
+});
+$('activity-filters').addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    $('activity-filters').open = false;
+    $('activity-filters').querySelector('summary').focus();
+  }
+});
+document.addEventListener('click', event => {
+  if (!$('activity-filters').contains(event.target)) $('activity-filters').open = false;
+});
+
+function sizeActivity() {
+  const panels = $('panels');
+  const top = panels.getBoundingClientRect().top + window.scrollY;
+  const height = Math.max(300, Math.floor(window.innerHeight - top - 64)) + 'px';
+  if (panels.style.getPropertyValue('--activity-height') !== height) panels.style.setProperty('--activity-height', height);
+}
+const layoutObserver = new ResizeObserver(() => requestAnimationFrame(sizeActivity));
+for (const target of document.querySelectorAll('.run-header, #scene, #notice, #connection-error, #recording-status, #experiment-launch, #cells, #method-state, .activity-heading')) layoutObserver.observe(target);
+window.addEventListener('resize', sizeActivity);
+sizeActivity();
 $('follow').addEventListener('change', drawPanels);
 $('reload').addEventListener('click', resetStream);
 $('pause').addEventListener('click', () => {
   state.paused = !state.paused;
-  $('pause').textContent = state.paused ? '恢复更新' : '暂停更新';
+  $('pause').textContent = state.paused ? 'Resume updates' : 'Pause updates';
   connection(true);
   if (!state.paused) {
     clearTimeout(state.timer);
@@ -918,7 +1221,7 @@ $('media-dialog').addEventListener('close', () => {
 $('media-button').addEventListener('click', () => showMedia());
 async function showMedia(cell = null) {
   const run = state.key;
-  $('media-body').replaceChildren(node('p', 'muted', '正在读取视频列表…'));
+  $('media-body').replaceChildren(node('p', 'muted', 'Loading recordings…'));
   $('media-dialog').showModal();
   try {
     const data = await api('/api/media', {
@@ -926,14 +1229,14 @@ async function showMedia(cell = null) {
     });
     $('media-body').replaceChildren();
     const files = cell ? data.files.filter(file => file.episode === cell.episode) : data.files;
-    if (!files.length) $('media-body').append(node('p', 'muted', '暂时没有本轨迹已保存的视频。实验录制结束后可重新打开此窗口。'));
+    if (!files.length) $('media-body').append(node('p', 'muted', 'No recordings saved for this trajectory yet. Check again after recording finishes.'));
     for (const file of files) {
       const card = node('div', 'media-card'),
         video = node('video');
       video.controls = true;
       video.preload = 'metadata';
       video.src = fileURL(run, file.path);
-      card.append(node('p', '', file.cameras?.length ? `${file.episode} · ${file.cameras.map(camera => cameraNames[camera] || camera).join(' / ')} · 同步回放` : file.path));
+      card.append(node('p', '', file.cameras?.length ? `${file.episode} · ${file.cameras.map(camera => cameraNames[camera] || camera).join(' / ')} · Synchronized playback` : file.path));
       let clip = null;
       if (cell && file.frame_map) {
         try {
@@ -943,10 +1246,10 @@ async function showMedia(cell = null) {
           /* Keep full video accessible when mapping is unavailable. */
         }
       }
-      if (cell) card.append(node('p', 'muted', clip ? `Cell ${cell.number} · 原生步 ${cell.before} → ${cell.after} · 按记录帧定位，视频时间不代表模型思考耗时` : '缺少可验证的帧映射，显示整段视频。'));
+      if (cell) card.append(node('p', 'muted', clip ? `Cell ${cell.number} · Native steps ${cell.before} → ${cell.after} · Aligned to recorded frames; playback time excludes model latency` : 'Frame mapping unavailable. Showing the full recording.'));
       const controls = node('div', 'cell-actions'),
         rate = node('select');
-      rate.setAttribute('aria-label', '视频播放速度');
+      rate.setAttribute('aria-label', 'Playback speed');
       for (const value of [0.25, 0.5, 1]) rate.add(new Option(`${value}×`, String(value)));
       rate.value = cell ? '0.25' : '1';
       video.defaultPlaybackRate = Number(rate.value);
@@ -966,7 +1269,7 @@ async function showMedia(cell = null) {
             video.currentTime = clip.end - 0.001;
           }
         });
-        const play = node('button', 'secondary', '播放本 cell 片段');
+        const play = node('button', 'secondary', 'Play cell clip');
         play.addEventListener('click', () => {
           video.currentTime = clip.start;
           video.play().catch(() => {});
@@ -990,12 +1293,12 @@ function drawCells() {
   const signature = JSON.stringify([state.key, cells]);
   if (signature === cellState.signature && $('cell-tabs').dataset.selected === cell.id) return;
   cellState.signature = signature;
-  $('cell-count').textContent = `${cells.length} 个已执行 cell`;
+  $('cell-count').textContent = `${cells.length} executed cells`;
   $('cell-tabs').dataset.selected = cell.id;
   $('cell-tabs').replaceChildren();
   const episodes = [...new Set(cells.map(c => c.episode))];
   for (const entry of cells) {
-    const title = (episodes.length > 1 ? `轨迹 ${episodes.indexOf(entry.episode)+1} · ` : '') + `Cell ${entry.number} · ${entry.status}`;
+    const title = (episodes.length > 1 ? `Trajectory ${episodes.indexOf(entry.episode)+1} · ` : '') + `Cell ${entry.number} · ${entry.status}`;
     const button = node('button', 'secondary', title);
     button.setAttribute('aria-pressed', String(entry.id === cell.id));
     button.addEventListener('click', () => {
@@ -1006,27 +1309,25 @@ function drawCells() {
   }
   $('cell-code').textContent = cell.code;
   const asText = value => typeof value === 'string' ? value : JSON.stringify(value, null, 2);
-  $('cell-output').textContent = [cell.stdout, cell.stderr, cell.value != null ? '末表达式：' + asText(cell.value) : null, cell.error ? asText(cell.error) : null].filter(v => v !== null && v !== undefined && v !== '').join('\n') || '（没有显式文本输出）';
+  $('cell-output').textContent = [cell.stdout, cell.stderr, cell.value != null ? 'Final expression: ' + asText(cell.value) : null, cell.error ? asText(cell.error) : null].filter(v => v !== null && v !== undefined && v !== '').join('\n') || '(No explicit text output)';
   $('cell-status').textContent = cell.status;
-  $('cell-status').className = cell.status === '代码异常' ? 'negative' : '';
-  const metrics = [cell.interaction ? `关联模型交互 · ${dialogueTitle(cell.interaction)}` : '当前窗口未匹配模型交互',
-    cell.controls == null ? '控制步区间未记录' : `实际控制 ${cell.controls} 步`,
-    cell.before != null ? `原生步数 ${cell.before} → ${cell.after}` : null,
-    cell.llm_inside != null ? `cell 内新增规划请求 ${cell.llm_inside}` : null
+  $('cell-status').className = cell.status === 'Code error' ? 'negative' : '';
+  const metrics = [cell.interaction ? `Related model interaction · ${dialogueTitle(cell.interaction)}` : 'No matching model interaction in this window',
+    cell.controls == null ? 'Control step range not recorded' : `${cell.controls} control ${cell.controls === 1 ? 'step' : 'steps'} executed`,
+    cell.before != null ? `Native steps ${cell.before} → ${cell.after}` : null,
+    cell.llm_inside != null ? `${cell.llm_inside} planning requests inside this cell` : null
   ];
   $('cell-meta').replaceChildren(...metrics.filter(Boolean).map(m => node('span', '', m)));
   $('cell-actions').replaceChildren();
   for (const [label, step] of [
-      ['执行前画面', cell.before],
-      ['执行后画面', cell.after]
+      ['Before execution', cell.before],
+      ['After execution', cell.after]
     ]) {
     const key = cell.episode + ':' + step,
       button = node('button', 'secondary', label);
     button.disabled = step == null || !viewState.observations.has(key);
     button.addEventListener('click', () => {
-      viewState.frame = key;
-      viewState.latest = false;
-      drawScene();
+      chooseSceneFrame(key);
       $('scene').scrollIntoView({
         behavior: 'smooth',
         block: 'start'
@@ -1035,28 +1336,28 @@ function drawCells() {
     $('cell-actions').append(button);
   }
   if (cell.interaction) {
-    const button = node('button', 'secondary', '查看完整模型交互');
+    const button = node('button', 'secondary', 'View model interaction');
     button.addEventListener('click', () => showDialogue(cell.interaction));
     $('cell-actions').append(button);
   }
-  const movie = node('button', 'secondary', '回放本 cell 视频');
+  const movie = node('button', 'secondary', 'Replay cell recording');
   movie.addEventListener('click', () => showMedia(cell));
   $('cell-actions').append(movie);
-  const evidence = node('button', 'secondary', '查看原始执行事件');
+  const evidence = node('button', 'secondary', 'View execution record');
   evidence.addEventListener('click', () => showEvent(cell.event));
   $('cell-actions').append(evidence);
   $('cell-call-body').replaceChildren();
-  if (!Array.isArray(cell.calls)) $('cell-call-body').append(node('p', 'muted', '这份旧记录未单独保存原语明细；不能把代码中的调用当作实际执行次数。'));
+  if (!Array.isArray(cell.calls)) $('cell-call-body').append(node('p', 'muted', 'This older record has no primitive trace. Source code does not establish executed call counts.'));
   else {
-    if (!cell.calls.length) $('cell-call-body').append(node('p', 'muted', '本 cell 未调用机器人 API。'));
+    if (!cell.calls.length) $('cell-call-body').append(node('p', 'muted', 'No robot API calls in this cell.'));
     const list = node('ol', 'cell-call-list');
     for (const call of cell.calls) {
       const item = node('li');
-      item.append(node('strong', '', call.name || call.tool || '调用'));
+      item.append(node('strong', '', call.name || call.tool || 'Call'));
       item.append(node('pre', '', JSON.stringify(call.args ?? call.kwargs ?? {}, null, 2)));
-      if (call.t != null) item.append(node('span', 'muted', `cell 开始后 ${call.t}s · `));
-      if (call.s != null || call.elapsed_s != null) item.append(node('span', 'muted', `耗时 ${call.s ?? call.elapsed_s}s`));
-      if (call.ok != null) item.append(node('span', 'muted', call.ok ? ' · 正常返回' : ' · 调用异常'));
+      if (call.t != null) item.append(node('span', 'muted', `${call.t}s after cell start · `));
+      if (call.s != null || call.elapsed_s != null) item.append(node('span', 'muted', `Duration ${call.s ?? call.elapsed_s}s`));
+      if (call.ok != null) item.append(node('span', 'muted', call.ok ? ' · Returned' : ' · Call failed'));
       if (call.error) item.append(node('pre', '', asText(call.error)));
       if (call.summary) item.append(node('pre', '', asText(call.summary)));
       list.append(item);
@@ -1064,15 +1365,15 @@ function drawCells() {
     $('cell-call-body').append(list);
   }
   $('cell-calls').open = cell.image_kind === 'requested';
-  const imageLabel = cell.image_kind === 'requested' ? '本 cell 请求的图片（模型窗口另见完整交互）' : '本 cell 显式返回模型的图片';
+  const imageLabel = cell.image_kind === 'requested' ? 'Images requested by this cell (see the model interaction for its context)' : 'Images returned to the model by this cell';
   const imageCount = cell.image_count ?? cell.images.length;
-  $('cell-image-note').textContent = cell.images_known ? `${imageLabel}：${imageCount} 张${imageCount!==cell.images.length ? `（下方预览 ${cell.images.length} 张，原始记录保留全部引用）`:''}` : '旧记录未按 cell 关联 look 图片；下一轮模型输入可查到保留图像，不能据此认定本 cell 返回 0 张。';
+  $('cell-image-note').textContent = cell.images_known ? `${imageLabel}: ${imageCount} images${imageCount!==cell.images.length ? ` (${cell.images.length} previewed below; all references remain in the source record)`:''}` : 'This older record does not associate look images with cells. Inspect the next model input; a missing association does not mean zero images.';
   $('cell-images').replaceChildren(...cell.images.map((img, index) => imageTile({
     ...img,
-    label: `${cell.image_kind==='requested'?'请求':'反馈'}图片 ${index+1}`
+    label: `${cell.image_kind==='requested'?'Requested':'Feedback'} image ${index+1}`
   }, state.key)));
-  $('cell-note').textContent = [cell.link, cell.restarted ? 'Python worker 曾重启，状态可能丢失。' : null,
-    '控制步取自环境执行记录，不等同于原语调用次数。相机原始帧与模型收到的图片分别展示。'
+  $('cell-note').textContent = [cell.link, cell.restarted ? 'Python worker restarted; session state may have been lost.' : null,
+    'Control steps come from execution records, independently of primitive call counts. Camera frames and model images are shown separately.'
   ].filter(Boolean).join(' · ');
 }
 

@@ -13,7 +13,7 @@ license-files = ["licenses/*.txt", "licenses/*THIRD-PARTY.md", "licenses/integra
 openrsi = "openrsi.cli.main:main"
 
 [tool.setuptools.package-data]
-openrsi = ["methods/template.yaml", "methods/*/*.yaml", "methods/*/README.md", "methods/*/prompts/*.md", "ui/static/*.html", "ui/static/*.css", "ui/static/*.js", "**/*.sh", "config/prompts/*.md", "config/prompts/roboprobe/*.md", "config/references/roboprobe/*.json", "config/profiles/*.json", "config/*.json", "config/*.yaml", "config/references/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "config/prompts/python_cells/*.md", "config/prompts/robot_cells/*.md", "config/prompts/emerge/*/*.md"]
+openrsi = ["methods/template.yaml", "methods/*/*.yaml", "methods/*/README.md", "methods/*/prompts/*.md", "ui/static/*.html", "ui/static/*.css", "ui/static/*.js", "ui/static/*.svg", "ui/static/ui2/*", "ui/static/ui3/*", "ui/static/ui4/*", "ui/static/ui-shared/*", "**/*.sh", "config/prompts/*.md", "config/prompts/roboprobe/*.md", "config/references/roboprobe/*.json", "config/profiles/*.json", "config/*.json", "config/*.yaml", "config/references/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "config/prompts/python_cells/*.md", "config/prompts/robot_cells/*.md", "config/prompts/emerge/*/*.md"]
 
 [project.optional-dependencies]
 dev = ["ruff==0.17.3", "pytest>=8", "jsbeautifier==1.15.4", "cssbeautifier==1.15.4"]
