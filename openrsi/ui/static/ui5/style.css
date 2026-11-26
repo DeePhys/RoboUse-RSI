@@ -1458,6 +1458,22 @@ button, input, select {
   color: rgba(255, 255, 255, 0.82);
 }
 
+.fw-node.prev-stage {
+  background: var(--accent-soft);
+  border-color: rgba(91, 70, 246, 0.48);
+  color: var(--accent);
+  box-shadow: 0 2px 10px rgba(91, 70, 246, 0.12);
+}
+
+.fw-node.prev-stage svg {
+  color: var(--accent);
+}
+
+.fw-node.prev-stage .fw-node-sub {
+  color: var(--accent);
+  opacity: 0.78;
+}
+
 .fw-node.disabled {
   border-style: dashed;
   border-color: var(--border-strong);
@@ -1691,7 +1707,7 @@ button, input, select {
   gap: 6px;
 }
 
-.dot-active, .dot-idle, .dot-disabled {
+.dot-active, .dot-prev, .dot-idle, .dot-disabled {
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -1700,6 +1716,11 @@ button, input, select {
 
 .dot-active {
   background: var(--accent);
+}
+
+.dot-prev {
+  background: var(--accent-soft);
+  border: 1.5px solid rgba(91, 70, 246, 0.55);
 }
 
 .dot-idle {

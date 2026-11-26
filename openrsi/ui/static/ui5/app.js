@@ -379,11 +379,7 @@
     $("fw-time-pill").textContent = `Step ${pad3(ev.step)}`;
     if ($("fw-note-role")) $("fw-note-role").textContent = roleLabel;
     if ($("fw-role-note")) $("fw-role-note").textContent = currentRun.roles[role]?.note || "—";
-    document.querySelectorAll(".fw-node").forEach((node) => {
-      node.classList.toggle("active", node.dataset.role === role);
-    });
-
-    // Find the most recent prior event with a different role to highlight the full directed arrow path
+    // Find the most recent prior event with a different role to highlight prev stage + full directed arrow path
     let prevDiffRole = null;
     for (let i = cursor - 1; i >= 0; i--) {
       if (currentRun.events[i].role !== role) {
@@ -391,6 +387,11 @@
         break;
       }
     }
+    document.querySelectorAll(".fw-node").forEach((node) => {
+      const r = node.dataset.role;
+      node.classList.toggle("active", r === role);
+      node.classList.toggle("prev-stage", Boolean(prevDiffRole && r === prevDiffRole && prevDiffRole !== role));
+    });
     const activeEdges = findDirectedEdgePath(prevDiffRole, role);
     document.querySelectorAll(".fw-edge").forEach((edge) => {
       edge.classList.toggle("active", activeEdges.has(edge.dataset.edge));
