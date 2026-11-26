@@ -20,12 +20,14 @@ STATIC = Path(__file__).with_name("static")
 VERSIONED_STATIC = {
     **{
         f"/{version}/{name}": f"{version}/{name}"
-        for version in ("ui2", "ui3", "ui4")
+        for version in ("ui2", "ui3", "ui4", "ui5")
         for name in ("index.html", "app.js", "style.css")
     },
     "/ui2/": "ui2/index.html",
     "/ui3/": "ui3/index.html",
     "/ui4/": "ui4/index.html",
+    "/ui5/": "ui5/index.html",
+    "/ui5/data.js": "ui5/data.js",
     "/ui4/role-content.js": "ui4/role-content.js",
     "/role-content.js": "ui4/role-content.js",
     "/ui-shared/data.js": "ui-shared/data.js",
