@@ -7,15 +7,18 @@
   const callEvents = new Set(['call.started', 'call.completed', 'call.failed']);
   // PolicyRecording retains these historical names without a "context." prefix.
   const contextRecords = new Set(['context_window', 'image_budget',
-    'head_calibration_context', 'train_reference_checks']);
+    'head_calibration_context', 'train_reference_checks'
+  ]);
   const executionOperations = new Set(['python', 'python.execute', 'shell.command',
     'intervention.execute', 'execute', 'execute_plan', 'execute_motion', 'move_to',
     'set_gripper', 'stabilize', 'place_in_bin', 'pi0_pick', 'policy.run', 'segment',
     'back_project', 'view_env_state', 'execution_trace', 'action_schema', 'observe',
-    'read_text_file', 'write_text_file', 'list_dir']);
+    'read_text_file', 'write_text_file', 'list_dir'
+  ]);
   const protocol = new Set(['event', 'time', 'operation', 'event_id', 'run_id',
     'episode_id', 'operation_id', 'parent_operation_id', 'session_id', 'request_id',
-    'thread_id', 'turn_id', 'client_id', 'service_id']);
+    'thread_id', 'turn_id', 'client_id', 'service_id'
+  ]);
   const titles = {
     'agent.decide': 'Plan next action',
     'episode.started': 'Start trajectory',
@@ -97,11 +100,15 @@
   ]);
   const label = value => titles[value] || String(value || 'Recorded interaction')
     .replace(/[._]/g, ' ').replace(/^./, c => c.toUpperCase());
-  const failure = data => own(data, 'error_type') && own(data, 'error') ?
-    {error_type: data.error_type, error: data.error} : data.error || data.error_type;
+  const failure = data => own(data, 'error_type') && own(data, 'error') ? {
+    error_type: data.error_type,
+    error: data.error
+  } : data.error || data.error_type;
 
   function classify(event) {
-    const kind = event.event || '', data = event.data || {}, op = data.operation || '';
+    const kind = event.event || '',
+      data = event.data || {},
+      op = data.operation || '';
     if (event.category === 'policy' || event.category === 'llm') return null;
     if (event.category === 'runtime' && contextRecords.has(kind)) return 'context';
     if (/^knowledge\.(write|freeze)$/.test(op)) return 'learning';
@@ -115,19 +122,23 @@
         /^(robot|motion|robot_cells)\./.test(op)) ? 'execution' : null;
     }
     if (['reflection', 'publication', 'distillation.completed', 'experience.distilled',
-      'knowledge.written', 'knowledge.published', 'knowledge.frozen', 'knowledge.revised',
-      'knowledge.validated', 'plan.published', 'grounded_plan.created'].includes(kind)) return 'learning';
+        'knowledge.written', 'knowledge.published', 'knowledge.frozen', 'knowledge.revised',
+        'knowledge.validated', 'plan.published', 'grounded_plan.created'
+      ].includes(kind)) return 'learning';
     if (/^(memory|context)\./.test(kind) || kind === 'experience.snapshot' ||
       kind === 'knowledge.read') return 'context';
     if (['screen', 'judgment', 'verification', 'terminal_screen', 'verification_unavailable',
-      'benchmark.scored', 'result.normalized', 'usage.reported'].includes(kind) ||
+        'benchmark.scored', 'result.normalized', 'usage.reported'
+      ].includes(kind) ||
       /^(verification|diagnosis|evaluation)\./.test(kind)) return 'evaluation';
     if (['policy_window', 'intervention.requested', 'repair_budget_exhausted', 'episode.started',
-      'method.configured', 'method.profile', 'method.finished', 'method.failed',
-      'capabilities.registered', 'emerge.updated', 'exploration.finished'].includes(kind) ||
+        'method.configured', 'method.profile', 'method.finished', 'method.failed',
+        'capabilities.registered', 'emerge.updated', 'exploration.finished'
+      ].includes(kind) ||
       /^plan\./.test(kind)) return 'orchestration';
     if (['code_policy.cell', 'code_policy.primitives', 'code_dialogue.tool', 'tool_results',
-      'repair', 'control_step.executed'].includes(kind) ||
+        'repair', 'control_step.executed'
+      ].includes(kind) ||
       /^(motion|robot_cells)\./.test(kind)) return 'execution';
     return null;
   }
@@ -137,7 +148,8 @@
     // calls remain exclusively in the existing LLM/Policy streams.
     const role = String(event.role || event.interaction?.role || '').toLowerCase();
     if (['screen', 'screener', 'judge', 'judgment', 'expert', 'verifier', 'verification',
-      'evaluation'].includes(role)) return 'evaluation';
+        'evaluation'
+      ].includes(role)) return 'evaluation';
     if (['planner', 'planning', 'operator', 'supervisor'].includes(role)) return 'orchestration';
     if (['memory', 'context', 'retriever'].includes(role)) return 'context';
     if (['reflection', 'reflector', 'distiller', 'learning'].includes(role)) return 'learning';
@@ -165,7 +177,8 @@
       input = own(data, 'code') ? data.code : input;
       const feedback = {};
       for (const key of ['output', 'stdout', 'stderr', 'value', 'error', 'stopped', 'restarted',
-        'requested_images', 'step_before', 'step_after'])
+          'requested_images', 'step_before', 'step_after'
+        ])
         if (own(data, key)) feedback[key] = data[key];
       if (Object.keys(feedback).length) output = feedback;
     } else if (event.event === 'tool_results' && object(data.record) && !data.record.artifact_ref) {
@@ -175,10 +188,19 @@
     // These are record-only results, not reconstructed upstream requests.
     if (output === undefined && !own(data, 'output_ref') && !callEvents.has(event.event))
       output = recordPayload(data);
-    return {input, output};
+    return {
+      input,
+      output
+    };
   }
 
-  function projectRoleCalls({events = {}, dialogues = [], llmitems, runKey = '', limit = 200} = {}) {
+  function projectRoleCalls({
+    events = {},
+    dialogues = [],
+    llmitems,
+    runKey = '',
+    limit = 200
+  } = {}) {
     const result = Object.fromEntries(roleIds.map(role => [role, []]));
     const raw = Object.values(events).flatMap(rows => Array.isArray(rows) ? rows : [])
       .flatMap(event => event.policyCall?.sources || event.roleCall?.sources || [event]);
@@ -202,37 +224,57 @@
         groups.get(key).push(event);
         continue;
       }
-      const data = event.data || {}, io = recordIO(event);
+      const data = event.data || {},
+        io = recordIO(event);
       const failed = event.event.endsWith('.failed') || own(data, 'error_type');
       result[roleId].push({
-        id: 'record:' + sourceKey(event, runKey), roleId,
+        id: 'record:' + sourceKey(event, runKey),
+        roleId,
         title: label(data.operation || event.event) + (event.event === 'context_window' &&
           Number.isInteger(data.record?.turn) && data.record.turn > 0 ? ` · Call ${data.record.turn}` : ''),
-        status: failed ? 'Failed' : event.event === 'call.started' ? 'Running' :
-          event.event === 'call.completed' ? 'Returned' : 'Recorded', timestamp: event.timestamp,
-        episode_id: event.episode_id, sequence: event.sequence,
-        input: io.input, output: event.event === 'call.failed' ? undefined : io.output,
+        status: failed ? 'Failed' : event.event === 'call.started' ? 'Running' : event.event === 'call.completed' ? 'Returned' : 'Recorded',
+        timestamp: event.timestamp,
+        episode_id: event.episode_id,
+        sequence: event.sequence,
+        input: io.input,
+        output: event.event === 'call.failed' ? undefined : io.output,
         error: failure(data),
-        duration_ms: data.duration_ms, event, sources: [event],
+        duration_ms: data.duration_ms,
+        event,
+        sources: [event],
         sourceLabel: event.category === 'benchmark' ? 'Benchmark receipt' : 'Runtime record'
       });
     }
     for (const sources of groups.values()) {
-      const first = sources[0], last = sources[sources.length - 1];
+      const first = sources[0],
+        last = sources[sources.length - 1];
       const data = Object.assign({}, ...sources.map(event => event.data || {}));
-      const roleId = classify({...first, data});
+      const roleId = classify({
+        ...first,
+        data
+      });
       if (!roleId) continue;
       const failed = last.event === 'call.failed';
-      const merged = {...first, event: last.event, sequence: last.sequence, data};
+      const merged = {
+        ...first,
+        event: last.event,
+        sequence: last.sequence,
+        data
+      };
       result[roleId].push({
-        id: 'call:' + keyOf(first, runKey) + ':' + first.category, roleId,
-        title: label(data.operation), status: failed ? 'Failed' :
-          last.event === 'call.completed' ? 'Returned' : 'Running',
-        timestamp: first.timestamp, episode_id: first.episode_id, sequence: last.sequence,
+        id: 'call:' + keyOf(first, runKey) + ':' + first.category,
+        roleId,
+        title: label(data.operation),
+        status: failed ? 'Failed' : last.event === 'call.completed' ? 'Returned' : 'Running',
+        timestamp: first.timestamp,
+        episode_id: first.episode_id,
+        sequence: last.sequence,
         input: own(data, 'input_ref') ? data.input_ref : undefined,
         output: failed ? undefined : own(data, 'output_ref') ? data.output_ref : undefined,
         error: failed ? failure(data) || 'Call failed' : undefined,
-        duration_ms: data.duration_ms, event: merged, sources,
+        duration_ms: data.duration_ms,
+        event: merged,
+        sources,
         sourceLabel: first.category === 'benchmark' ? 'Benchmark call' : 'Runtime call'
       });
     }
@@ -250,14 +292,20 @@
       const sources = Array.isArray(view.sources) ? view.sources : [event];
       const failed = view.status === 'Failed' || !!view.error;
       result[roleId].push({
-        id: 'model:' + key, roleId, title: view.title || label(event.role),
+        id: 'model:' + key,
+        roleId,
+        title: view.title || label(event.role),
         status: failed ? 'Failed' : ['Awaiting response', 'Pending', 'Running'].includes(view.status) ?
-          'Running' : view.status || 'Recorded', timestamp: event.timestamp,
+          'Running' : view.status || 'Recorded',
+        timestamp: event.timestamp,
         episode_id: event.episode_id,
         sequence: Math.max(number(event.sequence), ...sources.map(source => number(source.sequence))),
         input: own(view, 'input') ? view.input : undefined,
         output: failed ? undefined : own(view, 'output') ? view.output : undefined,
-        error: view.error, duration_ms: view.duration_ms, event, sources,
+        error: view.error,
+        duration_ms: view.duration_ms,
+        event,
+        sources,
         sourceLabel: 'LLM interaction'
       });
     }
@@ -265,7 +313,9 @@
     return result;
   }
 
-  const api = {projectRoleCalls};
+  const api = {
+    projectRoleCalls
+  };
   root.RoboUseRoleStreams = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

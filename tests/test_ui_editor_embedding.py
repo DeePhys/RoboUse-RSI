@@ -122,9 +122,10 @@ def test_editor_mode_renders_ui4_and_preserved_streams_inside_an_iframe(browser)
         "return !!doc && doc.querySelectorAll('.function-card').length === 5 "
         "&& !!doc.getElementById('llm-events') && !!doc.getElementById('policy-events'); })()"
     )
-    assert client.evaluate(
-        "document.getElementById('editor-preview').contentDocument.title"
-    ) == "RoboUse-RSI · UI 4.0"
+    assert (
+        client.evaluate("document.getElementById('editor-preview').contentDocument.title")
+        == "RoboUse-RSI · UI 4.0"
+    )
     assert client.evaluate(
         "(() => { const doc = document.getElementById('editor-preview').contentDocument; "
         "return Array.from(doc.querySelectorAll('#panels > section'))"

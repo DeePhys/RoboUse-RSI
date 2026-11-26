@@ -97,9 +97,25 @@ function node(tag, cls, text) {
   return el;
 }
 
-const timeFormatter = new Intl.DateTimeFormat('en-US', {hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false});
-const dateFormatter = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false});
-const dayFormatter = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
+const timeFormatter = new Intl.DateTimeFormat('en-US', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false
+});
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false
+});
+const dayFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric'
+});
 
 function time(value) {
   const date = new Date(value);
@@ -130,12 +146,17 @@ function methodTitle(manifest) {
   if (typeof name !== 'string' || !name.trim()) return 'Method not recorded';
   const labels = {
     roboprobe: 'RoboProbe',
-    roboicl: 'RoboICL', icl: 'RoboICL',
+    roboicl: 'RoboICL',
+    icl: 'RoboICL',
     pyrualean: 'PyRUA-Lean',
     hexashell: 'HexaShell',
-    harnessvla: 'HarnessVLA', rpent: 'HarnessVLA',
-    emerge: 'EMERGE-Policy', emergepolicy: 'EMERGE-Policy',
-    spotter: 'Spotter', windowsupervision: 'Spotter', supervisedpolicy: 'Spotter',
+    harnessvla: 'HarnessVLA',
+    rpent: 'HarnessVLA',
+    emerge: 'EMERGE-Policy',
+    emergepolicy: 'EMERGE-Policy',
+    spotter: 'Spotter',
+    windowsupervision: 'Spotter',
+    supervisedpolicy: 'Spotter',
     embodiedevo: 'EmbodiedEVO',
     direct: 'Direct'
   };
@@ -407,9 +428,15 @@ async function poll() {
       api('/api/events', params),
       readDialogues ? api('/api/llm', {
         run: state.key,
-        ...(state.episode ? {episode: state.episode} : {}),
-        ...(llmState.cursor ? {cursor: llmState.cursor} : {})
-      }) : Promise.resolve({unchanged: true})
+        ...(state.episode ? {
+          episode: state.episode
+        } : {}),
+        ...(llmState.cursor ? {
+          cursor: llmState.cursor
+        } : {})
+      }) : Promise.resolve({
+        unchanged: true
+      })
     ]);
     if (generation !== state.generation || state.paused) return;
     if (!dialogues.unchanged) {
@@ -478,7 +505,9 @@ async function poll() {
     updateOverview(data);
     drawMethodState(data.method_state);
     if (data.events.length || data.resets.length || !dialogues.unchanged) {
-      drawPanels({llm: !dialogues.unchanged});
+      drawPanels({
+        llm: !dialogues.unchanged
+      });
       drawScene();
       drawCells();
     }
@@ -491,7 +520,10 @@ async function poll() {
     connection(true);
     $('sync-time').textContent = `${data.more ? 'Loading history · ' : 'Synced · '}${time(Date.now())}`;
     document.dispatchEvent(new CustomEvent('rsi:records-updated', {
-      detail: {events: data.events, resets: data.resets}
+      detail: {
+        events: data.events,
+        resets: data.resets
+      }
     }));
   } catch (error) {
     if (generation === state.generation) {
@@ -694,7 +726,9 @@ function imageURL(item, run) {
   });
 }
 
-function imageTile(item, run, {loading = 'lazy'} = {}) {
+function imageTile(item, run, {
+  loading = 'lazy'
+} = {}) {
   const figure = node('figure', 'image-tile'),
     button = node('button', 'image-open'),
     image = node('img');
@@ -726,7 +760,11 @@ $('full-image').addEventListener('error', () => {
   $('image-error').hidden = false;
 });
 
-function storeObservation({identity, event, view}) {
+function storeObservation({
+  identity,
+  event,
+  view
+}) {
   // The timeline needs every recorded frame, independently of the recent-event
   // window. Keep only ordering metadata and image references, not event payloads.
   const previous = viewState.observations.get(identity);
@@ -744,7 +782,10 @@ function storeObservation({identity, event, view}) {
       timestamp: event.timestamp,
       event_id: event.event_id
     },
-    view: {step: view.step, images: view.images}
+    view: {
+      step: view.step,
+      images: view.images
+    }
   });
 }
 
@@ -752,7 +793,12 @@ function publishScenePosition() {
   const frame = viewState.observations.get(viewState.frame) ||
     viewState.sceneFrames.find(item => item.identity === viewState.frame) || null;
   viewState.publishedPosition = JSON.stringify([state.key, frame?.identity, frame?.event.event_id, viewState.latest]);
-  document.dispatchEvent(new CustomEvent('rsi:scene-position', {detail: {frame, follow: viewState.latest}}));
+  document.dispatchEvent(new CustomEvent('rsi:scene-position', {
+    detail: {
+      frame,
+      follow: viewState.latest
+    }
+  }));
 }
 
 function chooseSceneFrame(identity, follow = false) {
@@ -782,10 +828,12 @@ globalThis.RoboUseScene = {
     viewState.publishedPosition = JSON.stringify([state.key, selected.identity, selected.event.event_id, false]);
     return true;
   },
-  setPosition(step, {follow = false} = {}) {
+  setPosition(step, {
+    follow = false
+  } = {}) {
     const previous = viewState.position;
     if (previous && ['id', 'episode_id', 'timestamp', 'sequence'].every(key => previous[key] === step[key]) &&
-        viewState.latest === follow) return;
+      viewState.latest === follow) return;
     viewState.position = step;
     viewState.latest = follow;
     viewState.scrubbing = null;
@@ -867,22 +915,30 @@ function drawScene(notify = true) {
   $('next-frame').disabled = index === frames.length - 1;
   const signature = state.key + ':' + selected.identity + ':' + selected.event.event_id;
   if ($('scene-images').dataset.frame !== signature) {
-    $('scene-images').replaceChildren(...selected.view.images.map(image => imageTile(image, state.key, {loading: 'eager'})));
+    $('scene-images').replaceChildren(...selected.view.images.map(image => imageTile(image, state.key, {
+      loading: 'eager'
+    })));
     $('scene-images').dataset.frame = signature;
     for (const image of $('scene-images').querySelectorAll('img')) {
-      image.addEventListener('load', () => updateSceneLoading(signature), {once: true});
-      image.addEventListener('error', () => updateSceneLoading(signature), {once: true});
+      image.addEventListener('load', () => updateSceneLoading(signature), {
+        once: true
+      });
+      image.addEventListener('error', () => updateSceneLoading(signature), {
+        once: true
+      });
     }
   }
   updateSceneLoading(signature);
   const position = JSON.stringify([state.key, selected.identity, selected.event.event_id, viewState.latest]);
   if (notify && !viewState.position && position !== viewState.publishedPosition) publishScenePosition();
 }
+
 function beginSceneScrub() {
   if ($('frame-seek').disabled || viewState.scrubbing) return;
   viewState.scrubbing = viewState.sceneFrames.slice();
   chooseSceneFrame(viewState.frame);
 }
+
 function endSceneScrub() {
   if (!viewState.scrubbing) return;
   viewState.scrubbing = null;
@@ -925,7 +981,9 @@ function matches(event) {
   return (JSON.stringify(event) + JSON.stringify(getView(event))).toLowerCase().includes(state.search.toLowerCase());
 }
 
-function drawPanels({llm = true} = {}) {
+function drawPanels({
+  llm = true
+} = {}) {
   for (const key of panelCategories) {
     if (key === 'llm') {
       if (llm) drawDialogues();

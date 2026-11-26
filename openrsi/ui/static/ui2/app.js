@@ -1,32 +1,76 @@
 import {
-  METHODS, RunStore, methodOf, taskTitle, benchmarkName, executionLabel,
-  outcomeLabel, formatDate, duration, api, fileURL, imageURL, collectAttachments,
-  plainText, renderContent, el,
+  METHODS,
+  RunStore,
+  methodOf,
+  taskTitle,
+  benchmarkName,
+  executionLabel,
+  outcomeLabel,
+  formatDate,
+  duration,
+  api,
+  fileURL,
+  imageURL,
+  collectAttachments,
+  plainText,
+  renderContent,
+  el,
 } from '/ui-shared/data.js';
 
 const $ = id => document.getElementById(id);
 const store = new RunStore();
 const state = {
-  method: '', runSearch: '', search: '', actor: '', tab: 'activity', selected: null,
-  detailTab: '', frame: null, follow: true, position: 1, runSignature: '',
+  method: '',
+  runSearch: '',
+  search: '',
+  actor: '',
+  tab: 'activity',
+  selected: null,
+  detailTab: '',
+  frame: null,
+  follow: true,
+  position: 1,
+  runSignature: '',
   frameRelation: '',
-  cameraSignature: '', activitySignature: '', inspectorSignature: '', timelineSignature: '',
+  cameraSignature: '',
+  activitySignature: '',
+  inspectorSignature: '',
+  timelineSignature: '',
 };
 const cameraNames = {
-  overview: 'Head camera', cam_head: 'Head camera', head: 'Head camera',
-  left_hand: 'Left wrist camera', cam_left_wrist: 'Left wrist camera',
-  right_hand: 'Right wrist camera', cam_right_wrist: 'Right wrist camera',
+  overview: 'Head camera',
+  cam_head: 'Head camera',
+  head: 'Head camera',
+  left_hand: 'Left wrist camera',
+  cam_left_wrist: 'Left wrist camera',
+  right_hand: 'Right wrist camera',
+  cam_right_wrist: 'Right wrist camera',
   montage: 'Camera montage',
 };
 const actorNames = {
-  operator: 'Planning', planner: 'Planning', screen: 'Screening', judge: 'Judgment',
-  expert: 'Expert', vla: 'VLA', policy: 'Policy', environment: 'Environment',
-  executor: 'Execution', primitives: 'Primitives',
+  operator: 'Planning',
+  planner: 'Planning',
+  screen: 'Screening',
+  judge: 'Judgment',
+  expert: 'Expert',
+  vla: 'VLA',
+  policy: 'Policy',
+  environment: 'Environment',
+  executor: 'Execution',
+  primitives: 'Primitives',
 };
-const typeNames = {model: 'Model', cell: 'Python', policy: 'Policy', robot: 'Robot', runtime: 'Runtime'};
+const typeNames = {
+  model: 'Model',
+  cell: 'Python',
+  policy: 'Policy',
+  robot: 'Robot',
+  runtime: 'Runtime'
+};
 const clock = value => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString('en-US', {hour12: false});
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString('en-US', {
+    hour12: false
+  });
 };
 const elapsed = ms => {
   const seconds = Math.max(0, Math.round(ms / 1000));
@@ -38,7 +82,10 @@ const actorName = item => actorNames[actor(item)] || typeNames[actor(item)] || a
 const selectedItem = () => store.activity.find(item => item.id === state.selected);
 const shortDate = value => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+  return Number.isNaN(date.getTime()) ? 'Date unavailable' : date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric'
+  });
 };
 const relevantResult = () => store.result || {};
 const runMethod = run => methodOf(run.manifest || {});
@@ -58,7 +105,9 @@ function updateURL() {
   history.replaceState(null, '', '/ui2/' + (params.size ? '?' + params : ''));
   for (const link of document.querySelectorAll('a[href^="/ui3/"]')) {
     const hash = link.getAttribute('href').includes('#compare') ? '#compare' : '';
-    link.href = '/ui3/' + (store.key ? '?' + new URLSearchParams({run: store.key}) : '') + hash;
+    link.href = '/ui3/' + (store.key ? '?' + new URLSearchParams({
+      run: store.key
+    }) : '') + hash;
   }
 }
 
@@ -90,11 +139,11 @@ function drawMethods() {
 }
 
 function drawRuns() {
-  const runs = store.runs.filter(run => (!state.method || runMethod(run).id === state.method) &&
-    [run.key, run.manifest.name, taskTitle(run.manifest), runMethod(run).label].join(' ').toLowerCase().includes(state.runSearch));
+  const runs = store.runs.filter(run => (!state.method || runMethod(run).id === state.method) && [run.key, run.manifest.name, taskTitle(run.manifest), runMethod(run).label].join(' ').toLowerCase().includes(state.runSearch));
   $('run-count').textContent = `${runs.length}${runs.length !== store.runs.length ? ' / ' + store.runs.length : ''}`;
   const signature = JSON.stringify([store.key, state.method, state.runSearch,
-    runs.map(run => [run.key, run.result?.execution?.status, run.result?.task?.success])]);
+    runs.map(run => [run.key, run.result?.execution?.status, run.result?.task?.success])
+  ]);
   if (signature === state.runSignature) return;
   state.runSignature = signature;
   const scroll = $('runs').scrollTop;
@@ -107,13 +156,15 @@ function drawRuns() {
   for (const run of runs) {
     const button = el('button', 'run-item' + (run.key === store.key ? ' active' : ''));
     button.dataset.key = run.key;
-    const title = taskTitle(run.manifest), experiment = run.manifest.experiment || {};
+    const title = taskTitle(run.manifest),
+      experiment = run.manifest.experiment || {};
     button.append(el('strong', '', title));
     const meta = el('small');
     meta.append(el('i', 'run-state-dot ' + (run.result?.execution?.status || '')));
     const bits = [shortDate(run.manifest.created_at),
       experiment.seed != null ? `Seed ${experiment.seed}` : '',
-      experiment.layout != null ? `Layout ${experiment.layout}` : ''];
+      experiment.layout != null ? `Layout ${experiment.layout}` : ''
+    ];
     meta.append(document.createTextNode(bits.filter(Boolean).join(' · ')));
     button.append(meta);
     button.title = `${run.manifest.name || run.key} · ${runMethod(run).label} · ${executionLabel(run.result?.execution?.status)}`;
@@ -147,7 +198,8 @@ function resetSignatures() {
 }
 
 function drawHeader() {
-  const manifest = store.manifest || {}, experiment = manifest.experiment || {};
+  const manifest = store.manifest || {},
+    experiment = manifest.experiment || {};
   $('task-title').textContent = store.key ? taskTitle(manifest) : 'Your experiments, in focus.';
   const benchmark = benchmarkName(manifest);
   $('benchmark').textContent = benchmark;
@@ -158,12 +210,14 @@ function drawHeader() {
     meta.append(el('span', 'method-badge', methodOf(manifest).label));
     const bits = [experiment.seed != null ? `Seed ${experiment.seed}` : '',
       experiment.layout != null ? `Layout ${experiment.layout}` : '',
-      formatDate(manifest.created_at)];
+      formatDate(manifest.created_at)
+    ];
     meta.append(el('span', '', bits.filter(Boolean).join(' · ')));
   } else meta.append(el('span', '', 'Select an experiment to inspect its recorded activity.'));
   $('run-id').textContent = manifest.name || store.key || '';
   $('run-id').title = store.key || '';
-  const result = relevantResult(), execution = result.execution?.status;
+  const result = relevantResult(),
+    execution = result.execution?.status;
   $('execution-status').textContent = store.loading ? 'Loading' : store.key ? executionLabel(execution) : '—';
   $('execution-status').className = execution === 'error' ? 'negative' : execution === 'running' ? 'positive' : '';
   const success = result.task?.success;
@@ -177,8 +231,7 @@ function drawHeader() {
   $('pause-updates').title = store.paused ? 'Resume updates' : 'Pause updates';
   $('pause-updates').setAttribute('aria-label', $('pause-updates').title);
   $('timeline-note').textContent = store.paused ? 'Paused' : state.follow ? 'Live updates' : 'Recorded view';
-  const issues = [...(store.listErrors || []), ...(store.errors || [])].map(issue => typeof issue === 'string' ? issue :
-    [issue.run, issue.stream, issue.error].filter(Boolean).join(' · '));
+  const issues = [...(store.listErrors || []), ...(store.errors || [])].map(issue => typeof issue === 'string' ? issue : [issue.run, issue.stream, issue.error].filter(Boolean).join(' · '));
   if (store.error) issues.unshift(store.error);
   const recording = manifest.recording || {};
   if (recording.finalization_error) issues.push('Dataset export: ' + recording.finalization_error);
@@ -190,7 +243,9 @@ function drawHeader() {
 }
 
 function cameraTile(image, label = null) {
-  const figure = el('figure', 'camera-tile'), button = el('button', 'camera-button'), img = el('img');
+  const figure = el('figure', 'camera-tile'),
+    button = el('button', 'camera-button'),
+    img = el('img');
   const title = label || cameraNames[image.label] || image.label || 'Recorded observation';
   img.src = imageURL(image, store.key);
   img.alt = title;
@@ -199,7 +254,9 @@ function cameraTile(image, label = null) {
   img.addEventListener('error', () => {
     img.hidden = true;
     button.append(el('span', 'image-unavailable', 'Image unavailable'));
-  }, {once: true});
+  }, {
+    once: true
+  });
   button.append(img);
   button.addEventListener('click', () => {
     $('image-title').textContent = title;
@@ -256,11 +313,19 @@ function timelineData() {
   const end = values.length ? Math.max(...items.map((item, index) => values[index] +
     (timed ? Math.max(0, item.view?.duration_ms ?? item.raw?.data?.duration_ms ?? 0) : 0))) : 0;
   const span = Math.max(1, end - start);
-  return {items, timed, start, end, span, value: item => timed ? new Date(item.timestamp).getTime() : item.sequence};
+  return {
+    items,
+    timed,
+    start,
+    end,
+    span,
+    value: item => timed ? new Date(item.timestamp).getTime() : item.sequence
+  };
 }
 
 function drawTimeline() {
-  const data = timelineData(), frame = currentFrame();
+  const data = timelineData(),
+    frame = currentFrame();
   const selected = selectedItem();
   if (state.follow) state.position = 1;
   else if (frame && !selected) state.position = Math.max(0, Math.min(1, ((data.timed ? new Date(frame.event.timestamp).getTime() : frame.event.sequence) - data.start) / data.span));
@@ -269,7 +334,8 @@ function drawTimeline() {
   $('timeline-time').textContent = !data.items.length ? 'No timeline yet' : data.timed ?
     `${elapsed(data.span * state.position)} / ${elapsed(data.span)}` : `${Math.round(data.start + data.span * state.position)} / ${data.end}`;
   const signature = [store.key, data.items.length, data.items.at(-1)?.id, data.items.at(-1)?.status,
-    data.span, state.selected].join('|');
+    data.span, state.selected
+  ].join('|');
   if (signature !== state.timelineSignature) {
     state.timelineSignature = signature;
     $('timeline').replaceChildren();
@@ -277,17 +343,27 @@ function drawTimeline() {
       $('timeline').append(el('p', 'empty compact', store.loading ? 'Loading recorded event lanes…' : 'Event lanes appear when activity is recorded.'));
       return;
     }
-    const axis = el('div', 'timeline-axis'), ticks = el('div', 'axis-ticks');
+    const axis = el('div', 'timeline-axis'),
+      ticks = el('div', 'axis-ticks');
     axis.append(el('span', '', data.timed ? 'Elapsed time' : 'Sequence'));
     for (let i = 0; i <= 4; i++) ticks.append(el('span', '', data.timed ? elapsed(data.span * i / 4) : Math.round(data.start + data.span * i / 4)));
     axis.append(ticks);
-    const lanes = el('div', 'timeline-lanes'), names = [...new Set(data.items.map(actor))];
-    const priorities = {model: 0, cell: 1, policy: 2, robot: 3, runtime: 4};
+    const lanes = el('div', 'timeline-lanes'),
+      names = [...new Set(data.items.map(actor))];
+    const priorities = {
+      model: 0,
+      cell: 1,
+      policy: 2,
+      robot: 3,
+      runtime: 4
+    };
     const lanePriority = name => Math.min(...data.items.filter(item => actor(item) === name).map(item => priorities[item.type]));
     names.sort((a, b) => lanePriority(a) - lanePriority(b));
     for (const name of names) {
-      const lane = el('div', 'timeline-lane'), track = el('div', 'lane-track');
-      const example = data.items.find(item => actor(item) === name), label = el('span', 'lane-label', actorName(example));
+      const lane = el('div', 'timeline-lane'),
+        track = el('div', 'lane-track');
+      const example = data.items.find(item => actor(item) === name),
+        label = el('span', 'lane-label', actorName(example));
       label.title = `Recorded actor: ${name || 'unspecified'}`;
       lane.append(label);
       for (const item of data.items.filter(row => actor(row) === name)) {
@@ -354,7 +430,8 @@ function activityItems() {
   return store.activity.filter(item => (!state.actor || actor(item) === state.actor) &&
     (state.tab !== 'execution' || ['cell', 'policy', 'robot'].includes(item.type)) &&
     (!state.search || [item.title, item.summary, actorName(item), item.status, item.step,
-      item.cell?.code || '', item.interaction ? plainText(item.interaction.output).slice(0, 12000) : '']
+        item.cell?.code || '', item.interaction ? plainText(item.interaction.output).slice(0, 12000) : ''
+      ]
       .join(' ').toLowerCase().includes(state.search)));
 }
 
@@ -391,9 +468,9 @@ function rowFor(item) {
   const content = el('span', 'row-content');
   content.append(el('strong', 'row-title', item.title || 'Recorded event'));
   const summary = item.cell ? [item.cell.controls != null ? `${item.cell.controls} control steps` : 'Step range not recorded',
-    item.cell.images_known ? `${item.cell.image_count ?? item.cell.images?.length ?? 0} ${item.cell.image_kind === 'requested' ? 'requested' : 'feedback'} images` : 'Legacy image association unavailable'].join(' · ') :
-    item.interaction ? [item.interaction.model, item.interaction.step != null ? `Step ${item.interaction.step}` : '', item.status].filter(Boolean).join(' · ') :
-      [item.step != null ? `Step ${item.step}` : '', item.summary || item.status].filter(Boolean).join(' · ');
+      item.cell.images_known ? `${item.cell.image_count ?? item.cell.images?.length ?? 0} ${item.cell.image_kind === 'requested' ? 'requested' : 'feedback'} images` : 'Legacy image association unavailable'
+    ].join(' · ') :
+    item.interaction ? [item.interaction.model, item.interaction.step != null ? `Step ${item.interaction.step}` : '', item.status].filter(Boolean).join(' · ') : [item.step != null ? `Step ${item.step}` : '', item.summary || item.status].filter(Boolean).join(' · ');
   content.append(el('span', 'row-summary', summary || 'Select for the recorded contents'));
   button.append(content, el('time', 'row-time', clock(item.timestamp)));
   const milliseconds = item.view?.duration_ms ?? item.raw?.data?.duration_ms;
@@ -401,7 +478,8 @@ function rowFor(item) {
   if (state.selected === item.id && item.cell) {
     const receipts = el('span', 'row-receipts');
     for (const text of [item.cell.controls != null ? `${item.cell.controls} control steps recorded${item.cell.before != null && item.cell.after != null ? ` · Native steps ${item.cell.before} → ${item.cell.after}` : ''}` : '',
-      item.cell.images_known ? `${item.cell.image_count ?? item.cell.images?.length ?? 0} ${item.cell.image_kind === 'requested' ? 'images requested by the cell' : 'images returned as feedback'}` : '']) {
+        item.cell.images_known ? `${item.cell.image_count ?? item.cell.images?.length ?? 0} ${item.cell.image_kind === 'requested' ? 'images requested by the cell' : 'images returned as feedback'}` : ''
+      ]) {
       if (!text) continue;
       const receipt = el('span', 'row-receipt');
       receipt.append(el('span', 'receipt-check', '✓'), document.createTextNode(text));
@@ -428,7 +506,8 @@ function drawActivity() {
   const signature = JSON.stringify([store.key, store.loading, store.activity.length,
     store.activity.at(-1)?.id, store.activity.at(-1)?.status, store.dialogues.at(-1)?.interaction,
     state.tab, state.search, state.actor, state.selected, store.media.length,
-    store.methodState, store.truncated, store.eventTruncated, store.framesTruncated, store.more]);
+    store.methodState, store.truncated, store.eventTruncated, store.framesTruncated, store.more
+  ]);
   $('activity-count').textContent = state.tab === 'context' ? 'Recorded context · Source linked' :
     state.tab === 'artifacts' ? 'Saved attachments & media' : `${items.length.toLocaleString()} ${state.tab === 'execution' ? 'execution records' : 'events'}${items.length > 600 ? ' · Latest 600 shown' : ''}`;
   $('sync-status').textContent = store.paused ? 'Updates paused' : store.more ? 'Loading history…' : store.connected ? 'Synced · ' + clock(Date.now()) : 'Awaiting connection';
@@ -442,7 +521,7 @@ function drawActivity() {
     if (store.truncated || store.eventTruncated) panel.append(el('p', 'window-note', 'Recent record window. Earlier events may not be loaded; full history remains on disk.'));
     if (!items.length) panel.append(empty(store.loading ? 'Loading recorded activity' : state.search || state.actor ? 'No matching events' :
       state.tab === 'execution' ? 'No execution records in this window' : 'No activity recorded yet',
-    state.search || state.actor ? 'Try a different search or reset the actor filter.' : 'Only events saved in this experiment are shown.'));
+      state.search || state.actor ? 'Try a different search or reset the actor filter.' : 'Only events saved in this experiment are shown.'));
     panel.append(...items.slice(-600).map(rowFor));
   }
   panel.scrollTop = scroll;
@@ -450,10 +529,22 @@ function drawActivity() {
 
 function currentInteraction() {
   const selected = selectedItem();
-  if (selected?.interaction) return {raw: selected.raw, view: selected.interaction, relation: 'Selected model interaction'};
-  if (selected?.cell?.interaction) return {raw: selected.cell.interaction, view: selected.cell.interaction.interaction, relation: 'Model interaction linked by tool call ID'};
+  if (selected?.interaction) return {
+    raw: selected.raw,
+    view: selected.interaction,
+    relation: 'Selected model interaction'
+  };
+  if (selected?.cell?.interaction) return {
+    raw: selected.cell.interaction,
+    view: selected.cell.interaction.interaction,
+    relation: 'Model interaction linked by tool call ID'
+  };
   const latest = store.dialogues.at(-1);
-  return latest ? {raw: latest, view: latest.interaction, relation: 'Latest recorded model interaction'} : null;
+  return latest ? {
+    raw: latest,
+    view: latest.interaction,
+    relation: 'Latest recorded model interaction'
+  } : null;
 }
 
 function rich(value, options = {}) {
@@ -472,19 +563,26 @@ function contextSection(label, value, options = {}) {
 
 function tokenUsage(value) {
   if (!value) return '';
-  return [['input_tokens', 'input'], ['output_tokens', 'output'], ['cached_input_tokens', 'cached input']]
+  return [
+      ['input_tokens', 'input'],
+      ['output_tokens', 'output'],
+      ['cached_input_tokens', 'cached input']
+    ]
     .filter(([key]) => Number.isFinite(value[key])).map(([key, label]) => `${value[key].toLocaleString()} ${label}`).join(' · ');
 }
 
 function drawContext(panel) {
-  const wrap = el('div', 'context-view'), interaction = currentInteraction();
+  const wrap = el('div', 'context-view'),
+    interaction = currentInteraction();
   const heading = el('div', 'context-heading');
   heading.append(el('h3', '', 'Model context'), el('span', '', interaction?.relation || 'No interaction selected'));
   wrap.append(heading);
   if (!interaction) wrap.append(empty('No model context recorded', 'Saved model inputs, responses and tool feedback will appear here.'));
   else {
-    const view = interaction.view, meta = el('div', 'context-meta');
-    for (const text of [view.role, view.model, clock(interaction.raw.timestamp), view.step != null ? `Step ${view.step}` : '']) if (text) meta.append(el('span', '', text));
+    const view = interaction.view,
+      meta = el('div', 'context-meta');
+    for (const text of [view.role, view.model, clock(interaction.raw.timestamp), view.step != null ? `Step ${view.step}` : ''])
+      if (text) meta.append(el('span', '', text));
     wrap.append(meta);
     if (view.note) wrap.append(el('p', 'context-note', view.note));
     const session = store.sessions.find(item => item.session_id === view.session && item.episode_id === interaction.raw.episode_id);
@@ -500,7 +598,9 @@ function drawContext(panel) {
         el('pre', '', JSON.stringify(view.input_image_context, null, 2)));
       wrap.append(metadata);
     }
-    wrap.append(contextSection('Model input', view.input, {imageContext: view.input_image_context || []}),
+    wrap.append(contextSection('Model input', view.input, {
+        imageContext: view.input_image_context || []
+      }),
       contextSection('Model output', view.output));
     if (view.messages?.length) wrap.append(contextSection('Model notes', view.messages));
     if (view.feedback?.length) wrap.append(contextSection('Recorded tool results', view.feedback));
@@ -525,15 +625,24 @@ function drawContext(panel) {
 
 function artifactReferences() {
   const refs = new Map();
-  for (const item of store.activity) for (const ref of item.attachments || []) {
-    if (!refs.has(ref.artifact_ref)) refs.set(ref.artifact_ref, {...ref, sourceTitle: item.title});
-  }
-  for (const ref of collectAttachments(store.manifest)) if (!refs.has(ref.artifact_ref)) refs.set(ref.artifact_ref, {...ref, sourceTitle: 'Experiment manifest'});
+  for (const item of store.activity)
+    for (const ref of item.attachments || []) {
+      if (!refs.has(ref.artifact_ref)) refs.set(ref.artifact_ref, {
+        ...ref,
+        sourceTitle: item.title
+      });
+    }
+  for (const ref of collectAttachments(store.manifest))
+    if (!refs.has(ref.artifact_ref)) refs.set(ref.artifact_ref, {
+      ...ref,
+      sourceTitle: 'Experiment manifest'
+    });
   return [...refs.values()];
 }
 
 function drawArtifacts(panel) {
-  const wrap = el('div', 'artifact-view'), refs = artifactReferences();
+  const wrap = el('div', 'artifact-view'),
+    refs = artifactReferences();
   const filtered = refs.filter(ref => [ref.artifact_ref, ref.sourceTitle].join(' ').toLowerCase().includes(state.search));
   const videos = store.media.filter(file => (!store.episode || file.episode === store.episode) && [file.path, file.episode].join(' ').toLowerCase().includes(state.search));
   const heading = el('div', 'context-heading');
@@ -553,7 +662,9 @@ function drawArtifacts(panel) {
     wrap.append(row);
   }
   for (const file of videos) {
-    const row = el('div', 'artifact-row'), content = el('div'), button = el('button', 'button small', 'Play');
+    const row = el('div', 'artifact-row'),
+      content = el('div'),
+      button = el('button', 'button small', 'Play');
     row.append(el('span', 'artifact-icon', '▷'));
     content.append(el('strong', '', file.path.split('/').at(-1)), el('small', '', [file.episode, file.cameras?.map(camera => cameraNames[camera] || camera).join(' / ')].filter(Boolean).join(' · ')));
     button.addEventListener('click', () => showMedia(file.path));
@@ -564,12 +675,24 @@ function drawArtifacts(panel) {
 }
 
 function inspectorTabs(item) {
-  return item.cell ? [['code', 'Code'], ['output', 'Output'], ['evidence', 'Evidence']] : item.interaction ?
-    [['input', 'Input'], ['output', 'Output'], ['evidence', 'Evidence']] : [['record', 'Record'], ['output', 'Output'], ['evidence', 'Evidence']];
+  return item.cell ? [
+    ['code', 'Code'],
+    ['output', 'Output'],
+    ['evidence', 'Evidence']
+  ] : item.interaction ? [
+    ['input', 'Input'],
+    ['output', 'Output'],
+    ['evidence', 'Evidence']
+  ] : [
+    ['record', 'Record'],
+    ['output', 'Output'],
+    ['evidence', 'Evidence']
+  ];
 }
 
 function drawInspector() {
-  const item = selectedItem(), root = $('inspector-content');
+  const item = selectedItem(),
+    root = $('inspector-content');
   const signature = JSON.stringify([store.key, item?.id, item?.status, item?.view, item?.cell, state.detailTab]);
   if (signature === state.inspectorSignature) return;
   state.inspectorSignature = signature;
@@ -580,16 +703,19 @@ function drawInspector() {
     root.append(block);
     return;
   }
-  const summary = el('div', 'selection-summary'), title = el('div', 'selection-title');
+  const summary = el('div', 'selection-summary'),
+    title = el('div', 'selection-title');
   title.append(el('strong', item.cell ? 'selection-type' : '', item.title || 'Recorded event'));
   if (item.status) title.append(el('span', 'status-badge' + (/error|fail/i.test(item.status) ? ' error' : ''), item.status));
   const meta = el('div', 'selection-meta');
   const info = [actorName(item), item.cell?.before != null && item.cell?.after != null ? `Steps ${item.cell.before} → ${item.cell.after}` :
-    item.step != null ? `Step ${item.step}` : '', clock(item.timestamp)];
+    item.step != null ? `Step ${item.step}` : '', clock(item.timestamp)
+  ];
   for (const text of info.filter(Boolean)) meta.append(el('span', '', text));
   summary.append(title, meta);
   root.append(summary);
-  const tabs = inspectorTabs(item), tablist = el('div', 'inspector-tabs');
+  const tabs = inspectorTabs(item),
+    tablist = el('div', 'inspector-tabs');
   if (!tabs.some(([id]) => id === state.detailTab)) state.detailTab = tabs[0][0];
   tablist.setAttribute('role', 'tablist');
   tablist.setAttribute('aria-label', 'Event detail information');
@@ -597,7 +723,11 @@ function drawInspector() {
     const button = el('button', 'inspector-tab' + (state.detailTab === id ? ' active' : ''), label);
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-selected', String(state.detailTab === id));
-    button.addEventListener('click', () => { state.detailTab = id; state.inspectorSignature = ''; drawInspector(); });
+    button.addEventListener('click', () => {
+      state.detailTab = id;
+      state.inspectorSignature = '';
+      drawInspector();
+    });
     tablist.append(button);
   }
   root.append(tablist);
@@ -610,7 +740,9 @@ function drawInspector() {
   } else if (state.detailTab === 'input') {
     content.append(el('h3', '', 'Recorded model input'));
     content.append(item.interaction.input == null ? el('p', 'detail-description', 'No model input saved in this record.') :
-      rich(item.interaction.input, {imageContext: item.interaction.input_image_context || []}));
+      rich(item.interaction.input, {
+        imageContext: item.interaction.input_image_context || []
+      }));
     if (item.interaction.input_image_context?.length) {
       const details = el('details', 'source-details');
       details.append(el('summary', '', 'Input image context metadata'), el('pre', '', JSON.stringify(item.interaction.input_image_context, null, 2)));
@@ -643,23 +775,31 @@ function drawInspector() {
     content.append(value == null ? el('p', 'detail-description', 'No additional event content recorded.') : rich(value));
   }
   root.append(content);
-  const metadata = el('section', 'detail-section'), list = el('dl', 'detail-metadata');
-  for (const [label, value] of [['Actor', actorName(item)], ['Time', formatDate(item.timestamp)],
-    ['Trajectory', item.episode], ['Model', item.interaction?.model || item.view?.model],
-    ['Duration', Number.isFinite(item.view?.duration_ms ?? item.raw?.data?.duration_ms) ? duration(item.view?.duration_ms ?? item.raw?.data?.duration_ms) : null]]) {
+  const metadata = el('section', 'detail-section'),
+    list = el('dl', 'detail-metadata');
+  for (const [label, value] of [
+      ['Actor', actorName(item)],
+      ['Time', formatDate(item.timestamp)],
+      ['Trajectory', item.episode],
+      ['Model', item.interaction?.model || item.view?.model],
+      ['Duration', Number.isFinite(item.view?.duration_ms ?? item.raw?.data?.duration_ms) ? duration(item.view?.duration_ms ?? item.raw?.data?.duration_ms) : null]
+    ]) {
     if (value == null || value === '') continue;
     list.append(el('dt', '', label), el('dd', '', String(value)));
   }
   metadata.append(list);
   root.append(metadata);
-  const source = el('details', 'source-details'), copy = el('button', 'copy-button', 'Copy source JSON');
+  const source = el('details', 'source-details'),
+    copy = el('button', 'copy-button', 'Copy source JSON');
   source.append(el('summary', '', 'Source record & identifiers'), copy,
     el('pre', '', JSON.stringify(item.interaction?.sources || item.sources || item.raw, null, 2)));
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(item.interaction?.sources || item.sources || item.raw, null, 2));
       copy.textContent = 'Copied';
-    } catch { copy.textContent = 'Select and copy the source below'; }
+    } catch {
+      copy.textContent = 'Select and copy the source below';
+    }
   });
   root.append(source);
 }
@@ -669,7 +809,8 @@ function drawOutput(content, item) {
     content.append(el('h3', '', 'Execution feedback'));
     const cell = item.cell;
     const output = [cell.stdout, cell.stderr, cell.value != null ? 'Final expression: ' + plainText(cell.value) : '',
-      cell.error ? plainText(cell.error) : ''].filter(Boolean).join('\n');
+      cell.error ? plainText(cell.error) : ''
+    ].filter(Boolean).join('\n');
     content.append(el('pre', 'output-block', output || 'No explicit text output recorded.'));
     addCellReceipt(content, cell);
     const images = cell.images || [];
@@ -718,14 +859,24 @@ function addCellReceipt(content, cell) {
 }
 
 function addCellEvidence(content, cell, compact = false) {
-  const frames = [['Before execution', cell.before], ['After execution', cell.after]]
-    .map(([label, step]) => ({label, frame: step == null ? null : store.frames.find(frame => frame.episode === cell.episode && frame.step === step)}));
+  const frames = [
+      ['Before execution', cell.before],
+      ['After execution', cell.after]
+    ]
+    .map(([label, step]) => ({
+      label,
+      frame: step == null ? null : store.frames.find(frame => frame.episode === cell.episode && frame.step === step)
+    }));
   const available = frames.filter(item => item.frame?.images?.length);
   const section = el('section', 'context-section');
   section.append(el('h3', '', 'Observation evidence'));
   if (available.length) {
     const grid = el('div', 'evidence-grid');
-    for (const {label, frame} of available) grid.append(cameraTile(frame.images[0], `${label} · Step ${frame.step}`));
+    for (const {
+        label,
+        frame
+      }
+      of available) grid.append(cameraTile(frame.images[0], `${label} · Step ${frame.step}`));
     section.append(grid);
   } else section.append(el('p', 'detail-description', 'Exact before/after observation frames are not available in the loaded history window.'));
   if (!compact) section.append(el('p', 'detail-description', 'These are recorded scene observations, separately from images requested by or returned to the model.'));
@@ -735,24 +886,31 @@ function addCellEvidence(content, cell, compact = false) {
 async function showMedia(path = null) {
   const key = store.key;
   if (!key) return;
-  const dialog = $('media-dialog'), root = $('media-content');
+  const dialog = $('media-dialog'),
+    root = $('media-content');
   root.replaceChildren(el('p', 'muted', 'Loading saved recordings…'));
   if (!dialog.open) dialog.showModal();
   try {
-    const result = await api('/api/media', {run: key});
+    const result = await api('/api/media', {
+      run: key
+    });
     if (key !== store.key || !dialog.open) return;
     store.media = result.files || [];
     const files = store.media.filter(file => (!path || file.path === path) && (!store.episode || file.episode === store.episode));
     root.replaceChildren();
     if (!files.length) root.append(empty('No recordings saved yet', 'Completed video exports appear here. Camera observations are available independently.'));
     for (const file of files) {
-      const card = el('section', 'media-card'), video = el('video'), speed = el('select');
+      const card = el('section', 'media-card'),
+        video = el('video'),
+        speed = el('select');
       card.append(el('h3', '', file.path));
       if (file.cameras?.length) card.append(el('p', '', file.cameras.map(camera => cameraNames[camera] || camera).join(' / ') + ' · Synchronized recording'));
       video.controls = true;
       video.preload = 'metadata';
       video.src = fileURL(key, file.path);
-      video.addEventListener('error', () => card.append(el('p', 'negative', 'Video unavailable in this recording.')), {once: true});
+      video.addEventListener('error', () => card.append(el('p', 'negative', 'Video unavailable in this recording.')), {
+        once: true
+      });
       speed.setAttribute('aria-label', 'Recording playback speed');
       for (const rate of [.25, .5, 1, 1.5, 2]) speed.append(new Option(`${rate}× speed`, String(rate)));
       speed.value = '1';
@@ -777,29 +935,57 @@ function render() {
   drawInspector();
 }
 
-$('run-search').addEventListener('input', event => { state.runSearch = event.target.value.trim().toLowerCase(); drawRuns(); });
-$('clear-method').addEventListener('click', () => { state.method = ''; drawMethods(); drawRuns(); updateURL(); });
-$('activity-search').addEventListener('input', event => { state.search = event.target.value.trim().toLowerCase(); drawActivity(); });
-$('actor-filter').addEventListener('change', event => { state.actor = event.target.value; drawFilters(); drawActivity(); });
+$('run-search').addEventListener('input', event => {
+  state.runSearch = event.target.value.trim().toLowerCase();
+  drawRuns();
+});
+$('clear-method').addEventListener('click', () => {
+  state.method = '';
+  drawMethods();
+  drawRuns();
+  updateURL();
+});
+$('activity-search').addEventListener('input', event => {
+  state.search = event.target.value.trim().toLowerCase();
+  drawActivity();
+});
+$('actor-filter').addEventListener('change', event => {
+  state.actor = event.target.value;
+  drawFilters();
+  drawActivity();
+});
 $('episode-filter').addEventListener('change', event => selectRun(store.key, event.target.value));
 $('reset-filters').addEventListener('click', () => {
   state.actor = '';
   if (store.episode) void selectRun(store.key);
-  else { drawFilters(); drawActivity(); }
+  else {
+    drawFilters();
+    drawActivity();
+  }
 });
 $('filters').addEventListener('keydown', event => {
-  if (event.key === 'Escape') { $('filters').open = false; $('filters').querySelector('summary').focus(); }
+  if (event.key === 'Escape') {
+    $('filters').open = false;
+    $('filters').querySelector('summary').focus();
+  }
 });
-document.addEventListener('click', event => { if (!$('filters').contains(event.target)) $('filters').open = false; });
+document.addEventListener('click', event => {
+  if (!$('filters').contains(event.target)) $('filters').open = false;
+});
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !$('image-dialog').open && !$('media-dialog').open) $('inspector').classList.remove('open');
 });
 for (const button of document.querySelectorAll('[data-tab]')) {
-  button.addEventListener('click', () => { state.tab = button.dataset.tab; state.activitySignature = ''; drawActivity(); });
+  button.addEventListener('click', () => {
+    state.tab = button.dataset.tab;
+    state.activitySignature = '';
+    drawActivity();
+  });
   button.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    const tabs = [...document.querySelectorAll('[data-tab]')], index = tabs.indexOf(button);
+    const tabs = [...document.querySelectorAll('[data-tab]')],
+      index = tabs.indexOf(button);
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
     tabs[next].click();
     tabs[next].focus();
@@ -812,9 +998,15 @@ $('frame-select').addEventListener('change', event => {
   state.frameRelation = '';
   state.follow = false;
   state.selected = null;
-  drawCameras(); drawTimeline(); drawActivity(); drawInspector();
+  drawCameras();
+  drawTimeline();
+  drawActivity();
+  drawInspector();
 });
-for (const [id, delta] of [['previous-frame', -1], ['next-frame', 1]]) $(id).addEventListener('click', () => {
+for (const [id, delta] of [
+    ['previous-frame', -1],
+    ['next-frame', 1]
+  ]) $(id).addEventListener('click', () => {
   const index = store.frames.findIndex(frame => frame.id === currentFrame()?.id);
   const frame = store.frames[index + delta];
   if (!frame) return;
@@ -822,41 +1014,59 @@ for (const [id, delta] of [['previous-frame', -1], ['next-frame', 1]]) $(id).add
   state.frameRelation = '';
   state.follow = false;
   state.selected = null;
-  drawCameras(); drawTimeline(); drawActivity(); drawInspector();
+  drawCameras();
+  drawTimeline();
+  drawActivity();
+  drawInspector();
 });
 $('follow-frame').addEventListener('click', () => {
   state.follow = true;
   state.frameRelation = '';
   state.position = 1;
-  drawCameras(); drawTimeline();
+  drawCameras();
+  drawTimeline();
 });
 $('timeline-scrubber').addEventListener('input', event => {
   state.position = Number(event.target.value) / 1000;
   state.follow = false;
   state.frameRelation = '';
   state.selected = null;
-  const data = timelineData(), target = data.start + data.span * state.position;
+  const data = timelineData(),
+    target = data.start + data.span * state.position;
   const nearest = store.frames.length ? store.frames.reduce((best, frame) => {
     const value = data.timed ? new Date(frame.event.timestamp).getTime() : frame.event.sequence;
     const bestValue = data.timed ? new Date(best.event.timestamp).getTime() : best.event.sequence;
     return Math.abs(value - target) < Math.abs(bestValue - target) ? frame : best;
   }) : null;
   if (nearest) state.frame = nearest.id;
-  drawCameras(); drawTimeline(); drawActivity(); drawInspector();
+  drawCameras();
+  drawTimeline();
+  drawActivity();
+  drawInspector();
 });
 $('recordings').addEventListener('click', () => showMedia());
-$('full-image').addEventListener('error', () => { $('full-image').hidden = true; $('image-error').hidden = false; });
+$('full-image').addEventListener('error', () => {
+  $('full-image').hidden = true;
+  $('image-error').hidden = false;
+});
 for (const button of document.querySelectorAll('.close-dialog')) button.addEventListener('click', () => button.closest('dialog').close());
 for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('click', event => {
   if (event.target !== dialog) return;
   const rect = dialog.getBoundingClientRect();
   if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
 });
-$('media-dialog').addEventListener('close', () => { for (const video of $('media-content').querySelectorAll('video')) video.pause(); });
+$('media-dialog').addEventListener('close', () => {
+  for (const video of $('media-content').querySelectorAll('video')) video.pause();
+});
 window.addEventListener('resize', () => drawTimeline());
-window.addEventListener('pagehide', () => store.stop(), {once: true});
+window.addEventListener('pagehide', () => store.stop(), {
+  once: true
+});
 store.addEventListener('change', render);
-store.addEventListener('runs', () => { drawMethods(); drawRuns(); });
+store.addEventListener('runs', () => {
+  drawMethods();
+  drawRuns();
+});
 
 async function start() {
   const params = new URLSearchParams(location.search);
@@ -869,7 +1079,9 @@ async function start() {
     const key = requested || runs[0]?.key;
     if (key) await selectRun(key, params.get('episode') || '');
     else render();
-  } catch { render(); }
+  } catch {
+    render();
+  }
   store.start();
 }
 

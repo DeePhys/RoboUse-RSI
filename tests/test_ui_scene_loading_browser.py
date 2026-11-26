@@ -29,30 +29,48 @@ def test_scene_images_load_offscreen_and_readiness_waits_for_all_cameras(browser
     try:
         observe(episode, 0)
         client.wait("document.querySelectorAll('#scene-images img').length === 3")
-        client.wait("[...document.querySelectorAll('#scene-images img')].every(image=>image.loading==='eager')")
+        client.wait(
+            "[...document.querySelectorAll('#scene-images img')].every(image=>image.loading==='eager')"
+        )
         assert not client.evaluate("RoboUseScene.isReady()")
-        assert client.evaluate("document.querySelector('#scene-images').getAttribute('aria-busy')") == "true"
-        assert "Loading cameras…" in client.evaluate("document.querySelector('#scene-note').textContent")
+        assert (
+            client.evaluate("document.querySelector('#scene-images').getAttribute('aria-busy')")
+            == "true"
+        )
+        assert "Loading cameras…" in client.evaluate(
+            "document.querySelector('#scene-note').textContent"
+        )
         client.evaluate("drawScene(false)")
-        assert "Loading cameras…" in client.evaluate("document.querySelector('#scene-note').textContent")
+        assert "Loading cameras…" in client.evaluate(
+            "document.querySelector('#scene-note').textContent"
+        )
         # Offscreen current-frame images must fetch without waiting for scroll.
-        assert client.evaluate("document.querySelector('#scene').getBoundingClientRect().top > innerHeight + 10000")
+        assert client.evaluate(
+            "document.querySelector('#scene').getBoundingClientRect().top > innerHeight + 10000"
+        )
         deadline = threading.Event()
         for _ in range(50):
             with lock:
                 if len(started) == 3:
                     break
-            deadline.wait(.05)
+            deadline.wait(0.05)
         assert len(started) == 3
         assert not client.evaluate("RoboUseScene.isReady()")
     finally:
         release.set()
     client.wait("RoboUseScene.isReady()")
     client.wait("document.querySelector('#scene-images').getAttribute('aria-busy') === 'false'")
-    assert "Loading cameras" not in client.evaluate("document.querySelector('#scene-note').textContent")
-    assert client.evaluate("[...document.querySelectorAll('#scene-images img')].every(image=>image.naturalWidth>0)")
+    assert "Loading cameras" not in client.evaluate(
+        "document.querySelector('#scene-note').textContent"
+    )
+    assert client.evaluate(
+        "[...document.querySelectorAll('#scene-images img')].every(image=>image.naturalWidth>0)"
+    )
     assert client.evaluate("document.querySelector('#scene-step').textContent") == "Step 0"
-    assert client.evaluate("document.querySelector('#framework-play').getAttribute('aria-pressed')") == "false"
+    assert (
+        client.evaluate("document.querySelector('#framework-play').getAttribute('aria-pressed')")
+        == "false"
+    )
 
 
 def test_camera_errors_settle_without_blocking_or_publishing_a_new_position(browser, monkeypatch):
@@ -67,12 +85,21 @@ def test_camera_errors_settle_without_blocking_or_publishing_a_new_position(brow
 
     monkeypatch.setattr(DashboardHandler, "dispatch", unavailable)
     observe(episode, 0)
-    client.wait("document.querySelectorAll('#scene-images img').length === 3 && RoboUseScene.isReady()")
+    client.wait(
+        "document.querySelectorAll('#scene-images img').length === 3 && RoboUseScene.isReady()"
+    )
     client.wait("document.querySelector('#scene-images').getAttribute('aria-busy') === 'false'")
-    assert "Loading cameras" not in client.evaluate("document.querySelector('#scene-note').textContent")
-    assert client.evaluate("[...document.querySelectorAll('#scene-images .image-load-error')].every(error=>!error.hidden)")
+    assert "Loading cameras" not in client.evaluate(
+        "document.querySelector('#scene-note').textContent"
+    )
+    assert client.evaluate(
+        "[...document.querySelectorAll('#scene-images .image-load-error')].every(error=>!error.hidden)"
+    )
     assert client.evaluate("document.querySelector('#scene-step').textContent") == "Step 0"
-    assert client.evaluate("document.querySelector('#framework-play').getAttribute('aria-pressed')") == "false"
+    assert (
+        client.evaluate("document.querySelector('#framework-play').getAttribute('aria-pressed')")
+        == "false"
+    )
 
 
 def test_playback_frame_bridge_is_silent_and_accepts_only_loaded_observations(browser):
@@ -80,12 +107,18 @@ def test_playback_frame_bridge_is_silent_and_accepts_only_loaded_observations(br
     observe(episode, 0)
     observe(episode, 1)
     client.wait("document.querySelector('#frame-select').options.length === 2")
-    client.evaluate("window.scenePositionEvents=0; document.addEventListener('rsi:scene-position',()=>scenePositionEvents++)")
-    assert client.evaluate("RoboUseScene.setFrame(RoboUseScene.getFrames().find(frame=>frame.view.step===1))")
+    client.evaluate(
+        "window.scenePositionEvents=0; document.addEventListener('rsi:scene-position',()=>scenePositionEvents++)"
+    )
+    assert client.evaluate(
+        "RoboUseScene.setFrame(RoboUseScene.getFrames().find(frame=>frame.view.step===1))"
+    )
     client.evaluate("drawScene()")
     assert client.evaluate("document.querySelector('#scene-step').textContent") == "Step 1"
     assert client.evaluate("scenePositionEvents") == 0
-    assert client.evaluate("viewState.position===null && !viewState.latest && viewState.scrubbing===null")
+    assert client.evaluate(
+        "viewState.position===null && !viewState.latest && viewState.scrubbing===null"
+    )
     assert not client.evaluate("RoboUseScene.setFrame({identity:'missing:999'})")
     assert client.evaluate("document.querySelector('#scene-step').textContent") == "Step 1"
     assert client.evaluate("scenePositionEvents") == 0

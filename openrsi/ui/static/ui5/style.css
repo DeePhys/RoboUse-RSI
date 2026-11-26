@@ -57,7 +57,9 @@
   --shadow-accent: 0 10px 28px rgba(115, 96, 255, 0.35);
 }
 
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -65,7 +67,8 @@
   display: none !important;
 }
 
-html, body {
+html,
+body {
   margin: 0;
   padding: 0;
   height: 100%;
@@ -89,7 +92,9 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-button, input, select {
+button,
+input,
+select {
   font: inherit;
   color: inherit;
 }
@@ -191,7 +196,8 @@ button, input, select {
   transition: all 0.15s ease;
 }
 
-.demo-pill:hover, .demo-pill[aria-expanded="true"] {
+.demo-pill:hover,
+.demo-pill[aria-expanded="true"] {
   border-color: var(--accent);
   color: var(--accent);
   background: var(--accent-soft);
@@ -973,7 +979,8 @@ button, input, select {
   flex-shrink: 0;
 }
 
-.controls-left, .controls-right {
+.controls-left,
+.controls-right {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1616,7 +1623,8 @@ button, input, select {
   transition: width 0.2s ease;
 }
 
-.chart-card, .dist-card {
+.chart-card,
+.dist-card {
   padding: 9px 10px;
   border-radius: 10px;
   background: var(--surface-2);
@@ -1707,7 +1715,10 @@ button, input, select {
   gap: 6px;
 }
 
-.dot-active, .dot-prev, .dot-idle, .dot-disabled {
+.dot-active,
+.dot-prev,
+.dot-idle,
+.dot-disabled {
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -2264,18 +2275,23 @@ dialog::backdrop {
     gap: 10px;
     padding: 10px 12px;
   }
-  .topbar-sep, .topbar-subtitle {
+
+  .topbar-sep,
+  .topbar-subtitle {
     display: none;
   }
 }
 
 @media (max-width: 1080px) {
-  html, body {
+
+  html,
+  body {
     height: auto;
     min-height: 100%;
     overflow-y: auto;
     overflow-x: hidden;
   }
+
   .shell {
     flex: none;
     grid-template-columns: minmax(0, 1fr) 316px;
@@ -2285,50 +2301,62 @@ dialog::backdrop {
     gap: 10px;
     padding: 10px 12px 14px;
   }
+
   .sidebar-left {
     grid-column: 1 / -1;
     max-height: none;
     overflow: visible;
     padding: 10px 12px;
   }
+
   .sidebar-left .panel-header {
     margin-bottom: 8px;
   }
+
   .facet-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-bottom: 8px;
   }
+
   .facet-field.facet-wide {
     grid-column: auto;
   }
+
   .traj-list {
     flex-direction: row;
     flex-wrap: wrap;
     overflow: visible;
   }
+
   .traj-group {
     flex: 1 1 280px;
   }
+
   .center-col {
     grid-template-rows: auto auto;
     overflow: visible;
     gap: 10px;
   }
+
   .viewer-card {
     overflow: visible;
   }
+
   .stage {
     flex: none;
     height: 290px;
   }
+
   .bottom-events-card {
     height: 340px;
     grid-template-columns: minmax(190px, 0.72fr) minmax(0, 1.4fr);
   }
+
   .sidebar-right {
     max-height: none;
     overflow: visible;
   }
+
   .statusbar {
     flex-shrink: 0;
   }
@@ -2338,23 +2366,29 @@ dialog::backdrop {
   .topbar {
     grid-template-columns: auto 1fr;
   }
+
   .topbar-center {
     display: none;
   }
+
   .shell {
     grid-template-columns: 1fr;
   }
+
   .facet-grid {
     grid-template-columns: 1fr;
   }
+
   .stage {
     height: 220px;
   }
+
   .bottom-events-card {
     grid-template-columns: 1fr;
     height: auto;
     overflow: visible;
   }
+
   .events-pane {
     border-right: none;
     border-bottom: 1px solid var(--border);
@@ -2362,6 +2396,7 @@ dialog::backdrop {
     padding-bottom: 10px;
     max-height: 220px;
   }
+
   .payload-pane {
     max-height: 320px;
   }

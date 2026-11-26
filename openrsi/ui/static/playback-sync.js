@@ -16,7 +16,8 @@
 
   function compare(a, b) {
     if (!sameEpisode(a, b)) return null;
-    const left = time(a.timestamp), right = time(b.timestamp);
+    const left = time(a.timestamp),
+      right = time(b.timestamp);
     if (Number.isFinite(left) && Number.isFinite(right)) {
       if (left !== right) return left - right;
       return finite(a.sequence) && finite(b.sequence) ? a.sequence - b.sequence : 0;
@@ -28,9 +29,14 @@
   function frameOrder(a, b) {
     const order = compare(a.event, b.event);
     if (order !== 0) return order;
-    const left = a.view?.step, right = b.view?.step;
+    const left = a.view?.step,
+      right = b.view?.step;
     if (finite(left) && finite(right) && left !== right) return left - right;
-    const phases = {before: 0, observation: 1, after: 2};
+    const phases = {
+      before: 0,
+      observation: 1,
+      after: 2
+    };
     return (phases[a.phase] ?? 1) - (phases[b.phase] ?? 1);
   }
 
@@ -58,7 +64,8 @@
     }
     let selected = null;
     for (const step of candidates) {
-      const point = stageAnchor(step), order = compare(point, anchor);
+      const point = stageAnchor(step),
+        order = compare(point, anchor);
       if (order === null || order > 0 || (before && (order === 0 ||
           (finite(point.sequence) && finite(anchor.sequence) && point.sequence >= anchor.sequence)))) continue;
       if (!selected || compare(point, stageAnchor(selected)) > 0) selected = step;
@@ -66,7 +73,11 @@
     return selected;
   }
 
-  function playbackEntries(timeline, stages, frames, {start = 0, end = timeline.length - 1, episode_id} = {}) {
+  function playbackEntries(timeline, stages, frames, {
+    start = 0,
+    end = timeline.length - 1,
+    episode_id
+  } = {}) {
     const inEpisode = step => episode_id == null || stageAnchor(step).episode_id === episode_id;
     const indices = new Map(timeline.map((step, index) => [step, index]));
     const sourceKey = event => JSON.stringify([event?.episode_id, event?.event_id]);
@@ -76,7 +87,10 @@
     for (const stage of stages) {
       if (stage.end < start || stage.start > end) continue;
       const index = Math.min(stage.end, end);
-      if (timeline[index] && inEpisode(timeline[index])) positions.set(index, {index, step: timeline[index]});
+      if (timeline[index] && inEpisode(timeline[index])) positions.set(index, {
+        index,
+        step: timeline[index]
+      });
     }
     const observations = [];
     for (const frame of frames) {
@@ -85,14 +99,22 @@
       if (index == null || index < start || index > end || !inEpisode(timeline[index])) continue;
       // A folded execute/observe stage may span many saved camera frames.
       // Replay each of them while keeping the flow at its actual source step.
-      observations.push({index, step: timeline[index], frame});
+      observations.push({
+        index,
+        step: timeline[index],
+        frame
+      });
       positions.delete(index);
     }
     return [...positions.values(), ...observations].sort((a, b) => a.index - b.index ||
       (a.frame && b.frame ? frameOrder(a.frame, b.frame) : 0));
   }
 
-  const api = {frameForStep, stepForFrame, playbackEntries};
+  const api = {
+    frameForStep,
+    stepForFrame,
+    playbackEntries
+  };
   root.RoboUsePlayback = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

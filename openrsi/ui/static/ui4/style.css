@@ -495,7 +495,7 @@ button.feature-row:hover,
   background: #fff;
 }
 
-.supporting-evidence > summary {
+.supporting-evidence>summary {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -507,18 +507,18 @@ button.feature-row:hover,
   list-style: none;
 }
 
-.supporting-evidence > summary::-webkit-details-marker {
+.supporting-evidence>summary::-webkit-details-marker {
   display: none;
 }
 
-.supporting-evidence > summary::before {
+.supporting-evidence>summary::before {
   content: "+";
   color: #8391a4;
   font-size: 18px;
   font-weight: 400;
 }
 
-.supporting-evidence[open] > summary::before {
+.supporting-evidence[open]>summary::before {
   content: "−";
 }
 
@@ -529,8 +529,8 @@ button.feature-row:hover,
   font-weight: 400;
 }
 
-.supporting-evidence > .cell-panel,
-.supporting-evidence > .method-progress {
+.supporting-evidence>.cell-panel,
+.supporting-evidence>.method-progress {
   margin: 0;
   border-right: 0;
   border-bottom: 0;
@@ -628,7 +628,7 @@ button.feature-row:hover,
   list-style: none;
 }
 
-.function-detail-list > li {
+.function-detail-list>li {
   padding: 12px 14px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
@@ -638,19 +638,19 @@ button.feature-row:hover,
   line-height: 1.6;
 }
 
-.function-detail-feature > strong {
+.function-detail-feature>strong {
   display: inline;
   margin-right: 10px;
   color: #415573;
   font-weight: 600;
 }
 
-.function-detail-feature > .function-state {
+.function-detail-feature>.function-state {
   display: inline-flex;
   vertical-align: middle;
 }
 
-.function-detail-feature > p {
+.function-detail-feature>p {
   margin: 9px 0 12px;
 }
 
@@ -669,7 +669,7 @@ button.feature-row:hover,
   overflow: hidden;
 }
 
-.function-evidence-list > li {
+.function-evidence-list>li {
   display: grid;
   justify-items: start;
   gap: 6px;
@@ -678,7 +678,7 @@ button.feature-row:hover,
   background: #fbfcfe;
 }
 
-.function-evidence-list > li:last-child {
+.function-evidence-list>li:last-child {
   border-bottom: 0;
 }
 
@@ -831,7 +831,7 @@ button.feature-row:hover,
 }
 
 .role-call-time,
-.role-call-top > time {
+.role-call-top>time {
   flex: none;
   color: #64748b;
   font-size: 11px;
@@ -839,7 +839,7 @@ button.feature-row:hover,
 }
 
 .role-call-title,
-.role-call-top > strong {
+.role-call-top>strong {
   min-width: 0;
   overflow: hidden;
   color: #34455f;
@@ -850,7 +850,7 @@ button.feature-row:hover,
 }
 
 .role-call-state,
-.role-call-top > .function-state {
+.role-call-top>.function-state {
   flex: none;
   margin-left: auto;
   color: var(--role);
@@ -947,14 +947,14 @@ button.feature-row:hover,
   font-size: 17px;
 }
 
-.role-stream-empty > strong {
+.role-stream-empty>strong {
   color: #53667e;
   font-size: 13px;
   font-weight: 550;
   line-height: 1.5;
 }
 
-.role-stream-empty > p {
+.role-stream-empty>p {
   max-width: 270px;
   margin: 0;
   color: #65758b;

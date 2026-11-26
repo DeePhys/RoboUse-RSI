@@ -34,7 +34,9 @@ def test_ui4_roboicl_context_window_and_reference_records_are_readable(browser):
     }
     for name, value in records.items():
         episode.event(
-            "runtime", name, operation_id="request_000026",
+            "runtime",
+            name,
+            operation_id="request_000026",
             data={"source": name + ".jsonl", "record": value},
         )
     navigate(client, "/ui4/?run=run")
@@ -51,8 +53,12 @@ def test_ui4_roboicl_context_window_and_reference_records_are_readable(browser):
     assert "Input was not saved" in detail
     assert "retained_chunks\n7" in detail
     assert "omitted_chunks\n18" in detail
-    client.evaluate("document.querySelector('#function-close').click(); document.querySelector('.function-card[data-role=context] .function-open').click()")
-    client.wait("document.querySelector('#function-body .function-evidence-list button:not(:disabled)') !== null")
+    client.evaluate(
+        "document.querySelector('#function-close').click(); document.querySelector('.function-card[data-role=context] .function-open').click()"
+    )
+    client.wait(
+        "document.querySelector('#function-body .function-evidence-list button:not(:disabled)') !== null"
+    )
     assert "context_window" in client.evaluate("document.querySelector('#function-body').innerText")
 
 

@@ -5,7 +5,7 @@ import json
 from urllib.parse import urlencode
 
 import pytest
-from test_live_ui import make_legacy, recording, request, server
+from test_live_ui import make_legacy, request
 
 
 @pytest.mark.parametrize(
@@ -20,7 +20,9 @@ from test_live_ui import make_legacy, recording, request, server
         ("gzip;q=invalid", False),
     ],
 )
-def test_json_compression_preserves_response_and_respects_negotiation(server, recording, encoding, compressed):
+def test_json_compression_preserves_response_and_respects_negotiation(
+    server, recording, encoding, compressed
+):
     episode = recording.episode()
     episode.event("runtime", "test.record", data={"text": "同步回放 " * 1000})
     path = "/api/events?run=run"
@@ -76,7 +78,9 @@ def test_history_batches_reduce_requests_without_losing_events(server, recording
     assert history == original
     assert len(history) == len({row["event_id"] for row in history}) == 706
     assert fast[0] == slow[0] and len(fast) < len(slow)
-    assert [row["data"]["record"]["step"] for row in history if row["category"] == "benchmark"] == list(range(705))
+    assert [
+        row["data"]["record"]["step"] for row in history if row["category"] == "benchmark"
+    ] == list(range(705))
 
 
 def test_history_batches_still_respect_byte_budget(server, recording, monkeypatch):
@@ -92,8 +96,12 @@ def test_history_batches_still_respect_byte_budget(server, recording, monkeypatc
         status, _, body = request(server, "/api/events?" + urlencode(params))
         assert status == 200
         data = json.loads(body)
-        assert sum(len(json.dumps(row, ensure_ascii=False).encode()) for row in data["events"]) <= 4096
-        observed.extend(row["data"]["index"] for row in data["events"] if row["event"] == "test.record")
+        assert (
+            sum(len(json.dumps(row, ensure_ascii=False).encode()) for row in data["events"]) <= 4096
+        )
+        observed.extend(
+            row["data"]["index"] for row in data["events"] if row["event"] == "test.record"
+        )
         if not data["more"]:
             break
         cursor = data["cursor"]

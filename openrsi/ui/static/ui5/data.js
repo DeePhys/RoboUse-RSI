@@ -2,114 +2,113 @@
 // Framework role mapping follows openrsi/ui/static/framework.js
 (() => {
   const run = {
-  "id": "fold-clothes-roboicl-s0-l0",
-  "title": "roboicl-ui-live-s0-l0",
-  "shortName": "Fold clothes",
-  "benchmark": "RoboDojo",
-  "method": "RoboICL",
-  "taskKey": "fold_clothes",
-  "taskName": "Fold clothes",
-  "zhTask": "叠衣服（RoboICL 实时录制 · seed 0 · layout 0 · anchor210 · 60 步）",
-  "task": "Fold the clothes neatly on the table using dual arms (RoboICL live recording, anchor210, 60 control steps).",
-  "identifier": "20261123-141247-s0 · seed 0 · layout 0 · anchor210",
-  "started": "2026-11-23 14:12:47",
-  "status": "Completed",
-  "outcome": {
-    "label": "Failed · score 0.0",
-    "tone": "bad"
-  },
-  "maxStep": 59,
-  "reportedSteps": 60,
-  "frameDir": "frames/fold_clothes",
-  "frameExt": "jpg",
-  "frameSteps": [
-    0,
-    1,
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12,
-    13,
-    14,
-    15,
-    16,
-    17,
-    18,
-    19,
-    20,
-    21,
-    22,
-    23,
-    24,
-    25,
-    26,
-    27,
-    28,
-    29,
-    30,
-    31,
-    32,
-    33,
-    34,
-    35,
-    36,
-    37,
-    38,
-    39,
-    40,
-    41,
-    42,
-    43,
-    44,
-    45,
-    46,
-    47,
-    48,
-    49,
-    50,
-    51,
-    52,
-    53,
-    54,
-    55,
-    56,
-    57,
-    58,
-    59
-  ],
-  "video": "./media/fold_clothes-three-cameras.mp4",
-  "videoNote": "Left wrist, Head, Right wrist · 来自 OpenRSI-UI4-20261124 真实三路相机视频。",
-  "roles": {
-    "orchestration": {
-      "state": "active",
-      "note": "Policy service lifecycle & decision boundary: episode.started, reset, get_action (6 rounds), finalize."
+    "id": "fold-clothes-roboicl-s0-l0",
+    "title": "roboicl-ui-live-s0-l0",
+    "shortName": "Fold clothes",
+    "benchmark": "RoboDojo",
+    "method": "RoboICL",
+    "taskKey": "fold_clothes",
+    "taskName": "Fold clothes",
+    "zhTask": "叠衣服（RoboICL 实时录制 · seed 0 · layout 0 · anchor210 · 60 步）",
+    "task": "Fold the clothes neatly on the table using dual arms (RoboICL live recording, anchor210, 60 control steps).",
+    "identifier": "20261123-141247-s0 · seed 0 · layout 0 · anchor210",
+    "started": "2026-11-23 14:12:47",
+    "status": "Completed",
+    "outcome": {
+      "label": "Failed · score 0.0",
+      "tone": "bad"
     },
-    "execution": {
-      "state": "active",
-      "note": "Action-generating LLM calls (gpt-6-astra × 6), action batch preparation (decisions), and RoboDojo simulator execution (60 steps)."
+    "maxStep": 59,
+    "reportedSteps": 60,
+    "frameDir": "frames/fold_clothes",
+    "frameExt": "jpg",
+    "frameSteps": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+    ],
+    "video": "./media/fold_clothes-three-cameras.mp4",
+    "videoNote": "Left wrist, Head, Right wrist · 来自 OpenRSI-UI4-20261124 真实三路相机视频。",
+    "roles": {
+      "orchestration": {
+        "state": "active",
+        "note": "Policy service lifecycle & decision boundary: episode.started, reset, get_action (6 rounds), finalize."
+      },
+      "execution": {
+        "state": "active",
+        "note": "Action-generating LLM calls (gpt-6-astra × 6), action batch preparation (decisions), and RoboDojo simulator execution (60 steps)."
+      },
+      "evaluation": {
+        "state": "active",
+        "note": "Native RoboDojo evaluator verdict (result.received: success=false, score=0.0)."
+      },
+      "context": {
+        "state": "active",
+        "note": "Multi-camera image budget (anchor210) and observation history updates (update_obs)."
+      },
+      "learning": {
+        "state": "disabled",
+        "note": "No learning or knowledge-update records in this 0-shot RoboICL run."
+      }
     },
-    "evaluation": {
-      "state": "active",
-      "note": "Native RoboDojo evaluator verdict (result.received: success=false, score=0.0)."
-    },
-    "context": {
-      "state": "active",
-      "note": "Multi-camera image budget (anchor210) and observation history updates (update_obs)."
-    },
-    "learning": {
-      "state": "disabled",
-      "note": "No learning or knowledge-update records in this 0-shot RoboICL run."
-    }
-  },
-  "events": [
-    {
+    "events": [{
       "seq": 1,
       "lane": "role",
       "role": "orchestration",
@@ -136,8 +135,7 @@
       },
       "id": "fold-clothes-0",
       "index": 0
-    },
-    {
+    }, {
       "seq": 2,
       "lane": "role",
       "role": "context",
@@ -164,8 +162,7 @@
       },
       "id": "fold-clothes-1",
       "index": 1
-    },
-    {
+    }, {
       "seq": 3,
       "lane": "policy",
       "role": "orchestration",
@@ -187,8 +184,7 @@
       },
       "id": "fold-clothes-2",
       "index": 2
-    },
-    {
+    }, {
       "seq": 7,
       "lane": "role",
       "role": "context",
@@ -214,8 +210,7 @@
       },
       "id": "fold-clothes-3",
       "index": 3
-    },
-    {
+    }, {
       "seq": 14,
       "lane": "policy",
       "role": "orchestration",
@@ -246,8 +241,7 @@
       },
       "id": "fold-clothes-4",
       "index": 4
-    },
-    {
+    }, {
       "seq": 19,
       "lane": "llm",
       "role": "execution",
@@ -450,8 +444,7 @@
       },
       "id": "fold-clothes-5",
       "index": 5
-    },
-    {
+    }, {
       "seq": 27,
       "lane": "role",
       "role": "execution",
@@ -638,8 +631,7 @@
       },
       "id": "fold-clothes-6",
       "index": 6
-    },
-    {
+    }, {
       "seq": 112,
       "lane": "role",
       "role": "execution",
@@ -665,8 +657,7 @@
       },
       "id": "fold-clothes-7",
       "index": 7
-    },
-    {
+    }, {
       "seq": 116,
       "lane": "role",
       "role": "context",
@@ -692,8 +683,7 @@
       },
       "id": "fold-clothes-8",
       "index": 8
-    },
-    {
+    }, {
       "seq": 121,
       "lane": "policy",
       "role": "orchestration",
@@ -724,8 +714,7 @@
       },
       "id": "fold-clothes-9",
       "index": 9
-    },
-    {
+    }, {
       "seq": 126,
       "lane": "llm",
       "role": "execution",
@@ -928,8 +917,7 @@
       },
       "id": "fold-clothes-10",
       "index": 10
-    },
-    {
+    }, {
       "seq": 134,
       "lane": "role",
       "role": "execution",
@@ -1116,8 +1104,7 @@
       },
       "id": "fold-clothes-11",
       "index": 11
-    },
-    {
+    }, {
       "seq": 219,
       "lane": "role",
       "role": "execution",
@@ -1143,8 +1130,7 @@
       },
       "id": "fold-clothes-12",
       "index": 12
-    },
-    {
+    }, {
       "seq": 223,
       "lane": "role",
       "role": "context",
@@ -1170,8 +1156,7 @@
       },
       "id": "fold-clothes-13",
       "index": 13
-    },
-    {
+    }, {
       "seq": 228,
       "lane": "policy",
       "role": "orchestration",
@@ -1202,8 +1187,7 @@
       },
       "id": "fold-clothes-14",
       "index": 14
-    },
-    {
+    }, {
       "seq": 233,
       "lane": "llm",
       "role": "execution",
@@ -1406,8 +1390,7 @@
       },
       "id": "fold-clothes-15",
       "index": 15
-    },
-    {
+    }, {
       "seq": 241,
       "lane": "role",
       "role": "execution",
@@ -1594,8 +1577,7 @@
       },
       "id": "fold-clothes-16",
       "index": 16
-    },
-    {
+    }, {
       "seq": 326,
       "lane": "role",
       "role": "execution",
@@ -1621,8 +1603,7 @@
       },
       "id": "fold-clothes-17",
       "index": 17
-    },
-    {
+    }, {
       "seq": 330,
       "lane": "role",
       "role": "context",
@@ -1648,8 +1629,7 @@
       },
       "id": "fold-clothes-18",
       "index": 18
-    },
-    {
+    }, {
       "seq": 335,
       "lane": "policy",
       "role": "orchestration",
@@ -1680,8 +1660,7 @@
       },
       "id": "fold-clothes-19",
       "index": 19
-    },
-    {
+    }, {
       "seq": 340,
       "lane": "llm",
       "role": "execution",
@@ -1884,8 +1863,7 @@
       },
       "id": "fold-clothes-20",
       "index": 20
-    },
-    {
+    }, {
       "seq": 348,
       "lane": "role",
       "role": "execution",
@@ -2072,8 +2050,7 @@
       },
       "id": "fold-clothes-21",
       "index": 21
-    },
-    {
+    }, {
       "seq": 433,
       "lane": "role",
       "role": "execution",
@@ -2099,8 +2076,7 @@
       },
       "id": "fold-clothes-22",
       "index": 22
-    },
-    {
+    }, {
       "seq": 437,
       "lane": "role",
       "role": "context",
@@ -2126,8 +2102,7 @@
       },
       "id": "fold-clothes-23",
       "index": 23
-    },
-    {
+    }, {
       "seq": 442,
       "lane": "policy",
       "role": "orchestration",
@@ -2158,8 +2133,7 @@
       },
       "id": "fold-clothes-24",
       "index": 24
-    },
-    {
+    }, {
       "seq": 447,
       "lane": "llm",
       "role": "execution",
@@ -2362,8 +2336,7 @@
       },
       "id": "fold-clothes-25",
       "index": 25
-    },
-    {
+    }, {
       "seq": 455,
       "lane": "role",
       "role": "execution",
@@ -2550,8 +2523,7 @@
       },
       "id": "fold-clothes-26",
       "index": 26
-    },
-    {
+    }, {
       "seq": 540,
       "lane": "role",
       "role": "execution",
@@ -2577,8 +2549,7 @@
       },
       "id": "fold-clothes-27",
       "index": 27
-    },
-    {
+    }, {
       "seq": 544,
       "lane": "role",
       "role": "context",
@@ -2604,8 +2575,7 @@
       },
       "id": "fold-clothes-28",
       "index": 28
-    },
-    {
+    }, {
       "seq": 549,
       "lane": "policy",
       "role": "orchestration",
@@ -2636,8 +2606,7 @@
       },
       "id": "fold-clothes-29",
       "index": 29
-    },
-    {
+    }, {
       "seq": 554,
       "lane": "llm",
       "role": "execution",
@@ -2840,8 +2809,7 @@
       },
       "id": "fold-clothes-30",
       "index": 30
-    },
-    {
+    }, {
       "seq": 562,
       "lane": "role",
       "role": "execution",
@@ -3028,8 +2996,7 @@
       },
       "id": "fold-clothes-31",
       "index": 31
-    },
-    {
+    }, {
       "seq": 647,
       "lane": "role",
       "role": "execution",
@@ -3055,8 +3022,7 @@
       },
       "id": "fold-clothes-32",
       "index": 32
-    },
-    {
+    }, {
       "seq": 651,
       "lane": "role",
       "role": "context",
@@ -3082,8 +3048,7 @@
       },
       "id": "fold-clothes-33",
       "index": 33
-    },
-    {
+    }, {
       "seq": 656,
       "lane": "policy",
       "role": "orchestration",
@@ -3105,8 +3070,7 @@
       },
       "id": "fold-clothes-34",
       "index": 34
-    },
-    {
+    }, {
       "seq": 661,
       "lane": "role",
       "role": "evaluation",
@@ -3146,9 +3110,8 @@
       },
       "id": "fold-clothes-35",
       "index": 35
-    }
-  ]
-};
+    }]
+  };
   const pad = (n) => String(n).padStart(3, '0');
   run.frames = run.frameSteps.map((s) => ({
     step: s,

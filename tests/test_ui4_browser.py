@@ -73,7 +73,9 @@ def test_ui4_preserves_llm_policy_details_and_greys_unused_functions(browser):
     assert client.evaluate(
         "[...document.querySelectorAll('#panels > .panel')].map(p=>p.getAttribute('aria-label'))"
     ) == ["LLM logs", "Policy logs"]
-    assert client.evaluate("document.querySelectorAll('#functional-roles .role-events').length") == 5
+    assert (
+        client.evaluate("document.querySelectorAll('#functional-roles .role-events').length") == 5
+    )
     assert client.evaluate(
         "document.querySelector('.function-card[data-role=learning]').classList.contains('disabled')"
     )
@@ -91,13 +93,25 @@ def test_ui4_preserves_llm_policy_details_and_greys_unused_functions(browser):
     client.wait("document.querySelector('#detail-dialog').open")
     assert "Move the object" in client.evaluate("document.querySelector('#detail-body').innerText")
     client.evaluate("document.querySelector('#detail-dialog').close()")
-    client.wait("[...document.querySelectorAll('#evaluation-stream-events .role-call')].some(row=>row.textContent.includes('No intervention required'))")
-    client.evaluate("[...document.querySelectorAll('#evaluation-stream-events .role-call')].find(row=>row.textContent.includes('No intervention required')).click()")
+    client.wait(
+        "[...document.querySelectorAll('#evaluation-stream-events .role-call')].some(row=>row.textContent.includes('No intervention required'))"
+    )
+    client.evaluate(
+        "[...document.querySelectorAll('#evaluation-stream-events .role-call')].find(row=>row.textContent.includes('No intervention required')).click()"
+    )
     client.wait("document.querySelector('#function-dialog').open")
-    assert "Input / Output" in client.evaluate("document.querySelector('#function-subtitle').textContent")
-    assert "No intervention required" in client.evaluate("document.querySelector('#function-body').textContent")
-    client.evaluate("document.querySelector('#function-close').click(); document.querySelector('.function-card[data-role=evaluation] .function-open').click()")
-    client.evaluate("document.querySelector('.function-detail-feature[data-feature=detection_verification] .function-detail-action').click()")
+    assert "Input / Output" in client.evaluate(
+        "document.querySelector('#function-subtitle').textContent"
+    )
+    assert "No intervention required" in client.evaluate(
+        "document.querySelector('#function-body').textContent"
+    )
+    client.evaluate(
+        "document.querySelector('#function-close').click(); document.querySelector('.function-card[data-role=evaluation] .function-open').click()"
+    )
+    client.evaluate(
+        "document.querySelector('.function-detail-feature[data-feature=detection_verification] .function-detail-action').click()"
+    )
     assert "Detection & verification" == client.evaluate(
         "document.querySelector('#function-title').textContent"
     )

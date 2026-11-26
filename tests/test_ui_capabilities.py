@@ -101,7 +101,9 @@ def test_legacy_roboicl_context_records_establish_context_evidence(tmp_path):
     assert feature(view, "input_assembly")["evidence_count"] == 3
     assert feature(view, "history_demonstrations")["evidence_count"] == 2
     assert feature(view, "selection_retrieval")["evidence_count"] == 1
-    assert {row["event_id"] for row in feature(view, "input_assembly")["evidence"]} == set(names[:3])
+    assert {row["event_id"] for row in feature(view, "input_assembly")["evidence"]} == set(
+        names[:3]
+    )
     assert role(view, "learning")["state"] == "unknown"
 
 

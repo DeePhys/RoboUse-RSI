@@ -2,35 +2,67 @@
   const runs = window.RSI_RUNS || [];
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
-    String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+    String(s ?? "").replace(/[&<>"]/g, (c) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;"
+    })[c]);
 
   const framePrefix = "";
 
   const ICONS = {
-    orchestration:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
-    context:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
-    execution:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21h8M9 21v-4l-3-5 5-6 5 3M16 9l3-2M16 9l2 4"/><circle cx="11" cy="6" r="1.5"/></svg>',
-    evaluation:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
-    learning:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 18 6-6 4 4 8-9M15 7h6v6"/></svg>',
-    check:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>',
-    cross:
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>',
+    orchestration: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+    context: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+    execution: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21h8M9 21v-4l-3-5 5-6 5 3M16 9l3-2M16 9l2 4"/><circle cx="11" cy="6" r="1.5"/></svg>',
+    evaluation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>',
+    learning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 18 6-6 4 4 8-9M15 7h6v6"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>',
+    cross: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/></svg>',
   };
 
   // Layout coordinates inside 360x226 diagram container (percentages)
-  const FW_NODES = [
-    { key: "orchestration", label: "Agent", sub: "Plan · Decide", left: 1.67, top: 15.93, width: 27.78, height: 33.63 },
-    { key: "execution", label: "Execution", sub: "Act · Observe", left: 36.11, top: 15.93, width: 27.78, height: 33.63 },
-    { key: "evaluation", label: "Evaluation", sub: "Verify · Assess", left: 70.56, top: 15.93, width: 27.78, height: 33.63 },
-    { key: "context", label: "Context", sub: "Memory · Skill", left: 1.67, top: 62.83, width: 27.78, height: 33.63 },
-    { key: "learning", label: "Learning", sub: "Update · Refine", left: 70.56, top: 62.83, width: 27.78, height: 33.63 },
-  ];
+  const FW_NODES = [{
+    key: "orchestration",
+    label: "Agent",
+    sub: "Plan · Decide",
+    left: 1.67,
+    top: 15.93,
+    width: 27.78,
+    height: 33.63
+  }, {
+    key: "execution",
+    label: "Execution",
+    sub: "Act · Observe",
+    left: 36.11,
+    top: 15.93,
+    width: 27.78,
+    height: 33.63
+  }, {
+    key: "evaluation",
+    label: "Evaluation",
+    sub: "Verify · Assess",
+    left: 70.56,
+    top: 15.93,
+    width: 27.78,
+    height: 33.63
+  }, {
+    key: "context",
+    label: "Context",
+    sub: "Memory · Skill",
+    left: 1.67,
+    top: 62.83,
+    width: 27.78,
+    height: 33.63
+  }, {
+    key: "learning",
+    label: "Learning",
+    sub: "Update · Refine",
+    left: 70.56,
+    top: 62.83,
+    width: 27.78,
+    height: 33.63
+  }, ];
 
   const PHASE_ORDER = ["orchestration", "execution", "evaluation", "learning", "context"];
   const ROLE_LABEL = {
@@ -52,7 +84,9 @@
   // Shortest directed path of edge keys ("from|to") between two Framework roles
   function findDirectedEdgePath(fromRole, toRole) {
     if (!fromRole || !toRole || fromRole === toRole) return new Set();
-    const queue = [[fromRole, []]];
+    const queue = [
+      [fromRole, []]
+    ];
     const visited = new Set([fromRole]);
     while (queue.length) {
       const [node, path] = queue.shift();
@@ -132,9 +166,9 @@
       ev._relLabel = fmtRel(ev._relSec);
     });
     r._totalSec = r.events.length ? r.events[r.events.length - 1]._relSec : 0;
-    r._thumb = r.frames.length
-      ? `${framePrefix}${r.frames[Math.min(Math.floor(r.frames.length * 0.55), r.frames.length - 1)].files[1]}`
-      : "";
+    r._thumb = r.frames.length ?
+      `${framePrefix}${r.frames[Math.min(Math.floor(r.frames.length * 0.55), r.frames.length - 1)].files[1]}` :
+      "";
   }
 
   function frameFor(run, step) {
@@ -406,7 +440,10 @@
       if (isCur) activeLi = li;
     });
     if (activeLi) {
-      activeLi.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      activeLi.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth"
+      });
     }
 
     // 7. Full LLM / Policy / Execution Payload Inspector
@@ -457,21 +494,33 @@
       pill.innerHTML = `${ICONS.check} ${esc(ev.op || "OK")}`;
     }
 
-    const chips = [
-      { text: `Step ${pad3(ev.step)}` },
-      ev.stage ? { text: `${roleLabel}: ${ev.stage}` } : null,
-      { text: ev.time },
-      ev.model ? { text: ev.model } : null,
-      ev.effort ? { text: `effort: ${ev.effort}` } : null,
-      ev.duration != null ? { text: `${ev.duration}s` } : null,
-      ev.tokens
-        ? {
-            text: `in ${ev.tokens.input.toLocaleString()} / out ${ev.tokens.output.toLocaleString()}${
+    const chips = [{
+        text: `Step ${pad3(ev.step)}`
+      },
+      ev.stage ? {
+        text: `${roleLabel}: ${ev.stage}`
+      } : null, {
+        text: ev.time
+      },
+      ev.model ? {
+        text: ev.model
+      } : null,
+      ev.effort ? {
+        text: `effort: ${ev.effort}`
+      } : null,
+      ev.duration != null ? {
+        text: `${ev.duration}s`
+      } : null,
+      ev.tokens ? {
+        text: `in ${ev.tokens.input.toLocaleString()} / out ${ev.tokens.output.toLocaleString()}${
               ev.tokens.reasoning ? ` (reason ${ev.tokens.reasoning})` : ""
             }`,
-          }
-        : null,
-      ev.reported ? { text: "reported", reported: true } : null,
+      } :
+      null,
+      ev.reported ? {
+        text: "reported",
+        reported: true
+      } : null,
     ].filter(Boolean);
 
     $("ce-meta-chips").innerHTML = chips
@@ -500,7 +549,7 @@
         const matrixText = ev.output.rows
           .map(
             (row, i) =>
-              `r${String(i + 1).padStart(2, "0")}: [${row.map((v) => String(v).padStart(7)).join(", ")}]`
+            `r${String(i + 1).padStart(2, "0")}: [${row.map((v) => String(v).padStart(7)).join(", ")}]`
           )
           .join("\n");
         blocks.push(`
@@ -565,9 +614,9 @@
 
     const llmSoFar = slice.filter((e) => e.lane === "llm");
     const totalTokens = llmSoFar.reduce((acc, e) => acc + (e.tokens ? e.tokens.input + e.tokens.output : 0), 0);
-    const avgDur = llmSoFar.length
-      ? (llmSoFar.reduce((acc, e) => acc + (e.duration || 0), 0) / llmSoFar.length).toFixed(1)
-      : "0.0";
+    const avgDur = llmSoFar.length ?
+      (llmSoFar.reduce((acc, e) => acc + (e.duration || 0), 0) / llmSoFar.length).toFixed(1) :
+      "0.0";
     $("kpi-llm").textContent = `${llmSoFar.length} / ${currentRun._llmCount}`;
     $("kpi-llm-sub").textContent = totalTokens ? `${(totalTokens / 1000).toFixed(1)}k tok · ${avgDur}s` : `均耗时 ${avgDur}s`;
 
@@ -643,7 +692,10 @@
     $("chart-title").textContent = "风险筛选趋势 (Risk 0–10)";
     $("chart-meta").textContent = "阈值 ≥ 7 升级";
 
-    const W = 320, H = 62, padX = 8, padY = 8;
+    const W = 320,
+      H = 62,
+      padX = 8,
+      padY = 8;
     const n = Math.max(1, allScreens.length - 1);
     const xAt = (i) => padX + (i / n) * (W - padX * 2);
     const yAt = (v) => H - padY - (v / 10) * (H - padY * 2);
@@ -655,9 +707,9 @@
     const lastVal = lastIdx >= 0 ? curScreens[lastIdx].output.fields.risk : 0;
 
     const areaD =
-      curPts.length > 1
-        ? `M ${curPts[0]} L ${curPts.slice(1).join(" L ")} L ${xAt(lastIdx).toFixed(1)},${H - padY} L ${xAt(0).toFixed(1)},${H - padY} Z`
-        : "";
+      curPts.length > 1 ?
+      `M ${curPts[0]} L ${curPts.slice(1).join(" L ")} L ${xAt(lastIdx).toFixed(1)},${H - padY} L ${xAt(0).toFixed(1)},${H - padY} Z` :
+      "";
 
     $("dash-chart").innerHTML = `
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
@@ -680,7 +732,10 @@
     $("chart-title").textContent = "LLM 决策耗时分布 (s)";
     $("chart-meta").textContent = `${curCount} / ${allLlm.length} rounds`;
 
-    const W = 320, H = 62, padX = 6, padY = 6;
+    const W = 320,
+      H = 62,
+      padX = 6,
+      padY = 6;
     const maxD = Math.max(1, ...allLlm.map((e) => e.duration || 1));
     const slot = (W - padX * 2) / Math.max(1, allLlm.length);
     const barW = Math.max(6, slot - 5);
@@ -829,11 +884,11 @@
     const blocks = [];
 
     if (ev.input) {
-      const fieldsHtml = ev.input.fields
-        ? `<dl class="detail-kv">${Object.entries(ev.input.fields)
+      const fieldsHtml = ev.input.fields ?
+        `<dl class="detail-kv">${Object.entries(ev.input.fields)
             .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(JSON.stringify(v))}</dd>`)
-            .join("")}</dl>`
-        : "";
+            .join("")}</dl>` :
+        "";
       blocks.push(`
         <div class="detail-block">
           <h3>Input ${ev.input.to ? `→ ${esc(ev.input.to)}` : ""}</h3>
@@ -844,15 +899,15 @@
     }
 
     if (ev.output) {
-      const fieldsHtml = ev.output.fields
-        ? `<dl class="detail-kv">${Object.entries(ev.output.fields)
+      const fieldsHtml = ev.output.fields ?
+        `<dl class="detail-kv">${Object.entries(ev.output.fields)
             .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(JSON.stringify(v))}</dd>`)
-            .join("")}</dl>`
-        : "";
+            .join("")}</dl>` :
+        "";
       const noteHtml = ev.output.note ? `<p style="margin:8px 0 0;color:var(--text-2);">${esc(ev.output.note)}</p>` : "";
-      const exactHtml = ev.output.exact
-        ? `<p style="margin:6px 0 0;color:var(--accent);font-size:12px;">★ ${esc(ev.output.exact)}</p>`
-        : "";
+      const exactHtml = ev.output.exact ?
+        `<p style="margin:6px 0 0;color:var(--accent);font-size:12px;">★ ${esc(ev.output.exact)}</p>` :
+        "";
       blocks.push(`
         <div class="detail-block">
           <h3>Output ${ev.output.from ? `← ${esc(ev.output.from)}` : ""}</h3>
