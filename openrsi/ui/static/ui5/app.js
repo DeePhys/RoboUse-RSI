@@ -613,12 +613,61 @@
     $("kpi-step-bar").style.width = `${pct}%`;
 
     const llmSoFar = slice.filter((e) => e.lane === "llm");
-    const totalTokens = llmSoFar.reduce((acc, e) => acc + (e.tokens ? e.tokens.input + e.tokens.output : 0), 0);
+    const allLlm = currentRun.events.filter((e) => e.lane === "llm");
+    const sumTok = (list) =>
+      list.reduce(
+        (acc, e) => {
+          const t = e.tokens || {};
+          acc.input += t.input || 0;
+          acc.cached += t.cached || 0;
+          acc.output += t.output || 0;
+          acc.reasoning += t.reasoning || 0;
+          return acc;
+        }, {
+          input: 0,
+          cached: 0,
+          output: 0,
+          reasoning: 0
+        }
+      );
+    const fmtTok = (n) => {
+      if (!n) return "0";
+      if (n >= 1000000) return `${(n / 1000000).toFixed(2)}M`;
+      if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+      return String(n);
+    };
+
+    const tokCur = sumTok(llmSoFar);
+    const tokAll = sumTok(allLlm);
+    const curTotal = tokCur.input + tokCur.output;
+    const runTotal = tokAll.input + tokAll.output;
+
     const avgDur = llmSoFar.length ?
       (llmSoFar.reduce((acc, e) => acc + (e.duration || 0), 0) / llmSoFar.length).toFixed(1) :
       "0.0";
     $("kpi-llm").textContent = `${llmSoFar.length} / ${currentRun._llmCount}`;
-    $("kpi-llm-sub").textContent = totalTokens ? `${(totalTokens / 1000).toFixed(1)}k tok · ${avgDur}s` : `均耗时 ${avgDur}s`;
+    $("kpi-llm-sub").textContent = `均耗时 ${avgDur}s`;
+
+    // Update dedicated Token Consumption card
+    $("tok-total").textContent = fmtTok(curTotal);
+    $("tok-run-total").textContent = `/ ${fmtTok(runTotal)}`;
+    $("tok-in").textContent = fmtTok(tokCur.input);
+    $("tok-cache").textContent = fmtTok(tokCur.cached);
+    $("tok-out").textContent = fmtTok(tokCur.output);
+    $("tok-reason").textContent = fmtTok(tokCur.reasoning);
+
+    const denom = Math.max(1, curTotal);
+    const uncachedIn = Math.max(0, tokCur.input - tokCur.cached);
+    const nonReasonOut = Math.max(0, tokCur.output - tokCur.reasoning);
+    $("tok-bar-in").style.width = `${(uncachedIn / denom) * 100}%`;
+    $("tok-bar-cache").style.width = `${(tokCur.cached / denom) * 100}%`;
+    $("tok-bar-out").style.width = `${(nonReasonOut / denom) * 100}%`;
+    $("tok-bar-reason").style.width = `${(tokCur.reasoning / denom) * 100}%`;
+
+    const avgTok = llmSoFar.length ? Math.round(curTotal / llmSoFar.length) : 0;
+    const cacheRate = tokCur.input > 0 ? ((tokCur.cached / tokCur.input) * 100).toFixed(1) : "0.0";
+    $("tok-avg").textContent = llmSoFar.length ? `单轮均值 ${fmtTok(avgTok)}` : "单轮均值 —";
+    $("tok-cache-rate").textContent = `缓存命中 ${cacheRate}%`;
 
     const hasRisk = currentRun.events.some((e) => e.op === "screen");
     const fourthEl = $("kpi-fourth");

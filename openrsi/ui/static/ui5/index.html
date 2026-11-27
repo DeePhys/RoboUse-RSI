@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7fb">
   <title>RoboUse-RSI · Trajectory Viewer</title>
-  <link rel="stylesheet" href="./style.css?v=11">
-  <script src="./data.js?v=11" defer></script>
-  <script src="./app.js?v=11" defer></script>
+  <link rel="stylesheet" href="./style.css?v=12">
+  <script src="./data.js?v=12" defer></script>
+  <script src="./app.js?v=12" defer></script>
 </head>
 <body>
   <!-- Top Header -->
@@ -348,6 +348,44 @@
             <span class="kpi-label" id="kpi-fourth-label">风险 / 校验</span>
             <strong id="kpi-fourth" class="kpi-val mono">OK</strong>
             <span id="kpi-fourth-sub" class="kpi-sub">实时评估</span>
+          </div>
+        </div>
+
+        <div class="token-card" aria-label="Token 消耗统计">
+          <div class="chart-head">
+            <span class="chart-title">Token 消耗统计</span>
+            <span class="token-total-wrap mono">
+              <strong id="tok-total">0</strong>
+              <span id="tok-run-total" class="tok-muted">/ 0</span>
+            </span>
+          </div>
+          <div class="token-bar" aria-hidden="true">
+            <i id="tok-bar-in" class="tok-seg-in" style="width:0%"></i>
+            <i id="tok-bar-cache" class="tok-seg-cache" style="width:0%"></i>
+            <i id="tok-bar-out" class="tok-seg-out" style="width:0%"></i>
+            <i id="tok-bar-reason" class="tok-seg-reason" style="width:0%"></i>
+          </div>
+          <div class="token-grid">
+            <div class="tok-cell">
+              <span class="tok-lbl"><i class="tok-dot in"></i>Input</span>
+              <strong id="tok-in" class="mono">0</strong>
+            </div>
+            <div class="tok-cell">
+              <span class="tok-lbl"><i class="tok-dot cache"></i>Cached</span>
+              <strong id="tok-cache" class="mono">0</strong>
+            </div>
+            <div class="tok-cell">
+              <span class="tok-lbl"><i class="tok-dot out"></i>Output</span>
+              <strong id="tok-out" class="mono">0</strong>
+            </div>
+            <div class="tok-cell">
+              <span class="tok-lbl"><i class="tok-dot reason"></i>Reason</span>
+              <strong id="tok-reason" class="mono">0</strong>
+            </div>
+          </div>
+          <div class="token-foot mono">
+            <span id="tok-avg">单轮均值 —</span>
+            <span id="tok-cache-rate">缓存命中 0%</span>
           </div>
         </div>
 
