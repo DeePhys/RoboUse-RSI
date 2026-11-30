@@ -1,4 +1,4 @@
-// Generated directly from OpenRSI-UI4-20261124 real recording
+// Generated directly from RoboUse-RSI real recording
 // Framework role mapping follows openrsi/ui/static/framework.js
 (() => {
   const run = {
@@ -9,7 +9,7 @@
     "method": "RoboICL",
     "taskKey": "fold_clothes",
     "taskName": "Fold clothes",
-    "zhTask": "叠衣服（RoboICL 实时录制 · seed 0 · layout 0 · anchor210 · 60 步）",
+    "zhTask": "Fold clothes · seed 0 · layout 0 · 60 steps",
     "task": "Fold the clothes neatly on the table using dual arms (RoboICL live recording, anchor210, 60 control steps).",
     "identifier": "20261123-141247-s0 · seed 0 · layout 0 · anchor210",
     "started": "2026-11-23 14:12:47",
@@ -85,7 +85,7 @@
       59
     ],
     "video": "./media/fold_clothes-three-cameras.mp4",
-    "videoNote": "Left wrist, Head, Right wrist · 来自 OpenRSI-UI4-20261124 真实三路相机视频。",
+    "videoNote": "Left wrist, Head, Right wrist · Recorded three-camera rollout from RoboUse-RSI.",
     "roles": {
       "orchestration": {
         "state": "active",
@@ -117,10 +117,10 @@
       "time": "14:12:47",
       "op": "episode.started",
       "reported": true,
-      "title": "Episode started · Fold clothes",
+      "title": "Episode started",
       "input": {
         "summary": "Initialize RoboDojo fold_clothes episode_000 (seed 0, layout 0)",
-        "to": "OpenRSI Runtime",
+        "to": "Runtime",
         "fields": {
           "benchmark": "RoboDojo",
           "task": "fold_clothes",
@@ -131,7 +131,7 @@
       },
       "output": {
         "summary": "Episode lifecycle started",
-        "from": "OpenRSI Runtime"
+        "from": "Runtime"
       },
       "id": "fold-clothes-0",
       "index": 0
@@ -144,14 +144,14 @@
       "time": "14:12:47",
       "op": "image_budget",
       "reported": true,
-      "title": "Context image budget · anchor210",
+      "title": "Context budget · anchor210",
       "input": {
         "summary": "Configure multi-camera observation retention & anchor frames",
-        "to": "ContextManager"
+        "to": "Context"
       },
       "output": {
         "summary": "step=0 · image_budget configured",
-        "from": "ContextManager",
+        "from": "Context",
         "fields": {
           "phase": "manifest_admission",
           "train_images": 24,
@@ -171,16 +171,16 @@
       "time": "14:13:23",
       "op": "reset",
       "duration": 0.002,
-      "agentRole": "PolicyService",
+      "agentRole": "Policy",
       "reported": true,
-      "title": "Initialize policy session (reset)",
+      "title": "Policy reset",
       "input": {
         "summary": "Reset RoboICL policy service state for fold_clothes",
-        "to": "PolicyService"
+        "to": "Policy"
       },
       "output": {
         "summary": "Policy session ready (0.002s)",
-        "from": "PolicyService"
+        "from": "Policy"
       },
       "id": "fold-clothes-2",
       "index": 2
@@ -197,7 +197,7 @@
       "title": "Update observation history · step 0",
       "input": {
         "summary": "3-camera RGB (left_wrist, head, right_wrist) + 14-DoF robot state at step 0",
-        "to": "ContextMemory",
+        "to": "Memory",
         "fields": {
           "step": 0,
           "cameras": 3,
@@ -206,7 +206,7 @@
       },
       "output": {
         "summary": "Observation buffered into policy context (0.955s)",
-        "from": "ContextMemory"
+        "from": "Memory"
       },
       "id": "fold-clothes-3",
       "index": 3
@@ -219,12 +219,12 @@
       "time": "14:13:24",
       "op": "get_action",
       "duration": 83.2,
-      "agentRole": "PolicyService",
+      "agentRole": "Policy",
       "reported": true,
       "title": "Request policy actions · round 1 (step 0)",
       "input": {
         "summary": "Policy service boundary: request 10-step action batch at step 0",
-        "to": "RoboICL PolicyService",
+        "to": "Policy",
         "fields": {
           "round": 1,
           "step": 0,
@@ -233,7 +233,7 @@
       },
       "output": {
         "summary": "Returned 10-step action batch after 83.2s",
-        "from": "RoboICL PolicyService",
+        "from": "Policy",
         "fields": {
           "duration_s": 83.2,
           "status": "completed"
@@ -259,7 +259,7 @@
         "reasoning": 1699,
         "cached": 0
       },
-      "title": "LLM generate · round 1 (act)",
+      "title": "LLM call · round 1",
       "input": {
         "summary": "You are the decision policy for a simulated robot benchmark. Do not use shell, web, file tools, or delegate. All required observations are attached. Follow the robot task and action contract in the context below. Images are attached in attachment_index order; match each to its po…",
         "to": "gpt-6-astra",
@@ -453,10 +453,10 @@
       "time": "14:14:47",
       "op": "decisions",
       "reported": true,
-      "title": "Prepare action batch · round 1 (step 0)",
+      "title": "Prepare actions · round 1",
       "input": {
         "summary": "Convert LLM tool call into 10×14 controller deltas",
-        "to": "ActionDispatcher",
+        "to": "Executor",
         "fields": {
           "step": 0,
           "rows": 10
@@ -464,7 +464,7 @@
       },
       "output": {
         "summary": "Begin an open-gripper approach toward the left cuff, adjusting inward for the current shirt placement while keeping the ",
-        "from": "ActionDispatcher",
+        "from": "Executor",
         "note": "Begin an open-gripper approach toward the left cuff, adjusting inward for the current shirt placement while keeping the right arm stationary.",
         "rows": [
           [
@@ -641,14 +641,14 @@
       "op": "execute_batch",
       "reported": true,
       "duration": 1.22,
-      "title": "Execute in environment · steps 0→10",
+      "title": "Execute steps 0→10",
       "input": {
-        "summary": "Dispatch 10 control steps to RoboDojo simulator",
-        "to": "RoboDojo Simulator"
+        "summary": "Dispatch 10 control steps to simulator",
+        "to": "Simulator"
       },
       "output": {
         "summary": "Executed 10 steps (0→10) in 1.22s",
-        "from": "RoboDojo Simulator",
+        "from": "Simulator",
         "fields": {
           "executed_steps": 10,
           "step_interval": "[0, 10]",
@@ -670,7 +670,7 @@
       "title": "Update observation history · step 10",
       "input": {
         "summary": "3-camera RGB (left_wrist, head, right_wrist) + 14-DoF robot state at step 10",
-        "to": "ContextMemory",
+        "to": "Memory",
         "fields": {
           "step": 10,
           "cameras": 3,
@@ -679,7 +679,7 @@
       },
       "output": {
         "summary": "Observation buffered into policy context (0.271s)",
-        "from": "ContextMemory"
+        "from": "Memory"
       },
       "id": "fold-clothes-8",
       "index": 8
@@ -692,12 +692,12 @@
       "time": "14:14:54",
       "op": "get_action",
       "duration": 157.0,
-      "agentRole": "PolicyService",
+      "agentRole": "Policy",
       "reported": true,
       "title": "Request policy actions · round 2 (step 10)",
       "input": {
         "summary": "Policy service boundary: request 10-step action batch at step 10",
-        "to": "RoboICL PolicyService",
+        "to": "Policy",
         "fields": {
           "round": 2,
           "step": 10,
@@ -706,7 +706,7 @@
       },
       "output": {
         "summary": "Returned 10-step action batch after 157.0s",
-        "from": "RoboICL PolicyService",
+        "from": "Policy",
         "fields": {
           "duration_s": 157.0,
           "status": "completed"
@@ -732,7 +732,7 @@
         "reasoning": 3499,
         "cached": 0
       },
-      "title": "LLM generate · round 2 (act)",
+      "title": "LLM call · round 2",
       "input": {
         "summary": "You are the decision policy for a simulated robot benchmark. Do not use shell, web, file tools, or delegate. All required observations are attached. Follow the robot task and action contract in the context below. Images are attached in attachment_index order; match each to its po…",
         "to": "gpt-6-astra",
@@ -926,10 +926,10 @@
       "time": "14:17:31",
       "op": "decisions",
       "reported": true,
-      "title": "Prepare action batch · round 2 (step 10)",
+      "title": "Prepare actions · round 2",
       "input": {
         "summary": "Convert LLM tool call into 10×14 controller deltas",
-        "to": "ActionDispatcher",
+        "to": "Executor",
         "fields": {
           "step": 10,
           "rows": 10
@@ -937,7 +937,7 @@
       },
       "output": {
         "summary": "Continue aligning the left gripper downward above the current left cuff, slowing near the estimated approach pose. Keep ",
-        "from": "ActionDispatcher",
+        "from": "Executor",
         "note": "Continue aligning the left gripper downward above the current left cuff, slowing near the estimated approach pose. Keep the right arm stationary; cuff alignment needs visual confirmation before descent.",
         "rows": [
           [
@@ -1114,14 +1114,14 @@
       "op": "execute_batch",
       "reported": true,
       "duration": 0.82,
-      "title": "Execute in environment · steps 10→20",
+      "title": "Execute steps 10→20",
       "input": {
-        "summary": "Dispatch 10 control steps to RoboDojo simulator",
-        "to": "RoboDojo Simulator"
+        "summary": "Dispatch 10 control steps to simulator",
+        "to": "Simulator"
       },
       "output": {
         "summary": "Executed 10 steps (10→20) in 0.82s",
-        "from": "RoboDojo Simulator",
+        "from": "Simulator",
         "fields": {
           "executed_steps": 10,
           "step_interval": "[10, 20]",
@@ -1143,7 +1143,7 @@
       "title": "Update observation history · step 20",
       "input": {
         "summary": "3-camera RGB (left_wrist, head, right_wrist) + 14-DoF robot state at step 20",
-        "to": "ContextMemory",
+        "to": "Memory",
         "fields": {
           "step": 20,
           "cameras": 3,
@@ -1152,7 +1152,7 @@
       },
       "output": {
         "summary": "Observation buffered into policy context (0.262s)",
-        "from": "ContextMemory"
+        "from": "Memory"
       },
       "id": "fold-clothes-13",
       "index": 13
@@ -1165,12 +1165,12 @@
       "time": "14:17:38",
       "op": "get_action",
       "duration": 117.1,
-      "agentRole": "PolicyService",
+      "agentRole": "Policy",
       "reported": true,
       "title": "Request policy actions · round 3 (step 20)",
       "input": {
         "summary": "Policy service boundary: request 10-step action batch at step 20",
-        "to": "RoboICL PolicyService",
+        "to": "Policy",
         "fields": {
           "round": 3,
           "step": 20,
@@ -1179,7 +1179,7 @@
       },
       "output": {
         "summary": "Returned 10-step action batch after 117.1s",
-        "from": "RoboICL PolicyService",
+        "from": "Policy",
         "fields": {
           "duration_s": 117.1,
           "status": "completed"
@@ -1205,7 +1205,7 @@
         "reasoning": 2432,
         "cached": 12288
       },
-      "title": "LLM generate · round 3 (act)",
+      "title": "LLM call · round 3",
       "input": {
         "summary": "You are the decision policy for a simulated robot benchmark. Do not use shell, web, file tools, or delegate. All required observations are attached. Follow the robot task and action contract in the context below. Images are attached in attachment_index order; match each to its po…",
         "to": "gpt-6-astra",
@@ -1399,10 +1399,10 @@
       "time": "14:19:35",
       "op": "decisions",
       "reported": true,
-      "title": "Prepare action batch · round 3 (step 20)",
+      "title": "Prepare actions · round 3",
       "input": {
         "summary": "Convert LLM tool call into 10×14 controller deltas",
-        "to": "ActionDispatcher",
+        "to": "Executor",
         "fields": {
           "step": 20,
           "rows": 10
@@ -1410,7 +1410,7 @@
       },
       "output": {
         "summary": "Adjust toward the left cuff center and descend with the gripper partially open. Keep the right arm stationary; reassess ",
-        "from": "ActionDispatcher",
+        "from": "Executor",
         "note": "Adjust toward the left cuff center and descend with the gripper partially open. Keep the right arm stationary; reassess alignment before closing.",
         "rows": [
           [
@@ -1587,14 +1587,14 @@
       "op": "execute_batch",
       "reported": true,
       "duration": 0.83,
-      "title": "Execute in environment · steps 20→30",
+      "title": "Execute steps 20→30",
       "input": {
-        "summary": "Dispatch 10 control steps to RoboDojo simulator",
-        "to": "RoboDojo Simulator"
+        "summary": "Dispatch 10 control steps to simulator",
+        "to": "Simulator"
       },
       "output": {
         "summary": "Executed 10 steps (20→30) in 0.83s",
-        "from": "RoboDojo Simulator",
+        "from": "Simulator",
         "fields": {
           "executed_steps": 10,
           "step_interval": "[20, 30]",
@@ -1616,7 +1616,7 @@
       "title": "Update observation history · step 30",
       "input": {
         "summary": "3-camera RGB (left_wrist, head, right_wrist) + 14-DoF robot state at step 30",
-        "to": "ContextMemory",
+        "to": "Memory",
         "fields": {
           "step": 30,
           "cameras": 3,
@@ -1625,7 +1625,7 @@
       },
       "output": {
         "summary": "Observation buffered into policy context (0.266s)",
-        "from": "ContextMemory"
+        "from": "Memory"
       },
       "id": "fold-clothes-18",
       "index": 18
@@ -1638,12 +1638,12 @@
       "time": "14:19:42",
       "op": "get_action",
       "duration": 36.0,
-      "agentRole": "PolicyService",
+      "agentRole": "Policy",
       "reported": true,
       "title": "Request policy actions · round 4 (step 30)",
       "input": {
         "summary": "Policy service boundary: request 10-step action batch at step 30",
-        "to": "RoboICL PolicyService",
+        "to": "Policy",
         "fields": {
           "round": 4,
           "step": 30,
@@ -1652,7 +1652,7 @@
       },
       "output": {
         "summary": "Returned 10-step action batch after 36.0s",
-        "from": "RoboICL PolicyService",
+        "from": "Policy",
         "fields": {
           "duration_s": 36.0,
           "status": "completed"
@@ -1678,7 +1678,7 @@
         "reasoning": 516,
         "cached": 0
       },
-      "title": "LLM generate · round 4 (act)",
+      "title": "LLM call · round 4",
       "input": {
         "summary": "You are the decision policy for a simulated robot benchmark. Do not use shell, web, file tools, or delegate. All required observations are attached. Follow the robot task and action contract in the context below. Images are attached in attachment_index order; match each to its po…",
         "to": "gpt-6-astra",
@@ -1872,10 +1872,10 @@
       "time": "14:20:18",
       "op": "decisions",
       "reported": true,
-      "title": "Prepare action batch · round 4 (step 30)",
+      "title": "Prepare actions · round 4",
       "input": {
         "summary": "Convert LLM tool call into 10×14 controller deltas",
-        "to": "ActionDispatcher",
+        "to": "Executor",
         "fields": {
           "step": 30,
           "rows": 10
@@ -1883,7 +1883,7 @@
       },
       "output": {
         "summary": "Close the left gripper around the visually aligned cuff, then lift slightly to check retention. Keep the right arm stati",
-        "from": "ActionDispatcher",
+        "from": "Executor",
         "note": "Close the left gripper around the visually aligned cuff, then lift slightly to check retention. Keep the right arm stationary.",
         "rows": [
           [
@@ -2060,14 +2060,14 @@
       "op": "execute_batch",
       "reported": true,
       "duration": 0.86,
-      "title": "Execute in environment · steps 30→40",
+      "title": "Execute steps 30→40",
       "input": {
-        "summary": "Dispatch 10 control steps to RoboDojo simulator",
-        "to": "RoboDojo Simulator"
+        "summary": "Dispatch 10 control steps to simulator",
+        "to": "Simulator"
       },
       "output": {
         "summary": "Executed 10 steps (30→40) in 0.86s",
-        "from": "RoboDojo Simulator",
+        "from": "Simulator",
         "fields": {
           "executed_steps": 10,
           "step_interval": "[30, 40]",
@@ -2089,7 +2089,7 @@
       "title": "Update observation history · step 40",
       "input": {
         "summary": "3-camera RGB (left_wrist, head, right_wrist) + 14-DoF robot state at step 40",
-        "to": "ContextMemory",
+        "to": "Memory",
         "fields": {
           "step": 40,
           "cameras": 3,
@@ -2098,7 +2098,7 @@
       },
       "output": {
         "summary": "Observation buffered into policy context (0.264s)",
-        "from": "ContextMemory"
+        "from": "Memory"
       },
       "id": "fold-clothes-23",
       "index": 23
@@ -2111,12 +2111,12 @@
       "time": "14:20:25",
       "op": "get_action",
       "duration": 62.9,
-      "agentRole": "PolicyService",
+      "agentRole": "Policy",
       "reported": true,
       "title": "Request policy actions · round 5 (step 40)",
       "input": {
         "summary": "Policy service boundary: request 10-step action batch at step 40",
-        "to": "RoboICL PolicyService",
+        "to": "Policy",
         "fields": {
           "round": 5,
           "step": 40,
@@ -2125,7 +2125,7 @@
       },
       "output": {
         "summary": "Returned 10-step action batch after 62.9s",
-        "from": "RoboICL PolicyService",
+        "from": "Policy",
         "fields": {
           "duration_s": 62.9,
           "status": "completed"
@@ -2151,7 +2151,7 @@
         "reasoning": 1021,
         "cached": 0
       },
-      "title": "LLM generate · round 5 (act)",
+      "title": "LLM call · round 5",
       "input": {
         "summary": "You are the decision policy for a simulated robot benchmark. Do not use shell, web, file tools, or delegate. All required observations are attached. Follow the robot task and action contract in the context below. Images are attached in attachment_index order; match each to its po…",
         "to": "gpt-6-astra",
@@ -2345,10 +2345,10 @@
       "time": "14:21:28",
       "op": "decisions",
       "reported": true,
-      "title": "Prepare action batch · round 5 (step 40)",
+      "title": "Prepare actions · round 5",
       "input": {
         "summary": "Convert LLM tool call into 10×14 controller deltas",
-        "to": "ActionDispatcher",
+        "to": "Executor",
         "fields": {
           "step": 40,
           "rows": 10
@@ -2356,7 +2356,7 @@
       },
       "output": {
         "summary": "The left cuff appears pinched. Lift it and begin an inward folding arc with the gripper closed; keep the right arm stati",
-        "from": "ActionDispatcher",
+        "from": "Executor",
         "note": "The left cuff appears pinched. Lift it and begin an inward folding arc with the gripper closed; keep the right arm stationary and reassess retention afterward.",
         "rows": [
           [
@@ -2533,14 +2533,14 @@
       "op": "execute_batch",
       "reported": true,
       "duration": 0.83,
-      "title": "Execute in environment · steps 40→50",
+      "title": "Execute steps 40→50",
       "input": {
-        "summary": "Dispatch 10 control steps to RoboDojo simulator",
-        "to": "RoboDojo Simulator"
+        "summary": "Dispatch 10 control steps to simulator",
+        "to": "Simulator"
       },
       "output": {
         "summary": "Executed 10 steps (40→50) in 0.83s",
-        "from": "RoboDojo Simulator",
+        "from": "Simulator",
         "fields": {
           "executed_steps": 10,
           "step_interval": "[40, 50]",
@@ -2562,7 +2562,7 @@
       "title": "Update observation history · step 50",
       "input": {
         "summary": "3-camera RGB (left_wrist, head, right_wrist) + 14-DoF robot state at step 50",
-        "to": "ContextMemory",
+        "to": "Memory",
         "fields": {
           "step": 50,
           "cameras": 3,
@@ -2571,7 +2571,7 @@
       },
       "output": {
         "summary": "Observation buffered into policy context (0.284s)",
-        "from": "ContextMemory"
+        "from": "Memory"
       },
       "id": "fold-clothes-28",
       "index": 28
@@ -2584,12 +2584,12 @@
       "time": "14:21:35",
       "op": "get_action",
       "duration": 103.7,
-      "agentRole": "PolicyService",
+      "agentRole": "Policy",
       "reported": true,
       "title": "Request policy actions · round 6 (step 50)",
       "input": {
         "summary": "Policy service boundary: request 10-step action batch at step 50",
-        "to": "RoboICL PolicyService",
+        "to": "Policy",
         "fields": {
           "round": 6,
           "step": 50,
@@ -2598,7 +2598,7 @@
       },
       "output": {
         "summary": "Returned 10-step action batch after 103.7s",
-        "from": "RoboICL PolicyService",
+        "from": "Policy",
         "fields": {
           "duration_s": 103.7,
           "status": "completed"
@@ -2624,7 +2624,7 @@
         "reasoning": 2588,
         "cached": 0
       },
-      "title": "LLM generate · round 6 (act)",
+      "title": "LLM call · round 6",
       "input": {
         "summary": "You are the decision policy for a simulated robot benchmark. Do not use shell, web, file tools, or delegate. All required observations are attached. Follow the robot task and action contract in the context below. Images are attached in attachment_index order; match each to its po…",
         "to": "gpt-6-astra",
@@ -2818,10 +2818,10 @@
       "time": "14:23:18",
       "op": "decisions",
       "reported": true,
-      "title": "Prepare action batch · round 6 (step 50)",
+      "title": "Prepare actions · round 6",
       "input": {
         "summary": "Convert LLM tool call into 10×14 controller deltas",
-        "to": "ActionDispatcher",
+        "to": "Executor",
         "fields": {
           "step": 50,
           "rows": 10
@@ -2829,7 +2829,7 @@
       },
       "output": {
         "summary": "The left cuff appears retained. Continue folding it inward toward the opposite chest with a gradual descent and closed g",
-        "from": "ActionDispatcher",
+        "from": "Executor",
         "note": "The left cuff appears retained. Continue folding it inward toward the opposite chest with a gradual descent and closed gripper; keep the right arm stationary and inspect placement before release.",
         "rows": [
           [
@@ -3006,14 +3006,14 @@
       "op": "execute_batch",
       "reported": true,
       "duration": 0.9,
-      "title": "Execute in environment · steps 50→60",
+      "title": "Execute steps 50→60",
       "input": {
-        "summary": "Dispatch 10 control steps to RoboDojo simulator",
-        "to": "RoboDojo Simulator"
+        "summary": "Dispatch 10 control steps to simulator",
+        "to": "Simulator"
       },
       "output": {
         "summary": "Executed 10 steps (50→60) in 0.9s",
-        "from": "RoboDojo Simulator",
+        "from": "Simulator",
         "fields": {
           "executed_steps": 10,
           "step_interval": "[50, 60]",
@@ -3035,7 +3035,7 @@
       "title": "Update observation history · step 60",
       "input": {
         "summary": "3-camera RGB (left_wrist, head, right_wrist) + 14-DoF robot state at step 60",
-        "to": "ContextMemory",
+        "to": "Memory",
         "fields": {
           "step": 60,
           "cameras": 3,
@@ -3044,7 +3044,7 @@
       },
       "output": {
         "summary": "Observation buffered into policy context (0.262s)",
-        "from": "ContextMemory"
+        "from": "Memory"
       },
       "id": "fold-clothes-33",
       "index": 33
@@ -3057,16 +3057,16 @@
       "time": "14:23:25",
       "op": "finalize",
       "duration": 0.029,
-      "agentRole": "PolicyService",
+      "agentRole": "Policy",
       "reported": true,
-      "title": "Finish policy session (finalize)",
+      "title": "Policy finalize",
       "input": {
         "summary": "Flush policy logs and close episode session",
-        "to": "PolicyService"
+        "to": "Policy"
       },
       "output": {
         "summary": "Policy session finalized (0.029s)",
-        "from": "PolicyService"
+        "from": "Policy"
       },
       "id": "fold-clothes-34",
       "index": 34
@@ -3081,12 +3081,12 @@
       "reported": true,
       "title": "Read benchmark result (native evaluator)",
       "input": {
-        "summary": "Episode completed at step 60; query robodojo.native_evaluator",
-        "to": "RoboDojo Evaluator"
+        "summary": "Episode completed at step 60; query native evaluator",
+        "to": "Evaluator"
       },
       "output": {
         "summary": "success = False · score = 0.0",
-        "from": "RoboDojo Evaluator",
+        "from": "Evaluator",
         "fields": {
           "steps": 60,
           "score": 0.0,

@@ -103,8 +103,8 @@
   }
 
   const ZH_TASKS = {
-    "align-blocks": "使用三角尺将三个方块推齐成一条直线，不抬起方块并返回初始位姿",
-    "scissors-pickup": "抓取薄荷绿剪刀并抬升 10 cm（Pi0.5 + GPT 监督）",
+    "align-blocks": "Use a ruler to push three blocks into a line without lifting them and return to the initial pose",
+    "scissors-pickup": "Pick up the mint-green scissors and lift by 10 cm (Pi0.5 + GPT supervision)",
   };
 
   const SHORT_NAMES = {
@@ -195,15 +195,15 @@
     };
 
     const benches = unique(runs.map((r) => r.benchmark));
-    benchmarkFilter = fill($("filter-benchmark"), benches, "全部 Benchmark", benchmarkFilter);
+    benchmarkFilter = fill($("filter-benchmark"), benches, "All Benchmarks", benchmarkFilter);
 
     const benchRuns = runs.filter((r) => benchmarkFilter === "all" || r.benchmark === benchmarkFilter);
     const methods = unique(benchRuns.map((r) => r.method));
-    methodFilter = fill($("filter-method"), methods, "全部方法", methodFilter);
+    methodFilter = fill($("filter-method"), methods, "All Methods", methodFilter);
 
     const methodRuns = benchRuns.filter((r) => methodFilter === "all" || r.method === methodFilter);
     const tasks = unique(methodRuns.map((r) => r._taskName));
-    taskFilter = fill($("filter-task"), tasks, "全部任务", taskFilter);
+    taskFilter = fill($("filter-task"), tasks, "All Tasks", taskFilter);
   }
 
   function renderTrajList() {
@@ -228,7 +228,7 @@
     $("traj-count").textContent = String(filtered.length);
 
     if (!filtered.length) {
-      $("traj-list").innerHTML = '<div class="empty-state">未找到匹配的轨迹数据</div>';
+      $("traj-list").innerHTML = '<div class="empty-state">No matching trajectories found</div>';
       return;
     }
 
@@ -268,9 +268,9 @@
                   <div class="traj-meta-row">
                     <span class="status-pill ${ok ? "ok" : "bad"}">
                       ${ok ? ICONS.check : ICONS.cross}
-                      ${ok ? "成功" : "失败"}
+                      ${ok ? "Success" : "Failed"}
                     </span>
-                    <span class="traj-dur mono">${r._displaySteps} 步</span>
+                    <span class="traj-dur mono">${r._displaySteps} steps</span>
                   </div>
                 </div>
               </button>
@@ -440,10 +440,16 @@
       if (isCur) activeLi = li;
     });
     if (activeLi) {
-      activeLi.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth"
-      });
+      const container = activeLi.closest(".ev-list") || activeLi.parentElement;
+      if (container && container.scrollHeight > container.clientHeight) {
+        const itemTop = activeLi.offsetTop;
+        const itemBottom = itemTop + activeLi.offsetHeight;
+        if (itemTop < container.scrollTop) {
+          container.scrollTop = itemTop;
+        } else if (itemBottom > container.scrollTop + container.clientHeight) {
+          container.scrollTop = itemBottom - container.clientHeight;
+        }
+      }
     }
 
     // 7. Full LLM / Policy / Execution Payload Inspector
@@ -482,7 +488,7 @@
       pill.innerHTML = `${ok ? ICONS.check : ICONS.cross} ${ok ? "Success" : "Failed"}`;
     } else if (ev.output?.fields?.escalate) {
       pill.className = "status-pill bad";
-      pill.innerHTML = `${ICONS.cross} Risk ${ev.output.fields.risk} · 升级`;
+      pill.innerHTML = `${ICONS.cross} Risk ${ev.output.fields.risk} · Escalate`;
     } else if (ev.lane === "llm") {
       pill.className = "status-pill ok";
       pill.innerHTML = `${ICONS.check} ${esc(ev.agentRole || "LLM")}`;
@@ -646,7 +652,7 @@
       (llmSoFar.reduce((acc, e) => acc + (e.duration || 0), 0) / llmSoFar.length).toFixed(1) :
       "0.0";
     $("kpi-llm").textContent = `${llmSoFar.length} / ${currentRun._llmCount}`;
-    $("kpi-llm-sub").textContent = `均耗时 ${avgDur}s`;
+    $("kpi-llm-sub").textContent = `Avg ${avgDur}s`;
 
     // Update dedicated Token Consumption card
     $("tok-total").textContent = fmtTok(curTotal);
@@ -666,8 +672,8 @@
 
     const avgTok = llmSoFar.length ? Math.round(curTotal / llmSoFar.length) : 0;
     const cacheRate = tokCur.input > 0 ? ((tokCur.cached / tokCur.input) * 100).toFixed(1) : "0.0";
-    $("tok-avg").textContent = llmSoFar.length ? `单轮均值 ${fmtTok(avgTok)}` : "单轮均值 —";
-    $("tok-cache-rate").textContent = `缓存命中 ${cacheRate}%`;
+    $("tok-avg").textContent = llmSoFar.length ? `Avg/Turn ${fmtTok(avgTok)}` : "Avg/Turn —";
+    $("tok-cache-rate").textContent = `Cache Hit ${cacheRate}%`;
 
     const hasRisk = currentRun.events.some((e) => e.op === "screen");
     const fourthEl = $("kpi-fourth");
@@ -676,39 +682,39 @@
     if (hasRisk) {
       const polSoFar = slice.filter((e) => e.lane === "policy").length;
       const repairs = slice.filter((e) => e.op === "execute_repair").length;
-      $("kpi-third-label").textContent = "Policy 窗口";
+      $("kpi-third-label").textContent = "Policy Windows";
       $("kpi-third").textContent = `${polSoFar} / ${currentRun._policyCount}`;
-      $("kpi-third-sub").textContent = `局部修复 ${repairs} 次`;
+      $("kpi-third-sub").textContent = `${repairs} local repairs`;
 
       const riskEvents = slice.filter((e) => e.op === "screen" && e.output?.fields?.risk != null);
       const lastRisk = riskEvents.length ? riskEvents[riskEvents.length - 1].output.fields.risk : 0;
       const escalations = riskEvents.filter((e) => e.output.fields.escalate).length;
-      $("kpi-fourth-label").textContent = "实时风险评分";
+      $("kpi-fourth-label").textContent = "Live Risk Score";
       fourthEl.textContent = riskEvents.length ? `${lastRisk} / 10` : "—";
       if (lastRisk >= 7) fourthEl.classList.add("warn");
       else if (riskEvents.length) fourthEl.classList.add("ok");
-      $("kpi-fourth-sub").textContent = `触发升级 ${escalations} 次`;
+      $("kpi-fourth-sub").textContent = `${escalations} escalations`;
 
       renderRiskChart(slice);
     } else {
       const execSoFar = slice.filter((e) => e.op === "execute_batch").length;
       const execTotal = currentRun.events.filter((e) => e.op === "execute_batch").length;
-      $("kpi-third-label").textContent = "环境执行批次";
+      $("kpi-third-label").textContent = "Exec Batches";
       $("kpi-third").textContent = `${execSoFar} / ${execTotal}`;
-      $("kpi-third-sub").textContent = "每批 10 步仿真";
+      $("kpi-third-sub").textContent = "10 steps/batch";
 
       const resultEv = slice.find((e) => e.op === "result");
       const getActSoFar = slice.filter((e) => e.op === "get_action").length;
-      $("kpi-fourth-label").textContent = resultEv ? "评估得分" : "策略请求";
+      $("kpi-fourth-label").textContent = resultEv ? "Eval Score" : "Policy Calls";
       if (resultEv) {
         const ok = currentRun.outcome.tone === "ok";
         fourthEl.textContent = ok ? "Success" : "Score 0.0";
         fourthEl.classList.add(ok ? "ok" : "warn");
-        $("kpi-fourth-sub").textContent = "RoboDojo 原生评估";
+        $("kpi-fourth-sub").textContent = "Native eval";
       } else {
         fourthEl.textContent = `${getActSoFar} / ${currentRun._llmCount}`;
         fourthEl.classList.add("ok");
-        $("kpi-fourth-sub").textContent = "get_action 轮次";
+        $("kpi-fourth-sub").textContent = "get_action turns";
       }
 
       renderLatencyChart(slice);
@@ -738,8 +744,8 @@
   function renderRiskChart(slice) {
     const allScreens = currentRun.events.filter((e) => e.op === "screen" && e.output?.fields?.risk != null);
     const curScreens = slice.filter((e) => e.op === "screen" && e.output?.fields?.risk != null);
-    $("chart-title").textContent = "风险筛选趋势 (Risk 0–10)";
-    $("chart-meta").textContent = "阈值 ≥ 7 升级";
+    $("chart-title").textContent = "Risk Screening Trend (Risk 0–10)";
+    $("chart-meta").textContent = "Escalate ≥ 7";
 
     const W = 320,
       H = 62,
@@ -778,7 +784,7 @@
   function renderLatencyChart(slice) {
     const allLlm = currentRun.events.filter((e) => e.lane === "llm");
     const curCount = slice.filter((e) => e.lane === "llm").length;
-    $("chart-title").textContent = "LLM 决策耗时分布 (s)";
+    $("chart-title").textContent = "LLM Decision Latency (s)";
     $("chart-meta").textContent = `${curCount} / ${allLlm.length} rounds`;
 
     const W = 320,
@@ -822,7 +828,7 @@
     // Right sidebar metadata
     $("meta-task").textContent = run._shortName;
     $("meta-env").textContent = `${run.benchmark} · ${run.method}`;
-    $("meta-duration").textContent = `${run.maxStep} 步 · ${fmtDur(run._totalSec)}`;
+    $("meta-duration").textContent = `${run.maxStep} steps · ${fmtDur(run._totalSec)}`;
 
     const ok = run.outcome.tone === "ok";
     $("meta-result").innerHTML = `
@@ -836,7 +842,7 @@
     $("status-traj").textContent = run._shortName;
 
     // Preload video metadata
-    $("video-dialog-title").textContent = `${run._shortName} · 三视角原始录像`;
+    $("video-dialog-title").textContent = `${run._shortName} · Triple-View Raw Video`;
     $("video-dialog-note").textContent = run.videoNote || "";
     $("modal-video").src = run.video;
 
