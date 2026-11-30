@@ -195,3 +195,41 @@ def test_preview_does_not_write_into_an_existing_output(release, monkeypatch):
     )
     assert sorted(path.name for path in output.iterdir()) == ["result.json"]
     assert (output / "result.json").read_text() == "preserved"
+
+
+def test_verify_requires_the_method_source_even_with_robocasa(release):
+    runtime.prepare(release, robocasa=True)
+    path = release / runtime.RECEIPT
+    receipt = json.loads(path.read_text())
+    receipt["sources"].remove("pyrualean")
+    path.write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="pyrualean"):
+        runtime.verify(release, method="pyrualean", robot="robocasa")
+
+
+def test_existing_episode_receipt_is_preserved(release, monkeypatch):
+    runtime.prepare(release, robocasa=True)
+    output = release.parent / "existing"
+    output.mkdir()
+    receipt = output / "reference-runtime.json"
+    receipt.write_text("old run")
+    monkeypatch.setattr(runtime, "run_process", lambda *a, **kw: pytest.fail("relaunched"))
+    with pytest.raises(FileExistsError, match="new directory"):
+        runtime.run(release, "pyrualean", ["--robot", "robocasa", "--output", str(output)])
+    assert receipt.read_text() == "old run"
+
+
+def test_two_launches_cannot_claim_the_same_output(release, monkeypatch):
+    runtime.prepare(release, robocasa=True)
+    output = release.parent / "episode"
+    args = ["--robot", "robocasa", "--output", str(output)]
+
+    def launch(command, **kwargs):
+        with pytest.raises(FileExistsError, match="already in use"):
+            runtime.run(release, "pyrualean", args)
+        output.mkdir()
+        return 0
+
+    monkeypatch.setattr(runtime, "run_process", launch)
+    assert runtime.run(release, "pyrualean", args) == 0
+    assert json.loads((output / "reference-runtime.json").read_text())["returncode"] == 0

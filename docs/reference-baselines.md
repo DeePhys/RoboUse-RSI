@@ -7,7 +7,6 @@ OpenRSI 执行代码、上游版本、兼容补丁和实验配置，在独立进
 
 ## 代码与协议
 
-新分支基于合并版 `3555cd7f760894368dd850d26cf8e34dd57d10ee`。
 复现运行时基于 `f565248491b13ded54c66b4995e338241e4b8e22`，叠加九个已测源文件，
 包括 RoboCasa launcher、原始 HTTP 响应归档、Codex 用量跟踪和错误分类修正。
 这些文件按原始字节保存在 [overlay](../openrsi/reproduction/data/overlay/)，
@@ -130,4 +129,4 @@ OPENRSI_HEXASHELL_TRACE_USAGE=1 python -m openrsi reproduce hexashell \
 后缀保存原始 Python 文件，作为包数据分发，避免被格式化工具改写实验源码。
 改进实现时应发布新的来源/哈希和实验配置；不要修改已用于现有结果的快照后继续沿用原版本标识。
 上游 Apache-2.0、RoboDojo/IsaacLab 的许可随各固定 checkout 保留；
-合并版已有[来源和许可记录](../licenses/integration-sources.json)。
+合并版的来源与许可记录见[第三方组件说明](../third_party/readme.md)。

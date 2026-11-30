@@ -162,6 +162,9 @@ def verify(root: Path, *, method: str | None = None, robot: str | None = None) -
         raise ValueError("Reference runtime base revision has changed")
     files = file_manifest(spec["runtime"])
     verify_files(root, files)
+    for name in ("pyrualean", "hexashell"):
+        if name not in receipt["sources"]:
+            raise ValueError(f"Missing required source in the reference receipt: {name}")
     for name in receipt["sources"]:
         source = spec["sources"][name]
         directory = root / source["path"]
@@ -243,14 +246,32 @@ def run(root: Path, method: str, arguments: list[str], *, python: str | None = N
     if os.path.sep in interpreter:
         interpreter = str(Path(interpreter).expanduser().absolute())
     command = [interpreter, "-m", "openrsi", method, *arguments]
-    returncode = run_process(command, cwd=root, env=environment)
     outputs = argparse.ArgumentParser(add_help=False)
     outputs.add_argument("--output", type=Path)
     selected_output, _ = outputs.parse_known_args(arguments)
     preview = "--dry-run" in arguments or "--check" in arguments
-    if not preview and selected_output.output is not None and selected_output.output.is_dir():
-        receipt = {**checked, "method": method, "robot": selected.robot, "returncode": returncode}
-        (selected_output.output / "reference-runtime.json").write_text(
-            json.dumps(receipt, indent=2) + "\n"
-        )
+    output = selected_output.output
+    if preview or output is None:
+        return run_process(command, cwd=root, env=environment)
+
+    import fcntl
+
+    # The frozen launcher creates the episode directory itself.
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with (output.parent / f".{output.name}.reference.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise FileExistsError(f"Reference output already in use: {output}") from exc
+        if output.exists():
+            raise FileExistsError(f"Use a new directory for the reference episode: {output}")
+        returncode = run_process(command, cwd=root, env=environment)
+        if output.is_dir():
+            receipt = {
+                **checked,
+                "method": method,
+                "robot": selected.robot,
+                "returncode": returncode,
+            }
+            (output / "reference-runtime.json").write_text(json.dumps(receipt, indent=2) + "\n")
     return returncode
