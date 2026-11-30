@@ -25,6 +25,6 @@ Pi0.5、OpenWAM 及 RoboTwin 模型适配放在本目录；`observation.py` 等�
 python -m robouse_rsi serve policy --config "$ROBOUSE_RSI_ASSETS/robouse_rsi/config/models/pi05_robocasa.example.yaml" --dry-run
 ```
 
-实际运行前修改模型配置中的权重路径与设备，并使用已安装该模型依赖的解释器。参见 [环境安装](../../../environment/README.md)和 [配置启动](../../config/launch/README.md)。
+实际运行前修改模型配置中的权重路径与设备，并使用已安装该模型依赖的解释器。参见 [环境安装](../../../environment/README.md)和 [配置启动](../../recipes/launch/README.md)。
 
 参考 RLinf/OpenPI 和 SAM3 分别在隔离进程中加载。固定版本、无代理下载和 JAX checkpoint 转换见 [原生工具会话指南](../../../docs/native-tool-setup.md)。

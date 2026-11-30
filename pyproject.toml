@@ -16,7 +16,32 @@ openrsi = "robouse_rsi.cli.main:main"
 
 [tool.setuptools.package-data]
 "robouse_rsi.website" = ["static/**/*", "static/.nojekyll"]
-robouse_rsi = ["methods/template.yaml", "methods/*/*.yaml", "methods/*/README.md", "methods/*/prompts/*.md", "ui/static/ui5/*", "**/*.sh", "config/prompts/*.md", "config/prompts/roboprobe/*.md", "config/references/roboprobe/*.json", "config/profiles/*.json", "config/*.json", "config/*.yaml", "config/references/*.json", "config/assets/*.json", "config/models/*.json", "config/**/*.yaml", "config/defaults/*.json", "config/icl/**/*.json", "config/icl/*.json", "config/prompts/python_cells/*.md", "config/prompts/robot_cells/*.md", "config/prompts/emerge/*/*.md"]
+robouse_rsi = [
+    "recipes/*/*.yaml",
+    "assets/manifests/*.json",
+    "methods/template.yaml",
+    "methods/*/*.yaml",
+    "methods/*/README.md",
+    "methods/*/prompts/*.md",
+    "ui/static/ui5/*",
+    "**/*.sh",
+    "config/prompts/*.md",
+    "config/prompts/roboprobe/*.md",
+    "config/references/roboprobe/*.json",
+    "config/profiles/*.json",
+    "config/*.json",
+    "config/*.yaml",
+    "config/references/*.json",
+    "config/assets/*.json",
+    "config/models/*.json",
+    "config/**/*.yaml",
+    "config/defaults/*.json",
+    "config/icl/**/*.json",
+    "config/icl/*.json",
+    "config/prompts/python_cells/*.md",
+    "config/prompts/robot_cells/*.md",
+    "config/prompts/emerge/*/*.md",
+]
 
 [tool.setuptools.exclude-package-data]
 "*" = ["env.sh", "config/env.sh"]

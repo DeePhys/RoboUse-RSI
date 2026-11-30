@@ -28,7 +28,7 @@ Pi0.5 使用 RoboDojo 官方 `59999` checkpoint，SAM3 使用 `facebook/sam3`。
 
 ```bash
 python -m robouse_rsi assets download \
-  --manifest robouse_rsi/config/assets/robodojo_pi05_sam3.json \
+  --manifest robouse_rsi/assets/manifests/robodojo_pi05_sam3.json \
   --destination . --receipt runs/reference-assets.json
 ```
 
@@ -51,9 +51,9 @@ cp data/checkpoints/pi05_robodojo_59999_jax/assets/arx_x5_sim/norm_stats.json \
 
 ## 运行
 
-[单轮配置](../robouse_rsi/config/experiments/native_tool_robodojo.yaml) 使用 `gpt-6-astra / medium`、SAM3、Pi0.5 horizon 50、5 次去噪、最多 40 次模型响应。抓取委托默认最多 8 个 chunk；机器人完成任务时立即停止剩余动作。
+[单轮配置](../robouse_rsi/recipes/experiments/native_tool_robodojo.yaml) 使用 `gpt-6-astra / medium`、SAM3、Pi0.5 horizon 50、5 次去噪、最多 40 次模型响应。抓取委托默认最多 8 个 chunk；机器人完成任务时立即停止剩余动作。
 
-[探索配置](../robouse_rsi/config/experiments/native_exploration_robodojo.yaml) 增加独立提炼角色、经验发布和最多两次尝试，成功即停。两个配置中的解释器、权重和记忆目录均可替换。模型名称和推理强度在 `services.model.settings` 中设置。
+[探索配置](../robouse_rsi/recipes/experiments/native_exploration_robodojo.yaml) 增加独立提炼角色、经验发布和最多两次尝试，成功即停。两个配置中的解释器、权重和记忆目录均可替换。模型名称和推理强度在 `services.model.settings` 中设置。
 
 ```bash
 mkdir -p data/memory/robodojo-local
@@ -66,7 +66,7 @@ PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m robouse_rsi serve robodojo \
   --results-root runs/native-exploration \
   --runtime-backend steppable --placement-settle-steps 1000 \
   --rollout agent \
-  --agent-config robouse_rsi/config/experiments/native_exploration_robodojo.yaml \
+  --agent-config robouse_rsi/recipes/experiments/native_exploration_robodojo.yaml \
   --max-steps 700 --headless --enable_cameras
 ```
 
@@ -101,7 +101,7 @@ python - <<'PYCONFIG'
 import json
 from pathlib import Path
 import yaml
-config = yaml.safe_load(Path("robouse_rsi/config/experiments/native_exploration_robodojo.yaml").read_text())["run"]
+config = yaml.safe_load(Path("robouse_rsi/recipes/experiments/native_exploration_robodojo.yaml").read_text())["run"]
 config["experience"]["mode"] = "evaluate"
 config["experience"].pop("cell", None)
 config["replay"] = {

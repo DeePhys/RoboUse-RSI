@@ -110,7 +110,7 @@
       ],
       "optional_task_pack": {
         "name": "robodojo-shell",
-        "descriptor": "robouse_rsi/config/assets/task-packs.json",
+        "descriptor": "robouse_rsi/assets/manifests/task-packs.json",
         "contents": "Task tools, recipes, manuals and original license/notice; prepared outside the core package."
       },
       "upstream_license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",

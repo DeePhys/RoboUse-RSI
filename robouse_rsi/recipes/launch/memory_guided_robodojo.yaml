@@ -10,7 +10,7 @@ options:
   policy_name: MemoryGuided
   port: 19131
   rollout: agent
-  agent_config: robouse_rsi/config/experiments/memory_guided_exploration.yaml
+  agent_config: robouse_rsi/recipes/experiments/memory_guided_exploration.yaml
   max_steps: 100
   enable_cameras: true
   headless: true

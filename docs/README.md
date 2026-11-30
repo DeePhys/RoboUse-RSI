@@ -6,7 +6,7 @@
 | --- | --- |
 | 准备模型、权重和仿真环境 | [环境与依赖](../environment/README.md) · [模型接入](../robouse_rsi/integrations/models/README.md) · [基准接入](../robouse_rsi/integrations/benchmarks/README.md) |
 | 选择参考方法、改提示词或替换组件 | [参考方法与扩展](../robouse_rsi/methods/README.md) · [代码架构](../robouse_rsi/README.md) |
-| 配置服务地址、绑定模型或保存启动命令 | [服务配置](../robouse_rsi/runtime/services/README.md) · [启动配置](../robouse_rsi/config/launch/README.md) · [CLI](../robouse_rsi/cli/README.md) |
+| 配置服务地址、绑定模型或保存启动命令 | [服务配置](../robouse_rsi/runtime/services/README.md) · [启动配置](../robouse_rsi/recipes/launch/README.md) · [CLI](../robouse_rsi/cli/README.md) |
 | 回放实验，核对模型输入、执行反馈和评分 | [轨迹查看器](../robouse_rsi/ui/README.md) · [运行目录命名](../robouse_rsi/runtime/NAMING.md) · [记录格式](../robouse_rsi/runtime/RECORDING.md) |
 | 查看项目主页、公开评测结果与演示轨迹 | [网站与展示数据](../website/README.md) |
 | 整理训练样本或微调模型 | [训练数据导出](../robouse_rsi/runtime/DATASETS.md) · [多模态微调](finetuning.md) |

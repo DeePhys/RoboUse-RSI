@@ -144,7 +144,7 @@ def test_task_implementations_are_not_in_the_core_package():
     root = Path(__file__).resolve().parents[1]
     assert not (root / "robouse_rsi/execution/tools/shell_recipes").exists()
     assert not (root / "robouse_rsi/config/shell_profiles").exists()
-    spec = json.loads((root / "robouse_rsi/config/assets/task-packs.json").read_text())[
+    spec = json.loads((root / "robouse_rsi/assets/manifests/task-packs.json").read_text())[
         "robodojo-shell"
     ]
     assert len(spec["revision"]) == 40 and len(spec["content_sha256"]) == 64

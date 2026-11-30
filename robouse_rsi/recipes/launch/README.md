@@ -5,8 +5,8 @@
 从仓库根目录预览已有的启动文件，检查展开后的命令。去掉 `--dry-run` 后会启动实际进程。
 
 ```bash
-robouse-rsi launch --config robouse_rsi/config/launch/icl_anchored.yaml --dry-run
-robouse-rsi launch --config robouse_rsi/config/launch/icl_anchored.yaml --set action_horizon=20 --dry-run
+robouse-rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --dry-run
+robouse-rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --set action_horizon=20 --dry-run
 ```
 
 [icl_anchored.yaml](icl_anchored.yaml) 选择 `icl align_blocks`，默认零示范、历史容量 25、动作窗口 10。参考方法 `methods run robo_icl` 有自己独立的默认值。

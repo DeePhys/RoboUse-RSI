@@ -173,7 +173,7 @@ def test_launch_examples_route_to_native_evaluation(mode):
     from robouse_rsi.config.launch import LaunchConfig
 
     root = Path(__file__).resolve().parents[1]
-    config = LaunchConfig.load(root / f"robouse_rsi/config/launch/motion_{mode}.yaml")
+    config = LaunchConfig.load(root / f"robouse_rsi/recipes/launch/motion_{mode}.yaml")
     assert config.command == ("evaluate", "motion")
     assert config.options["mode"] == mode
 

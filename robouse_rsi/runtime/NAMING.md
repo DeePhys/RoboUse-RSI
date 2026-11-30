@@ -41,7 +41,7 @@ python -m robouse_rsi icl align_blocks --shots 0 \
   --experiment-name robodojo-align_blocks-icl-exec10
 
 python -m robouse_rsi agent \
-  --config robouse_rsi/config/experiments/native_tool_libero.yaml \
+  --config robouse_rsi/recipes/experiments/native_tool_libero.yaml \
   --experiment-name libero-pro-pick-tool-policy
 ```
 

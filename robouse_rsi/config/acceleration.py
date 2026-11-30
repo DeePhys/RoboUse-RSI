@@ -164,8 +164,10 @@ def prepare_case(
     def source(name):
         from robouse_rsi.utils.paths import external_assets
 
-        base = external_assets() if name.endswith(".example.json") else PROJECT_ROOT
-        return load_mapping(base / "robouse_rsi/config" / name)
+        if name.endswith(".example.json"):
+            return load_mapping(external_assets() / "robouse_rsi/config" / name)
+        group = "recipes" if name.startswith("experiments/") else "config"
+        return load_mapping(PROJECT_ROOT / "robouse_rsi" / group / name)
 
     def language_model():
         settings = {"model": m["model"]}

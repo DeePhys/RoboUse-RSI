@@ -37,7 +37,7 @@ env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY \
 
 ## 配置与运行
 
-先复制 [训练配置](../robouse_rsi/config/training/qwen3_vl_2b_lora_smoke.yaml) 为 `runs/finetuning.yaml`，路径仍按项目根目录使用。此文件中的数据集名称是示例，必须替换为当前集合 `dataset_info.json` 中的注册名。
+先复制 [训练配置](../robouse_rsi/recipes/training/qwen3_vl_2b_lora_smoke.yaml) 为 `runs/finetuning.yaml`，路径仍按项目根目录使用。此文件中的数据集名称是示例，必须替换为当前集合 `dataset_info.json` 中的注册名。
 
 | 配置项 | 修改内容 |
 | --- | --- |

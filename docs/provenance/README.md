@@ -11,4 +11,4 @@
 
 新增集成时更新对应记录，保留原版权、适用通知并注明修改。相同 Apache-2.0 条款共用根目录 `LICENSE`，不同作者的 MIT 声明分别保留在 `licenses/`。尚未明确的许可需如实登记。
 
-环境与资源的实际下载版本继续由 `environment/sources/*-sources.json` 和 `robouse_rsi/config/assets/` 管理。`tests/test_license_inventory.py` 检查登记覆盖与证据，`pyproject.toml` 的 `license-files` 控制源码包和 wheel 中携带的许可文件。
+环境与资源的实际下载版本继续由 `environment/sources/*-sources.json` 和 `robouse_rsi/assets/manifests/` 管理。`tests/test_license_inventory.py` 检查登记覆盖与证据，`pyproject.toml` 的 `license-files` 控制源码包和 wheel 中携带的许可文件。

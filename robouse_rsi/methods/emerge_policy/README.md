@@ -16,7 +16,7 @@ robouse-rsi methods run emerge_policy
 robouse-rsi ui
 ```
 
-RoboDojo 需要对应的双臂动作或策略委托接口。VLA 委托示例见 [emerge_policy_robodojo.yaml](../../config/experiments/emerge_policy_robodojo.yaml)；该示例的工作流与默认完整计划控制配置分别选择。
+RoboDojo 需要对应的双臂动作或策略委托接口。VLA 委托示例见 [emerge_policy_robodojo.yaml](../../recipes/experiments/emerge_policy_robodojo.yaml)；该示例的工作流与默认完整计划控制配置分别选择。
 
 ## 配置入口
 

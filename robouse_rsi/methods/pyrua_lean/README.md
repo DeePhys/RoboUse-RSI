@@ -61,7 +61,7 @@ robo.show("cam_head")
 省略 `prompt` 时沿用原任务指令；显式 `prompt` 可以委托子任务。该调用有独立的 chunk/step 预算，返回后由模型检查结果，抓取停止启发式不等于任务成功。
 
 ```bash
-robouse-rsi launch --config robouse_rsi/config/launch/pyrualean_policy_robodojo.yaml --dry-run
+robouse-rsi launch --config robouse_rsi/recipes/launch/pyrualean_policy_robodojo.yaml --dry-run
 ```
 
 此示例还需 Pi0.5 权重和策略服务。默认 no-VLA 设置与开启委托的设置应分开报告。

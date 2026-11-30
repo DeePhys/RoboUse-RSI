@@ -28,7 +28,7 @@
     "policy_dataset_revision": "63fcc045f2e974902eb7800d29de48004cf86016",
     "segmentation": "facebook/sam3",
     "segmentation_revision": "f8ee5d16d5c30d0e87b1d22cbd358ce97761df56",
-    "asset_manifest": "robouse_rsi/config/assets/robodojo_pi05_sam3.json"
+    "asset_manifest": "robouse_rsi/assets/manifests/robodojo_pi05_sam3.json"
   },
   "compatibility_adjustments": [
     "Explicit interleaved state/action layout and 6,-1,6,-1 delta mask to match checkpoint 59999 training statistics",

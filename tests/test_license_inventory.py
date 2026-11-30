@@ -41,7 +41,7 @@ def test_registered_integrations_and_asset_manifests_are_covered():
     }
     assert set(inventory["methods"]) == methods
     assert set(inventory["asset_manifests"]) == {
-        path.name for path in (ROOT / "robouse_rsi/config/assets").glob("*.json")
+        path.name for path in (ROOT / "robouse_rsi/assets/manifests").glob("*.json")
     }
     for section in ("methods", "benchmarks", "policies", "asset_manifests"):
         for references in inventory[section].values():

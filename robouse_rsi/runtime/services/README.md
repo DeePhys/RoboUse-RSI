@@ -145,7 +145,7 @@ CLI 预览：
 python -m robouse_rsi agent --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/agent.example.json" --dry-run
 ```
 
-ICL 与监督的实际启动方式见 [配置与启动](../../config/launch/README.md)和 [RoboDojo 监督](../../orchestration/supervision/NATIVE.md)。服务生命周期与 RPC 往返由 `tests/test_services.py` 等测试覆盖；这与真实模型任务成功率是不同的验证范围。
+ICL 与监督的实际启动方式见 [配置与启动](../../recipes/launch/README.md)和 [RoboDojo 监督](../../orchestration/supervision/NATIVE.md)。服务生命周期与 RPC 往返由 `tests/test_services.py` 等测试覆盖；这与真实模型任务成功率是不同的验证范围。
 
 ## 调用记录
 

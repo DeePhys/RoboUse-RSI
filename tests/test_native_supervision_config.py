@@ -269,7 +269,7 @@ def test_all_shipped_native_conditions_run_the_actual_workflow(tmp_path, runtime
     env, policy, reviewer, repairs = runtime
     source = (
         Path(__file__).resolve().parents[1]
-        / "robouse_rsi/config/experiments"
+        / "robouse_rsi/recipes/experiments"
         / ("spotter_robodojo_" + condition.replace("-", "_") + ".yaml")
     )
     config = yaml.safe_load(source.read_text())

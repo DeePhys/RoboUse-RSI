@@ -11,6 +11,7 @@ import yaml
 from robouse_rsi.cli.main import main
 from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.config.launch import LaunchConfig
+from robouse_rsi.config.method_experiment import document_path
 from robouse_rsi.runtime.launch.configured import run_configured
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
@@ -28,6 +29,14 @@ def test_yaml_and_json_load_same_mapping(tmp_path):
     j.write_text(json.dumps(value))
     assert load_mapping(y) == load_mapping(j)
     assert LaunchConfig.load(y) == LaunchConfig.load(j)
+
+
+def test_bundled_launch_config_from_external_method(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    filename = "launch/icl_anchored.yaml"
+    current = document_path(f"robouse_rsi/recipes/{filename}", tmp_path)
+    previous = document_path(f"robouse_rsi/config/{filename}", tmp_path)
+    assert LaunchConfig.load(current) == LaunchConfig.load(previous)
 
 
 def test_named_options_overrides_and_lists_preserve_argument_boundaries(tmp_path):
@@ -156,7 +165,7 @@ def test_script_previews_yaml_recipe_without_running_simulator():
         [
             "bash",
             "robouse_rsi/cli/scripts/launch.sh",
-            "robouse_rsi/config/launch/icl_anchored.yaml",
+            "robouse_rsi/recipes/launch/icl_anchored.yaml",
             "--dry-run",
         ],
         cwd=PROJECT_ROOT,
