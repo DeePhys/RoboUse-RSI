@@ -11,28 +11,9 @@
   const noteEl = document.querySelector('#benchmark-note');
   const tasksBox = document.querySelector('#benchmark-tasks-box');
   const tasksSummary = document.querySelector('#benchmark-tasks-summary');
-  const tasksToolbar = document.querySelector('#benchmark-tasks-toolbar');
   const tasksTable = document.querySelector('#benchmark-tasks-table');
 
   if (!tabs.length || !panel || !bodyEl) return;
-
-  const SINGLE_SORT_KEYS = ['successRate', 'inputTokensK', 'outputTokensK', 'llmCalls', 'durationSec'];
-  const TASK_METRICS = [{
-    id: 'successRate',
-    label: 'Success Rate'
-  }, {
-    id: 'inputTokensK',
-    label: 'Input Tokens'
-  }, {
-    id: 'outputTokensK',
-    label: 'Output Tokens'
-  }, {
-    id: 'llmCalls',
-    label: 'LLM Calls'
-  }, {
-    id: 'durationSec',
-    label: 'Time / Ep'
-  }, ];
 
   let selected = tabs[0].dataset.benchmark;
   const filterState = new Map();
@@ -40,7 +21,6 @@
   let failed = false;
   let sortKey = 'successRate';
   let descending = true;
-  let taskMetric = 'successRate';
 
   function fmtPct(sr) {
     if (sr == null) return null;
@@ -50,25 +30,6 @@
   function pctNum(sr) {
     if (sr == null) return 0;
     return Math.max(0, Math.min(100, Number((sr * 100).toFixed(1))));
-  }
-
-  function fmtTokens(k, compact = false) {
-    if (k == null) return null;
-    if (k >= 1000) return `${(k / 1000).toFixed(2)}M`;
-    if (k >= 100) return `${compact ? Math.round(k) : k.toFixed(1)}k`;
-    if (k >= 10) return `${k.toFixed(1)}k`;
-    return `${k.toFixed(2)}k`;
-  }
-
-  function fmtCalls(c) {
-    if (c == null) return null;
-    return c.toFixed(1);
-  }
-
-  function fmtDuration(sec) {
-    if (sec == null) return null;
-    if (sec >= 120) return `${(sec / 60).toFixed(1)}m`;
-    return `${Math.round(sec)}s`;
   }
 
   function el(tag, className, text) {
@@ -119,6 +80,7 @@
     const exactKey = active.map(f => candidate[f.id]).join('|');
     if ((slices[exactKey]?.results || []).length > 0) return true;
 
+    // Also allow selecting a top-level filter (e.g. subset) if ANY downstream variant under it has data
     const filterIdx = active.findIndex(f => f.id === filterId);
     if (filterIdx === -1) return false;
     for (const [k, s] of Object.entries(slices)) {
@@ -214,12 +176,8 @@
           col.label;
         btn.innerHTML = `${labelHtml}<span class="sort-arrow" aria-hidden="true">${isCurrent ? (descending ? '↓' : '↑') : '↕'}</span>`;
         btn.addEventListener('click', () => {
-          if (sortKey === col.sortKey) {
-            descending = !descending;
-          } else {
-            sortKey = col.sortKey;
-            descending = col.defaultDesc !== false;
-          }
+          descending = sortKey === col.sortKey ? !descending : true;
+          sortKey = col.sortKey;
           render();
         });
         th.append(btn);
@@ -259,7 +217,7 @@
     return th;
   }
 
-  function makeSrCell(sr, subText = null, tooltip = null) {
+  function makeSrCell(sr) {
     const td = document.createElement('td');
     td.className = 'col-sr';
     if (sr == null) {
@@ -270,7 +228,6 @@
     const pct = pctNum(sr);
     td.style.setProperty('--pct', String(pct));
     td.dataset.reported = 'true';
-    if (tooltip) td.title = tooltip;
     const wrap = el('div', 'sr-meter');
     const val = el('span', 'sr-value', fmtPct(sr));
     const track = el('span', 'sr-track');
@@ -279,24 +236,7 @@
     fill.style.width = `${pct}%`;
     track.append(fill);
     wrap.append(val, track);
-    if (subText) wrap.append(el('span', 'sr-sub', subText));
     td.append(wrap);
-    return td;
-  }
-
-  function makeMetricCell(text, subText = null, isLowest = false, tooltip = null) {
-    const td = document.createElement('td');
-    td.className = 'col-metric';
-    if (text == null) {
-      td.setAttribute('aria-label', 'Not reported');
-      td.append(el('span', 'cell-empty', '—'));
-      return td;
-    }
-    if (tooltip) td.title = tooltip;
-    const stack = el('div', 'metric-stack');
-    stack.append(el('span', isLowest ? 'metric-val is-lowest' : 'metric-val', text));
-    if (subText) stack.append(el('span', 'metric-sub', subText));
-    td.append(stack);
     return td;
   }
 
@@ -351,15 +291,6 @@
     filtersEl.replaceChildren(...rows);
   }
 
-  function minPositive(list, key) {
-    let best = Infinity;
-    for (const item of list) {
-      const v = item?.[key];
-      if (typeof v === 'number' && v < best) best = v;
-    }
-    return best < Infinity ? best : null;
-  }
-
   function renderSingleBenchmark(benchmark) {
     const values = getActiveFilters(benchmark);
     const key = getSliceKey(benchmark, values);
@@ -368,8 +299,7 @@
       tasks: []
     };
     const meta = getSelectionMeta(benchmark, values);
-    const sliceResults = slice.results || [];
-    const results = new Map(sliceResults.map(r => [r.methodId, r]));
+    const results = new Map((slice.results || []).map(r => [r.methodId, r]));
 
     titleEl.textContent = benchmark.name;
     renderFilterControls(benchmark, values);
@@ -377,14 +307,12 @@
       scaleEl.textContent = meta.scale;
       scaleEl.hidden = !meta.scale;
     }
-    captionEl.textContent = `${benchmark.name} (${meta.labels.join(' · ')}) method success rates and consumption.`;
+    captionEl.textContent = `${benchmark.name} (${meta.labels.join(' · ')}) method success rates.`;
 
-    if (!SINGLE_SORT_KEYS.includes(sortKey)) {
+    if (sortKey !== 'successRate') {
       sortKey = 'successRate';
       descending = true;
     }
-
-    const hasTelemetry = sliceResults.some(r => r.inputTokensK != null);
 
     renderHeader([{
       label: '#',
@@ -395,57 +323,18 @@
     }, {
       label: 'Task Avg. SR',
       sortKey: 'successRate',
-      defaultDesc: true,
       className: 'col-sr'
-    }, {
-      label: 'Input / Ep',
-      sortKey: 'inputTokensK',
-      defaultDesc: false,
-      disabled: !hasTelemetry,
-      className: 'col-metric'
-    }, {
-      label: 'Output / Ep',
-      sortKey: 'outputTokensK',
-      defaultDesc: false,
-      disabled: !hasTelemetry,
-      className: 'col-metric'
-    }, {
-      label: 'LLM Calls',
-      sortKey: 'llmCalls',
-      defaultDesc: false,
-      disabled: !hasTelemetry,
-      className: 'col-metric'
-    }, {
-      label: 'Time / Ep',
-      sortKey: 'durationSec',
-      defaultDesc: false,
-      disabled: !hasTelemetry,
-      className: 'col-metric'
     }, ]);
 
-    const rankedIds = [...sliceResults]
+    const rankedIds = [...(slice.results || [])]
       .sort((a, b) => (b.successRate ?? -1) - (a.successRate ?? -1))
       .map(r => r.methodId);
     const rankMap = new Map(rankedIds.map((id, i) => [id, i + 1]));
 
-    const minIn = minPositive(sliceResults, 'inputTokensK');
-    const minOut = minPositive(sliceResults, 'outputTokensK');
-    const minCalls = minPositive(sliceResults, 'llmCalls');
-    const minDur = minPositive(sliceResults, 'durationSec');
-
     const sortedMethods = [...catalog.methods].sort((a, b) => {
-      const ra = results.get(a.id);
-      const rb = results.get(b.id);
-      const va = ra?.[sortKey];
-      const vb = rb?.[sortKey];
-      if (va == null && vb == null) {
-        const sra = ra?.successRate;
-        const srb = rb?.successRate;
-        if (sra == null && srb == null) return 0;
-        if (sra == null) return 1;
-        if (srb == null) return -1;
-        return srb - sra;
-      }
+      const va = results.get(a.id)?.successRate;
+      const vb = results.get(b.id)?.successRate;
+      if (va == null && vb == null) return 0;
       if (va == null) return 1;
       if (vb == null) return -1;
       return descending ? vb - va : va - vb;
@@ -462,37 +351,7 @@
 
       const rankTd = el('td', 'col-rank');
       rankTd.append(makeRankBadge(rank));
-
-      let inSub = null;
-      let inTip = null;
-      if (r?.inputTokensK != null) {
-        const subParts = [];
-        if (r.cacheHitRate != null) subParts.push(`${Math.round(r.cacheHitRate * 100)}% cached`);
-        if (r.telemetryTasks != null && r.totalTasks != null && r.telemetryTasks < r.totalTasks) {
-          subParts.push(`${r.telemetryTasks}/${r.totalTasks} tasks`);
-        }
-        inSub = subParts.length ? subParts.join(' · ') : null;
-
-        const tipParts = [`Avg input: ${r.inputTokensK}k tokens/episode`];
-        if (r.cachedInputK != null) tipParts.push(`Cached: ${r.cachedInputK}k`);
-        if (r.apiCostUsd != null) tipParts.push(`Est. API cost: $${r.apiCostUsd.toFixed(2)}/ep`);
-        if (r.telemetryTasks != null && r.totalTasks != null) {
-          tipParts.push(`Logged on ${r.telemetryTasks}/${r.totalTasks} tasks`);
-        }
-        inTip = tipParts.join(' · ');
-      }
-
-      const durTip = r?.durationSec != null ? `${r.durationSec.toFixed(1)}s / episode` : null;
-
-      tr.append(
-        rankTd,
-        makeMethodCell(method, !r),
-        makeSrCell(r?.successRate ?? null),
-        makeMetricCell(fmtTokens(r?.inputTokensK), inSub, r?.inputTokensK != null && r.inputTokensK === minIn, inTip),
-        makeMetricCell(fmtTokens(r?.outputTokensK), null, r?.outputTokensK != null && r.outputTokensK === minOut),
-        makeMetricCell(fmtCalls(r?.llmCalls), null, r?.llmCalls != null && r.llmCalls === minCalls),
-        makeMetricCell(fmtDuration(r?.durationSec), null, r?.durationSec != null && r.durationSec === minDur, durTip),
-      );
+      tr.append(rankTd, makeMethodCell(method, !r), makeSrCell(r?.successRate ?? null));
       return tr;
     }));
 
@@ -509,37 +368,6 @@
       return;
     }
     tasksBox.hidden = false;
-
-    const hasTaskTelemetry = slice.tasks.some(t => t.telemetry && Object.keys(t.telemetry).length > 0);
-    if (!hasTaskTelemetry) taskMetric = 'successRate';
-
-    if (tasksToolbar) {
-      if (!hasTaskTelemetry) {
-        tasksToolbar.hidden = true;
-        tasksToolbar.replaceChildren();
-      } else {
-        tasksToolbar.hidden = false;
-        const label = el('span', 'benchmark-tasks-label', 'Metric');
-        const bar = el('div', 'task-metric-bar');
-        bar.setAttribute('role', 'group');
-        bar.setAttribute('aria-label', 'Select per-task metric');
-        for (const m of TASK_METRICS) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'task-metric-btn';
-          btn.textContent = m.label;
-          btn.setAttribute('aria-pressed', String(taskMetric === m.id));
-          btn.addEventListener('click', () => {
-            if (taskMetric === m.id) return;
-            taskMetric = m.id;
-            renderTaskBreakdown(slice);
-          });
-          bar.append(btn);
-        }
-        tasksToolbar.replaceChildren(label, bar);
-      }
-    }
-
     const activeMethods = catalog.methods.filter(m =>
       (slice.results || []).some(r => r.methodId === m.id)
     ).sort((a, b) => {
@@ -548,8 +376,7 @@
       return rb - ra;
     });
 
-    const metricLabel = TASK_METRICS.find(m => m.id === taskMetric)?.label || 'Success Rate';
-    tasksSummary.textContent = `Per-Task Breakdown (${slice.tasks.length} Tasks · ${metricLabel})`;
+    tasksSummary.textContent = `Per-Task Breakdown (${slice.tasks.length} Tasks)`;
 
     const thead = document.createElement('thead');
     const hrow = document.createElement('tr');
@@ -568,65 +395,27 @@
       th.innerHTML = `<span class="task-id">${task.id}</span><span>${task.name}</span>`;
       tr.append(th);
 
-      if (taskMetric === 'successRate') {
-        let bestSr = -1;
-        for (const m of activeMethods) {
-          const sr = task.values[m.id];
-          if (typeof sr === 'number' && sr > bestSr) bestSr = sr;
-        }
-
-        for (const m of activeMethods) {
-          const td = document.createElement('td');
-          td.className = 'task-col-val';
-          const sr = task.values[m.id];
-          if (typeof sr !== 'number') {
-            td.append(el('span', 'cell-empty', '—'));
-          } else {
-            const pct = pctNum(sr);
-            td.style.setProperty('--pct', String(pct));
-            td.dataset.reported = 'true';
-            if (bestSr > 0 && sr === bestSr) td.classList.add('is-best');
-            td.innerHTML = `<strong>${Math.round(sr * 100)}%</strong>`;
-          }
-          tr.append(td);
-        }
-      } else {
-        let lowest = Infinity;
-        for (const m of activeMethods) {
-          const val = task.telemetry?.[m.id]?.[taskMetric];
-          if (typeof val === 'number' && val < lowest) lowest = val;
-        }
-
-        for (const m of activeMethods) {
-          const td = document.createElement('td');
-          td.className = 'task-col-val';
-          const entry = task.telemetry?.[m.id];
-          const val = entry?.[taskMetric];
-          if (typeof val !== 'number') {
-            td.append(el('span', 'cell-empty', '—'));
-          } else {
-            let formatted;
-            if (taskMetric === 'inputTokensK' || taskMetric === 'outputTokensK') formatted = fmtTokens(val);
-            else if (taskMetric === 'llmCalls') formatted = fmtCalls(val);
-            else formatted = fmtDuration(val);
-
-            if (val === lowest) td.classList.add('is-best-low');
-
-            const tip = [];
-            if (entry.inputTokensK != null) tip.push(`In: ${entry.inputTokensK}k`);
-            if (entry.cachedInputK != null) tip.push(`Cached: ${entry.cachedInputK}k`);
-            if (entry.outputTokensK != null) tip.push(`Out: ${entry.outputTokensK}k`);
-            if (entry.llmCalls != null) tip.push(`Calls: ${entry.llmCalls}`);
-            if (entry.durationSec != null) tip.push(`Time: ${entry.durationSec}s`);
-            if (entry.apiCostUsd != null) tip.push(`API: $${entry.apiCostUsd.toFixed(2)}/ep`);
-            if (tip.length) td.title = tip.join(' · ');
-
-            td.innerHTML = `<strong>${formatted}</strong>`;
-          }
-          tr.append(td);
-        }
+      let bestSr = -1;
+      for (const m of activeMethods) {
+        const sr = task.values[m.id];
+        if (typeof sr === 'number' && sr > bestSr) bestSr = sr;
       }
 
+      for (const m of activeMethods) {
+        const td = document.createElement('td');
+        td.className = 'task-col-val';
+        const sr = task.values[m.id];
+        if (typeof sr !== 'number') {
+          td.append(el('span', 'cell-empty', '—'));
+        } else {
+          const pct = pctNum(sr);
+          td.style.setProperty('--pct', String(pct));
+          td.dataset.reported = 'true';
+          if (bestSr > 0 && sr === bestSr) td.classList.add('is-best');
+          td.innerHTML = `<strong>${Math.round(sr * 100)}%</strong>`;
+        }
+        tr.append(td);
+      }
       tbody.append(tr);
     }
 
@@ -643,7 +432,7 @@
       scaleEl.textContent = 'Default Evaluation Subsets';
       scaleEl.hidden = false;
     }
-    captionEl.textContent = 'Cross-benchmark task-averaged success rates and token consumption across all five RoboUse-RSI benchmarks.';
+    captionEl.textContent = 'Cross-benchmark task-averaged success rates across all five RoboUse-RSI benchmarks.';
 
     const activeBenchIds = catalog.benchmarks.filter(benchmarkHasData).map(b => b.id);
     if (!activeBenchIds.includes(sortKey)) {
@@ -659,7 +448,6 @@
         label: b.name,
         subLabel: b.overviewSubLabel || null,
         sortKey: b.id,
-        defaultDesc: true,
         disabled: !benchmarkHasData(b),
         className: 'col-sr col-bench',
       })),
@@ -693,13 +481,7 @@
       for (const b of catalog.benchmarks) {
         const r = benchMaps.get(b.id)?.get(method.id);
         if (r) anyReported = true;
-        let subText = null;
-        let tip = null;
-        if (r?.inputTokensK != null) {
-          subText = `${fmtTokens(r.inputTokensK, true)} in · ${fmtCalls(r.llmCalls)} calls`;
-          tip = `Input: ${r.inputTokensK}k/ep · Output: ${r.outputTokensK}k/ep · Calls: ${r.llmCalls} · Time: ${fmtDuration(r.durationSec)}`;
-        }
-        const td = makeSrCell(r?.successRate ?? null, subText, tip);
+        const td = makeSrCell(r?.successRate ?? null);
         td.classList.add('col-bench');
         cells.push(td);
       }
@@ -708,7 +490,7 @@
       return tr;
     }));
 
-    noteEl.textContent = 'Task-averaged success rates (%) and per-episode input token / LLM call footprints on each benchmark\'s default subset. Select a benchmark tab above for full consumption metrics and per-task breakdowns.';
+    noteEl.textContent = 'Task-averaged success rates (%) on each benchmark\'s default subset. Select an active benchmark tab above to inspect per-task breakdowns.';
     if (tasksBox) tasksBox.hidden = true;
   }
 
@@ -731,12 +513,8 @@
     if (failed) {
       titleEl.textContent = selectedTab.textContent;
       if (scaleEl) scaleEl.textContent = 'Results unavailable';
-      if (filtersEl) filtersEl.hidden = true;
-      bodyEl.innerHTML = '<tr><td colspan="7" class="cell-empty">Unable to load benchmark-results.json.</td></tr>';
-      if (tasksBox) tasksBox.hidden = true;
       return;
     }
-
     if (!catalog) return;
 
     if (updatedEl && catalog.updatedAt) {
@@ -745,21 +523,18 @@
 
     if (selected === 'overview') {
       renderOverview();
-      return;
+    } else {
+      const benchmark = catalog.benchmarks.find(b => b.id === selected);
+      if (benchmark) renderSingleBenchmark(benchmark);
     }
-
-    const benchmark = catalog.benchmarks.find(b => b.id === selected) || catalog.benchmarks[0];
-    if (benchmark) renderSingleBenchmark(benchmark);
   }
 
   function choose(tab, focus = false) {
     if (tab.disabled) return;
-    selected = tab.dataset.benchmark;
-    if (selected === 'overview') {
-      sortKey = 'robodojo';
-      descending = true;
-    } else {
-      sortKey = 'successRate';
+    const next = tab.dataset.benchmark;
+    if (next !== selected) {
+      selected = next;
+      sortKey = next === 'overview' ? 'robodojo' : 'successRate';
       descending = true;
     }
     render();
@@ -783,7 +558,7 @@
     });
   });
 
-  fetch(new URL('./benchmark-results.json?v=9', document.baseURI))
+  fetch(new URL('./benchmark-results.json?v=8', document.baseURI))
     .then(response => {
       if (!response.ok) throw new Error('Results unavailable');
       return response.json();
