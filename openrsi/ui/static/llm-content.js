@@ -1,6 +1,6 @@
 'use strict';
 // Reading view for model messages. Protocol structure remains in developer details.
-function renderLLMContent(value, run, label = '消息', options = {}) {
+function renderLLMContent(value, run, label = 'Message', options = {}) {
   const root = node('div', 'llm-content');
   const imageContexts = new Map(),
     boundImages = new WeakMap(),
@@ -48,46 +48,46 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
     if (!annotateImages) return title;
     const context = boundImages.get(ref);
     const source = context?.source;
-    if (source !== 'TRAIN' && source !== 'LIVE') return '来源未标注';
-    const name = source === 'TRAIN' ? '专家示范' : context.current === true ? '当前观测' : '本回合历史';
+    if (source !== 'TRAIN' && source !== 'LIVE') return 'Source not recorded';
+    const name = source === 'TRAIN' ? 'Expert demonstration' : context.current === true ? 'Current observation' : 'Episode history';
     return name + (Number.isInteger(context.step) && context.step >= 0 ? ' · step ' + context.step : '');
   }
   const roles = {
-    system: '系统指令',
-    developer: '开发者指令',
-    user: '用户',
-    assistant: '模型',
-    tool: '工具反馈'
+    system: 'System instructions',
+    developer: 'Developer instructions',
+    user: 'User',
+    assistant: 'Model',
+    tool: 'Tool feedback'
   };
   const labels = {
-    instruction: '任务',
-    trigger: '触发信息',
-    step: '控制步',
-    status: '状态',
-    executed_steps: '执行步数',
-    task_success: '任务成功',
-    success: '成功',
-    stop_reason: '停止原因',
-    content: '内容',
-    text: '文本',
-    observation: '观测',
-    images: '图片',
-    feedback: '反馈',
-    data: '数据',
-    outcome: '执行结果',
-    path: '路径',
-    files: '文件',
-    camera: '相机',
-    text_prompt: '识别目标',
-    world_xyz: '世界坐标',
-    arguments: '参数',
-    result: '结果',
-    summary: '说明',
-    reason: '原因',
-    note: '模型说明',
-    intent: '调用意图',
-    policy: '策略',
-    max_steps: '最大执行步数'
+    instruction: 'Task',
+    trigger: 'Trigger',
+    step: 'Control step',
+    status: 'Status',
+    executed_steps: 'Executed steps',
+    task_success: 'Task success',
+    success: 'Succeeded',
+    stop_reason: 'Stop reason',
+    content: 'Content',
+    text: 'Text',
+    observation: 'Observation',
+    images: 'Image',
+    feedback: 'Feedback',
+    data: 'Data',
+    outcome: 'Outcome',
+    path: 'Path',
+    files: 'Files',
+    camera: 'Camera',
+    text_prompt: 'Target description',
+    world_xyz: 'World coordinates',
+    arguments: 'Arguments',
+    result: 'Result',
+    summary: 'Summary',
+    reason: 'Reason',
+    note: 'Model notes',
+    intent: 'Call intent',
+    policy: 'Policy',
+    max_steps: 'Maximum steps'
   };
   const readable = key => labels[key] || key;
 
@@ -105,10 +105,10 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
     parent.append(paragraph);
     if (value.length > 1800) {
       paragraph.classList.add('message-long');
-      const expand = node('button', 'text-toggle', '展开全文');
+      const expand = node('button', 'text-toggle', 'Show more');
       expand.addEventListener('click', () => {
         const collapsed = paragraph.classList.toggle('message-long');
-        expand.textContent = collapsed ? '展开全文' : '收起全文';
+        expand.textContent = collapsed ? 'Show more' : 'Show less';
       });
       parent.append(expand);
     }
@@ -128,13 +128,13 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
       return;
     }
     if (!['json', 'text'].includes(ref.encoding) && !/\.(json|txt)$/.test(ref.artifact_ref)) {
-      const link = node('a', 'message-download', `${title} · 下载附件${ref.shape?' ('+ref.shape.join(' × ')+')':''}`);
+      const link = node('a', 'message-download', `${title} · Download attachment${ref.shape?' ('+ref.shape.join(' × ')+')':''}`);
       link.href = fileURL(run, ref.artifact_ref);
       parent.append(link);
       return;
     }
     const box = node('div', 'message-attachment');
-    box.append(node('span', 'muted', '正在加载内容…'));
+    box.append(node('span', 'muted', 'Loading content…'));
     parent.append(box);
     (async () => {
       try {
@@ -142,20 +142,20 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
           signal: AbortSignal.timeout(15000)
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        if (Number(response.headers.get('Content-Length')) > 4 * 1024 * 1024) throw new Error('内容超过 4 MiB');
+        if (Number(response.headers.get('Content-Length')) > 4 * 1024 * 1024) throw new Error('Content exceeds 4 MiB');
         const bytes = await response.arrayBuffer();
-        if (bytes.byteLength > 4 * 1024 * 1024) throw new Error('内容超过 4 MiB');
+        if (bytes.byteLength > 4 * 1024 * 1024) throw new Error('Content exceeds 4 MiB');
         if (ref.sha256 && window.crypto?.subtle) {
           const digest = await crypto.subtle.digest('SHA-256', bytes);
           const hex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
-          if (hex !== ref.sha256) throw new Error('附件校验失败');
+          if (hex !== ref.sha256) throw new Error('Attachment checksum mismatch');
         }
         const content = new TextDecoder().decode(bytes);
         box.replaceChildren();
         append(box, ref.encoding === 'json' || ref.artifact_ref.endsWith('.json') ? JSON.parse(content) : content, title);
       } catch (error) {
-        box.replaceChildren(node('p', 'muted', '加载失败：' + error.message));
-        const link = node('a', '', '下载原附件');
+        box.replaceChildren(node('p', 'muted', 'Could not load: ' + error.message));
+        const link = node('a', '', 'Download original attachment');
         link.href = fileURL(run, ref.artifact_ref);
         box.append(link);
       }
@@ -165,7 +165,7 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
   function data(parent, value, prefix = '', hideProtocol = true) {
     // One flat field list for structured evidence: no content / index accordion chains.
     if (value?.artifact_ref) {
-      attachment(parent, value, prefix || '附件');
+      attachment(parent, value, prefix || 'Attachment');
       return;
     }
     if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -182,7 +182,7 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
       }
       return;
     }
-    field(parent, prefix || '内容', value, hideProtocol);
+    field(parent, prefix || 'Content', value, hideProtocol);
   }
 
   function field(parent, name, value, hideProtocol = true) {
@@ -195,12 +195,12 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
         line.append(entry);
       }
     } else if (Array.isArray(value)) text(line, value.every(v => typeof v === 'number') ? JSON.stringify(value) : value.map(v => typeof v === 'string' ? v : JSON.stringify(v)).join('\n'));
-    else text(line, value === null ? '未提供' : String(value));
+    else text(line, value === null ? 'Not provided' : String(value));
     parent.append(line);
   }
 
   function tool(parent, value) {
-    const body = card(parent, '工具调用 · ' + (value.name || value.function?.name || '工具'));
+    const body = card(parent, 'Tool call · ' + (value.name || value.function?.name || 'Tool'));
     let args = value.arguments ?? value.function?.arguments ?? value.input ?? {};
     if (typeof args === 'string') {
       try {
@@ -210,7 +210,7 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
         return;
       }
     }
-    if (args && typeof args === 'object' && !Object.keys(args).length) body.append(node('p', 'muted', '本次调用未传入参数。'));
+    if (args && typeof args === 'object' && !Object.keys(args).length) body.append(node('p', 'muted', 'No arguments supplied for this call.'));
     else data(body, args, '', false);
     for (const [key, child] of Object.entries(value))
       if (!['kind', 'type', 'name', 'arguments', 'input', 'function'].includes(key) && !protocolKeys.has(key) && child != null) data(body, child, readable(key));
@@ -219,27 +219,27 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
   function feedback(parent, value) {
     const evidence = value.evidence || value;
     const outcome = evidence.outcome;
-    const body = card(parent, '工具反馈');
+    const body = card(parent, 'Tool feedback');
     if (Array.isArray(value.images) && value.images.length) {
       const gallery = node('div', 'image-gallery detail-gallery');
-      value.images.forEach((ref, i) => append(gallery, ref, '观测图像 ' + (i + 1)));
+      value.images.forEach((ref, i) => append(gallery, ref, 'Observation image ' + (i + 1)));
       body.append(gallery);
     }
     if (outcome) {
-      const meta = [evidence.step != null ? '控制步 ' + evidence.step : null, outcome.executed_steps != null ? '执行 ' + outcome.executed_steps + ' 步' : null, outcome.status].filter(v => v != null).join(' · ');
+      const meta = [evidence.step != null ? 'Control step ' + evidence.step : null, outcome.executed_steps != null ? 'Executed ' + outcome.executed_steps + ' steps' : null, outcome.status].filter(v => v != null).join(' · ');
       body.append(node('p', 'message-note', meta));
       data(body, outcome.data);
       for (const [key, child] of Object.entries(outcome))
         if (!['data', 'status', 'executed_steps'].includes(key)) data(body, child, readable(key));
       for (const [key, child] of Object.entries(evidence))
         if (!['outcome', 'step'].includes(key)) data(body, child, readable(key));
-    } else if (value.content != null || value.result != null) append(body, value.content ?? value.result, '返回内容');
+    } else if (value.content != null || value.result != null) append(body, value.content ?? value.result, 'Returned content');
     else data(body, evidence);
   }
 
   function append(parent, item, title) {
     if (item === null || item === undefined) {
-      parent.append(node('p', 'muted', '未提供内容'));
+      parent.append(node('p', 'muted', 'No content provided'));
       return;
     }
     if (typeof item === 'string') {
@@ -260,14 +260,14 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
     }
     if (item.start) {
       const start = item.start;
-      if (start.instructions) append(card(parent, '系统指令'), start.instructions, '系统指令');
-      if (start.prompt) append(card(parent, '任务输入'), start.prompt, '任务输入');
-      if (start.images?.length) append(card(parent, '初始观测'), start.images, '初始观测');
+      if (start.instructions) append(card(parent, 'System instructions'), start.instructions, 'System instructions');
+      if (start.prompt) append(card(parent, 'Task input'), start.prompt, 'Task input');
+      if (start.images?.length) append(card(parent, 'Initial observation'), start.images, 'Initial observation');
       if (start.tools?.length) {
         const tools = node('details', 'message-tools');
-        tools.append(node('summary', '', `可用工具（${start.tools.length}）`));
+        tools.append(node('summary', '', `Available tools (${start.tools.length})`));
         for (const tool of start.tools) {
-          const body = card(tools, tool.name || tool.function?.name || '工具');
+          const body = card(tools, tool.name || tool.function?.name || 'Tool');
           text(body, tool.description || tool.function?.description || '');
           if (tool.parameters || tool.function?.parameters) text(body, JSON.stringify(tool.parameters || tool.function.parameters, null, 2));
           for (const [key, child] of Object.entries(tool))
@@ -278,7 +278,7 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
       const settings = Object.fromEntries(Object.entries(start).filter(([key]) => !['instructions', 'prompt', 'images', 'tools'].includes(key)));
       if (Object.keys(settings).length) {
         const details = node('details', 'message-tools');
-        details.append(node('summary', '', '输出约束与会话设置'));
+        details.append(node('summary', '', 'Output constraints & session settings'));
         text(details, JSON.stringify(settings, null, 2));
         parent.append(details);
       }
@@ -299,7 +299,7 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
     }
     if (item.kind === 'call' && Array.isArray(item.calls)) {
       for (const call of item.calls) tool(parent, call);
-      if (!item.calls.length) parent.append(node('p', 'muted', '工具调用列表为空。'));
+      if (!item.calls.length) parent.append(node('p', 'muted', 'No tool calls in this list.'));
       for (const [key, child] of Object.entries(item))
         if (!['kind', 'calls'].includes(key) && !protocolKeys.has(key) && child != null) data(parent, child, readable(key));
       return;
@@ -317,13 +317,13 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
       return;
     }
     if ((item.type === 'image_url' || item.type === 'input_image') && (item.image_url?.url || item.image_url)) {
-      append(parent, item.image_url.url || item.image_url, '图像');
+      append(parent, item.image_url.url || item.image_url, 'Image');
       return;
     }
     if (item.role || item.type === 'message') {
-      const body = card(parent, roles[item.role] || item.role || '模型');
+      const body = card(parent, roles[item.role] || item.role || 'Model');
       if (item.content != null) append(body, item.content, title);
-      if (item.tool_calls) append(body, item.tool_calls, '工具调用');
+      if (item.tool_calls) append(body, item.tool_calls, 'Tool call');
       for (const [key, child] of Object.entries(item))
         if (!['role', 'type', 'content', 'tool_calls'].includes(key) && !protocolKeys.has(key)) data(body, child, readable(key));
       return;
@@ -335,9 +335,9 @@ function renderLLMContent(value, run, label = '消息', options = {}) {
       return;
     }
     if (Object.hasOwn(item, 'instruction') && Object.hasOwn(item, 'trigger')) {
-      data(parent, item.instruction, '任务');
+      data(parent, item.instruction, 'Task');
       const context = node('details', 'message-tools');
-      context.append(node('summary', '', '附加上下文'));
+      context.append(node('summary', '', 'Additional context'));
       data(context, item.trigger);
       parent.append(context);
       for (const [key, child] of Object.entries(item))

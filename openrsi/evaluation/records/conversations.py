@@ -12,7 +12,7 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
             return presenter.value(value)
         except (OSError, ValueError, KeyError) as exc:
             errors.append(str(exc))
-            return {"unavailable": "附件暂不可读取", "reference": value}
+            return {"unavailable": "Attachment temporarily unavailable", "reference": value}
 
     # Group service calls by their exact operation ID, scoped to an episode.
     for row in rows:
@@ -188,30 +188,34 @@ def conversations(rows, presenter, execution=None, *, operation_names=None, role
         failed = end and (
             end["event"] == "call.failed" or (shell_session and end["data"].get("returncode") != 0)
         )
-        status = "失败" if failed else "已返回" if end or output is not None else "等待响应"
+        status = (
+            "Failed" if failed else "Returned" if end or output is not None else "Awaiting response"
+        )
         if (
             not end
             and output is None
             and execution in {"completed", "error", "interrupted", "budget_exhausted"}
         ):
-            status = "未收到返回"
-        name = OPERATIONS.get((group["started"] or first)["data"].get("operation"), "模型交互")
+            status = "No response recorded"
+        name = OPERATIONS.get(
+            (group["started"] or first)["data"].get("operation"), "Model interaction"
+        )
         if group["native"]:
-            name = "模型决策"
+            name = "Model decision"
         if isinstance(output, dict) and output.get("kind") == "call":
-            name = OPERATIONS.get(output.get("name"), output.get("name", "工具调用"))
+            name = OPERATIONS.get(output.get("name"), output.get("name", "Tool call"))
         if isinstance(output, dict) and output.get("kind") == "error":
-            status = "失败"
+            status = "Failed"
         native_note = (
-            "本轮输入为初始化内容或新增工具反馈；此前上下文沿用同一会话，SDK 内部完整上下文不可见。"
+            "This input contains initialization or new tool feedback. Earlier context stays in the same session; the full SDK context is not exposed."
             if group["native"]
             else None
         )
         if shell_session:
             if not end:
-                status = "运行中" if execution in {None, "running"} else "未收到结束记录"
-            name = "Shell 模型会话（公开记录）"
-            native_note = "这是整个 shell 会话的公开记录，不是单轮模型请求；CLI 内部逐轮输入不可见，不能直接作为训练样本。"
+                status = "Running" if execution in {None, "running"} else "No end event recorded"
+            name = "Shell model session (public records)"
+            native_note = "Public records of the full shell session. Per-turn CLI inputs are not exposed; this is not a per-request training sample."
         unique = {r["event_id"]: r for r in group["rows"]}
         items.append(
             {

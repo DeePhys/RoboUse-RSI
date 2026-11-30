@@ -122,6 +122,53 @@ def test_live_update_pagination_and_no_duplicate_events(tmp_path):
     assert seen == events(run.root)
 
 
+@pytest.mark.parametrize("location", ["file", "category", "diagnostics"])
+def test_live_readers_reject_interaction_links_outside_run(tmp_path, location):
+    run = ExperimentRecorder(tmp_path / "run")
+    episode = run.episode()
+    episode.call("llm", "generate", lambda: "saved", "request", role="planner")
+    path = documents(episode)[0]
+    store = LiveExperiments(run.root)
+    # Warm the file reader before replacing a path with a link.
+    store.snapshot(".")
+    llm_window(store, ".")
+    if location == "file":
+        outside = tmp_path / "outside.json"
+        path.rename(outside)
+        path.symlink_to(outside)
+    elif location == "category":
+        parent = path.parent
+        outside = tmp_path / "outside-category"
+        parent.rename(outside)
+        parent.symlink_to(outside, target_is_directory=True)
+    else:
+        outside = tmp_path / "outside-diagnostics"
+        outside.mkdir()
+        path.rename(outside / ("llm-" + path.name))
+        (episode.directory / "diagnostics").symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ValueError, match="leaves"):
+        store.snapshot(".")
+    with pytest.raises(ValueError, match="leaves"):
+        llm_window(store, ".")
+
+
+def test_live_readers_report_in_run_interaction_file_links_without_reading_them(tmp_path):
+    run = ExperimentRecorder(tmp_path / "run")
+    episode = run.episode()
+    episode.call("llm", "generate", lambda: "saved", "request", role="planner")
+    path = documents(episode)[0]
+    target = run.root / "saved-interaction.json"
+    path.rename(target)
+    path.symlink_to(target)
+    store = LiveExperiments(run.root)
+    snapshot = store.snapshot(".")
+    assert not any(row["category"] == "llm" for row in snapshot["events"])
+    assert any("symbolic links" in error["error"] for error in snapshot["errors"])
+    window = llm_window(store, ".")
+    assert window["events"] == []
+    assert any("symbolic links" in error for error in window["errors"])
+
+
 def _worker(root, role):
     recorder = ExperimentRecorder(root, attach=True).episode()
     for index in range(4):

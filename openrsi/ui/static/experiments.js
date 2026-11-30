@@ -16,18 +16,18 @@
         for (const item of data.experiments) {
           const option = document.createElement("option");
           option.value = item.id;
-          option.textContent = `${item.label}（总时限 ${item.timeout_seconds} 秒）`;
+          option.textContent = `${item.label} (${item.timeout_seconds}s limit)`;
           choice.append(option);
         }
         const mode = document.getElementById("interface-mode");
-        if (mode) mode.textContent = "本地 · 已启用预配置实验启动";
+        if (mode) mode.textContent = "Local workspace · Experiment launcher enabled";
       }
       const job = data.job;
       const active = job && ["starting", "running", "cancelling"].includes(job.status);
       start.disabled = !!active || !choice.options.length;
       choice.disabled = !!active;
       cancel.disabled = !job || job.status !== "running";
-      status.textContent = job ? `${job.id} · ${job.status} · 已用 ${Math.round(((job.finished_at || Date.now()/1000)-job.started_at))} 秒 / ${job.timeout_seconds} 秒` : "就绪。启动后可在实验列表查看过程与保存的数据。";
+      status.textContent = job ? `${job.id} · ${job.status} · ${Math.round(((job.finished_at || Date.now()/1000)-job.started_at))}s / ${job.timeout_seconds}s elapsed` : "Ready. Launched runs and saved records will appear in the experiment list.";
     } catch (_) {
       /* The main dashboard reports connection failures. */
     }
@@ -42,7 +42,7 @@
         body: JSON.stringify(body)
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "启动失败");
+      if (!response.ok) throw new Error(result.error || "Launch failed");
       await refresh();
     } catch (error) {
       status.textContent = error.message;

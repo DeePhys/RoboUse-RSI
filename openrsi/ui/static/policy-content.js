@@ -45,20 +45,20 @@ function groupPolicyCalls(events, present) {
 function policyVector(buffer, ref) {
   const bytes = new Uint8Array(buffer),
     view = new DataView(buffer);
-  if (bytes.length < 10 || bytes[0] !== 147 || new TextDecoder().decode(bytes.slice(1, 6)) !== 'NUMPY') throw new Error('不是有效的 NumPy 数组');
+  if (bytes.length < 10 || bytes[0] !== 147 || new TextDecoder().decode(bytes.slice(1, 6)) !== 'NUMPY') throw new Error('Invalid NumPy array');
   const version = bytes[6],
     offset = version === 1 ? 10 : 12;
-  if (![1, 2, 3].includes(version) || bytes.length < offset) throw new Error('不支持的 NumPy 版本');
+  if (![1, 2, 3].includes(version) || bytes.length < offset) throw new Error('Unsupported NumPy version');
   const size = version === 1 ? view.getUint16(8, true) : view.getUint32(8, true);
-  if (offset + size > bytes.length) throw new Error('数组头不完整');
+  if (offset + size > bytes.length) throw new Error('Incomplete array header');
   const header = new TextDecoder().decode(bytes.slice(offset, offset + size));
   const dtype = header.match(/['"]descr['"]\s*:\s*['"]([<>|])([fiub])(\d+)['"]/);
   const shape = header.match(/['"]shape['"]\s*:\s*\(([^)]*)\)/);
-  if (!dtype || !shape) throw new Error('该数组类型请下载查看');
+  if (!dtype || !shape) throw new Error('Download to inspect this array type');
   const dims = shape[1].split(',').map(v => v.trim()).filter(Boolean).map(Number);
-  if (dims.length > 1 || dims.some(v => !Number.isSafeInteger(v) || v < 0) || (dims[0] ?? 1) > 256) throw new Error('大数组请下载查看');
-  if (ref.shape && JSON.stringify(dims) !== JSON.stringify(ref.shape)) throw new Error('数组形状校验失败');
-  if (ref.dtype && ref.dtype !== dtype[1] + dtype[2] + dtype[3]) throw new Error('数组类型校验失败');
+  if (dims.length > 1 || dims.some(v => !Number.isSafeInteger(v) || v < 0) || (dims[0] ?? 1) > 256) throw new Error('Download to inspect large arrays');
+  if (ref.shape && JSON.stringify(dims) !== JSON.stringify(ref.shape)) throw new Error('Array shape mismatch');
+  if (ref.dtype && ref.dtype !== dtype[1] + dtype[2] + dtype[3]) throw new Error('Array dtype mismatch');
   const count = dims[0] ?? 1,
     width = Number(dtype[3]),
     start = offset + size,
@@ -75,46 +75,46 @@ function policyVector(buffer, ref) {
     b1: 'getUint8'
   };
   const method = methods[dtype[2] + width];
-  if (!method) throw new Error('该数组类型请下载查看');
-  if (start + count * width !== bytes.length) throw new Error('数组数据长度不符');
+  if (!method) throw new Error('Download to inspect this array type');
+  if (start + count * width !== bytes.length) throw new Error('Array data length mismatch');
   return Array.from({
     length: count
   }, (_, i) => view[method](start + i * width, little));
 }
 
 function renderPolicyContent(value, run, {
-  label = '策略数据',
+  label = 'Policy data',
   actions = false,
   operation = ''
 } = {}) {
   const root = node('section', 'policy-content dialogue-section');
   root.append(node('h3', '', label));
   const names = {
-    instruction: '任务指令',
-    prompt: '任务提示',
-    state: '机器人状态',
-    observation: '观测',
-    vision: '相机',
-    images: '图像',
-    cam_head: '头部相机',
-    cam_left_wrist: '左腕相机',
-    cam_right_wrist: '右腕相机',
-    color: '彩色图像',
-    depth: '深度',
-    left_arm_joint_state: '左臂关节',
-    right_arm_joint_state: '右臂关节',
-    left_ee_joint_state: '左夹爪',
-    right_ee_joint_state: '右夹爪',
-    left_ee_pose: '左末端位姿',
-    right_ee_pose: '右末端位姿',
-    astra_meta: '观测信息',
-    step: '控制步',
-    actions: '动作序列',
-    action: '动作',
-    status: '状态',
-    success: '成功',
-    error: '错误',
-    error_type: '错误类型'
+    instruction: 'Task instruction',
+    prompt: 'Task prompt',
+    state: 'Robot state',
+    observation: 'Observation',
+    vision: 'Camera',
+    images: 'Image',
+    cam_head: 'Head camera',
+    cam_left_wrist: 'Left wrist camera',
+    cam_right_wrist: 'Right wrist camera',
+    color: 'RGB image',
+    depth: 'Depth',
+    left_arm_joint_state: 'Left arm joints',
+    right_arm_joint_state: 'Right arm joints',
+    left_ee_joint_state: 'Left gripper',
+    right_ee_joint_state: 'Right gripper',
+    left_ee_pose: 'Left end-effector pose',
+    right_ee_pose: 'Right end-effector pose',
+    astra_meta: 'Observation metadata',
+    step: 'Control step',
+    actions: 'Action sequence',
+    action: 'Action',
+    status: 'Status',
+    success: 'Succeeded',
+    error: 'Error',
+    error_type: 'Error type'
   };
   const readable = path => path.split('.').map(k => names[k] || k).join(' · ');
   const cache = new Map();
@@ -125,19 +125,19 @@ function renderPolicyContent(value, run, {
         signal: AbortSignal.timeout(15000)
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      if (Number(response.headers.get('Content-Length')) > 4 * 1024 * 1024) throw new Error('附件超过 4 MiB');
+      if (Number(response.headers.get('Content-Length')) > 4 * 1024 * 1024) throw new Error('Attachment exceeds 4 MiB');
       const bytes = await response.arrayBuffer();
-      if (bytes.byteLength > 4 * 1024 * 1024) throw new Error('附件超过 4 MiB');
+      if (bytes.byteLength > 4 * 1024 * 1024) throw new Error('Attachment exceeds 4 MiB');
       if (ref.sha256 && crypto.subtle) {
         const digest = await crypto.subtle.digest('SHA-256', bytes);
-        if ([...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('') !== ref.sha256) throw new Error('附件校验失败');
+        if ([...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('') !== ref.sha256) throw new Error('Attachment checksum mismatch');
       }
       return bytes;
     })());
     return cache.get(key);
   }
 
-  function link(parent, ref, title = '下载原附件') {
+  function link(parent, ref, title = 'Download original attachment') {
     const a = node('a', 'message-download', title);
     a.href = fileURL(run, ref.artifact_ref);
     parent.append(a);
@@ -151,7 +151,7 @@ function renderPolicyContent(value, run, {
     return out;
   }
 
-  function display(parent, v, title) {
+  function display(parent, v, title, compact = false) {
     if (v?.artifact_ref) {
       if (/\.(png|jpe?g|webp)$/i.test(v.artifact_ref)) {
         parent.append(imageTile({
@@ -162,7 +162,7 @@ function renderPolicyContent(value, run, {
         return;
       }
       if (v.encoding === 'json' || v.encoding === 'text' || v.encoding === 'ndarray') {
-        const slot = node('div', 'policy-loading', '正在加载…');
+        const slot = node('div', 'policy-loading', 'Loading…');
         parent.append(slot);
         (async () => {
           try {
@@ -177,7 +177,7 @@ function renderPolicyContent(value, run, {
               values.forEach((number, index) => numbers.append(node('span', 'policy-number', String(Number.isFinite(number) ? Number(number.toPrecision(6)) : number) + (index < values.length - 1 ? ', ' : ''))));
               numbers.append(document.createTextNode(']'));
               slot.append(numbers);
-              link(slot, v, '下载数组');
+              link(slot, v, 'Download array');
             } else {
               const text = new TextDecoder().decode(raw);
               if (v.encoding === 'json') fields(slot, JSON.parse(text));
@@ -191,19 +191,29 @@ function renderPolicyContent(value, run, {
         })();
         return;
       }
-      link(parent, v, '下载附件' + (v.shape ? ' · ' + v.shape.join(' × ') : ''));
+      link(parent, v, 'Download attachment' + (v.shape ? ' · ' + v.shape.join(' × ') : ''));
       return;
     }
     if (Array.isArray(v) && v.some(x => x && typeof x === 'object')) {
-      table(parent, v);
+      if (compact) {
+        const details = node('details', 'policy-nested-sequence');
+        details.append(node('summary', '', `${v.length} ${v.length === 1 ? 'record' : 'records'}`));
+        let built = false;
+        details.addEventListener('toggle', () => {
+          if (!details.open || built) return;
+          built = true;
+          table(details, v);
+        });
+        parent.append(details);
+      } else table(parent, v);
       return;
     }
-    parent.append(node('pre', 'message-text policy-numbers', v === null ? '未提供' : typeof v === 'object' ? JSON.stringify(v) : String(v)));
+    parent.append(node('pre', 'message-text policy-numbers', v === null ? 'Not provided' : typeof v === 'object' ? JSON.stringify(v) : String(v)));
   }
 
   function fields(parent, v) {
     if (v === null) {
-      parent.append(node('p', 'muted', operation === 'reset' ? '本次重置无数据载荷；调用状态见上方。' : '本次调用未提供数据。'));
+      parent.append(node('p', 'muted', operation === 'reset' ? 'This reset has no data payload. See the call status above.' : 'No data provided for this call.'));
       return;
     }
     if (Array.isArray(v) || typeof v !== 'object' || v.artifact_ref) {
@@ -230,18 +240,18 @@ function renderPolicyContent(value, run, {
       keys = [...new Set(maps.flatMap(m => [...m.keys()]))];
     const box = node('div', 'policy-sequence');
     parent.append(box);
-    const note = actions ? `预测 ${rows.length} 步动作；序号是本次预测内的顺序，不代表实际执行步数。` : `共 ${rows.length} 条记录`;
+    const note = actions ? `${rows.length} predicted actions. Indices refer to this prediction, not executed control steps.` : `${rows.length} records`;
     box.append(node('p', 'message-note', note));
-    box.append(node('p', 'message-note', '数组预览保留 6 位有效数字；悬停或下载可查看原始精度。'));
+    box.append(node('p', 'message-note', 'Previews use 6 significant digits. Hover or download for full precision.'));
     const controls = node('div', 'policy-pagination'),
-      previous = node('button', 'secondary', '上一页'),
-      next = node('button', 'secondary', '下一页'),
+      previous = node('button', 'secondary', 'Previous'),
+      next = node('button', 'secondary', 'Next'),
       range = node('span');
     controls.append(previous, range, next);
     box.append(controls);
     const viewport = node('div', 'policy-table-scroll');
     viewport.tabIndex = 0;
-    viewport.setAttribute('aria-label', '预测动作数值表，可横向滚动');
+    viewport.setAttribute('aria-label', `${actions ? 'Predicted action' : 'Recorded'} values. Scroll horizontally for more fields.`);
     box.append(viewport);
     let page = 0;
 
@@ -251,8 +261,10 @@ function renderPolicyContent(value, run, {
         t = node('table', 'policy-table'),
         head = node('thead'),
         tr = node('tr');
-      tr.append(node('th', '', actions ? '预测序号' : '序号'));
-      for (const key of keys) tr.append(node('th', '', readable(key) || '数值'));
+      // Reserve a readable width for every field, including nested record tables.
+      t.style.setProperty('--policy-columns', keys.length);
+      tr.append(node('th', '', actions ? 'Prediction index' : 'Index'));
+      for (const key of keys) tr.append(node('th', '', readable(key) || 'Value'));
       head.append(tr);
       t.append(head);
       const body = node('tbody');
@@ -261,7 +273,7 @@ function renderPolicyContent(value, run, {
         row.append(node('th', '', String(i + 1)));
         for (const key of keys) {
           const cell = node('td');
-          if (maps[i].has(key)) display(cell, maps[i].get(key), readable(key));
+          if (maps[i].has(key)) display(cell, maps[i].get(key), readable(key), true);
           else cell.append(node('span', '', '—'));
           row.append(cell);
         }
@@ -285,13 +297,13 @@ function renderPolicyContent(value, run, {
   }
   async function load(v, parent, seen = new Set()) {
     if (v?.artifact_ref && v.encoding === 'json') {
-      if (seen.has(v.artifact_ref)) throw new Error('附件循环引用');
+      if (seen.has(v.artifact_ref)) throw new Error('Circular attachment reference');
       seen.add(v.artifact_ref);
       await load(JSON.parse(new TextDecoder().decode(await read(v))), parent, seen);
     } else if (actions && Array.isArray(v)) table(parent, v);
     else fields(parent, v);
   }
-  const body = node('div', 'policy-loading', '正在加载…');
+  const body = node('div', 'policy-loading', 'Loading…');
   root.append(body);
   (async () => {
     try {

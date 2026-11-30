@@ -22,7 +22,7 @@ function collectCellExecutions(runtime, benchmark, dialogues, view) {
       if (receipt && (receipt.number == null || receipt.number === cell.number)) {
         cell.call_id = receipt.call_id;
         cell.receipt = next;
-        cell.link = receipt.number == null ? '相邻执行回执关联（旧格式）' : 'cell 编号与调用 ID 关联';
+        cell.link = receipt.number == null ? 'Linked by adjacent execution receipt (legacy format)' : 'Linked by cell number and call ID';
       }
     }
     const start = rows.find(r => r.episode_id === cell.episode && r.event === 'call.started' &&
@@ -49,7 +49,7 @@ function collectCellExecutions(runtime, benchmark, dialogues, view) {
       d.interaction?.feedback?.some(f => f.result?.call_id === cell.call_id)) : null;
     cell.llm_inside = start ? dialogues.filter(d => d.episode_id === cell.episode &&
       d.sequence > start.sequence && d.sequence < cell.end).length : null;
-    cell.status = cell.stopped ? '环境结束' : cell.error ? '代码异常' : '已完成';
+    cell.status = cell.stopped ? 'Environment ended' : cell.error ? 'Code error' : 'Completed';
     cells.push(cell);
   }
   return cells;

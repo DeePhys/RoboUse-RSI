@@ -80,21 +80,34 @@ def test_cell_links_recorded_model_turn_and_execution_feedback(browser):
             }
         },
     )
-    client.wait("!$('cells').hidden && $('cell-meta').textContent.includes('第 45 次调用')")
-    assert client.evaluate("$('cell-code').textContent") == code
-    assert client.evaluate("$('cell-status').textContent") == "代码异常"
-    assert "实际控制 1 步" in client.evaluate("$('cell-meta').textContent")
-    assert "关联模型交互 1" not in client.evaluate("$('cell-meta').textContent")
-    assert client.evaluate("document.querySelectorAll('#cell-call-body li').length") == 1
-    assert "0 张" in client.evaluate("$('cell-image-note').textContent")
-    client.evaluate("[...$('cell-actions').children].find(b=>b.textContent==='执行前画面').click()")
-    assert client.evaluate("$('scene-step').textContent") == "第 0 步"
-    client.evaluate("[...$('cell-actions').children].find(b=>b.textContent==='执行后画面').click()")
-    assert client.evaluate("$('scene-step').textContent") == "第 1 步"
-    client.evaluate(
-        "[...$('cell-actions').children].find(b=>b.textContent==='查看完整模型交互').click()"
+    client.wait("!$('cells').hidden && $('cell-meta').textContent.includes('Call 45')")
+    # The simplified activity view must still ingest the events used by cells and cameras.
+    assert client.evaluate(
+        "document.querySelectorAll('#panels > .panel').length === 2 && "
+        "!$('benchmark-events') && !$('runtime-events')"
     )
-    assert "第 45 次调用" in client.evaluate("$('detail-title').textContent")
+    assert client.evaluate(
+        "state.events.benchmark.length > 0 && state.events.runtime.length > 0 && "
+        "document.querySelectorAll('#scene-images img').length > 0"
+    )
+    assert client.evaluate("$('cell-code').textContent") == code
+    assert client.evaluate("$('cell-status').textContent") == "Code error"
+    assert "1 control step executed" in client.evaluate("$('cell-meta').textContent")
+    assert "Related model interaction 1" not in client.evaluate("$('cell-meta').textContent")
+    assert client.evaluate("document.querySelectorAll('#cell-call-body li').length") == 1
+    assert "0 images" in client.evaluate("$('cell-image-note').textContent")
+    client.evaluate(
+        "[...$('cell-actions').children].find(b=>b.textContent==='Before execution').click()"
+    )
+    assert client.evaluate("$('scene-step').textContent") == "Step 0"
+    client.evaluate(
+        "[...$('cell-actions').children].find(b=>b.textContent==='After execution').click()"
+    )
+    assert client.evaluate("$('scene-step').textContent") == "Step 1"
+    client.evaluate(
+        "[...$('cell-actions').children].find(b=>b.textContent==='View model interaction').click()"
+    )
+    assert "Call 45" in client.evaluate("$('detail-title').textContent")
     assert "NameError: unknown" in client.evaluate("$('detail-body').textContent")
     progress = episode.directory / "programs/session-state.json"
     progress.parent.mkdir(parents=True, exist_ok=True)
@@ -115,7 +128,7 @@ def test_cell_links_recorded_model_turn_and_execution_feedback(browser):
         )
     )
     client.wait(
-        "!$('method-state').hidden && $('method-state').textContent.includes('已提交 1 次')"
+        "!$('method-state').hidden && $('method-state').textContent.includes('1 executions used')"
     )
     assert client.evaluate(
         "!$('cells').hidden && $('cell-code').textContent.includes('robo.move()')"
@@ -124,7 +137,7 @@ def test_cell_links_recorded_model_turn_and_execution_feedback(browser):
         "(() => {resetStream(); return $('cells').hidden && $('method-state').hidden;})()"
     )
     client.wait("!$('cells').hidden && !$('method-state').hidden")
-    assert "第 45 次调用" in client.evaluate("$('cell-meta').textContent")
+    assert "Call 45" in client.evaluate("$('cell-meta').textContent")
 
 
 def test_cell_video_window_uses_recorded_frames_and_rejects_missing_mapping(browser):

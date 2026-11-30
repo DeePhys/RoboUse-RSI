@@ -31,7 +31,7 @@ def test_request_response_usage_become_one_interaction(tmp_path):
     )
     before = project(recorder)
     assert len(before["items"]) == 1
-    assert before["items"][0]["interaction"]["status"] == "等待响应"
+    assert before["items"][0]["interaction"]["status"] == "Awaiting response"
     episode.event(
         "llm",
         "request.submitted",
@@ -69,7 +69,7 @@ def test_request_response_usage_become_one_interaction(tmp_path):
     assert view["input"] == {"messages": ["actual input"]}
     assert view["output"] == {"text": "safe"}
     assert view["usage"] == {"input_tokens": 80, "output_tokens": 12, "cached_input_tokens": 32}
-    assert view["status"] == "已返回" and len(view["sources"]) == 4
+    assert view["status"] == "Returned" and len(view["sources"]) == 4
 
 
 def test_native_session_feedback_and_cumulative_tokens_are_not_misassigned(tmp_path):
@@ -135,7 +135,7 @@ def test_native_session_feedback_and_cumulative_tokens_are_not_misassigned(tmp_p
     )
     assert first["usage"] is None and second["usage"] is None
     assert result["sessions"][0]["usage"]["input_tokens"] == 140
-    assert all(item["status"] == "已返回" for item in [first, second])
+    assert all(item["status"] == "Returned" for item in [first, second])
 
 
 def test_incomplete_calls_scoping_and_status_only_events(tmp_path):
@@ -158,7 +158,10 @@ def test_incomplete_calls_scoping_and_status_only_events(tmp_path):
         episode.event("llm", "sdk.event", data={"session_id": identifier, "method": "status"})
     result = project(recorder, "interrupted")
     assert len(result["items"]) == 2
-    assert [v["interaction"]["status"] for v in result["items"]] == ["失败", "未收到返回"]
+    assert [v["interaction"]["status"] for v in result["items"]] == [
+        "Failed",
+        "No response recorded",
+    ]
     assert [v["interaction"]["input"] for v in result["items"]] == ["a", "b"]
 
 
@@ -217,8 +220,8 @@ def test_shell_session_is_visible_without_fabricating_training_turns(tmp_path):
     assert len(after["items"]) == 1
     item = after["items"][0]["interaction"]
     assert item["native"] and item["usage"] is None
-    assert item["title"] == "Shell 模型会话（公开记录）"
-    assert "不是单轮" in item["note"]
+    assert item["title"] == "Shell model session (public records)"
+    assert "not a per-request training sample" in item["note"]
     assert after["sessions"][0]["usage"]["input_tokens"] == 20
     assert dialogue(events(recorder.root, category="llm"), {}) is None
     episode.finish("completed")

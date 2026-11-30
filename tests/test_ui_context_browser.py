@@ -28,18 +28,18 @@ def test_llm_image_captions_keep_duplicate_train_and_live_occurrences(browser):
     payload = json.dumps({"prompt": "Retained observations", "images": images})
     options = json.dumps({"imageContext": contexts})
     result = client.evaluate(
-        f"(() => {{const view=renderLLMContent({payload}, 'run', '模型输入', {options});"
+        f"(() => {{const view=renderLLMContent({payload}, 'run', 'Model input', {options});"
         "return {captions:[...view.querySelectorAll('figcaption')].map(x=>x.textContent),"
         "alt:[...view.querySelectorAll('img')].map(x=>x.alt)};})()"
     )
     expected = [
-        "专家示范 · step 0",
-        "本回合历史 · step 411",
-        "来源未标注",
-        "来源未标注",
-        "当前观测 · step 417",
-        "来源未标注",
-        "来源未标注",
+        "Expert demonstration · step 0",
+        "Episode history · step 411",
+        "Source not recorded",
+        "Source not recorded",
+        "Current observation · step 417",
+        "Source not recorded",
+        "Source not recorded",
     ]
     assert result["captions"] == expected
     assert result["alt"] == expected
@@ -53,12 +53,12 @@ def test_typed_llm_image_captions_use_metadata_only_when_supplied(browser):
         {"imageContext": [{"reference": reference, "source": "LIVE", "step": 0, "current": True}]}
     )
     result = client.evaluate(
-        f"[renderLLMContent({payload}, 'run', '初始观测', {options}),"
-        f"renderLLMContent({payload}, 'run', '初始观测'),"
-        f"renderLLMContent({payload}, 'run', '初始观测', {{imageContext:[]}})]"
+        f"[renderLLMContent({payload}, 'run', 'Initial observation', {options}),"
+        f"renderLLMContent({payload}, 'run', 'Initial observation'),"
+        f"renderLLMContent({payload}, 'run', 'Initial observation', {{imageContext:[]}})]"
         ".map(view=>view.querySelector('figcaption').textContent)"
     )
-    assert result == ["当前观测 · step 0", "初始观测", "来源未标注"]
+    assert result == ["Current observation · step 0", "Initial observation", "Source not recorded"]
 
 
 def test_image_captions_follow_public_occurrences_when_reading_view_reorders_fields(browser):
@@ -81,11 +81,11 @@ def test_image_captions_follow_public_occurrences_when_reading_view_reorders_fie
         }
     )
     captions = client.evaluate(
-        f"[...renderLLMContent({payload}, 'run', '模型输入', {options})"
+        f"[...renderLLMContent({payload}, 'run', 'Model input', {options})"
         ".querySelectorAll('figcaption')].map(x=>x.textContent)"
     )
     # The reading view shows messages first, although the public input lists images first.
-    assert captions == ["当前观测 · step 417", "专家示范 · step 10"]
+    assert captions == ["Current observation · step 417", "Expert demonstration · step 10"]
 
 
 def test_aliased_image_objects_with_conflicting_provenance_remain_unknown(browser):
@@ -95,7 +95,7 @@ def test_aliased_image_objects_with_conflicting_provenance_remain_unknown(browse
         "const options={imageContext:["
         "{reference:ref,source:'TRAIN',step:0,current:false},"
         "{reference:ref,source:'LIVE',step:1,current:true}]};"
-        "return [...renderLLMContent({images:[ref,ref]},'run','模型输入',options)"
+        "return [...renderLLMContent({images:[ref,ref]},'run','Model input',options)"
         ".querySelectorAll('figcaption')].map(x=>x.textContent);})()"
     )
-    assert captions == ["来源未标注", "来源未标注"]
+    assert captions == ["Source not recorded", "Source not recorded"]

@@ -16,7 +16,7 @@ def test_launcher_mode_keeps_directory_marker_and_list_refresh(browser):  # noqa
     )
     client.wait("!document.querySelector('#experiment-launch').hidden")
     assert client.evaluate("!!document.getElementById('root')")
-    assert "已启用" in client.evaluate("document.getElementById('interface-mode').textContent")
+    assert "enabled" in client.evaluate("document.getElementById('interface-mode').textContent")
     client.evaluate("refreshRuns()")
     client.wait("!state.listError && state.runs.length > 0")
     assert client.evaluate("document.getElementById('root').textContent.length > 0")
@@ -47,15 +47,19 @@ def test_plan_and_budget_projection_is_literal_and_updates(browser):  # noqa: F8
         "recovery_stack": [{"target_change": "repair", "parent": "step-2"}],
     }
     state.write_text(json.dumps(value))
-    client.wait("document.querySelector('#method-state').textContent.includes('恢复栈 · 1')")
+    client.wait(
+        "document.querySelector('#method-state').textContent.includes('Recovery stack · 1')"
+    )
     assert client.evaluate("document.querySelectorAll('#method-state img').length") == 0
-    assert "已验证完成 · first" in client.evaluate(
+    assert "Verified complete · first" in client.evaluate(
         "document.querySelector('#method-state').textContent"
     )
     value["steps"][1]["status"] = "completed"
     value["recovery_stack"] = []
     state.write_text(json.dumps(value))
-    client.wait("document.querySelector('#method-state').textContent.includes('恢复栈 · 0')")
+    client.wait(
+        "document.querySelector('#method-state').textContent.includes('Recovery stack · 0')"
+    )
     path = episode.directory / "programs/session-state.json"
     path.parent.mkdir(parents=True)
     path.write_text(
@@ -74,7 +78,7 @@ def test_plan_and_budget_projection_is_literal_and_updates(browser):  # noqa: F8
             }
         )
     )
-    client.wait("document.querySelector('#method-state').textContent.includes('累计动作 7 步')")
+    client.wait("document.querySelector('#method-state').textContent.includes('7 total steps')")
     text = client.evaluate("document.querySelector('#method-state').textContent")
-    assert "已提交 2 次，剩余 1 次" in text
-    assert "本场景动作剩余 4 步" in text and "探索时间剩余 40.0 秒" in text
+    assert "2 executions used · 1 remaining" in text
+    assert "4 scene steps left" in text and "40.0s exploration time remaining" in text

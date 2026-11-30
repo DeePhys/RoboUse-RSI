@@ -139,20 +139,21 @@ def test_llm_call_number_survives_window_truncation_and_filtering(browser, monke
     call(45)
     client.wait("llmState.items.length === 1 && llmState.items[0].interaction.turn === 45")
     client.evaluate("showDialogue(llmState.items[0])")
-    assert client.evaluate("$('detail-title').textContent") == "第 45 次调用 · 模型交互"
+    assert client.evaluate("$('detail-title').textContent") == "Call 45 · Model interaction"
     client.evaluate("$('detail-dialog').close()")
     call(46)
     client.wait(
         "llmState.truncated && llmState.items.length === 1 && llmState.items[0].interaction.turn === 46"
     )
-    assert "第 46 次调用" in client.evaluate("$('llm-events').textContent")
-    assert "当前窗口" in client.evaluate("$('llm-count').textContent")
-    assert "首条不一定是第 1 次调用" in client.evaluate("$('llm-usage').textContent")
+    assert "Call 46" in client.evaluate("$('llm-events').textContent")
+    assert "Current window" in client.evaluate("$('llm-count').textContent")
+    assert "the first item may not be call 1" in client.evaluate("$('llm-usage').textContent")
     client.evaluate("state.search='request 46'; drawDialogues(); showDialogue(llmState.items[0])")
-    assert client.evaluate("$('detail-title').textContent") == "第 46 次调用 · 模型交互"
+    assert client.evaluate("$('detail-title').textContent") == "Call 46 · Model interaction"
     # Missing recorded turn information must never become a fabricated window ordinal.
     assert (
-        client.evaluate("dialogueTitle({interaction:{title:'模型交互',turn:null}})") == "模型交互"
+        client.evaluate("dialogueTitle({interaction:{title:'Model interaction',turn:null}})")
+        == "Model interaction"
     )
 
 
@@ -167,13 +168,106 @@ def test_dataset_export_failure_is_visible_without_changing_task_score(browser):
     atomic_json(path, manifest)
     client.wait("!$('recording-status').hidden")
     text = client.evaluate("$('recording-status').textContent")
-    assert "原始交互记录已保留" in text and "NotImplementedError" in text
-    assert "视频预览生成失败" in text and "encoder unavailable" in text
-    assert client.evaluate("$('verdict').textContent") == "尚未评分"
+    assert "original interaction logs preserved" in text and "NotImplementedError" in text
+    assert "Video preview export failed" in text and "encoder unavailable" in text
+    assert client.evaluate("$('verdict').textContent") == "Not evaluated"
     manifest["recording"].pop("finalization_error")
     manifest["recording"].pop("media_export")
     atomic_json(path, manifest)
     client.wait("$('recording-status').hidden")
+
+
+def test_workspace_headline_shows_method_and_supports_older_manifests(browser):
+    from openrsi.utils.io.json import atomic_json
+
+    client, episode = browser
+    path = episode.experiment.root / "manifest.json"
+    manifest = json.loads(path.read_text())
+    manifest["name"] = "pack-spotter-five-s0-l4-v1"
+    manifest["experiment"]["name"] = manifest["name"]
+    manifest["experiment"]["task"] = "pack_objects_into_box"
+    manifest["experiment"]["benchmark"] = "robodojo"
+    manifest["experiment"]["method"] = "supervised-policy"
+    atomic_json(path, manifest)
+    client.wait("$('run-title').textContent === 'Pack objects into box'")
+    assert client.evaluate("$('run-identifier').textContent") == "Spotter"
+    assert client.evaluate("!$('run-identifier').hidden && state.key === 'run'")
+    assert client.evaluate("$('run-benchmark').textContent") == "RoboDojo"
+    assert client.evaluate("!$('run-benchmark').hidden")
+    manifest["experiment"]["benchmark"] = "robocasa"
+    manifest["experiment"]["method"] = {"name": "robo_icl"}
+    atomic_json(path, manifest)
+    client.wait("$('run-benchmark').textContent === 'RoboCasa'")
+    assert client.evaluate("$('run-identifier').textContent") == "RoboICL"
+    manifest["experiment"].pop("task")
+    manifest["experiment"].pop("benchmark")
+    manifest["experiment"].pop("method")
+    atomic_json(path, manifest)
+    client.wait("$('run-title').textContent === 'pack-spotter-five-s0-l4-v1'")
+    assert client.evaluate("$('run-identifier').textContent") == "Method not recorded"
+    assert client.evaluate("!$('run-identifier').hidden && state.key === 'run'")
+    assert client.evaluate("$('run-benchmark').hidden && !$('run-benchmark').textContent")
+
+
+def test_directory_warning_disclosure_preserves_details_and_keeps_errors_visible(browser):
+    client, _ = browser
+    client.evaluate(
+        "state.paused=true; state.directoryErrors=1; "
+        "state.listError='Metadata exceeds the display limit'; state.error=''; notices()"
+    )
+    assert client.evaluate("!$('notice').hidden && !$('notice').open")
+    assert client.evaluate("$('notice-summary').textContent") == "1 recording needs attention"
+    client.evaluate("$('notice').querySelector('summary').click(); notices()")
+    assert client.evaluate("$('notice').open")
+    assert "Metadata exceeds" in client.evaluate("$('notice-details').textContent")
+    client.evaluate("state.error='Connection lost'; notices(); $('notice').open=false")
+    assert client.evaluate("!$('connection-error').hidden")
+    assert client.evaluate("$('connection-error').textContent") == "Connection lost"
+    client.evaluate("state.directoryErrors=0; state.listError=''; state.error=''; notices()")
+    assert client.evaluate("$('notice').hidden && $('connection-error').hidden")
+
+
+def test_activity_filters_keep_selection_visible_and_reset_both_streams(browser):
+    client, episode = browser
+    episode.event(
+        "llm",
+        "call.started",
+        operation_id="planning",
+        role="planner",
+        data={"operation": "generate", "input_ref": {"prompt": "Choose an action"}},
+    )
+    episode.event(
+        "llm",
+        "call.completed",
+        operation_id="planning",
+        role="planner",
+        data={"operation": "generate", "output_ref": {"text": "Use the policy"}},
+    )
+    episode.call("policy", "reset", lambda: None, None, role="vla")
+    client.wait("llmState.items.length === 1 && state.events.policy.length === 1")
+    client.evaluate("$('activity-filters').querySelector('summary').click()")
+    client.evaluate("$('role').value='planner'; $('role').dispatchEvent(new Event('change'))")
+    assert client.evaluate("$('filter-count').textContent") == "1"
+    assert client.evaluate("document.querySelectorAll('#policy-events .event').length") == 0
+    assert client.evaluate("document.querySelectorAll('#llm-events .event').length") == 1
+    client.evaluate(
+        "$('role').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}))"
+    )
+    assert client.evaluate("!$('activity-filters').open && !$('filter-count').hidden")
+    client.evaluate("refreshRuns()")
+    assert client.evaluate("state.role === 'planner' && $('filter-count').textContent === '1'")
+    client.evaluate(
+        "$('activity-filters').querySelector('summary').click(); $('clear-filters').click()"
+    )
+    assert client.evaluate("$('filter-count').hidden && $('clear-filters').disabled")
+    assert client.evaluate("document.querySelectorAll('#policy-events .event').length") == 1
+    client.evaluate("$('episode').selectedIndex=1; $('episode').dispatchEvent(new Event('change'))")
+    client.wait("state.cursor !== '' && llmState.items.length === 1")
+    client.evaluate("$('role').value='planner'; $('role').dispatchEvent(new Event('change'))")
+    assert client.evaluate("$('filter-count').textContent") == "2"
+    client.evaluate("$('clear-filters').click()")
+    client.wait("state.cursor !== '' && state.events.policy.length === 1")
+    assert client.evaluate("!state.episode && !state.role && $('filter-count').hidden")
 
 
 @pytest.mark.parametrize(
@@ -248,7 +342,7 @@ def test_llm_outputs_show_tools_and_parameters(browser, payload, expected):
     client, _ = browser
     result = client.evaluate(f"renderLLMContent({json.dumps(payload)}, 'run').textContent")
     assert all(text in result for text in expected), result
-    assert "本次调用未传入参数" not in result
+    assert "No arguments supplied for this call" not in result
 
 
 def test_policy_card_pairs_input_output_and_refreshes_open_dialog(browser):
@@ -274,7 +368,7 @@ def test_policy_card_pairs_input_output_and_refreshes_open_dialog(browser):
         "document.querySelectorAll('#detail-body img').length === 3 && [...document.querySelectorAll('#detail-body img')].every(i=>i.complete && i.naturalWidth>0)"
     )
     assert "Put the car inside the box" in client.evaluate("$('detail-body').textContent")
-    assert "策略正在执行" in client.evaluate("$('detail-body').textContent")
+    assert "Policy is running" in client.evaluate("$('detail-body').textContent")
     episode.event(
         "policy",
         "call.completed",
@@ -286,7 +380,7 @@ def test_policy_card_pairs_input_output_and_refreshes_open_dialog(browser):
         },
     )
     client.wait(
-        "$('detail-body').textContent.includes('预测 12 步动作') && !document.querySelector('#detail-body .policy-loading')"
+        "$('detail-body').textContent.includes('12 predicted actions') && !document.querySelector('#detail-body .policy-loading')"
     )
     assert client.evaluate("state.events.policy.length") == 1
     assert client.evaluate("state.selected.policyCall.sources.length") == 2
@@ -294,7 +388,7 @@ def test_policy_card_pairs_input_output_and_refreshes_open_dialog(browser):
     assert "0.4" in client.evaluate("$('detail-body').textContent")
     assert client.evaluate("document.querySelectorAll('#detail-body img').length") == 3
     client.evaluate(
-        "[...document.querySelectorAll('#detail-body button')].find(b=>b.textContent==='下一页').click()"
+        "[...document.querySelectorAll('#detail-body button')].find(b=>b.textContent==='Next').click()"
     )
     assert "11–12 / 12" in client.evaluate("$('detail-body').textContent")
     client.evaluate("$('detail-dialog').close()")
@@ -302,7 +396,7 @@ def test_policy_card_pairs_input_output_and_refreshes_open_dialog(browser):
     episode.call("policy", "reset", lambda: None, None, role="vla")
     client.wait("state.events.policy.length === 2")
     client.evaluate("showEvent(state.events.policy[1])")
-    client.wait("$('detail-body').textContent.includes('本次重置无数据载荷')")
+    client.wait("$('detail-body').textContent.includes('This reset has no data payload')")
 
 
 def test_policy_grouping_keeps_scopes_failures_and_orphans(browser):
@@ -342,7 +436,7 @@ def test_empty_tool_args_and_direct_call_notes_are_distinct(browser):
     empty = client.evaluate(
         "renderLLMContent({kind:'call',calls:[{name:'plan.read',arguments:{}}]},'run').textContent"
     )
-    assert "plan.read" in empty and "本次调用未传入参数" in empty
+    assert "plan.read" in empty and "No arguments supplied for this call" in empty
     direct = client.evaluate(
         "renderLLMContent({kind:'call',name:'pi0_pick',arguments:{prompt:'Pick the car'},note:'Inspect after execution'},'run').textContent"
     )

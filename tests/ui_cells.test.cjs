@@ -80,7 +80,7 @@ test('counts recorded controls within a cell and links the exact receipt', () =>
   assert.equal(c.controls, 2);
   assert.equal(c.before, 0);
   assert.equal(c.after, 2);
-  assert.equal(c.status, '代码异常');
+  assert.equal(c.status, 'Code error');
   assert.equal(c.interaction, llm);
   assert.equal(c.llm_inside, 0);
 });
