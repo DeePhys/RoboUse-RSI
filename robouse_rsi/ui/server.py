@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
 from robouse_rsi.ui.conversations import conversations
 from robouse_rsi.ui.presentation import EventPresentation
-from robouse_rsi.website import STATIC_ROOT
+from robouse_rsi.utils.paths import bundled_root
 
 STATIC = Path(__file__).with_name("static")
 VIEWER_FILES = {
@@ -273,7 +273,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif url.path == "/api/file":
             self.send_file(store.attachment(get("run", "."), get("path", "")))
         elif url.path.startswith("/demo/"):
-            root = STATIC_ROOT / "ui"
+            root = bundled_root() / "website/static/ui"
             relative = url.path.removeprefix("/demo/") or "index.html"
             path = (root / relative).resolve()
             if path.is_relative_to(root.resolve()) and path.is_file():

@@ -112,12 +112,12 @@ def website(argv=None):
     from functools import partial
     from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-    from robouse_rsi.website import STATIC_ROOT
+    from robouse_rsi.utils.paths import bundled_root
 
     parser = argparse.ArgumentParser(description="Serve the bundled RoboUse-RSI project website.")
     parser.add_argument("--port", type=int, default=8092)
     args = parser.parse_args(argv)
-    handler = partial(SimpleHTTPRequestHandler, directory=STATIC_ROOT)
+    handler = partial(SimpleHTTPRequestHandler, directory=bundled_root() / "website/static")
     with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
         print(f"RoboUse-RSI website: http://127.0.0.1:{server.server_port}/", flush=True)
         try:

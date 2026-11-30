@@ -6,17 +6,10 @@ from pathlib import Path
 from robouse_rsi.utils.paths import package_resource
 
 
-def _prompt_path(value):
-    path = Path(value).expanduser()
-    if path.parts[:1] == ("openrsi",):
-        return Path("robouse_rsi", *path.parts[1:])
-    return path
-
-
 def read_prompt(value, *, base=None):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Prompt source must be a nonempty path")
-    source = _prompt_path(value)
+    source = Path(value).expanduser()
     if source.parts[:2] in (("robouse_rsi", "methods"), ("robouse_rsi", "config")):
         source = package_resource(".".join(source.parts[:2]), *source.parts[2:])
     elif not source.is_absolute() and base is not None:
@@ -71,7 +64,7 @@ def resolve_prompt_paths(value, *, base):
             return None
         if not isinstance(source, str) or not source.strip():
             raise ValueError("Prompt source must be a nonempty path or null")
-        parsed = _prompt_path(source)
+        parsed = Path(source).expanduser()
         if parsed.is_absolute() or parsed.parts[:2] in (
             ("robouse_rsi", "methods"),
             ("robouse_rsi", "config"),

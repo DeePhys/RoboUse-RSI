@@ -5,13 +5,13 @@ import json
 import os
 from pathlib import Path
 
-from robouse_rsi.utils.paths import PACKAGE_ROOT, PROJECT_ROOT, external_assets
+from robouse_rsi.utils.paths import PROJECT_ROOT, bundled_root, external_assets
 
 
 def descriptor(name="robodojo-shell"):
     if name != "robodojo-shell":
         raise ValueError(f"Unknown task pack: {name}")
-    manifest = PACKAGE_ROOT / "assets/manifests/task-packs.json"
+    manifest = bundled_root() / "assets/manifests/task-packs.json"
     return json.loads(manifest.read_text())[name]
 
 

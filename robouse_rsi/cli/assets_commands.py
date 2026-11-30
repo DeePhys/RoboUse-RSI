@@ -55,9 +55,13 @@ def download(argv=None):
     parser.add_argument("--allow-proxy", action="store_true")
     args = parser.parse_args(argv)
     from robouse_rsi.assets.manifest import download_manifest
+    from robouse_rsi.utils.paths import bundled_root
 
+    manifest = args.manifest
+    if manifest.parent == Path("assets/manifests") and not manifest.exists():
+        manifest = bundled_root() / manifest
     receipts = download_manifest(
-        json.loads(args.manifest.read_text()),
+        json.loads(manifest.read_text()),
         args.destination,
         workers=args.workers,
         allow_proxy=args.allow_proxy,

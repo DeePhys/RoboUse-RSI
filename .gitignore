@@ -49,5 +49,4 @@ runs/
 /third_party/LLaMA-Factory/
 
 # Local service credentials and machine paths
-/robouse_rsi/config/env.sh
-/environment/env.sh
+env.sh

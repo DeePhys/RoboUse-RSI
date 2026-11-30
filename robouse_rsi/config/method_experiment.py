@@ -53,7 +53,7 @@ def document_path(value, base):
     path = Path(value).expanduser()
     if (
         len(path.parts) >= 2
-        and path.parts[0] in {"robouse_rsi", "openrsi"}
+        and path.parts[0] == "robouse_rsi"
         and path.parts[1] in {"config", "methods", "recipes"}
     ):
         return package_resource(f"robouse_rsi.{path.parts[1]}", *path.parts[2:])

@@ -30,16 +30,10 @@ done
 # Remember the requested condition before machine configuration can alter it.
 requested_spotter_preset="${ROBOUSE_RSI_SPOTTER_PRESET:-}"
 requested_spotter_family="${FAMILY_OVERRIDE:-}"
-if [ "$PREVIEW" = 0 ]; then
-  machine_config=environment/env.sh
-  if [[ ! -f "$machine_config" ]]; then
-    machine_config=robouse_rsi/config/env.sh
-  fi
-  if [[ -f "$machine_config" ]]; then
-    set +u
-    source "$machine_config"
-    set -u
-  fi
+if [[ "$PREVIEW" = 0 && -f environment/env.sh ]]; then
+  set +u
+  source environment/env.sh
+  set -u
 fi
 if [ -n "$requested_spotter_preset" ]; then
   python3 - "$requested_spotter_preset" "$requested_spotter_family" <<'PY'

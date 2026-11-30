@@ -79,9 +79,9 @@ class RuntimeIntegrationTests(unittest.TestCase):
         self.assertFalse((benchmark / "snapshot_bridge.py").exists())
 
     def test_recovery_uses_explicit_names(self):
-        recovery = ROOT / "robouse_rsi" / "runtime" / "recovery"
+        recovery = ROOT / "robouse_rsi" / "orchestration" / "recovery"
         self.assertTrue(recovery.is_dir())
-        for path in recovery.glob("*.py"):
+        for path in recovery.rglob("*.py"):
             source = path.read_text()
             self.assertNotIn("cf_branch", source, path)
             self.assertNotIn("_cf_", source, path)

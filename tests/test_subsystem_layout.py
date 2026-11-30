@@ -40,22 +40,23 @@ def test_every_relocated_python_module_has_a_discoverable_destination(manifest):
     moves = json.loads((asset_file(f"tests/fixtures/migrations/{manifest}.json")).read_text())[
         "moves"
     ]
+    # Some historical moves also list documentation, which is maintained separately.
+    restored = json.loads(
+        asset_file("tests/fixtures/migrations/method-extension-migration.json").read_text()
+    )["moves"].values()
     for old, new in moves.items():
+        if not new.endswith(".py"):
+            continue
         assert (ROOT / new).is_file(), (old, new)
-        # The latest split deliberately restores method-owned source paths.
-        restored = json.loads(
-            (asset_file("tests/fixtures/migrations/method-extension-migration.json")).read_text()
-        )["moves"].values()
         if (
             old != new
             and old not in restored
             and old != "robouse_rsi/execution/policies/icl/__init__.py"
         ):
             assert not (ROOT / old).is_file(), old
-        if new.endswith(".py"):
-            module = new.removesuffix("/__init__.py").removesuffix(".py").replace("/", ".")
-            spec = importlib.util.find_spec(module)
-            assert spec is not None and spec.origin == str(ROOT / new), module
+        module = new.removesuffix("/__init__.py").removesuffix(".py").replace("/", ".")
+        spec = importlib.util.find_spec(module)
+        assert spec is not None and spec.origin == str(ROOT / new), module
 
 
 def test_deployment_catalog_resolves_both_models_and_method_policies():

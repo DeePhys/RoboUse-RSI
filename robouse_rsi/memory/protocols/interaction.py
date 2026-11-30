@@ -166,7 +166,3 @@ class StructuredContextProtocol:
 
     def encode_gap(self, gap):
         return ToolCallProtocol().encode_gap(gap)
-
-
-# Import name used by existing external plugins.
-OpenRSIInteractionProtocol = RoboUseRSIInteractionProtocol

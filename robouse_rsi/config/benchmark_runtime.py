@@ -4,13 +4,13 @@ import json
 import os
 import sys
 from importlib.metadata import PackageNotFoundError, version
-from pathlib import Path
 
-from robouse_rsi.utils.paths import PROJECT_ROOT
+from robouse_rsi.utils.paths import PROJECT_ROOT, bundled_root
 
 
 def profile(name):
-    return json.loads(Path(__file__).with_name("benchmark-runtimes.json").read_text())[name]
+    manifest = bundled_root() / "environment/benchmarks/benchmark-runtimes.json"
+    return json.loads(manifest.read_text())[name]
 
 
 def simulator_python(name="robodojo", explicit=None):

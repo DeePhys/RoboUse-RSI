@@ -1,10 +1,32 @@
 """Stable project paths, independent of caller module depth."""
 
 import os
+from functools import lru_cache
+from importlib.metadata import distribution
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_ROOT = PROJECT_ROOT / "robouse_rsi"
+
+
+@lru_cache(maxsize=1)
+def bundled_root():
+    """Root containing website/, assets/ and environment/ in source or installed form."""
+    if (PROJECT_ROOT / "pyproject.toml").is_file() and (PROJECT_ROOT / "website/static").is_dir():
+        return PROJECT_ROOT
+    # pip --target places shared data beside the package.
+    shared = PROJECT_ROOT / "share/robouse-rsi"
+    if (shared / "website/static/index.html").is_file():
+        return shared
+    # RECORD locates the actual installation prefix, including user installs.
+    dist = distribution("RoboUse-RSI")
+    marker = ("share", "robouse-rsi", "website", "static", "index.html")
+    for entry in dist.files or ():
+        if entry.parts[-len(marker) :] == marker:
+            index = Path(dist.locate_file(entry))
+            if index.is_file():
+                return index.resolve().parents[2]
+    raise FileNotFoundError("RoboUse-RSI shared resources are missing from this installation")
 
 
 def external_assets():

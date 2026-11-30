@@ -158,10 +158,12 @@ def test_viewer_scopes_deep_link_and_switches_episodes(browser):
 
 
 def test_packaged_recording_opens_in_viewer_and_website(browser):
-    from robouse_rsi.website import STATIC_ROOT
+    from robouse_rsi.utils.paths import bundled_root
 
     client, _ = browser
-    episode = json.loads((STATIC_ROOT / "ui/recordings/fold_clothes/episode.json").read_bytes())
+    episode = json.loads(
+        (bundled_root() / "website/static/ui/recordings/fold_clothes/episode.json").read_bytes()
+    )
     client.evaluate("document.querySelector('.demo-link').click()")
     client.wait("document.getElementById('cam-img-1')?.naturalWidth > 0")
     assert client.evaluate("document.querySelectorAll('.ev-item').length") == len(episode["events"])

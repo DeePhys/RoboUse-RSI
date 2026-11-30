@@ -211,7 +211,3 @@ def serve_policy(config, socket_path, *, preload=False):
         thread.join(timeout=1)
     if errors:
         raise RuntimeError("RoboScope policy initialization failed") from errors[0]
-
-
-# Import name used by existing external plugins.
-OpenRSIPolicy = RoboUseRSIPolicy

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.method_experiment import document_path
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
@@ -54,7 +55,10 @@ class LaunchConfig:
 
     @classmethod
     def load(cls, path, *, overrides=None):
-        source = Path(path).expanduser().resolve()
+        source = Path(path).expanduser()
+        if not source.is_absolute() and not source.exists():
+            source = document_path(str(source), Path.cwd())
+        source = source.resolve()
         data = load_mapping(source)
         if "components" in data or "extends" in data or data.get("schema_version") in (2, 3):
             from robouse_rsi.config.method import prepare_method

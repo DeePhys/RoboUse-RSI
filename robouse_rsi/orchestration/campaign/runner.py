@@ -97,8 +97,6 @@ class CampaignRunner:
         except KeyError:
             name = stage["executor"]
             matches = list(entry_points(group="robouse_rsi.trial_executors", name=name))
-            if not matches:
-                matches = list(entry_points(group="openrsi.trial_executors", name=name))
             if len(matches) != 1:
                 raise ValueError(f"Unknown or ambiguous campaign executor: {name}") from None
             executor = matches[0].load()()

@@ -18,3 +18,5 @@ robouse-rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --set a
 ```
 
 模型权重、示范轨迹及实验输出保存在外部资产目录。安装依赖和第三方源码版本见[环境安装指南](../../environment/README.md)。
+
+迁移已有脚本时，命令行使用 `robouse-rsi`，Python 导入使用 `robouse_rsi`。自定义插件的入口组分别为 `robouse_rsi.methods` 和 `robouse_rsi.trial_executors`。

@@ -33,7 +33,7 @@ from robouse_rsi.config.paths import CODE, CONFIG
 from robouse_rsi.config.paths import data_root as get_data_root
 from robouse_rsi.config.paths import results_root as get_results_root
 from robouse_rsi.config.reference_setting import load_reference_setting, reference_record
-from robouse_rsi.integrations.benchmarks.dependencies import verify_submodules
+from robouse_rsi.integrations.benchmarks.dependencies import source_lock, verify_submodules
 from robouse_rsi.integrations.providers.responses_protocol import (
     validate_api_mode,
     validate_endpoint,
@@ -574,9 +574,7 @@ def run_from_options(args):
         "output": str(output),
         "data_root": str(data_root),
         "results_root": str(results_root),
-        "upstream_lock_sha256": sha(CODE / "robouse_rsi/config/benchmark-dependencies.json")
-        if (CODE / "robouse_rsi/config/benchmark-dependencies.json").is_file()
-        else None,
+        "upstream_lock_sha256": sha(source_lock()),
         "sim_python": str(sim_python),
         "policy_python": str(policy_python),
         "conda_exe": str(conda_exe) if conda_exe else None,

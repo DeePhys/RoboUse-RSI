@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from robouse_rsi.integrations.benchmarks.loading import benchmark_root
-from robouse_rsi.utils.paths import PROJECT_ROOT
+from robouse_rsi.utils.paths import PROJECT_ROOT, bundled_root
 
 CODE = PROJECT_ROOT
 
@@ -16,11 +16,13 @@ ISAACLAB = ROBODOJO / "third_party/IsaacLab"
 CUROBO = ROBODOJO / "third_party/curobo"
 
 
+def source_lock():
+    return bundled_root() / "environment/sources/benchmark-dependencies.json"
+
+
 def verify_submodules(lock_path=None):
     """Verify pinned upstream source content without RoboUse-RSI patches."""
-    lock = json.loads(
-        Path(lock_path or CODE / "robouse_rsi/config/benchmark-dependencies.json").read_text()
-    )
+    lock = json.loads(Path(lock_path or source_lock()).read_text())
     checked = []
     for package in lock["packages"]:
         root = CODE / package["path"]

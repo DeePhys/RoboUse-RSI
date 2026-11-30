@@ -195,13 +195,12 @@ def test_preset_preflight_shows_effective_condition(captured_loop, capsys):
 
 
 @pytest.mark.parametrize("config", ["export SCREEN=0\n", "unset QWEN_KEEP_TURNS\n"])
-@pytest.mark.parametrize("directory", ["environment", "robouse_rsi/config"])
-def test_machine_config_cannot_silently_change_preset(config, directory, tmp_path):
+def test_machine_config_cannot_silently_change_preset(config, tmp_path):
     launch = tmp_path / "robouse_rsi/runtime/launch"
     launch.mkdir(parents=True)
     for filename in ("supervision.sh", "children.sh"):
         shutil.copy2(ROOT / "robouse_rsi/runtime/launch" / filename, launch / filename)
-    settings_dir = tmp_path / directory
+    settings_dir = tmp_path / "environment"
     settings_dir.mkdir()
     (settings_dir / "env.sh").write_text(config)
     environment = {

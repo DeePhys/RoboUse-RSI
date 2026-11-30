@@ -65,8 +65,6 @@ class MethodRegistry:
                 raise ValueError(f"Method factory is not callable: {name}")
             return factory
         matches = list(entry_points(group="robouse_rsi.methods", name=name))
-        if not matches:
-            matches = list(entry_points(group="openrsi.methods", name=name))
         if len(matches) != 1:
             raise ValueError(f"Unknown or ambiguous method: {name}")
         factory = matches[0].load()

@@ -6,9 +6,9 @@ import shlex
 from pathlib import Path
 
 from robouse_rsi.config.robots.robodojo_x5 import ROBOT_MODEL_ROOT
-from robouse_rsi.utils.paths import PACKAGE_ROOT
+from robouse_rsi.utils.paths import bundled_root
 
-ASSET_MANIFEST = PACKAGE_ROOT / "assets/manifests/robodojo_robot_geometry.json"
+ASSET_MANIFEST = bundled_root() / "assets/manifests/robodojo_robot_geometry.json"
 
 
 def check_robot_geometry(root=None):

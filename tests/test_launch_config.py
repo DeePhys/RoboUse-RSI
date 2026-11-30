@@ -35,8 +35,10 @@ def test_bundled_launch_config_from_external_method(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     filename = "launch/icl_anchored.yaml"
     current = document_path(f"robouse_rsi/recipes/{filename}", tmp_path)
-    previous = document_path(f"robouse_rsi/config/{filename}", tmp_path)
-    assert LaunchConfig.load(current) == LaunchConfig.load(previous)
+    assert current == PROJECT_ROOT / "robouse_rsi/recipes" / filename
+    config = LaunchConfig.load(f"robouse_rsi/recipes/{filename}")
+    assert config == LaunchConfig.load(current)
+    assert config.arguments == ("align_blocks",)
 
 
 def test_named_options_overrides_and_lists_preserve_argument_boundaries(tmp_path):
