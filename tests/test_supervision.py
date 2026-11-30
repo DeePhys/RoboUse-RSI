@@ -15,11 +15,11 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.config.runtime import Settings
-from openrsi.config.supervision import SupervisionConfig
-from openrsi.evaluation.detection import screener
-from openrsi.evaluation.detection.types import DetectionInput
-from openrsi.orchestration.supervision.supervisor import SupervisorLoop
+from robouse_rsi.config.runtime import Settings
+from robouse_rsi.config.supervision import SupervisionConfig
+from robouse_rsi.evaluation.detection import screener
+from robouse_rsi.evaluation.detection.types import DetectionInput
+from robouse_rsi.orchestration.supervision.supervisor import SupervisorLoop
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -62,7 +62,7 @@ def test_screen_service_and_family_rules(monkeypatch):
     assert "normalized" in messages[0]["content"]
     assert "Franka Panda" not in messages[0]["content"]
     assert service.call.call_args.kwargs["operation"] == "generate"
-    from openrsi.config.detection import ScreeningSettings
+    from robouse_rsi.config.detection import ScreeningSettings
 
     assert not screener.telemetry_rule(
         "1 0-10 (0,0,0) (0,0,0) 0 / 1\n2 10-20 (0,0,0) (0,0,0) 1 / 1",
@@ -70,7 +70,7 @@ def test_screen_service_and_family_rules(monkeypatch):
         "robotwin",
         settings=ScreeningSettings(rule_rows=1),
     )
-    from openrsi.config.detection import ScreeningSettings
+    from robouse_rsi.config.detection import ScreeningSettings
 
     assert screener.telemetry_rule(
         "2 10-20 (0,0,0) (0,0,0) 0 / 1",
@@ -87,15 +87,15 @@ def test_supervisor_resource_preflight_and_actual_driver_startup(family, tmp_pat
     loop = SupervisorLoop(settings, supervision=SupervisionConfig())
     assert loop.preflight()["ok"]
     assert Path(loop.command()[1]).is_file()
-    (tmp_path / "openrsi").symlink_to(ROOT / "openrsi", target_is_directory=True)
+    (tmp_path / "robouse_rsi").symlink_to(ROOT / "robouse_rsi", target_is_directory=True)
     env = {
         **loop.environment(),
         "JUDGE_REPO_ROOT": str(tmp_path),
-        "OPENRSI_SUPERVISION_PREFLIGHT": "1",
+        "ROBOUSE_RSI_SUPERVISION_PREFLIGHT": "1",
         "FAMILY_OVERRIDE": family,
     }
     completed = subprocess.run(
-        ["bash", str(ROOT / "openrsi/orchestration/supervision/driver.sh"), "0"],
+        ["bash", str(ROOT / "robouse_rsi/orchestration/supervision/driver.sh"), "0"],
         env=env,
         text=True,
         capture_output=True,
@@ -288,7 +288,7 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
     state = ProtocolFixture(mode)
     port = protocol_server(state)
     lane = 0
-    (tmp_path / "openrsi").symlink_to(ROOT / "openrsi", target_is_directory=True)
+    (tmp_path / "robouse_rsi").symlink_to(ROOT / "robouse_rsi", target_is_directory=True)
     run_root = tmp_path / "runs/robocasa-test-supervised-policy/20261104-143052-s0"
     queue = run_root / "queue/episodes_pi05.txt"
     queue.parent.mkdir(parents=True)
@@ -299,8 +299,8 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
         "PYTHONPATH": str(ROOT),
         "JUDGE_REPO_ROOT": str(tmp_path),
         "FAMILY_OVERRIDE": "pi05",
-        "OPENRSI_RUN_DIRECTORY": str(run_root),
-        "OPENRSI_QUEUE_DIRECTORY": str(queue.parent),
+        "ROBOUSE_RSI_RUN_DIRECTORY": str(run_root),
+        "ROBOUSE_RSI_QUEUE_DIRECTORY": str(queue.parent),
         "NGPU": "1",
         "TARGET": "1",
         "WINDOW": "1",
@@ -333,7 +333,7 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
         "ACT_DEADLINE": "20",
     }
     completed = subprocess.run(
-        ["bash", str(ROOT / "openrsi/orchestration/supervision/driver.sh"), str(lane)],
+        ["bash", str(ROOT / "robouse_rsi/orchestration/supervision/driver.sh"), str(lane)],
         env=env,
         cwd=tmp_path,
         capture_output=True,
@@ -399,7 +399,7 @@ def test_result_summary_counts_model_call_duration_once(tmp_path):
         for suffix in (".json", ".call.json"):
             path.with_suffix(suffix).write_text(json.dumps({"duration_ms": duration}))
     (tmp_path / "screen_w1.json").write_text('{"dt": 0.5}')
-    script = (ROOT / "openrsi/orchestration/supervision/driver.sh").read_text()
+    script = (ROOT / "robouse_rsi/orchestration/supervision/driver.sh").read_text()
     writer = script.rsplit("<< 'PY' >> $RESULTS\n", 1)[1].split("\nPY", 1)[0]
     arguments = [
         "cell",

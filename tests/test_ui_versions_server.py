@@ -8,9 +8,9 @@ from urllib.parse import urlencode
 
 import pytest
 
-from openrsi.core.recording import SCHEMA_VERSION
-from openrsi.ui.research import MAX_JSON, MAX_PREVIEW, ResearchCampaigns
-from openrsi.ui.server import DashboardServer
+from robouse_rsi.core.recording import SCHEMA_VERSION
+from robouse_rsi.ui.research import MAX_JSON, MAX_PREVIEW, ResearchCampaigns
+from robouse_rsi.ui.server import DashboardServer
 
 
 def write_json(path, value):
@@ -128,34 +128,30 @@ def http(tmp_path):
         thread.join(timeout=5)
 
 
-def test_versioned_static_routes_preserve_original_workspace(http, tmp_path, monkeypatch):
-    from openrsi.ui import server as server_module
-
-    original = (server_module.STATIC / "index.html").read_bytes()
-    assert request(http, "/") == (200, original)
-    assets = tmp_path / "static"
-    for version in ("ui2", "ui3"):
-        for name in ("index.html", "app.js", "style.css"):
-            path = assets / version / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(f"{version}/{name}")
-    for name in ("data.js", "common.css"):
-        path = assets / "ui-shared" / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(name)
-    monkeypatch.setattr(server_module, "STATIC", assets)
-    for version in ("ui2", "ui3"):
-        assert request(http, f"/{version}/") == (200, f"{version}/index.html".encode())
-        for name in ("index.html", "app.js", "style.css"):
-            assert request(http, f"/{version}/{name}")[0] == 200
-    assert request(http, "/ui-shared/data.js")[0] == 200
-    assert request(http, "/ui-shared/common.css")[0] == 200
+def test_only_the_trajectory_viewer_is_served(http):
+    status, page = request(http, "/")
+    assert status == 200 and b"Trajectory Viewer" in page
+    assert request(http, "/ui5/") == (200, page)
+    for name in (
+        "index.html",
+        "app.js",
+        "style.css",
+        "records.js",
+        "live.js",
+        "roles.js",
+        "launcher.js",
+    ):
+        assert request(http, "/" + name) == request(http, "/ui5/" + name)
+        assert request(http, "/" + name)[0] == 200
     for path in (
-        "/ui2/../index.html",
-        "/ui3/%2e%2e/index.html",
-        "/ui2/anything.js",
-        "/ui3/campaign-config.json",
-        "/ui-shared/../app.js",
+        "/data.js",
+        "/ui5/data.js",
+        "/ui2/",
+        "/ui3/",
+        "/ui4/",
+        "/framework.js",
+        "/ui5/../server.py",
+        "/ui5/%2e%2e/server.py",
     ):
         assert request(http, path)[0] == 404
 
@@ -169,7 +165,7 @@ def test_research_projects_actual_trials_snapshots_and_evaluation(campaign):
     assert [row["phase"] for row in detail["trials"]] == ["playground", "test"]
     assert [row["success"] for row in detail["trials"]] == [False, True]
     assert detail["trials"][1]["duration_s"] == 42
-    assert detail["trials"][1]["url"] == "/ui2/?run=transfer-study%2Ftrials%2Ftest-001"
+    assert detail["trials"][1]["url"] == "/?run=transfer-study%2Ftrials%2Ftest-001"
     assert detail["trials"][1]["task"] == "pack-objects"
     publication = detail["publications"][0]
     assert publication["frozen"] and publication["integrity"] == "verified"

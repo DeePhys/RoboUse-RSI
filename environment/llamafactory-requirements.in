@@ -1,4 +1,4 @@
-# Independent environment; run from the OpenRSI repository root.
+# Independent environment; run from the RoboUse-RSI repository root.
 # CUDA wheels: --extra-index-url https://download.pytorch.org/whl/cu128
 # uv: --index-strategy unsafe-best-match
 -e third_party/LLaMA-Factory

@@ -5,15 +5,15 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.core.types import Action, ActionChunk
-from openrsi.integrations.benchmarks.codecs.libero import LiberoCodec
-from openrsi.integrations.benchmarks.control.libero_bridge import (
+from robouse_rsi.core.types import Action, ActionChunk
+from robouse_rsi.integrations.benchmarks.codecs.libero import LiberoCodec
+from robouse_rsi.integrations.benchmarks.control.libero_bridge import (
     LiberoPrimitiveBridge,
     project_pixel,
 )
-from openrsi.integrations.models.observation import policy_observation
-from openrsi.integrations.models.pi05_libero import decode_actions, encode_observation
-from openrsi.memory.context.evidence import encode_evidence
+from robouse_rsi.integrations.models.observation import policy_observation
+from robouse_rsi.integrations.models.pi05_libero import decode_actions, encode_observation
+from robouse_rsi.memory.context.evidence import encode_evidence
 
 
 def environment():
@@ -95,7 +95,7 @@ def test_native_terminal_stops_chunk_and_is_only_success_source():
 
 
 def test_prompt_file_preserves_policy_text_and_rejects_ambiguity(tmp_path):
-    from openrsi.orchestration.assembly.decision import decision_policy
+    from robouse_rsi.orchestration.assembly.decision import decision_policy
 
     path = tmp_path / "prompt.md"
     path.write_text("Read memory, inspect images, act.")
@@ -105,10 +105,10 @@ def test_prompt_file_preserves_policy_text_and_rejects_ambiguity(tmp_path):
 
 
 def test_contact_skill_stops_on_native_success_and_reports_it():
-    from openrsi.core.decisions import ToolCall, ToolExecutionContext
-    from openrsi.execution.actions.capabilities import PolicyBinding, RobotCapabilities
-    from openrsi.execution.skills.policy import register_policy_skill
-    from openrsi.execution.tools.capabilities import CapabilityRegistry
+    from robouse_rsi.core.decisions import ToolCall, ToolExecutionContext
+    from robouse_rsi.execution.actions.capabilities import PolicyBinding, RobotCapabilities
+    from robouse_rsi.execution.skills.policy import register_policy_skill
+    from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
 
     env = environment()
     codec = LiberoCodec()
@@ -143,8 +143,8 @@ def test_contact_skill_stops_on_native_success_and_reports_it():
 def test_published_native_command_contract_executes_without_guessing():
     import jsonschema
 
-    from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-    from openrsi.robotics.representations.chunks import native_chunk
+    from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+    from robouse_rsi.robotics.representations.chunks import native_chunk
 
     for codec in (LiberoCodec(), StandardLiberoCodec()):
         env = environment()

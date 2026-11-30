@@ -1,1 +1,0 @@
-"""OpenRSI assets utilities."""

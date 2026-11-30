@@ -1,13 +1,13 @@
 """Focused contracts for EMERGE and native EmbodiedEvo integration."""
 
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.agent import validate_config
-from openrsi.core.decisions import (
+from robouse_rsi.config.agent import validate_config
+from robouse_rsi.core.decisions import (
     Capability,
     DecisionInput,
     ToolCall,
@@ -15,14 +15,14 @@ from openrsi.core.decisions import (
     ToolOutcome,
     ToolResult,
 )
-from openrsi.core.types import Observation
-from openrsi.evaluation.verification.subgoal import SubgoalVerifier
-from openrsi.execution.code.session import PersistentCodeSession
-from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
-from openrsi.orchestration.agents.model_agent import ModelAgent
-from openrsi.orchestration.agents.policies import DecisionPolicy
-from openrsi.orchestration.registry import builtin_methods
-from openrsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
+from robouse_rsi.core.types import Observation
+from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
+from robouse_rsi.execution.code.session import PersistentCodeSession
+from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
+from robouse_rsi.orchestration.agents.model_agent import ModelAgent
+from robouse_rsi.orchestration.agents.policies import DecisionPolicy
+from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
 
 class Service:
@@ -159,10 +159,10 @@ def test_freeze_only_knowledge_fresh_test_and_reset_denied(tmp_path):
 
 @pytest.mark.parametrize("name", ["emerge", "embodied_evo"])
 def test_configuration_assembly_and_preview(name, tmp_path, capsys):
-    from openrsi.orchestration.assembly.agent import assemble, run_from_options
-    from openrsi.runtime.services import ServiceRuntime, builtin_registry
+    from robouse_rsi.orchestration.assembly.agent import assemble, run_from_options
+    from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
-    path = Path("openrsi/config") / (name + ".example.json")
+    path = asset_file(f"robouse_rsi/config/{name}.example.json")
     config = json.loads(path.read_text())
     definitions, bindings = validate_config(config)
     method = builtin_methods().build(config["method"], context_kind="agent")
@@ -193,9 +193,9 @@ def test_step_budget_and_primitive_signature(tmp_path):
 
 
 def test_agent_failure_closes_persistent_worker(tmp_path):
-    from openrsi.execution.code.session import SessionAgent
-    from openrsi.execution.tools.capabilities import CapabilityRegistry
-    from openrsi.orchestration.agents.runner import AgentRunner
+    from robouse_rsi.execution.code.session import SessionAgent
+    from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+    from robouse_rsi.orchestration.agents.runner import AgentRunner
 
     s = session(tmp_path)
     s.execute({"code": "value=1"}, context(s.robot))
@@ -230,8 +230,8 @@ def test_knowledge_rejects_nontransferable_paths(name, tmp_path):
 
 
 def test_emerge_builtin_skills_are_loaded():
-    from openrsi.config.execution_features import EMERGE_PROMPTS
-    from openrsi.memory.knowledge.documents import SkillsLoader
+    from robouse_rsi.config.execution_features import EMERGE_PROMPTS
+    from robouse_rsi.memory.knowledge.documents import SkillsLoader
 
     loader = SkillsLoader(None, EMERGE_PROMPTS)
     text = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
@@ -258,8 +258,8 @@ def test_native_numerical_snippets_and_import_boundary(tmp_path):
 
 
 def test_skill_overrides_are_explicit_and_requirements_filter(tmp_path):
-    from openrsi.config.execution_features import EMERGE_PROMPTS
-    from openrsi.memory.knowledge.documents import SkillsLoader
+    from robouse_rsi.config.execution_features import EMERGE_PROMPTS
+    from robouse_rsi.memory.knowledge.documents import SkillsLoader
 
     path = tmp_path / "skills/planning/SKILL.md"
     path.parent.mkdir(parents=True)
@@ -272,7 +272,7 @@ def test_skill_overrides_are_explicit_and_requirements_filter(tmp_path):
     missing = tmp_path / "skills/missing/SKILL.md"
     missing.parent.mkdir()
     missing.write_text(
-        '---\nmetadata: {"openrsi":{"requires":{"bins":["openrsi-does-not-exist"]}}}\n---\nnot loaded'
+        '---\nmetadata: {"robouse_rsi":{"requires":{"bins":["robouse-rsi-does-not-exist"]}}}\n---\nnot loaded'
     )
     assert "missing" not in [s["name"] for s in loader.list_skills()]
     with pytest.raises(ValueError):
@@ -299,11 +299,11 @@ def test_freeze_cannot_overwrite_or_alias_source(tmp_path):
 
 
 def test_method_rejects_missing_verifier_and_test_write(tmp_path):
-    config = json.loads(Path("openrsi/config/emerge.example.json").read_text())
+    config = json.loads(asset_file("robouse_rsi/config/emerge.example.json").read_text())
     config["bindings"].pop("verifier")
     with pytest.raises(ValueError, match="Unbound"):
         validate_config(config)
-    config = json.loads(Path("openrsi/config/embodied_evo.test.example.json").read_text())
+    config = json.loads(asset_file("robouse_rsi/config/embodied_evo.test.example.json").read_text())
     config["agent"]["policy"]["allowed_tools"].append("knowledge.write")
     with pytest.raises(ValueError, match="not configured"):
         validate_config(config)

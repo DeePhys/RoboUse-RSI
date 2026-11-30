@@ -6,17 +6,17 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.core.ports import Environment
-from openrsi.core.types import Action, ActionChunk, Observation
-from openrsi.execution.actions.capabilities import RobotCapabilities
-from openrsi.execution.actions.episode import EpisodeRunner
-from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-from openrsi.memory.context.strategies import ICLContextStrategy
-from openrsi.memory.definition.unit import TypedContent
-from openrsi.memory.episode import InteractionMemory
-from openrsi.memory.protocols.interaction import restore_observation
-from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
-from openrsi.runtime.services.objects import EnvironmentAdapter, ObjectAdapter
+from robouse_rsi.core.ports import Environment
+from robouse_rsi.core.types import Action, ActionChunk, Observation
+from robouse_rsi.execution.actions.capabilities import RobotCapabilities
+from robouse_rsi.execution.actions.episode import EpisodeRunner
+from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
+from robouse_rsi.memory.context.strategies import ICLContextStrategy
+from robouse_rsi.memory.definition.unit import TypedContent
+from robouse_rsi.memory.episode import InteractionMemory
+from robouse_rsi.memory.protocols.interaction import restore_observation
+from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.runtime.services.objects import EnvironmentAdapter, ObjectAdapter
 
 SECRET = "private-native-evidence"
 
@@ -97,14 +97,14 @@ class Dojo:
 
 def pair(name):
     if name == "robocasa":
-        from openrsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
+        from robouse_rsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
 
         return Casa(), RoboCasaCodec()
     if name == "robotwin":
-        from openrsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
+        from robouse_rsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
 
         return Twin(), RoboTwinCodec(action_type="qpos")
-    from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
+    from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 
     return Dojo(), RoboDojoCodec()
 
@@ -222,8 +222,8 @@ def test_terminal_reset_skips_action_policy():
 def test_native_policy_evaluation_retains_explicit_raw_input(monkeypatch):
     from types import SimpleNamespace
 
-    from openrsi.evaluation.runners import policy
-    from openrsi.integrations.benchmarks.observations import robocasa
+    from robouse_rsi.evaluation.runners import policy
+    from robouse_rsi.integrations.benchmarks.observations import robocasa
 
     env, codec = pair("robocasa")
     session = BenchmarkSession("robocasa", env, codec)

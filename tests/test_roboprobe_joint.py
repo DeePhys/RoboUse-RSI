@@ -13,9 +13,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.config.motion_planning import client_config_from_env
-from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
-from openrsi.core.motion import (
+from robouse_rsi.config.motion_planning import client_config_from_env
+from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.core.motion import (
     ActionSpace,
     ActionSpec,
     CapabilityFailure,
@@ -24,8 +24,8 @@ from openrsi.core.motion import (
     Observation,
     Policy,
 )
-from openrsi.memory.context.motion_images import encode_jpeg_data_uri
-from openrsi.methods.robo_probe.policy.joint import JointAgentPolicy
+from robouse_rsi.memory.context.motion_images import encode_jpeg_data_uri
+from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1"
 
@@ -313,7 +313,7 @@ class _HTTPError(Exception):
 def test_joint_policy_satisfies_the_harness_contract():
     policy = _policy([])
     assert isinstance(policy, Policy)
-    assert policy.__class__.__module__ == "openrsi.methods.robo_probe.policy.joint"
+    assert policy.__class__.__module__ == "robouse_rsi.methods.robo_probe.policy.joint"
 
 
 def test_the_env_step_budget_is_reported_with_every_observation():
@@ -380,7 +380,7 @@ def test_keep_all_images_is_the_default_and_does_not_rewrite_history():
     policy.act(_observation(0))
     policy.act(_observation(1))
 
-    from openrsi.memory.selection.recent_images import recent_image_messages
+    from robouse_rsi.memory.selection.recent_images import recent_image_messages
 
     original = list(policy._messages)
     observation_messages = [
@@ -404,7 +404,7 @@ def test_image_horizon_stubs_older_camera_images_when_keep_all_images_is_off():
     policy.act(_observation(0))
     policy.act(_observation(1))
 
-    from openrsi.memory.selection.recent_images import recent_image_messages
+    from robouse_rsi.memory.selection.recent_images import recent_image_messages
 
     original = list(policy._messages)
     observation_messages = [
@@ -608,7 +608,7 @@ def test_the_request_uses_the_live_embodiment_labels_and_goal_turn():
 
 
 def test_task_recipe_loads_wiki_description_and_scoring():
-    from openrsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.config.prompts.roboprobe import task_recipe
 
     loaded = task_recipe("cover_blocks")
 
@@ -621,7 +621,7 @@ def test_task_recipe_loads_wiki_description_and_scoring():
 
 
 def test_task_descriptions_do_not_bundle_empirical_strategies():
-    from openrsi.config.prompts.roboprobe import RECIPE_DIR
+    from robouse_rsi.config.prompts.roboprobe import RECIPE_DIR
 
     for path in sorted(RECIPE_DIR.glob("*.md")):
         text = path.read_text()
@@ -632,7 +632,7 @@ def test_task_descriptions_do_not_bundle_empirical_strategies():
 
 
 def test_task_recipe_random_variant_uses_the_base_task():
-    from openrsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.config.prompts.roboprobe import task_recipe
 
     loaded = task_recipe("stack_bowls_random")
 
@@ -643,7 +643,7 @@ def test_task_recipe_random_variant_uses_the_base_task():
 
 
 def test_every_canonical_sim_task_has_a_recipe():
-    from openrsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.config.prompts.roboprobe import task_recipe
 
     tasks = (
         "stack_bowls",
@@ -696,13 +696,13 @@ def test_every_canonical_sim_task_has_a_recipe():
 
 
 def test_task_recipe_unknown_task_returns_none():
-    from openrsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.config.prompts.roboprobe import task_recipe
 
     assert task_recipe("not_a_robodojo_task") is None
 
 
 def test_task_recipe_rejects_path_traversal():
-    from openrsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.config.prompts.roboprobe import task_recipe
 
     with pytest.raises(ValueError, match="task name"):
         task_recipe("../../etc/passwd")
@@ -888,7 +888,7 @@ def test_mask_cameras_blacks_out_the_named_view_and_keeps_wrists():
 
 
 def test_press_by_number_recipe_does_not_say_first_blue_press_ends_task():
-    from openrsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.config.prompts.roboprobe import task_recipe
 
     loaded = task_recipe("press_by_number")
 
@@ -906,7 +906,7 @@ def test_press_by_number_recipe_does_not_say_first_blue_press_ends_task():
 
 
 def test_button_task_descriptions_preserve_rules_without_repair_advice():
-    from openrsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.config.prompts.roboprobe import task_recipe
 
     for task in ("press_by_number", "swap_blocks"):
         _, text = task_recipe(task)
@@ -1433,7 +1433,7 @@ def test_a_planner_name_carries_the_model_and_the_surface_it_answers_on():
     planner names both, and both planners name the same surface -- otherwise
     an A/B between them is partly an A/B between two call paths.
     """
-    from openrsi.config.motion_planning import (
+    from robouse_rsi.config.motion_planning import (
         PLANNERS,
     )
 
@@ -1704,7 +1704,7 @@ class _Tensor:
 
 
 def test_invalid_mount_metadata_is_omitted_instead_of_breaking_policy_startup():
-    from openrsi.robotics.representations.x5_notes import (
+    from robouse_rsi.robotics.representations.x5_notes import (
         ARX_X5_JOINT_DOCS,
         build_arx_x5_docs,
     )
@@ -1715,7 +1715,7 @@ def test_invalid_mount_metadata_is_omitted_instead_of_breaking_policy_startup():
 
 
 def test_joint_docs_anchor_the_forward_axis_and_describe_the_folded_zero_pose():
-    from openrsi.robotics.representations.x5_notes import ARX_X5_JOINT_DOCS
+    from robouse_rsi.robotics.representations.x5_notes import ARX_X5_JOINT_DOCS
 
     text = " ".join(ARX_X5_JOINT_DOCS.split())
 

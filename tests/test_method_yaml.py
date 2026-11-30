@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.config.documents import load_mapping
-from openrsi.config.method import load_method, prepare_method
-from openrsi.methods import catalog
+from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.method import load_method, prepare_method
+from robouse_rsi.methods import catalog
 
 
 @pytest.mark.parametrize("method", [item.name for item in catalog.available()])
@@ -56,7 +56,9 @@ def test_copy_retains_yaml_comments_and_rebinds_multiline_metadata(tmp_path, mon
         settings.read_text().replace("runner:", "runner:  # Keep deployment separate.")
     )
     runtime = source / "runtime.yaml"
-    runtime.write_text(runtime.read_text() + "# Keep my service notes.\n")
+    runtime.write_text(
+        runtime.read_text() + "# Keep my service notes.\nexperiment: {method: seed}\n"
+    )
     (source / "method.yaml").write_text(
         "title: |\n  Temporary name\ndescription: Original description\n"
     )
@@ -73,7 +75,7 @@ def test_copy_retains_yaml_comments_and_rebinds_multiline_metadata(tmp_path, mon
     assert load_mapping(copied / "runtime.yaml")["experiment"]["method"] == "copy"
     assert load_mapping(copied / "method.yaml")["title"] == "copy"
     assert "description" in load_mapping(copied / "method.yaml")
-    assert "openrsi.methods.copy.assembly:build" in (copied / "settings.yaml").read_text()
+    assert "robouse_rsi.methods.copy.campaign:prepare" in (copied / "settings.yaml").read_text()
     assert not list(copied.glob("*.json"))
 
 
@@ -98,8 +100,8 @@ def test_all_yaml_method_resources_are_included_in_package_data():
 
     root = Path(__file__).resolve().parents[1]
     config = tomllib.loads((root / "pyproject.toml").read_text())
-    patterns = config["tool"]["setuptools"]["package-data"]["openrsi"]
-    packaged = {path for pattern in patterns for path in (root / "openrsi").glob(pattern)}
+    patterns = config["tool"]["setuptools"]["package-data"]["robouse_rsi"]
+    packaged = {path for pattern in patterns for path in (root / "robouse_rsi").glob(pattern)}
     assert set(catalog.METHODS_ROOT.rglob("*.yaml")) <= packaged
-    assert set((root / "openrsi/config/presets").rglob("*.yaml")) <= packaged
+    assert set((root / "robouse_rsi/config/presets").rglob("*.yaml")) <= packaged
     assert not list(catalog.METHODS_ROOT.rglob("*.json"))

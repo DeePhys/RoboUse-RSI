@@ -8,11 +8,11 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from openrsi.cli.main import main
-from openrsi.config.documents import load_mapping
-from openrsi.config.launch import LaunchConfig
-from openrsi.runtime.launch.configured import run_configured
-from openrsi.utils.paths import PROJECT_ROOT
+from robouse_rsi.cli.main import main
+from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.launch import LaunchConfig
+from robouse_rsi.runtime.launch.configured import run_configured
+from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
 def recipe(tmp_path, data):
@@ -53,7 +53,7 @@ def test_named_options_overrides_and_lists_preserve_argument_boundaries(tmp_path
         "--gripper",
         "$(echo unchanged)",
     ]
-    with patch("openrsi.runtime.launch.configured.run_process", return_value=7) as child:
+    with patch("robouse_rsi.runtime.launch.configured.run_process", return_value=7) as child:
         assert run_configured(config) == 7
     assert child.call_args.args[0][-1] == "$(echo unchanged)"
     assert "shell" not in child.call_args.kwargs
@@ -102,7 +102,7 @@ def test_dry_run_starts_no_process_and_option_override_wins(tmp_path, capsys):
             "options": {"shots": 0, "action_horizon": 5},
         },
     )
-    with patch("openrsi.runtime.launch.configured.run_process") as child:
+    with patch("robouse_rsi.runtime.launch.configured.run_process") as child:
         assert (
             main(["launch", "--config", str(path), "--set", "action_horizon=10", "--dry-run"]) == 0
         )
@@ -114,7 +114,10 @@ def test_dry_run_starts_no_process_and_option_override_wins(tmp_path, capsys):
 @pytest.mark.parametrize("command", ["launch", "missing", ["serve", "missing"]])
 def test_invalid_route_never_starts_process(tmp_path, command):
     path = recipe(tmp_path, {"command": command})
-    with patch("openrsi.runtime.launch.configured.run_process") as child, pytest.raises(SystemExit):
+    with (
+        patch("robouse_rsi.runtime.launch.configured.run_process") as child,
+        pytest.raises(SystemExit),
+    ):
         main(["launch", "--config", str(path)])
     child.assert_not_called()
 
@@ -128,7 +131,7 @@ def test_recipe_executes_real_analysis_command_and_preserves_exit(tmp_path):
         tmp_path, {"command": "summary", "arguments": ["demo"], "options": {"root": str(runs)}}
     )
     result = subprocess.run(
-        [sys.executable, "-m", "openrsi.cli.main", "launch", "--config", str(path)],
+        [sys.executable, "-m", "robouse_rsi.cli.main", "launch", "--config", str(path)],
         cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,
@@ -138,7 +141,7 @@ def test_recipe_executes_real_analysis_command_and_preserves_exit(tmp_path):
     assert "treatment 100.0%" in result.stdout
     path = recipe(tmp_path, {"command": "memory select", "options": {"limit": "not-an-int"}})
     result = subprocess.run(
-        [sys.executable, "-m", "openrsi.cli.main", "launch", "--config", str(path)],
+        [sys.executable, "-m", "robouse_rsi.cli.main", "launch", "--config", str(path)],
         cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,
@@ -152,8 +155,8 @@ def test_script_previews_yaml_recipe_without_running_simulator():
     result = subprocess.run(
         [
             "bash",
-            "openrsi/cli/scripts/launch.sh",
-            "openrsi/config/launch/icl_anchored.yaml",
+            "robouse_rsi/cli/scripts/launch.sh",
+            "robouse_rsi/config/launch/icl_anchored.yaml",
             "--dry-run",
         ],
         cwd=PROJECT_ROOT,
@@ -166,13 +169,15 @@ def test_script_previews_yaml_recipe_without_running_simulator():
 
 
 def test_yaml_policy_configuration_uses_existing_model_validation(capsys):
+    from external_assets import asset_file
+
     assert (
         main(
             [
                 "serve",
                 "policy",
                 "--config",
-                str(PROJECT_ROOT / "openrsi/config/models/pi05_robocasa.example.yaml"),
+                str(asset_file("robouse_rsi/config/models/pi05_robocasa.example.yaml")),
                 "--dry-run",
             ]
         )
@@ -182,11 +187,11 @@ def test_yaml_policy_configuration_uses_existing_model_validation(capsys):
 
 
 def test_default_values_are_loaded_from_config_and_choices_still_validated():
-    from openrsi.cli.run_commands import build_icl_parser
-    from openrsi.config.cli_defaults import _defaults
+    from robouse_rsi.cli.run_commands import build_icl_parser
+    from robouse_rsi.config.cli_defaults import _defaults
 
     with patch(
-        "openrsi.config.cli_defaults._defaults",
+        "robouse_rsi.config.cli_defaults._defaults",
         return_value={**_defaults(), "run.icl": {**_defaults()["run.icl"], "seed": 73}},
     ):
         args = build_icl_parser().parse_args(["align_blocks", "--shots", "0"])

@@ -1,1 +1,0 @@
-"""openrsi.robotics.perception package."""

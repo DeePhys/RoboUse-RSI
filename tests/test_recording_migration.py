@@ -7,9 +7,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from openrsi.evaluation.records.experiments import resolve_artifact
-from openrsi.runtime.recording import ExperimentRecorder
-from openrsi.runtime.recording_migration import organize_artifacts
+from robouse_rsi.evaluation.records.experiments import resolve_artifact
+from robouse_rsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.runtime.recording_migration import organize_artifacts
 
 
 def test_new_artifacts_are_readable_typed_and_exact_text_is_recoverable(tmp_path):
@@ -138,8 +138,8 @@ def test_base64_images_are_saved_as_rasters_and_restore_exact_transport(
 
     from PIL import Image
 
-    from openrsi.ui.presentation import EventPresentation
-    from openrsi.utils.artifact_files import decode_base64_image
+    from robouse_rsi.ui.presentation import EventPresentation
+    from robouse_rsi.utils.artifact_files import decode_base64_image
 
     stream = io.BytesIO()
     Image.new("RGB", (4, 3), (32, 64, 128)).save(stream, format=image_format)
@@ -182,7 +182,7 @@ def test_migration_fixes_base64_text_in_typed_layout_with_nested_references(tmp_
     episode.event("llm", "response.received", data={"body": recorder.blob(message)})
     episode.finish("completed")
     recorder.finish("completed")
-    from openrsi.evaluation.records.experiments import events
+    from robouse_rsi.evaluation.records.experiments import events
 
     before = events(recorder.root, resolve=True)
     report = organize_artifacts(recorder.root)

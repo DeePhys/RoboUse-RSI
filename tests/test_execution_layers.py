@@ -13,23 +13,23 @@ from urllib.error import HTTPError
 import numpy as np
 import pytest
 
-from openrsi.core.decisions import Capability, ToolCall, ToolExecutionContext
-from openrsi.core.services import BaseAdapter
-from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Observation
-from openrsi.execution.actions.candidates import CosmosCallConfig
-from openrsi.execution.actions.candidates_run import ChunkResult, run_best_of_k_closed_loop
-from openrsi.execution.tools import ModelAPI
-from openrsi.execution.tools.capabilities import CapabilityRegistry
-from openrsi.integrations.transport.policy import dispatch_for
-from openrsi.robotics.representations.chunks import native_chunk
-from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
-from openrsi.utils.io.json import atomic_write_json
+from robouse_rsi.core.decisions import Capability, ToolCall, ToolExecutionContext
+from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Observation
+from robouse_rsi.execution.actions.candidates import CosmosCallConfig
+from robouse_rsi.execution.actions.candidates_run import ChunkResult, run_best_of_k_closed_loop
+from robouse_rsi.execution.tools import ModelAPI
+from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.integrations.transport.policy import dispatch_for
+from robouse_rsi.robotics.representations.chunks import native_chunk
+from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.utils.io.json import atomic_write_json
 
 
 def test_icl_is_composed_by_runtime_and_not_loaded_as_a_native_model(monkeypatch):
-    from openrsi.integrations.models.loading import load_model
-    from openrsi.methods.robo_icl import policy
-    from openrsi.runtime.launch.policy import load_policy
+    from robouse_rsi.integrations.models.loading import load_model
+    from robouse_rsi.methods.robo_icl import policy
+    from robouse_rsi.runtime.launch.policy import load_policy
 
     factory = Mock(return_value=object())
     monkeypatch.setattr(policy, "ICLAgent", factory)
@@ -78,7 +78,7 @@ def test_candidate_loop_stops_at_actual_partial_execution():
 
 
 def test_action_snapshots_and_execution_notes_survive_dispatch():
-    from openrsi.execution.actions.capabilities import RobotCapabilities
+    from robouse_rsi.execution.actions.capabilities import RobotCapabilities
 
     rows = [{"joint": np.array([1.0])}]
     snapshot = native_chunk(rows)
@@ -106,7 +106,7 @@ def test_action_snapshots_and_execution_notes_survive_dispatch():
 
 
 def test_cancelled_primitive_never_invokes_controller():
-    from openrsi.execution.actions.capabilities import register_primitive
+    from robouse_rsi.execution.actions.capabilities import register_primitive
 
     registry, invoke, observe = CapabilityRegistry(), Mock(), Mock()
     register_primitive(
@@ -258,7 +258,7 @@ def test_resolved_tool_spec_cannot_mutate_registry_contract():
 def test_atomic_json_concurrent_writers_and_failure_preserve_complete_document(
     tmp_path, monkeypatch
 ):
-    import openrsi.utils.io.json as module
+    import robouse_rsi.utils.io.json as module
 
     path = tmp_path / "result.json"
     barrier = threading.Barrier(2)
@@ -303,7 +303,7 @@ def budget_fixture():
 
 
 def test_request_budget_reserves_and_settles_without_owning_transport(monkeypatch):
-    from openrsi.execution.policies import requests
+    from robouse_rsi.execution.policies import requests
 
     state = budget_fixture()
     transport = Mock(return_value={"usage": {"input_tokens": 5, "output_tokens": 3}})
@@ -321,8 +321,8 @@ def test_request_budget_reserves_and_settles_without_owning_transport(monkeypatc
 def test_uncertain_or_invalid_usage_preserves_reservation_and_blocks_next_call(
     monkeypatch, failure
 ):
-    from openrsi.execution.policies import requests
-    from openrsi.integrations.providers.responses_http import RequestTransportError
+    from robouse_rsi.execution.policies import requests
+    from robouse_rsi.integrations.providers.responses_http import RequestTransportError
 
     state = budget_fixture()
     transport = Mock(return_value={"usage": {"input_tokens": True, "output_tokens": 1}})
@@ -339,7 +339,7 @@ def test_uncertain_or_invalid_usage_preserves_reservation_and_blocks_next_call(
 
 @pytest.mark.parametrize("encoding", ["json", "sse", "http_error"])
 def test_responses_transport_is_stateless_and_preserves_protocol_errors(monkeypatch, encoding):
-    from openrsi.integrations.providers import responses_http as transport
+    from robouse_rsi.integrations.providers import responses_http as transport
 
     response = {
         "id": "response",
@@ -385,7 +385,7 @@ def test_responses_transport_is_stateless_and_preserves_protocol_errors(monkeypa
 
 @pytest.mark.parametrize("name", ["pi05", "robotwin"])
 def test_vendor_server_start_failure_closes_owned_model(monkeypatch, name):
-    from openrsi.runtime.launch import model_servers
+    from robouse_rsi.runtime.launch import model_servers
 
     model = Mock()
     monkeypatch.setattr(model_servers, "load_model", lambda *a, **k: model)
@@ -409,7 +409,7 @@ def test_vendor_server_start_failure_closes_owned_model(monkeypatch, name):
 
 @pytest.mark.parametrize("bad", [None, True, "0", np.array(0), [True] * 6])
 def test_native_action_validation_rejects_malformed_vectors(bad):
-    from openrsi.robotics.representations.conversion import validate_actions
+    from robouse_rsi.robotics.representations.conversion import validate_actions
 
     with pytest.raises(ValueError):
         validate_actions([{"mode": "joint", "left": bad, "left_gripper": 1}])

@@ -7,16 +7,20 @@ import jsonschema
 import numpy as np
 import pytest
 
-from openrsi.config.context import ReviewPresentation
-from openrsi.config.image_profiles import image_encoding
-from openrsi.integrations.benchmarks.references.robodojo.reference_prepare import (
+from robouse_rsi.config.context import ReviewPresentation
+from robouse_rsi.config.image_profiles import image_encoding
+from robouse_rsi.integrations.benchmarks.references.robodojo.reference_prepare import (
     prepare_tool_reference,
 )
-from openrsi.integrations.providers.responses_protocol import to_wire_payload
-from openrsi.memory.context.cache import anchored_breakpoints, history_breakpoints, observation_end
-from openrsi.memory.context.reference_messages import tool_reference_messages
-from openrsi.orchestration.supervision.context import review_payload
-from openrsi.utils.image.processing import encode_camera_rgb, image_size
+from robouse_rsi.integrations.providers.responses_protocol import to_wire_payload
+from robouse_rsi.memory.context.cache import (
+    anchored_breakpoints,
+    history_breakpoints,
+    observation_end,
+)
+from robouse_rsi.memory.context.reference_messages import tool_reference_messages
+from robouse_rsi.orchestration.supervision.context import review_payload
+from robouse_rsi.utils.image.processing import encode_camera_rgb, image_size
 
 
 def reference():
@@ -59,7 +63,7 @@ def test_reference_rendering_needs_no_source_after_preparation(monkeypatch):
     )
     assert demo == original
     saved = deepcopy(prepared)
-    import openrsi.integrations.benchmarks.references.robodojo.reference_prepare as preparation
+    import robouse_rsi.integrations.benchmarks.references.robodojo.reference_prepare as preparation
 
     def forbidden(*args, **kwargs):
         pytest.fail("Renderer tried to load source data")
@@ -135,7 +139,7 @@ def test_rolling_cache_keeps_text_frontier_without_mutating_input():
 
 
 def test_cache_positions_survive_reasoning_rejection_retry():
-    from openrsi.integrations.providers.responses_protocol import without_reasoning_replay
+    from robouse_rsi.integrations.providers.responses_protocol import without_reasoning_replay
 
     payload = {
         "input": [
@@ -182,8 +186,8 @@ def test_image_layout_preserves_native_dimensions_and_order():
 
     from PIL import Image
 
-    from openrsi.config.image_profiles import TRIPTYCH_CAMERA_ORDER
-    from openrsi.memory.context.observation_images import camera_input_parts
+    from robouse_rsi.config.image_profiles import TRIPTYCH_CAMERA_ORDER
+    from robouse_rsi.memory.context.observation_images import camera_input_parts
 
     colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255)]
     images = {

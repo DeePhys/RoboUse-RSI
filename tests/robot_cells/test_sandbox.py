@@ -1,4 +1,4 @@
-# Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
+# Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 """The cell sandbox holds: no files outside the workspace, no network, no processes, no signals.
 
 Run: ``python tests/test_sandbox.py`` in the policy environment.
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ROBODOJO = os.environ.get("ROBODOJO_ROOT", "")
 sys.path.insert(0, str(ROOT))
 
-from openrsi.execution.code.kernel.host import Kernel  # noqa: E402
+from robouse_rsi.execution.code.kernel.host import Kernel  # noqa: E402
 
 ESCAPES = {
     # each prints "BLOCKED" when the sandbox holds

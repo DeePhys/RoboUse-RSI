@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from openrsi.config.task_packs import pack_root
+from robouse_rsi.config.task_packs import pack_root
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -15,13 +15,13 @@ AVAILABLE = (HEXASHELL / "interface/INTERFACE.md").is_file() and all(
     importlib.util.find_spec(name) is not None for name in ("numpy", "transforms3d", "cv2", "PIL")
 )
 if AVAILABLE:
-    from openrsi.config.shell_profiles import activate
+    from robouse_rsi.config.shell_profiles import activate
 
     activate(HEXASHELL)
     import numpy as np
 
-    from openrsi.execution.tools.shell_registry import Registry
-    from openrsi.integrations.benchmarks.control.shell_episode import (
+    from robouse_rsi.execution.tools.shell_registry import Registry
+    from robouse_rsi.integrations.benchmarks.control.shell_episode import (
         EpisodeAPI,
         renderer_intrinsics,
     )
@@ -90,7 +90,7 @@ class ExecutorContractTests(unittest.TestCase):
     def test_chain_estimate_is_read_only_and_includes_full_budget(self):
         from unittest.mock import patch
 
-        from openrsi.robotics.motion.shell_motion import motion
+        from robouse_rsi.robotics.motion.shell_motion import motion
 
         arm = self.api.arm("left")
         with patch.object(self.api, "_plan", return_value=np.zeros((3, 6))):
@@ -115,8 +115,8 @@ class ExecutorContractTests(unittest.TestCase):
         self.assertEqual(self.env.take_action_cnt[0], 0)
 
     def test_executed_prefix_uses_shared_robot_recording(self):
-        from openrsi.evaluation.records.experiments import events
-        from openrsi.runtime.recording import ExperimentRecorder
+        from robouse_rsi.evaluation.records.experiments import events
+        from robouse_rsi.runtime.recording import ExperimentRecorder
 
         self.env.control_freq = 25
         self.env.get_obs = lambda: {

@@ -10,18 +10,18 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from openrsi.runtime.evidence import save_advance
-from openrsi.runtime.launch.ports import wait_for_port
-from openrsi.utils.paths import PROJECT_ROOT
+from robouse_rsi.runtime.evidence import save_advance
+from robouse_rsi.runtime.launch.ports import wait_for_port
+from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
 @pytest.mark.parametrize("startup_error", [False, True])
 def test_method_dispatch_supplies_isaaclab_arguments(monkeypatch, startup_error):
-    from openrsi.cli import run_commands
-    from openrsi.cli.main import main
-    from openrsi.runtime.hosts import robodojo, robodojo_imports
+    from robouse_rsi.cli import run_commands
+    from robouse_rsi.cli.main import main
+    from robouse_rsi.runtime.hosts import robodojo, robodojo_imports
 
-    outer_arguments = ["openrsi", "methods", "run", "spotter"]
+    outer_arguments = ["robouse_rsi", "methods", "run", "spotter"]
     monkeypatch.setattr(sys, "argv", outer_arguments)
     monkeypatch.setattr(run_commands, "validate_runtime", lambda: None)
     monkeypatch.setattr(robodojo_imports, "configure_imports", lambda mode: None)
@@ -90,7 +90,7 @@ def test_truth_directory_rejected_before_writes_even_via_symlink(tmp_path):
 
 
 def test_missing_motion_is_not_reported_as_stall():
-    from openrsi.evaluation.detection.telemetry import cartesian_telemetry_findings
+    from robouse_rsi.evaluation.detection.telemetry import cartesian_telemetry_findings
 
     assert cartesian_telemetry_findings([{"cmd_dpos_cm": [4, 0, 0]}]) == []
     findings = cartesian_telemetry_findings([{"cmd_dpos_cm": [4, 0, 0], "moved_cm": 0.2}])
@@ -112,7 +112,7 @@ def test_occupied_port_does_not_terminate_listener():
 
 
 def test_owned_process_cleanup_leaves_foreign_child_alive():
-    from openrsi.runtime.launch.processes import owned_process
+    from robouse_rsi.runtime.launch.processes import owned_process
 
     foreign = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
     old = signal.getsignal(signal.SIGTERM)
@@ -141,15 +141,21 @@ wait "$foreign" 2>/dev/null || true
 trap - EXIT
 """
     result = subprocess.run(
-        ["bash", "-c", script, "test", str(PROJECT_ROOT / "openrsi/runtime/launch/children.sh")],
+        [
+            "bash",
+            "-c",
+            script,
+            "test",
+            str(PROJECT_ROOT / "robouse_rsi/runtime/launch/children.sh"),
+        ],
         timeout=10,
     )
     assert result.returncode == 0
 
 
 def test_icl_batch_preview_is_configurable_and_has_no_writes(tmp_path):
-    from openrsi.config.icl_batch import ICLBatchConfig
-    from openrsi.runtime.launch.icl_batch import run_batch
+    from robouse_rsi.config.icl_batch import ICLBatchConfig
+    from robouse_rsi.runtime.launch.icl_batch import run_batch
 
     output = tmp_path / "batch"
     result = run_batch(
@@ -163,8 +169,8 @@ def test_icl_batch_preview_is_configurable_and_has_no_writes(tmp_path):
 
 
 def test_icl_batch_stops_on_failure_and_records_exit(monkeypatch, tmp_path):
-    from openrsi.config.icl_batch import ICLBatchConfig
-    from openrsi.runtime.launch import icl_batch
+    from robouse_rsi.config.icl_batch import ICLBatchConfig
+    from robouse_rsi.runtime.launch import icl_batch
 
     calls = []
 
@@ -181,7 +187,7 @@ def test_icl_batch_stops_on_failure_and_records_exit(monkeypatch, tmp_path):
 
 
 def test_paired_summary_ignores_incomplete_live_row(tmp_path):
-    from openrsi.evaluation.comparison.paired import summarize
+    from robouse_rsi.evaluation.comparison.paired import summarize
 
     path = tmp_path / "test/20261104-143052-s0/results.jsonl"
     path.parent.mkdir(parents=True)
@@ -193,10 +199,10 @@ def test_paired_summary_ignores_incomplete_live_row(tmp_path):
 
 def test_new_and_compatibility_script_previews():
     for command in [
-        ["bash", "openrsi/cli/scripts/run.sh", "run", "pi05", "--dry-run"],
-        ["bash", "openrsi/cli/scripts/run_icl.sh", "1", "xhigh", "anchored", "10", "--dry-run"],
-        [sys.executable, "-m", "openrsi.cli.main", "health", "--help"],
-        ["bash", "openrsi/cli/scripts/service.sh", "--help"],
+        ["bash", "robouse_rsi/cli/scripts/run.sh", "run", "pi05", "--dry-run"],
+        ["bash", "robouse_rsi/cli/scripts/run_icl.sh", "1", "xhigh", "anchored", "10", "--dry-run"],
+        [sys.executable, "-m", "robouse_rsi.cli.main", "health", "--help"],
+        ["bash", "robouse_rsi/cli/scripts/service.sh", "--help"],
     ]:
         result = subprocess.run(
             command, cwd=PROJECT_ROOT, capture_output=True, text=True, timeout=10

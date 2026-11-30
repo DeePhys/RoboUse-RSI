@@ -11,7 +11,7 @@ cd "$project_dir"
 from pathlib import Path
 import site
 root = Path.cwd()
-Path(site.getsitepackages()[0], 'openrsi-shared.pth').write_text('\n'.join(map(str, [
+Path(site.getsitepackages()[0], 'robouse-rsi-shared.pth').write_text('\n'.join(map(str, [
     root / '.venv/lib/python3.12/site-packages', root / 'third_party/FlashVLA', root,
 ])) + '\n')
 PY

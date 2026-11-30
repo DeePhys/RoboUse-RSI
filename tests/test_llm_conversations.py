@@ -2,11 +2,11 @@
 
 import json
 
-from openrsi.evaluation.records.experiments import events
-from openrsi.evaluation.records.live import LiveExperiments, llm_window
-from openrsi.runtime.recording import ExperimentRecorder
-from openrsi.ui.conversations import conversations
-from openrsi.ui.presentation import EventPresentation
+from robouse_rsi.evaluation.records.experiments import events
+from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
+from robouse_rsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.ui.conversations import conversations
+from robouse_rsi.ui.presentation import EventPresentation
 
 
 def project(recorder, execution="running"):
@@ -192,9 +192,9 @@ def test_window_partial_append_and_rotation_refresh_cursor(tmp_path):
 
 
 def test_shell_session_is_visible_without_fabricating_training_turns(tmp_path):
-    from openrsi.config.hexashell import HexaShellConfig
-    from openrsi.integrations.providers.codex_shell import CodexShellSession
-    from openrsi.runtime.datasets.dialogues import dialogue
+    from robouse_rsi.config.hexashell import HexaShellConfig
+    from robouse_rsi.integrations.providers.codex_shell import CodexShellSession
+    from robouse_rsi.runtime.datasets.dialogues import dialogue
 
     recorder = ExperimentRecorder(tmp_path / "run", {"recording": {"primary": "logs"}})
     episode = recorder.episode()

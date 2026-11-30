@@ -1,0 +1,73 @@
+# 组件定义决定实现；roles 只绑定职责，不额外触发一次调用。
+schema_version: 3
+
+runner:
+  name: supervised_policy
+  config: runtime.yaml
+  task: general_pickup
+  seed: 0
+  layout: 0
+  data_root: data/robodojo
+  results_root: runs/spotter
+  port: 19141
+  rollout: supervised
+  headless: true
+  enable_cameras: true
+
+components:
+  loop:
+    implementation: code
+    protocol: events
+    workflow:
+      name: window_supervision
+      screening: true
+      judge_without_screen: false
+      verify_repairs: true
+  executor:
+    implementation: code
+    protocol: events
+    execution:
+      supervision:
+        bounded: false
+        window_chunks: 1
+  reviewers:
+    implementation: model
+    protocol: events
+    verification:
+      supervision:
+        prompt_files:
+          common: robouse_rsi/methods/spotter/prompts/common.md
+          screen: robouse_rsi/methods/spotter/prompts/screen.md
+          judge: robouse_rsi/methods/spotter/prompts/judge.md
+          verification: robouse_rsi/methods/spotter/prompts/verification.md
+          repair: robouse_rsi/methods/spotter/prompts/repair.md
+  review_history:
+    implementation: code
+    protocol: direct
+    verification:
+      supervision:
+        history:
+          telemetry_chunks: 10
+          keep_recent_turns: 20
+  intervention_rules:
+    implementation: code
+    protocol: events
+    verification:
+      supervision:
+        confirm_windows: 2
+        risk_threshold: 7
+        criteria:
+          factory: robouse_rsi.orchestration.rules:ConsecutiveRisk
+        max_interventions: 8
+        recovery:
+          factory: robouse_rsi.orchestration.recovery.planning.window_review:PlanReviewStrategy
+
+roles:
+  orchestration:
+    - loop
+    - intervention_rules
+  execution: executor
+  evaluation:
+    - reviewers
+    - intervention_rules
+  context: review_history

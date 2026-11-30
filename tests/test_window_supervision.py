@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.core.types import Observation
-from openrsi.orchestration.recovery.planning.window_review import validate_judgment
-from openrsi.orchestration.supervision.runner import WindowSupervisor
+from robouse_rsi.core.types import Observation
+from robouse_rsi.orchestration.recovery.planning.window_review import validate_judgment
+from robouse_rsi.orchestration.supervision.runner import WindowSupervisor
 
 
 class Environment:
@@ -56,7 +56,7 @@ class Policy:
 
 def make(tmp_path, monkeypatch, *, screen_error=False, repair_steps=1, **extensions):
     env, policy = Environment(), Policy()
-    import openrsi.orchestration.supervision.runner as module
+    import robouse_rsi.orchestration.supervision.runner as module
 
     monkeypatch.setattr(
         module,
@@ -111,7 +111,7 @@ def test_confirm_fresh_judge_repair_handback_verify(tmp_path, monkeypatch):
     assert policy.resets == 2
     assert report["interventions"] == 1
     assert [x.provenance for x in loop.memory.records()].count("repair") == 1
-    from openrsi.evaluation.records.experiments import events
+    from robouse_rsi.evaluation.records.experiments import events
 
     saved = events(tmp_path, category="runtime", resolve=True)
     assert any(r["event"] == "memory.finalized" for r in saved)
@@ -159,27 +159,27 @@ def test_repair_contract_rejects_invalid_decisions(value):
 def test_business_arguments_do_not_reach_kit_and_restore_on_error(monkeypatch):
     import sys
 
-    from openrsi.runtime.hosts.kit_args import isolated_kit_arguments
+    from robouse_rsi.runtime.hosts.kit_args import isolated_kit_arguments
 
-    args = ["openrsi", "--task", "align_blocks", "--kit_args", "--enable camera", "--info"]
+    args = ["robouse_rsi", "--task", "align_blocks", "--kit_args", "--enable camera", "--info"]
     monkeypatch.setattr(sys, "argv", args[:])
     with pytest.raises(RuntimeError):
         with isolated_kit_arguments():
-            assert sys.argv == ["openrsi", "--info"]
+            assert sys.argv == ["robouse_rsi", "--info"]
             sys.argv.append("--/app/hangDetector/enabled=false")
             raise RuntimeError("startup")
     assert sys.argv == args
 
 
 def test_native_supervision_default_is_one_policy_chunk():
-    from openrsi.cli.run_commands import build_robodojo_parser as build_parser
+    from robouse_rsi.cli.run_commands import build_robodojo_parser as build_parser
 
     parser = build_parser()
     assert parser.get_default("window_chunks") == 1
 
 
 def test_workflow_can_disable_supervision_without_changing_executor(tmp_path, monkeypatch):
-    from openrsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_methods
 
     loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
     loop.workflow = builtin_methods().build(
@@ -193,7 +193,7 @@ def test_workflow_can_disable_supervision_without_changing_executor(tmp_path, mo
 
 
 def test_no_screener_still_judges_every_window_and_verifies_repairs(tmp_path, monkeypatch):
-    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
+    from robouse_rsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
     loop.workflow = WindowSupervisionWorkflow(screening=False, judge_without_screen=True)
@@ -202,8 +202,8 @@ def test_no_screener_still_judges_every_window_and_verifies_repairs(tmp_path, mo
     assert len(judgments) == report["windows"] == report["review_calls"]
     assert "POST-REPAIR" in judgments[1][1]["prompt"]
     assert report["interventions"] == 1 and policy.resets == 2
-    from openrsi.core.recording_format import LAYOUT
-    from openrsi.evaluation.records.interaction_records import read_episode_events
+    from robouse_rsi.core.recording_format import LAYOUT
+    from robouse_rsi.evaluation.records.interaction_records import read_episode_events
 
     assert not any(
         row["event"] == "screen"
@@ -214,14 +214,14 @@ def test_no_screener_still_judges_every_window_and_verifies_repairs(tmp_path, mo
 
 
 def test_short_and_full_use_canonical_judge_history_and_keep_first_images(tmp_path, monkeypatch):
-    from openrsi.config.context import ReviewHistory
-    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
+    from robouse_rsi.config.context import ReviewHistory
+    from robouse_rsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
     loop.workflow = WindowSupervisionWorkflow(screening=False, judge_without_screen=True)
     loop.history_config = ReviewHistory(telemetry_chunks=3, keep_recent_turns=3)
     loop.run()
-    from openrsi.memory.selection.reviews import review_history
+    from robouse_rsi.memory.selection.reviews import review_history
 
     records = loop.memory.records()
     short_tel, short = review_history(records, telemetry_chunks=3, keep_recent_turns=3)
@@ -254,14 +254,14 @@ def test_one_shot_attaches_images_only_to_judge_and_records_identity(tmp_path, m
 
 
 def test_no_screener_mode_rejects_contradictory_switches():
-    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
+    from robouse_rsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     with pytest.raises(ValueError, match="requires screening=false"):
         WindowSupervisionWorkflow(judge_without_screen=True)
 
 
 def test_workflow_screen_frequency_and_verification_are_independent(tmp_path, monkeypatch):
-    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
+    from robouse_rsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch)
     loop.workflow = WindowSupervisionWorkflow(screen_every=2, verify_repairs=False)
@@ -272,8 +272,8 @@ def test_workflow_screen_frequency_and_verification_are_independent(tmp_path, mo
 
 
 def test_custom_escalation_policy_reuses_supervision_runtime(tmp_path, monkeypatch):
-    from openrsi.orchestration.rules import ConsecutiveRisk
-    from openrsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
+    from robouse_rsi.orchestration.rules import ConsecutiveRisk
+    from robouse_rsi.orchestration.workflows.window_supervision import WindowSupervisionWorkflow
 
     class ImmediateReview(WindowSupervisionWorkflow):
         def make_gate(self, context):

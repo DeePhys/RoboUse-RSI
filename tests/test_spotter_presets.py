@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.cli.run_commands import supervise
-from openrsi.config.runtime import Settings
-from openrsi.config.supervision import SPOTTER_PRESETS, SupervisionConfig, spotter_preset
-from openrsi.orchestration.supervision.supervisor import SupervisorLoop
+from robouse_rsi.cli.run_commands import supervise
+from robouse_rsi.config.runtime import Settings
+from robouse_rsi.config.supervision import SPOTTER_PRESETS, SupervisionConfig, spotter_preset
+from robouse_rsi.orchestration.supervision.supervisor import SupervisorLoop
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = ("pi05", "cosmos", "robotwin")
@@ -110,7 +110,9 @@ def captured_loop(monkeypatch):
         def preflight(self):
             return {"ok": True, "checks": []}
 
-    monkeypatch.setattr("openrsi.orchestration.supervision.supervisor.SupervisorLoop", CapturedLoop)
+    monkeypatch.setattr(
+        "robouse_rsi.orchestration.supervision.supervisor.SupervisorLoop", CapturedLoop
+    )
     return captured
 
 
@@ -194,11 +196,11 @@ def test_preset_preflight_shows_effective_condition(captured_loop, capsys):
 
 @pytest.mark.parametrize("config", ["export SCREEN=0\n", "unset QWEN_KEEP_TURNS\n"])
 def test_machine_config_cannot_silently_change_preset(config, tmp_path):
-    launch = tmp_path / "openrsi/runtime/launch"
+    launch = tmp_path / "robouse_rsi/runtime/launch"
     launch.mkdir(parents=True)
     for filename in ("supervision.sh", "children.sh"):
-        shutil.copy2(ROOT / "openrsi/runtime/launch" / filename, launch / filename)
-    settings_dir = tmp_path / "openrsi/config"
+        shutil.copy2(ROOT / "robouse_rsi/runtime/launch" / filename, launch / filename)
+    settings_dir = tmp_path / "robouse_rsi/config"
     settings_dir.mkdir()
     (settings_dir / "env.sh").write_text(config)
     environment = {

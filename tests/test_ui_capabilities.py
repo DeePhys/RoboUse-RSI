@@ -6,10 +6,10 @@ from http.client import HTTPConnection
 
 import pytest
 
-from openrsi.core.recording import SCHEMA_VERSION
-from openrsi.core.recording_format import LAYOUT, pack_interaction
-from openrsi.ui import capabilities as projection
-from openrsi.ui.server import VERSIONED_STATIC, DashboardServer
+from robouse_rsi.core.recording import SCHEMA_VERSION
+from robouse_rsi.core.recording_format import LAYOUT, pack_interaction
+from robouse_rsi.ui import capabilities as projection
+from robouse_rsi.ui.server import DashboardServer
 
 
 def run(tmp_path, method="direct", config=None, episodes=None):
@@ -288,13 +288,6 @@ def test_unsafe_yaml_and_invalid_composition_do_not_execute_or_claim_preset(tmp_
     view = projection.capabilities(root, manifest)
     assert role(view, "learning")["state"] == "unknown"
     assert "Invalid functional role binding" in view["errors"][0]["error"]
-
-
-def test_ui4_static_routes_are_additive_and_explicit():
-    assert VERSIONED_STATIC["/ui4/"] == "ui4/index.html"
-    assert VERSIONED_STATIC["/ui4/app.js"] == "ui4/app.js"
-    assert VERSIONED_STATIC["/ui2/"] == "ui2/index.html"
-    assert "/ui4/../../config.yaml" not in VERSIONED_STATIC
 
 
 def test_canonical_interactions_are_read_without_modification(tmp_path):

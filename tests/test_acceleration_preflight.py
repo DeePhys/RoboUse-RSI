@@ -4,8 +4,8 @@ import json
 import subprocess
 from types import SimpleNamespace
 
-from openrsi.config.acceleration import METHODS, prepare_case
-from openrsi.evaluation.comparison.preflight import check_runtime_dependencies
+from robouse_rsi.config.acceleration import METHODS, prepare_case
+from robouse_rsi.evaluation.comparison.preflight import check_runtime_dependencies
 
 
 def machine(tmp_path):
@@ -43,7 +43,7 @@ def test_eight_methods_probe_interpreter_symlinks_and_runtime_imports(tmp_path, 
 
     def probe(command, **kwargs):
         seen.append((command, kwargs))
-        return SimpleNamespace(returncode=0, stdout="OPENRSI_IMPORT_PREFLIGHT=[]\n", stderr="")
+        return SimpleNamespace(returncode=0, stdout="ROBOUSE_RSI_IMPORT_PREFLIGHT=[]\n", stderr="")
 
     monkeypatch.setattr(subprocess, "run", probe)
     assert check_runtime_dependencies(settings, METHODS) == []
@@ -59,7 +59,7 @@ def test_eight_methods_probe_interpreter_symlinks_and_runtime_imports(tmp_path, 
     assert simulator["discover"] == ["isaaclab", "isaacsim"]
     assert "h5py" in policy["imports"]
     assert "httpx" in policy["imports"]
-    assert "openrsi.execution.code.cells.episode" in policy["imports"]
+    assert "robouse_rsi.execution.code.cells.episode" in policy["imports"]
     assert "rlinf.models.embodiment.openpi" in policy["imports"]
     assert policy["check_robot_geometry"] is True
     assert simulator["check_robot_geometry"] is False
@@ -74,7 +74,7 @@ def test_missing_transitive_import_names_affected_environment(tmp_path, monkeypa
             if command[0] == settings["sim_python"]
             else [
                 {
-                    "module": "openrsi.methods.robo_icl.policy",
+                    "module": "robouse_rsi.methods.robo_icl.policy",
                     "missing_module": "h5py",
                     "error_type": "ModuleNotFoundError",
                     "error": "No module named h5py",
@@ -82,7 +82,7 @@ def test_missing_transitive_import_names_affected_environment(tmp_path, monkeypa
             ]
         )
         return SimpleNamespace(
-            returncode=0, stdout="OPENRSI_IMPORT_PREFLIGHT=" + json.dumps(errors), stderr=""
+            returncode=0, stdout="ROBOUSE_RSI_IMPORT_PREFLIGHT=" + json.dumps(errors), stderr=""
         )
 
     monkeypatch.setattr(subprocess, "run", probe)
@@ -108,7 +108,7 @@ def test_probe_timeout_is_reported_as_dependency_failure(tmp_path, monkeypatch):
 def test_missing_ffmpeg_fails_before_claiming_any_episode(tmp_path, monkeypatch):
     settings = machine(tmp_path)
     monkeypatch.setattr(
-        "openrsi.evaluation.comparison.preflight.shutil.which", lambda *args, **kwargs: None
+        "robouse_rsi.evaluation.comparison.preflight.shutil.which", lambda *args, **kwargs: None
     )
     errors = check_runtime_dependencies(settings, ["roboicl"])
     assert len(errors) == 1

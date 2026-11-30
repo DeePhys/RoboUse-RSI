@@ -83,7 +83,7 @@ def check(*, fix: bool, report: Path | None) -> int:
         [sys.executable, "-m", "ruff", "format", *([] if fix else ["--check"]), *python_paths],
     ]
     commands.append(
-        [sys.executable, "-m", "ruff", "check", "--select", "B023", str(ROOT / "openrsi")]
+        [sys.executable, "-m", "ruff", "check", "--select", "B023", str(ROOT / "robouse_rsi")]
     )
     statuses = [subprocess.run(command, cwd=ROOT).returncode for command in commands]
     passed = all(status == 0 for status in statuses)

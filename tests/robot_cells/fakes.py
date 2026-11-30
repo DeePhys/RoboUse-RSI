@@ -1,4 +1,4 @@
-# Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
+# Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 """Stand-ins for the simulator and the model, so the whole runtime can run without either.
 
 ``FakeTable`` renders boxes on a table into the three cameras with the same camera models the
@@ -17,18 +17,18 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from openrsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
-from openrsi.core.execution import EXECUTION_STATUS_KEY
-from openrsi.integrations.providers.cell_gateway import Reply
-from openrsi.robotics.motion.pose_control.chain import arm_chain
-from openrsi.robotics.perception.multiview.cameras import (
+from robouse_rsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
+from robouse_rsi.core.execution import EXECUTION_STATUS_KEY
+from robouse_rsi.integrations.providers.cell_gateway import Reply
+from robouse_rsi.robotics.motion.pose_control.chain import arm_chain
+from robouse_rsi.robotics.perception.multiview.cameras import (
     HEAD_FOCAL,
     HEAD_POSE,
     WRIST_FOCAL,
     Camera,
     wrist_pose,
 )
-from openrsi.robotics.representations.geometry3d import homogeneous, rot_z
+from robouse_rsi.robotics.representations.geometry3d import homogeneous, rot_z
 
 
 @dataclass

@@ -16,7 +16,7 @@
 - `RoboDojo/`：`ROBODOJO_PYTHON`
 - `RoboTwin/`：`ROBOTWIN_PYTHON`
 
-OpenRSI 不复制其环境实现，只调用官方评测入口和环境生命周期。
+仿真环境主体由外部项目提供；OpenRSI 中少量观测与控制适配片段的来源另列于许可清单。
 
 按需初始化 RoboTwin：
 
@@ -24,4 +24,4 @@ OpenRSI 不复制其环境实现，只调用官方评测入口和环境生命周
 git submodule update --init --depth 1 --filter=blob:none third_party/RoboTwin
 ```
 
-HexaShell 和 PyRUA-Lean 的公开方法已按职责迁入 OpenRSI，不需要初始化这两个项目的子模块。来源、许可证及修改说明见 [licenses](../licenses/integration-sources.json)；用法见 [shell 工具流程](../docs/hexashell.md) 和 [Python cells 流程](../docs/pyrualean.md)。SAM3 仍作为外部模型依赖，RoboDojo 仍作为外部 benchmark 调用。
+HexaShell 和 PyRUA-Lean 的公开方法已按职责迁入 OpenRSI，不需要初始化这两个项目的子模块。来源、许可证及修改说明见 [许可清单](../THIRD_PARTY_NOTICES.md)和[来源映射](../docs/provenance/integration-sources.json)；用法见 [shell 工具流程](../openrsi/methods/hexa_shell/README.md) 和 [Python cells 流程](../openrsi/methods/pyrua_lean/README.md)。SAM3 仍作为外部模型依赖，RoboDojo 仍作为外部 benchmark 调用。

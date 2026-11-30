@@ -4,11 +4,17 @@ import json
 from pathlib import Path
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.acceleration import METHODS, POLICY_METHODS, prepare_case
+from robouse_rsi.config.acceleration import METHODS, POLICY_METHODS, prepare_case
 
 
 def prepare(tmp_path, method, **overrides):
+    if method == "hexashell":
+        asset_file("robouse_rsi/config/robot_cells.example.json")
+    elif method == "embodied_evo":
+        asset_file("robouse_rsi/config/embodied_evo.example.json")
+        asset_file("robouse_rsi/config/embodied_evo.robodojo.example.json")
     settings = {
         "mode": "accelerated",
         "directory": tmp_path / method,
@@ -98,7 +104,7 @@ def test_emerge_retries_stalled_attempt_without_extending_total_call_budget(tmp_
 
 
 def test_evo_arms_use_native_playground_instructions_and_separate_knowledge(tmp_path):
-    from openrsi.execution.code.configuration import code_session_options
+    from robouse_rsi.execution.code.configuration import code_session_options
 
     configs = [
         read(prepare(tmp_path, "embodied_evo", mode=mode, directory=tmp_path / mode), "agent.json")
@@ -121,14 +127,14 @@ def test_worker_services_have_disjoint_ports_and_use_native_transport(tmp_path):
     second = prepare(tmp_path, "roboicl", worker_id=1)
     assert first["services"][0]["port"] == 19300
     assert second["services"][0]["port"] == 19310
-    assert "openrsi.cli.roboscope_bridge" in first["services"][0]["command"]
+    assert "robouse_rsi.cli.roboscope_bridge" in first["services"][0]["command"]
     assert read(second, "icl-policy.json")["model"] == "icl"
     assert "ASTRA_DEMO_MANIFEST" in second["unset_env"]
 
 
 def test_cells_configs_are_accepted_by_native_config_parsers(tmp_path):
-    from openrsi.config.pyrualean import PyRUALeanConfig
-    from openrsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.pyrualean import PyRUALeanConfig
+    from robouse_rsi.config.robot_cells import RobotCellsConfig
 
     for method, parser in (("hexashell", RobotCellsConfig), ("pyrualean", PyRUALeanConfig)):
         result = prepare(tmp_path, method)
@@ -139,14 +145,14 @@ def test_cells_configs_are_accepted_by_native_config_parsers(tmp_path):
 
 
 def test_agent_and_icl_configs_pass_native_validation(tmp_path):
-    from openrsi.config.agent import validate_config
-    from openrsi.config.icl import load_config
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.icl import load_config
 
     for method in ("rpent", "emerge", "embodied_evo"):
         validate_config(read(prepare(tmp_path, method), "agent.json"))
     result = prepare(tmp_path, "roboicl", machine={"codex_binary": "/opt/codex"})
     load_config(result["env"]["ASTRA_HARNESS_CONFIG"])
-    assert result["env"]["OPENRSI_CODEX_BIN"] == "/opt/codex"
+    assert result["env"]["ROBOUSE_RSI_CODEX_BIN"] == "/opt/codex"
     assert Path(result["env"]["ASTRA_LOG_DIR"]).is_relative_to(result["results_root"])
 
 

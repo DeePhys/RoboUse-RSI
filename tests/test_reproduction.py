@@ -4,9 +4,10 @@ import json
 import subprocess
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.cli.main import main
-from openrsi.reproduction import runtime
+from robouse_rsi.cli.main import main
+from robouse_rsi.reproduction import runtime
 
 
 @pytest.fixture
@@ -52,7 +53,14 @@ def release(tmp_path, monkeypatch):
             for name in ("pyrualean", "hexashell", "rpent")
         },
         "compatibility": {},
+        "configurations": {
+            "pyrualean-robocasa": {
+                "source": "pyrualean",
+                "settings": {"archive_api_responses": True},
+            }
+        },
     }
+    (data / "configurations.json").write_text(json.dumps(spec.pop("configurations")))
     (data / "manifest.json").write_text(json.dumps(spec))
     monkeypatch.setattr(runtime, "DATA", data)
     return tmp_path / "prepared"
@@ -160,7 +168,8 @@ def test_cli_uses_frozen_namespace_preserves_paths_and_propagates_failure(releas
     assert receipt["source_manifest_sha256"] == runtime.manifest()["runtime"]["files_sha256"]
 
 
-def test_packaged_source_inventory_matches_the_recorded_robocasa_deployment():
+def test_external_source_inventory_matches_the_recorded_robocasa_deployment():
+    asset_file("robouse_rsi/reproduction/data/manifest.json")
     spec = runtime.manifest()
     assert spec["runtime"]["files_sha256"] == (
         "cc3c74ac40535f7b3c438daeecdcb23a2212e374f3feb383d9cdb3481e85eb43"

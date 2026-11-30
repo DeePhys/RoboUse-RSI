@@ -6,12 +6,13 @@ import sys
 from pathlib import Path
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.documents import load_mapping
-from openrsi.config.memory_selection import build_selector
-from openrsi.config.method import load_method, prepare_method
-from openrsi.methods.catalog import METHODS_ROOT, available, create
-from openrsi.runtime.launch.method import run_method, validate_prepared
+from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.memory_selection import build_selector
+from robouse_rsi.config.method import load_method, prepare_method
+from robouse_rsi.methods.catalog import METHODS_ROOT, available, create
+from robouse_rsi.runtime.launch.method import run_method, validate_prepared
 
 
 def write(path, value):
@@ -30,16 +31,16 @@ def test_shared_entrypoint_validates_all_methods_without_dispatch(method):
 
 
 def test_inheritance_overrides_and_removes_components(tmp_path):
-    parent = load_method(METHODS_ROOT / "example/settings.yaml")
+    parent = load_method(asset_file("robouse_rsi/methods/example/settings.yaml"))
     parent["extends"] = str(METHODS_ROOT / "template.yaml")
-    parent["runtime"]["config_file"] = str(METHODS_ROOT / "example/runtime.yaml")
+    parent["runtime"]["config_file"] = str(asset_file("robouse_rsi/methods/example/runtime.yaml"))
     write(tmp_path / "base.json", parent)
     path = write(
         tmp_path / "child.json",
         {
             "extends": "base.json",
             "components": {
-                "workflow": {"factory": "openrsi.orchestration.workflows.agent:AgentWorkflow"},
+                "workflow": {"factory": "robouse_rsi.orchestration.workflows.agent:AgentWorkflow"},
                 "memory": {"settings": {"count": 2}},
                 "verification": None,
             },
@@ -64,24 +65,26 @@ def test_cyclic_or_unknown_components_fail_before_launch(tmp_path):
 def test_clone_roboicl_can_override_anchor_without_touching_core(tmp_path, monkeypatch):
     from test_trajectory_memory import interaction
 
-    import openrsi.methods
-    from openrsi.memory.definition.unit import UnitView
-    from openrsi.memory.episode import InteractionMemory
+    import robouse_rsi.methods
+    from robouse_rsi.memory.definition.unit import UnitView
+    from robouse_rsi.memory.episode import InteractionMemory
 
     directory = create("my_anchors", source="robo_icl", root=tmp_path)
     (
         directory / "selection.py"
-    ).write_text("""from openrsi.methods.my_anchors.memory import AnchoredTrajectoryView
+    ).write_text("""from robouse_rsi.methods.my_anchors.memory import AnchoredTrajectoryView
 
 class EarlyAnchors(AnchoredTrajectoryView):
     def schedule(self, maximum=None):
         return (0, 6)
 """)
-    monkeypatch.setattr(openrsi.methods, "__path__", [str(tmp_path), *openrsi.methods.__path__])
+    monkeypatch.setattr(
+        robouse_rsi.methods, "__path__", [str(tmp_path), *robouse_rsi.methods.__path__]
+    )
     importlib.invalidate_caches()
     recipe = load_mapping(directory / "settings.yaml")
     recipe["components"]["history"]["memory"]["factory"] = (
-        "openrsi.methods.my_anchors.selection:EarlyAnchors"
+        "robouse_rsi.methods.my_anchors.selection:EarlyAnchors"
     )
     write(directory / "settings.yaml", recipe)
     try:
@@ -96,10 +99,10 @@ class EarlyAnchors(AnchoredTrajectoryView):
         selected = [entry.unit.start for entry in view.entries if isinstance(entry, UnitView)]
         assert selected == [0, 5, 25]
         assert len(memory.units()) == 6
-        assert selector.__class__.__module__.startswith("openrsi.methods.my_anchors")
+        assert selector.__class__.__module__.startswith("robouse_rsi.methods.my_anchors")
     finally:
         for name in tuple(sys.modules):
-            if name.startswith("openrsi.methods.my_anchors"):
+            if name.startswith("robouse_rsi.methods.my_anchors"):
                 sys.modules.pop(name)
 
 
@@ -108,7 +111,7 @@ def test_icl_rejects_selector_missing_replay_hooks(tmp_path):
     recipe["extends"] = str(METHODS_ROOT / "template.yaml")
     recipe["runtime"]["config_file"] = str(METHODS_ROOT / "robo_icl/runtime.yaml")
     recipe["components"]["memory"] = {
-        "factory": "openrsi.memory.selection.recent:RecentInteractionView",
+        "factory": "robouse_rsi.memory.selection.recent:RecentInteractionView",
         "settings": {"count": 2},
     }
     with pytest.raises(ValueError, match="Trajectory selector"):
@@ -156,7 +159,7 @@ def test_prepared_file_exists_for_entire_native_dispatch(tmp_path):
         assert config["memory"]["selector"]["settings"]["count"] == 8
         return 0
 
-    assert run_method(METHODS_ROOT / "example/settings.yaml", dispatch) == 0
+    assert run_method(asset_file("robouse_rsi/methods/example/settings.yaml"), dispatch) == 0
     assert not captured[0].exists()
 
 
@@ -167,11 +170,13 @@ def test_packaged_prompt_does_not_depend_on_working_directory(tmp_path, monkeypa
 
 
 def test_harness_copy_and_inheritance_keep_agent_and_experience_separate(tmp_path, monkeypatch):
-    import openrsi.methods
-    from openrsi.config.agent import policy_values
+    import robouse_rsi.methods
+    from robouse_rsi.config.agent import policy_values
 
     directory = create("local_harness", source="harness_vla", root=tmp_path)
-    monkeypatch.setattr(openrsi.methods, "__path__", [str(tmp_path), *openrsi.methods.__path__])
+    monkeypatch.setattr(
+        robouse_rsi.methods, "__path__", [str(tmp_path), *robouse_rsi.methods.__path__]
+    )
     prompt = directory / "prompts/controller.md"
     prompt.write_text("Inspect the scene before moving.")
     path = write(
@@ -206,12 +211,12 @@ def test_agent_only_configuration_rejected_by_other_runners(tmp_path, field):
 
 
 def test_emerge_rejects_sampled_context_through_the_selector_interface():
-    from openrsi.config.agent import validate_config
+    from robouse_rsi.config.agent import validate_config
 
     config = prepare_method(METHODS_ROOT / "emerge_policy/settings.yaml").config
     config["memory"] = {
         "selector": {
-            "factory": "openrsi.methods.robo_icl.memory:AnchoredTrajectoryView",
+            "factory": "robouse_rsi.methods.robo_icl.memory:AnchoredTrajectoryView",
             "settings": {"count": 3},
         }
     }
@@ -220,10 +225,10 @@ def test_emerge_rejects_sampled_context_through_the_selector_interface():
 
 
 def test_cloned_icl_policy_reaches_the_native_service(tmp_path, monkeypatch):
-    import openrsi.methods
-    from openrsi.cli.main import main
-    from openrsi.cli.run_commands import build_icl_parser
-    from openrsi.runtime.launch.icl import _launch_commands
+    import robouse_rsi.methods
+    from robouse_rsi.cli.main import main
+    from robouse_rsi.cli.run_commands import build_icl_parser
+    from robouse_rsi.runtime.launch.icl import _launch_commands
 
     directory = create("custom_icl", source="robo_icl", root=tmp_path)
     (directory / "policy.py").write_text("""class ICLAgent:
@@ -231,7 +236,9 @@ def test_cloned_icl_policy_reaches_the_native_service(tmp_path, monkeypatch):
         self.owner = __name__
         self.settings = settings
 """)
-    monkeypatch.setattr(openrsi.methods, "__path__", [str(tmp_path), *openrsi.methods.__path__])
+    monkeypatch.setattr(
+        robouse_rsi.methods, "__path__", [str(tmp_path), *robouse_rsi.methods.__path__]
+    )
     importlib.invalidate_caches()
     try:
         prepared = prepare_method(directory / "settings.yaml")
@@ -259,26 +266,26 @@ def test_cloned_icl_policy_reaches_the_native_service(tmp_path, monkeypatch):
         )
         served = []
         monkeypatch.setattr(
-            "openrsi.runtime.launch.policy.serve", lambda policy, **kw: served.append(policy)
+            "robouse_rsi.runtime.launch.policy.serve", lambda policy, **kw: served.append(policy)
         )
         assert main(server[4:]) == 0
-        assert served[0].owner == "openrsi.methods.custom_icl.policy"
+        assert served[0].owner == "robouse_rsi.methods.custom_icl.policy"
         assert served[0].settings["model"] == "fixture"
     finally:
         for name in tuple(sys.modules):
-            if name.startswith("openrsi.methods.custom_icl"):
+            if name.startswith("robouse_rsi.methods.custom_icl"):
                 sys.modules.pop(name)
 
 
 def test_motion_factory_is_forwarded_to_the_simulator_only_when_selected(tmp_path, monkeypatch):
-    from openrsi.config.motion_batch import DEFAULT_MANIFEST, load_manifest
-    from openrsi.runtime.launch.motion_planning import run_batch
+    from robouse_rsi.config.motion_batch import DEFAULT_MANIFEST, load_manifest
+    from robouse_rsi.runtime.launch.motion_planning import run_batch
 
-    factory = "openrsi.methods.robo_probe.policy.eef:EefAgentPolicy"
+    factory = "robouse_rsi.methods.robo_probe.policy.eef:EefAgentPolicy"
     environments = []
-    monkeypatch.setenv("OPENRSI_MOTION_POLICY_FACTORY", "stale:Policy")
+    monkeypatch.setenv("ROBOUSE_RSI_MOTION_POLICY_FACTORY", "stale:Policy")
     monkeypatch.setattr(
-        "openrsi.runtime.launch.motion_planning.run_process",
+        "robouse_rsi.runtime.launch.motion_planning.run_process",
         lambda command, **kw: environments.append(kw["env"]) or 0,
     )
     for index, selected in enumerate((factory, None)):
@@ -292,5 +299,5 @@ def test_motion_factory_is_forwarded_to_the_simulator_only_when_selected(tmp_pat
             )
             == 0
         )
-    assert environments[0]["OPENRSI_MOTION_POLICY_FACTORY"] == factory
-    assert "OPENRSI_MOTION_POLICY_FACTORY" not in environments[1]
+    assert environments[0]["ROBOUSE_RSI_MOTION_POLICY_FACTORY"] == factory
+    assert "ROBOUSE_RSI_MOTION_POLICY_FACTORY" not in environments[1]

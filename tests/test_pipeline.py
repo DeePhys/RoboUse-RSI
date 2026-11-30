@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from openrsi.config.pipeline import PipelineConfig
-from openrsi.core.types import (
+from robouse_rsi.config.pipeline import PipelineConfig
+from robouse_rsi.core.types import (
     Action,
     ActionChunk,
     EpisodeResult,
@@ -12,13 +12,13 @@ from openrsi.core.types import (
     MonitorResult,
     Observation,
 )
-from openrsi.evaluation.detection.pipeline import MonitorInput, MonitorPipeline
-from openrsi.execution.actions.episode import EpisodeRunner
-from openrsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
-from openrsi.memory.context.strategies import ICLContextStrategy
-from openrsi.memory.episode import EpisodeInteractionMemory
-from openrsi.memory.selection.interaction import UniformInteractionSelector
-from openrsi.orchestration.assembly.pipeline import build_context, build_memory
+from robouse_rsi.evaluation.detection.pipeline import MonitorInput, MonitorPipeline
+from robouse_rsi.execution.actions.episode import EpisodeRunner
+from robouse_rsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
+from robouse_rsi.memory.context.strategies import ICLContextStrategy
+from robouse_rsi.memory.episode import EpisodeInteractionMemory
+from robouse_rsi.memory.selection.interaction import UniformInteractionSelector
+from robouse_rsi.orchestration.assembly.pipeline import build_context, build_memory
 
 
 def interaction(step: int) -> Interaction:
@@ -154,13 +154,13 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(memory.records()[0].monitor_events), 2)
 
     def test_pipeline_config_defaults_to_full_history_icl(self):
-        config = PipelineConfig.load("openrsi/config/profiles/icl_only.json")
+        config = PipelineConfig.load("robouse_rsi/config/profiles/icl_only.json")
         self.assertEqual(config.environment()["SCREEN"], "0")
         self.assertEqual(config.environment()["MAX_INTERVENTIONS"], "0")
         self.assertEqual(config.environment()["ENGINE"], "api")
         self.assertEqual(config.environment()["MODEL"], "gpt-6-astra")
         self.assertEqual(config.command_arguments()[:2], ["icl", "deposit_coin:0:0"])
-        self.assertEqual(config.environment()["OPENRSI_BENCHMARK"], "robodojo")
+        self.assertEqual(config.environment()["ROBOUSE_RSI_BENCHMARK"], "robodojo")
         self.assertEqual(build_context(config).name, "icl")
         self.assertIsNone(build_memory(config).capacity)
 

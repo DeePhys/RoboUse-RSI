@@ -1,8 +1,9 @@
-# 用 LLaMA-Factory 微调 OpenRSI 对话数据
+# 用 LLaMA-Factory 微调 RoboUse-RSI 对话数据
 
-OpenRSI 导出的标准 ShareGPT 样本可以直接交给 LLaMA-Factory。训练读取独立的 `data/datasets/default/` 集合，不读取原实验日志，也不将机器人 Parquet 当作语言模型训练输入。
+RoboUse-RSI 导出的标准 ShareGPT 样本可以直接交给 LLaMA-Factory。训练读取独立的 `data/datasets/default/` 集合，不读取原实验日志，也不将机器人 Parquet 当作语言模型训练输入。
 
-本文以 `Qwen/Qwen3-VL-2B-Instruct` 的 LoRA 配置为例。先按 [训练数据指南](../openrsi/runtime/DATASETS.md) 导出自己的集合；是否保留失败轨迹、如何划分训练与验证集，由实验目标决定。
+本文以 `Qwen/Qwen3-VL-2B-Instruct` 的 LoRA 配置为例。先按 [训练数据指南](../robouse_rsi/runtime/DATASETS.md) 导出自己的集合；是否保留失败轨迹、如何划分训练与验证集，由实验目标决定。
+
 ## 环境与来源
 
 - 源码：`third_party/LLaMA-Factory`，官方源码未修改。
@@ -36,7 +37,7 @@ env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY \
 
 ## 配置与运行
 
-先复制 [训练配置](../openrsi/config/training/qwen3_vl_2b_lora_smoke.yaml) 为 `runs/finetuning.yaml`，路径仍按项目根目录使用。此文件中的数据集名称是示例，必须替换为当前集合 `dataset_info.json` 中的注册名。
+先复制 [训练配置](../robouse_rsi/config/training/qwen3_vl_2b_lora_smoke.yaml) 为 `runs/finetuning.yaml`，路径仍按项目根目录使用。此文件中的数据集名称是示例，必须替换为当前集合 `dataset_info.json` 中的注册名。
 
 | 配置项 | 修改内容 |
 | --- | --- |

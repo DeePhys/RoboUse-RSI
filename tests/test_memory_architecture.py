@@ -10,11 +10,11 @@ from pathlib import Path
 
 from memory_fixtures import sample_memory
 
-from openrsi.core.types import Interaction as RuntimeInteraction
-from openrsi.memory.definition import schema
-from openrsi.memory.definition.interaction import Interaction
-from openrsi.memory.selection import fewshot_select
-from openrsi.memory.storage.store import BANK_ROOT, MemoryBank
+from robouse_rsi.core.types import Interaction as RuntimeInteraction
+from robouse_rsi.memory.definition import schema
+from robouse_rsi.memory.definition.interaction import Interaction
+from robouse_rsi.memory.selection import fewshot_select
+from robouse_rsi.memory.storage.store import BANK_ROOT, MemoryBank
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -34,11 +34,13 @@ class MemoryArchitectureTests(unittest.TestCase):
         self.assertIs(Interaction, RuntimeInteraction)
 
     def test_memory_defaults_to_user_data_not_packaged_priors(self):
-        self.assertEqual(BANK_ROOT, ROOT / "data/memory/robocasa")
-        from openrsi.config.memory import bank_root, fewshot_root
+        from robouse_rsi.utils.paths import external_assets
+
+        self.assertEqual(BANK_ROOT, external_assets() / "data/memory/robocasa")
+        from robouse_rsi.config.memory import bank_root, fewshot_root
 
         self.assertEqual(bank_root({}), BANK_ROOT)
-        self.assertEqual(fewshot_root({}), ROOT / "data/fewshot_bank")
+        self.assertEqual(fewshot_root({}), external_assets() / "data/fewshot_bank")
 
     def test_selection_cli_reads_configured_bank(self):
         args = [
@@ -57,7 +59,9 @@ class MemoryArchitectureTests(unittest.TestCase):
             meta, body = sample_memory()
             (folder / (meta["id"] + ".md")).write_text(schema.render(meta, body))
             env = dict(os.environ, MEMORY_BANK=directory)
-            expected = self.run_cli("-m", "openrsi.cli.main", "memory", "select", *args, env=env)
+            expected = self.run_cli(
+                "-m", "robouse_rsi.cli.main", "memory", "select", *args, env=env
+            )
             self.assertIn("Synthetic mug sample", expected)
 
     def test_publication_corroboration_and_conflict_preserve_bank(self):
@@ -104,7 +108,7 @@ class MemoryArchitectureTests(unittest.TestCase):
                 (folder / "notes.json").write_text(json.dumps({"approved": approved}))
                 (folder / "raw.json").write_text(json.dumps({"kind": "repair"}))
                 (folder / "exemplar.txt").write_text("Example")
-            from openrsi.memory.ingestion.examples import load_examples
+            from robouse_rsi.memory.ingestion.examples import load_examples
 
             selected = fewshot_select.pick(
                 "robotwin", "handover_block", 2, examples=load_examples(directory)
@@ -113,7 +117,7 @@ class MemoryArchitectureTests(unittest.TestCase):
             self.assertEqual(Path(selected[0].source).name, "accepted")
 
     def test_compression_keeps_original_and_recent_images(self):
-        from openrsi.integrations.providers.message_retention import compress_messages
+        from robouse_rsi.integrations.providers.message_retention import compress_messages
 
         messages = [
             {

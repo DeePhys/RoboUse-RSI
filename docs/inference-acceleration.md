@@ -1,6 +1,6 @@
 # 共享策略服务与并发评测
 
-OpenRSI 通过 [RoboScope Kit](https://github.com/MINT-SJTU/RoboScope-Kit) 复用策略进程，并以有界队列调度多个实验。本指南介绍安装、比较配置和报告含义；测量对象是模型生命周期、传输与端到端吞吐，不是模型内核、量化或精度变化。
+RoboUse-RSI 通过 [RoboScope Kit](https://github.com/MINT-SJTU/RoboScope-Kit) 复用策略进程，并以有界队列调度多个实验。本指南介绍安装、比较配置和报告含义；测量对象是模型生命周期、传输与端到端吞吐，不是模型内核、量化或精度变化。
 
 ## 安装
 
@@ -11,12 +11,12 @@ OpenRSI 通过 [RoboScope Kit](https://github.com/MINT-SJTU/RoboScope-Kit) 复�
 ```bash
 bash environment/setup-roboscope.sh
 bash environment/setup-roboscope.sh .venvs/reference-policy/bin/python
-OPENRSI_SETUP_NATIVE_FFMPEG=1 bash environment/setup-roboscope.sh .venvs/robodojo/bin/python
+ROBOUSE_RSI_SETUP_NATIVE_FFMPEG=1 bash environment/setup-roboscope.sh .venvs/robodojo/bin/python
 ```
 
 默认使用 `.venv/bin/python`。脚本要求已有虚拟环境，以 `--no-deps` 安装 Kit，仅在缺少时补装 MessagePack，并检查 Torch、torchvision、NumPy、Triton 和 NVIDIA 包版本没有改变。FFmpeg 选项仅在缺少可执行文件时链接已有的 `imageio-ffmpeg` 二进制。
 
-OpenRSI 保留自己的 RoboDojo 宿主与原生评分；安装此传输组件不等于安装上游 Kit 的 benchmark runner，也不会应用其仿真器补丁。
+RoboUse-RSI 保留自己的 RoboDojo 宿主与原生评分；安装此传输组件不等于安装上游 Kit 的 benchmark runner，也不会应用其仿真器补丁。
 
 ## 比较的含义
 
@@ -34,7 +34,7 @@ OpenRSI 保留自己的 RoboDojo 宿主与原生评分；安装此传输组件�
 
 ## 配置方法与资源
 
-复制 [配置示例](../openrsi/config/experiments/acceleration_8methods.local.json) 为 `runs/acceleration-config.json`。源文件含机器相关路径，必须逐项修改后使用：
+在 `runs/acceleration-config.json` 中填写当前机器的解释器、服务和资产路径。外部资产目录的 `robouse_rsi/config/experiments/acceleration_8methods.local.json` 可作配置起点。
 
 | 配置 | 内容 |
 | --- | --- |
@@ -49,15 +49,15 @@ OpenRSI 保留自己的 RoboDojo 宿主与原生评分；安装此传输组件�
 
 Pi0.5 `59999` 的动作排列配置见 [参考模型指南](native-tool-setup.md)。两个比较组必须保持相同的权重、精度、工具、SAM3 设备、提示、记忆、任务、种子和预算。
 
-此运行器支持八种方法的特定配置，使用范围见 [各方法指南](../openrsi/methods/README.md)。只有实际调用 VLA 的配置才使用共享 Pi0.5；纯 LLM 或代码动作的吞吐变化不意味着外部 LLM 推理被加速。
+此运行器支持八种方法的特定配置，使用范围见 [各方法指南](../robouse_rsi/methods/README.md)。只有实际调用 VLA 的配置才使用共享 Pi0.5；纯 LLM 或代码动作的吞吐变化不意味着外部 LLM 推理被加速。
 
 EMERGE 使用 `emerge_policy_robodojo.yaml` 的验证恢复预设；EmbodiedEVO 使用附着 RoboDojo 的单次 Playground，不自动安排完整冻结与测试。刚体可同场景 reset，布料和流体不支持该快照重置。比较其他工作流时应同时修改两组配置。
 
 ## 运行与恢复
 
 ```bash
-python -m openrsi evaluate acceleration --config runs/acceleration-config.json --acceleration compare --dry-run
-python -m openrsi evaluate acceleration --config runs/acceleration-config.json --acceleration compare
+python -m robouse_rsi evaluate acceleration --config runs/acceleration-config.json --acceleration compare --dry-run
+python -m robouse_rsi evaluate acceleration --config runs/acceleration-config.json --acceleration compare
 ```
 
 预览会在所选解释器中检查方法依赖、Isaac 包、FFmpeg 和源码位置，但不启动模型或仿真。预览通过仅表示启动条件通过检查。真正执行前应确保 GPU 容量足够，避免与已有仿真争用资源。
@@ -65,8 +65,8 @@ python -m openrsi evaluate acceleration --config runs/acceleration-config.json -
 只运行一个条件时，使用 `--acceleration on` 或 `--acceleration off`，并为其指定独立的 `--output`。CLI 覆盖配置；省略时默认 `compare`。YAML 中必须写字符串 `acceleration: "on"` 或 `"off"`，避免被解析为布尔值。两种模式均需安装 Kit。
 
 ```bash
-python -m openrsi evaluate acceleration --config runs/acceleration-config.json --resume
-python -m openrsi evaluate acceleration --report runs/<比较输出目录>
+python -m robouse_rsi evaluate acceleration --config runs/acceleration-config.json --resume
+python -m robouse_rsi evaluate acceleration --report runs/<比较输出目录>
 ```
 
 恢复要求有效配置、模式和输出目录与原运行一致，保留已完成任务。更换模式或参数应使用新目录。`--report` 读取已记录的模式，不能同时覆盖模式或输出；不同独立运行不会自动配对。

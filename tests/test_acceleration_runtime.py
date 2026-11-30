@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import pytest
 
-from openrsi.config.acceleration import METHODS
-from openrsi.evaluation.comparison import acceleration
+from robouse_rsi.config.acceleration import METHODS
+from robouse_rsi.evaluation.comparison import acceleration
 
 
 def save(path, value):
@@ -295,7 +295,7 @@ def test_resuming_between_completed_and_unstarted_arms_excludes_speedup(tmp_path
 
     monkeypatch.setattr(acceleration, "_phase", resumed_phase)
     monkeypatch.setattr(
-        "openrsi.evaluation.comparison.preflight.check_runtime_dependencies", lambda *_: []
+        "robouse_rsi.evaluation.comparison.preflight.check_runtime_dependencies", lambda *_: []
     )
     monkeypatch.setattr(
         acceleration.importlib.metadata, "version", lambda _: acceleration.KIT_VERSION
@@ -365,7 +365,7 @@ def test_eight_method_machine_config_dry_run_checks_assets_without_starting_proc
         },
     )
     with (
-        patch("openrsi.integrations.models.preflight.preflight_model") as preflight,
+        patch("robouse_rsi.integrations.models.preflight.preflight_model") as preflight,
         patch("subprocess.Popen") as process,
     ):
         result = acceleration.load_config(path)

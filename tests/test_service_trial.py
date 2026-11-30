@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import pytest
 
-from openrsi.execution.policies.service_rollout import run_episode
-from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
+from robouse_rsi.execution.policies.service_rollout import run_episode
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 
 
 def test_official_rollout_routes_calls_and_forwards_controller_state(tmp_path):
@@ -101,8 +101,8 @@ def test_codex_service_keeps_xhigh_and_real_usage_contract(tmp_path, monkeypatch
         return SimpleNamespace(returncode=0)
 
     with (
-        patch("openrsi.integrations.providers.codex.shutil.which", return_value="/fake/codex"),
-        patch("openrsi.integrations.providers.codex.subprocess.run", run),
+        patch("robouse_rsi.integrations.providers.codex.shutil.which", return_value="/fake/codex"),
+        patch("robouse_rsi.integrations.providers.codex.subprocess.run", run),
     ):
         with ServiceRuntime(
             {"codex": ServiceSpec("codex_actions", {"model": "gpt-6-astra"})},

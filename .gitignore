@@ -10,8 +10,8 @@ __pycache__/
 !.env.example
 config/local*.json
 data/
-!openrsi/reproduction/data/
-!openrsi/reproduction/data/**
+/data
+/runs
 runs/
 
 # Historical source checkout; never imported by the runtime
@@ -47,3 +47,6 @@ runs/
 
 # External fine-tuning framework, pinned in environment/finetuning-sources.json
 /third_party/LLaMA-Factory/
+
+# Local service credentials and machine paths
+/robouse_rsi/config/env.sh

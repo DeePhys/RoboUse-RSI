@@ -1,7 +1,9 @@
 # 已测 PyRUA-Lean / HexaShell 的复现入口
 
-`python -m openrsi reproduce` 启动产生既有基线实验的原版接入代码。该入口固定
-OpenRSI 执行代码、上游版本、兼容补丁和实验配置，在独立进程中运行。
+复现包单独分发。将 `ROBOUSE_RSI_ASSETS` 指向包含 `robouse_rsi/reproduction/data/manifest.json` 的外部目录。
+
+`python -m robouse_rsi reproduce` 启动产生既有基线实验的原版接入代码。该入口固定
+RoboUse-RSI 执行代码、上游版本、兼容补丁和实验配置，在独立进程中运行。
 `methods run pyrua_lean`、`methods run hexa_shell` 仍使用合并版的公共组件实现。
 报告实验时应注明所选入口和源码清单，不能将两个入口视为同一实现。
 
@@ -9,15 +11,15 @@ OpenRSI 执行代码、上游版本、兼容补丁和实验配置，在独立进
 
 复现运行时基于 `f565248491b13ded54c66b4995e338241e4b8e22`，叠加九个已测源文件，
 包括 RoboCasa launcher、原始 HTTP 响应归档、Codex 用量跟踪和错误分类修正。
-这些文件按原始字节保存在 [overlay](../openrsi/reproduction/data/overlay/)，
+这些文件按原始字节保存在 overlay（外部资源 `robouse_rsi/reproduction/data/overlay`），
 恢复时不会改写导入、提示词或控制参数。
 
-[源码清单](../openrsi/reproduction/data/runtime-files.json)包含 621 个文件。
+源码清单（外部资源 `robouse_rsi/reproduction/data/runtime-files.json`）包含 621 个文件。
 清单本身的 SHA-256 为
 `cc3c74ac40535f7b3c438daeecdcb23a2212e374f3feb383d9cdb3481e85eb43`，
 与已执行的 PyRUA-Lean RoboCasa 部署协议相同。准备和每次启动前均核对这些文件。
 
-[发布清单](../openrsi/reproduction/data/manifest.json)固定以下来源和协议：
+发布清单（外部资源 `robouse_rsi/reproduction/data/manifest.json`）固定以下来源和协议：
 
 - PyRUA-Lean：原始 `a8ed9fab9084c971d684136faf6d21e1afabd5b0`。
   RoboDojo 使用 `robodojo_xpl_rgb`、`no-vla`、按需图像、pure feedback，
@@ -43,10 +45,10 @@ OpenRSI 执行代码、上游版本、兼容补丁和实验配置，在独立进
 
 ```bash
 python -m pip install -e '.[runtime,hexashell,pyrualean]'
-python -m openrsi reproduce show
-python -m openrsi reproduce prepare \
+python -m robouse_rsi reproduce show
+python -m robouse_rsi reproduce prepare \
   --root "$PWD/data/reference-baselines" --robodojo --robocasa
-python -m openrsi reproduce verify --root "$PWD/data/reference-baselines"
+python -m robouse_rsi reproduce verify --root "$PWD/data/reference-baselines"
 ```
 
 目标目录必须不存在；失败时清理本次临时目录。`--robodojo` 安装固定的 RoboDojo
@@ -62,12 +64,12 @@ HexaShell 可配置 `codex_bin` 和只读的 `agent_python_packages` 科学计�
 
 运行时需在复现目录对应解释器中安装依赖；启动前可使用 `--check` 核对导入。
 路径参数相对于调用命令时的目录解析，`--python` 可指定复现 CLI 的解释器。
-该入口在子进程中设置独立 `PYTHONPATH`，不在合并版进程中混用两个 `openrsi` 包。
+该入口在子进程中设置独立 `PYTHONPATH`，不在合并版进程中混用当前 `robouse_rsi` 包与固定版本的 `openrsi` 包。
 
 ## PyRUA-Lean / RoboDojo
 
 ```bash
-python -m openrsi reproduce pyrualean --root "$PWD/data/reference-baselines" -- \
+python -m robouse_rsi reproduce pyrualean --root "$PWD/data/reference-baselines" -- \
   --config "$PWD/data/reference-baselines/reproduction-configs/pyrualean-robodojo.json" \
   --task stack_bowls --variant random --seed 0 --layout 5 --gpu 0 \
   --sim-python /absolute/path/to/isaac-python --data-root /absolute/path/to/robodojo-data \
@@ -82,7 +84,7 @@ python -m openrsi reproduce pyrualean --root "$PWD/data/reference-baselines" -- 
 策略环境使用独立 Python 3.10。按固定 RPent 中的
 `robots/robocasa/eval/target50-constraints.txt` 安装 RoboCasa/RLDX 依赖；
 实际实验版本、三个依赖源码归档的 URL/SHA-256 和 RLDX 权重 revision 保存在
-[依赖清单](../openrsi/reproduction/data/robocasa-dependencies.json)。
+依赖清单（外部资源 `robouse_rsi/reproduction/data/robocasa-dependencies.json`）。
 在该环境中安装准备好的 PyRUA-Lean 和 `RPent[rlinf]`。
 本次实验的 RoboCasa counter 确定性修正将
 `list(set(valid_geoms))` 替换为 `list(dict.fromkeys(valid_geoms))`；
@@ -91,7 +93,7 @@ python -m openrsi reproduce pyrualean --root "$PWD/data/reference-baselines" -- 
 `cc72124e9d05b39f0f50617c9f94ed5abe73ab6205636eb42ea367dfda521a74`。
 
 ```bash
-python -m openrsi reproduce pyrualean --root "$PWD/data/reference-baselines" -- \
+python -m robouse_rsi reproduce pyrualean --root "$PWD/data/reference-baselines" -- \
   --robot robocasa \
   --config "$PWD/data/reference-baselines/reproduction-configs/pyrualean-robocasa.json" \
   --rpent-root "$PWD/data/reference-baselines/third_party/RPent" \
@@ -110,7 +112,7 @@ launcher 固定 RLDX 40 chunks、每 chunk 8 步、settle patience 999。
 ## HexaShell / RoboDojo
 
 ```bash
-OPENRSI_HEXASHELL_TRACE_USAGE=1 python -m openrsi reproduce hexashell \
+ROBOUSE_RSI_HEXASHELL_TRACE_USAGE=1 python -m robouse_rsi reproduce hexashell \
   --root "$PWD/data/reference-baselines" -- \
   --config "$PWD/data/reference-baselines/reproduction-configs/hexashell-robodojo.json" \
   --task sort_nesting_dolls_by_size --variant random --seed 0 --layout 5 --gpu 0 \
@@ -125,7 +127,7 @@ OPENRSI_HEXASHELL_TRACE_USAGE=1 python -m openrsi reproduce hexashell \
 
 ## 维护固定版本
 
-发布数据位于 [reproduction/data](../openrsi/reproduction/data/)。overlay 使用 `.txt`
+发布数据位于 reproduction/data（外部资源 `robouse_rsi/reproduction/data`）。overlay 使用 `.txt`
 后缀保存原始 Python 文件，作为包数据分发，避免被格式化工具改写实验源码。
 改进实现时应发布新的来源/哈希和实验配置；不要修改已用于现有结果的快照后继续沿用原版本标识。
 上游 Apache-2.0、RoboDojo/IsaacLab 的许可随各固定 checkout 保留；

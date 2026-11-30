@@ -5,8 +5,9 @@ import json
 from pathlib import Path
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.policies import POLICIES
+from robouse_rsi.config.policies import POLICIES
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -14,16 +15,16 @@ ROOT = Path(__file__).resolve().parents[1]
 @pytest.mark.parametrize(
     ("command", "module_name"),
     [
-        ("status", "openrsi.evaluation.records.status"),
-        ("summarize", "openrsi.evaluation.metrics.summarize"),
-        ("visualize", "openrsi.evaluation.visualization"),
-        ("supervision", "openrsi.evaluation.records.supervision"),
+        ("status", "robouse_rsi.evaluation.records.status"),
+        ("summarize", "robouse_rsi.evaluation.metrics.summarize"),
+        ("visualize", "robouse_rsi.evaluation.visualization"),
+        ("supervision", "robouse_rsi.evaluation.records.supervision"),
     ],
 )
 def test_public_analysis_commands_reach_relocated_handlers(
     command, module_name, monkeypatch, tmp_path
 ):
-    from openrsi.cli.main import main
+    from robouse_rsi.cli.main import main
 
     module = importlib.import_module(module_name)
     calls = []
@@ -36,17 +37,19 @@ def test_public_analysis_commands_reach_relocated_handlers(
     "manifest", ["subsystem-migration", "method-components-migration", "method-extension-migration"]
 )
 def test_every_relocated_python_module_has_a_discoverable_destination(manifest):
-    moves = json.loads((ROOT / f"tests/fixtures/migrations/{manifest}.json").read_text())["moves"]
+    moves = json.loads((asset_file(f"tests/fixtures/migrations/{manifest}.json")).read_text())[
+        "moves"
+    ]
     for old, new in moves.items():
         assert (ROOT / new).is_file(), (old, new)
         # The latest split deliberately restores method-owned source paths.
         restored = json.loads(
-            (ROOT / "tests/fixtures/migrations/method-extension-migration.json").read_text()
+            (asset_file("tests/fixtures/migrations/method-extension-migration.json")).read_text()
         )["moves"].values()
         if (
             old != new
             and old not in restored
-            and old != "openrsi/execution/policies/icl/__init__.py"
+            and old != "robouse_rsi/execution/policies/icl/__init__.py"
         ):
             assert not (ROOT / old).is_file(), old
         if new.endswith(".py"):
@@ -60,18 +63,18 @@ def test_deployment_catalog_resolves_both_models_and_method_policies():
         module, _ = definition.factory.split(":")
         assert importlib.util.find_spec(module) is not None, definition.factory
     assert POLICIES["icl"].kind == "workflow"
-    assert POLICIES["icl"].factory.startswith("openrsi.methods.robo_icl.policy:")
+    assert POLICIES["icl"].factory.startswith("robouse_rsi.methods.robo_icl.policy:")
 
 
 def test_kernel_rejects_non_api_modules_after_proxy_relocation(tmp_path):
     import pytest
 
-    from openrsi.execution.code.kernel.host import Kernel
+    from robouse_rsi.execution.code.kernel.host import Kernel
 
     for proxy in (
         "os",
-        "openrsi.execution.code.kernel.worker",
-        "openrsi.orchestration.assembly.plan_control",
+        "robouse_rsi.execution.code.kernel.worker",
+        "robouse_rsi.orchestration.assembly.plan_control",
     ):
         with pytest.raises(ValueError, match="robot proxy"):
             Kernel(tmp_path, lambda *args: None, proxy=proxy)
@@ -82,7 +85,7 @@ def test_record_readers_and_metrics_cannot_import_execution_or_evaluation_runner
 
     from test_architecture import resolved_imports
 
-    package = ROOT / "openrsi"
+    package = ROOT / "robouse_rsi"
     paths = [
         *(package / "evaluation/records").rglob("*.py"),
         *(package / "evaluation/metrics").rglob("*.py"),
@@ -91,15 +94,15 @@ def test_record_readers_and_metrics_cannot_import_execution_or_evaluation_runner
         package / "evaluation/visualization.py",
     ]
     forbidden = (
-        "openrsi.execution",
-        "openrsi.orchestration",
-        "openrsi.methods",
-        "openrsi.runtime",
-        "openrsi.integrations",
-        "openrsi.cli",
-        "openrsi.ui",
-        "openrsi.evaluation.runners",
-        "openrsi.evaluation.comparison.acceleration",
+        "robouse_rsi.execution",
+        "robouse_rsi.orchestration",
+        "robouse_rsi.methods",
+        "robouse_rsi.runtime",
+        "robouse_rsi.integrations",
+        "robouse_rsi.cli",
+        "robouse_rsi.ui",
+        "robouse_rsi.evaluation.runners",
+        "robouse_rsi.evaluation.comparison.acceleration",
     )
     for path in paths:
         for node in ast.walk(ast.parse(path.read_text())):
@@ -112,15 +115,15 @@ def test_external_adapters_cannot_import_running_code_sessions():
 
     from test_architecture import resolved_imports
 
-    package = ROOT / "openrsi"
+    package = ROOT / "robouse_rsi"
     for path in (package / "integrations").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):
             for name in resolved_imports(node, path.relative_to(package)):
                 assert not name.startswith(
                     (
-                        "openrsi.execution.code.kernel",
-                        "openrsi.execution.code.session",
-                        "openrsi.execution.actions.capabilities",
-                        "openrsi.execution.policies.rollout",
+                        "robouse_rsi.execution.code.kernel",
+                        "robouse_rsi.execution.code.session",
+                        "robouse_rsi.execution.actions.capabilities",
+                        "robouse_rsi.execution.policies.rollout",
                     )
                 ), (path, name)

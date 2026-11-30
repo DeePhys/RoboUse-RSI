@@ -9,9 +9,9 @@ import yaml
 from PIL import Image
 from test_window_supervision import Environment, Policy
 
-from openrsi.config.supervision import SPOTTER_PRESETS
-from openrsi.core.services import AdapterRegistry, BaseAdapter
-from openrsi.orchestration.supervision import runner as supervised_rollout
+from robouse_rsi.config.supervision import SPOTTER_PRESETS
+from robouse_rsi.core.services import AdapterRegistry, BaseAdapter
+from robouse_rsi.orchestration.supervision import runner as supervised_rollout
 
 
 class RecordingPolicy(Policy):
@@ -269,7 +269,7 @@ def test_all_shipped_native_conditions_run_the_actual_workflow(tmp_path, runtime
     env, policy, reviewer, repairs = runtime
     source = (
         Path(__file__).resolve().parents[1]
-        / "openrsi/config/experiments"
+        / "robouse_rsi/config/experiments"
         / ("spotter_robodojo_" + condition.replace("-", "_") + ".yaml")
     )
     config = yaml.safe_load(source.read_text())

@@ -6,7 +6,7 @@ from http.client import HTTPConnection
 
 import pytest
 
-from openrsi.ui.server import DashboardServer, _is_loopback_host
+from robouse_rsi.ui.server import DashboardServer, _is_loopback_host
 
 
 @pytest.mark.parametrize(
@@ -93,7 +93,7 @@ def request(server, path, host, *, method="GET", origin=None):
 def test_forwarded_loopback_port_reads_ui_assets_and_api(dashboard, hostname):
     port = 18872 if dashboard.server_port != 18872 else 18873
     host = f"{hostname}:{port}"
-    for path in ("/ui4/", "/ui4/role-content.js", "/api/runs"):
+    for path in ("/", "/ui5/live.js", "/api/runs"):
         status, headers, body = request(dashboard, path, host)
         assert status == 200 and body
         assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]

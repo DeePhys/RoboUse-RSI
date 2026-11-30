@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.core.types import (
+from robouse_rsi.core.types import (
     ActionChunk,
     ExecutionReceipt,
     Interaction,
@@ -16,12 +16,12 @@ from openrsi.core.types import (
     MonitorResult,
     Observation,
 )
-from openrsi.memory.definition.query import MemoryEntry, MemoryQuery, MemoryScope
-from openrsi.memory.definition.unit import TypedContent
-from openrsi.memory.episode import InteractionMemory
-from openrsi.memory.protocols.interaction import StructuredContextProtocol
-from openrsi.memory.retrieval.experience import retrieve
-from openrsi.methods.robo_icl.memory import AnchoredInteractionMemory
+from robouse_rsi.memory.definition.query import MemoryEntry, MemoryQuery, MemoryScope
+from robouse_rsi.memory.definition.unit import TypedContent
+from robouse_rsi.memory.episode import InteractionMemory
+from robouse_rsi.memory.protocols.interaction import StructuredContextProtocol
+from robouse_rsi.memory.retrieval.experience import retrieve
+from robouse_rsi.methods.robo_icl.memory import AnchoredInteractionMemory
 
 
 def observation(step, value):
@@ -180,8 +180,8 @@ def test_scopes_do_not_leak_between_tasks_or_episodes():
 def test_scoped_experience_documents_validate_location(tmp_path):
     from memory_fixtures import sample_memory
 
-    from openrsi.memory.definition import schema
-    from openrsi.memory.ingestion.experience import load_experiences
+    from robouse_rsi.memory.definition import schema
+    from robouse_rsi.memory.ingestion.experience import load_experiences
 
     meta, body = sample_memory()
     meta.update(scope="task", scope_key="pick", related=[])
@@ -197,8 +197,8 @@ def test_scoped_experience_documents_validate_location(tmp_path):
 
 
 def test_annotation_uses_injected_service_and_never_auto_approves(tmp_path):
-    from openrsi.memory.ingestion.examples import load_examples
-    from openrsi.runtime.datasets.annotation import annotate
+    from robouse_rsi.memory.ingestion.examples import load_examples
+    from robouse_rsi.runtime.datasets.annotation import annotate
 
     folder = tmp_path / "robotwin/pick/example"
     folder.mkdir(parents=True)
@@ -237,9 +237,9 @@ def test_annotation_uses_injected_service_and_never_auto_approves(tmp_path):
 
 
 def test_loaded_examples_render_without_reopening_source_files(tmp_path):
-    from openrsi.memory.context.examples import examples_text
-    from openrsi.memory.ingestion.examples import load_examples
-    from openrsi.memory.selection.fewshot_select import pick
+    from robouse_rsi.memory.context.examples import examples_text
+    from robouse_rsi.memory.ingestion.examples import load_examples
+    from robouse_rsi.memory.selection.fewshot_select import pick
 
     folder = tmp_path / "robotwin/pick/example"
     folder.mkdir(parents=True)
@@ -256,8 +256,8 @@ def test_loaded_examples_render_without_reopening_source_files(tmp_path):
 
 
 def test_attempt_log_reader_and_renderer(tmp_path):
-    from openrsi.memory.context.attempts import attempts_text
-    from openrsi.orchestration.recovery.execution.attempts import load_attempts
+    from robouse_rsi.memory.context.attempts import attempts_text
+    from robouse_rsi.orchestration.recovery.execution.attempts import load_attempts
 
     (tmp_path / "plan_w2_a1_r0.json").write_text('[{"op":"nudge","dxyz":[0,0,0.01]}]')
     (tmp_path / "exec_w2_a1_r0.json").write_text('{"stop_reason":"servo_missed","executed":[]}')
@@ -268,7 +268,7 @@ def test_attempt_log_reader_and_renderer(tmp_path):
 
 
 def test_memory_core_layers_do_not_own_workflows_or_provider_messages():
-    root = Path(__file__).resolve().parents[1] / "openrsi/memory"
+    root = Path(__file__).resolve().parents[1] / "robouse_rsi/memory"
     for path in root.rglob("*.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
@@ -283,12 +283,12 @@ def test_memory_core_layers_do_not_own_workflows_or_provider_messages():
                 name.startswith(
                     (
                         "subprocess",
-                        "openrsi.runtime",
-                        "openrsi.cli",
-                        "openrsi.integrations",
-                        "openrsi.methods",
-                        "openrsi.orchestration",
-                        "openrsi.execution",
+                        "robouse_rsi.runtime",
+                        "robouse_rsi.cli",
+                        "robouse_rsi.integrations",
+                        "robouse_rsi.methods",
+                        "robouse_rsi.orchestration",
+                        "robouse_rsi.execution",
                     )
                 )
                 for name in names
@@ -297,9 +297,9 @@ def test_memory_core_layers_do_not_own_workflows_or_provider_messages():
                 assert not any(
                     name.startswith(
                         (
-                            "openrsi.integrations.benchmarks",
-                            "openrsi.robotics.motion",
-                            "openrsi.evaluation.detection",
+                            "robouse_rsi.integrations.benchmarks",
+                            "robouse_rsi.robotics.motion",
+                            "robouse_rsi.evaluation.detection",
                         )
                     )
                     for name in names

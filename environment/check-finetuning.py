@@ -1,6 +1,6 @@
 """Check every LLaMA-Factory SFT sample before launching the configured training.
 
-Run with the isolated LLaMA-Factory interpreter from the OpenRSI root. This uses
+Run with the isolated LLaMA-Factory interpreter from the RoboUse-RSI root. This uses
 its real converter/tokenizer and compares finite-cutoff inputs with an uncut view.
 """
 

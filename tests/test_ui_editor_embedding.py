@@ -8,7 +8,7 @@ from http.client import HTTPConnection
 import pytest
 from test_ui_browser import browser  # noqa: F401 -- shared real Chromium fixture
 
-from openrsi.ui.server import DashboardServer
+from robouse_rsi.ui.server import DashboardServer
 
 
 @contextmanager
@@ -42,7 +42,7 @@ def directives(headers):
 
 def test_default_server_keeps_embedding_disabled(tmp_path):
     with running_server(tmp_path) as server:
-        for path in ("/", "/ui4/"):
+        for path in ("/", "/ui5/"):
             status, headers, body = request(server, path)
             assert status == 200 and body
             assert directives(headers)["frame-ancestors"] == ["'none'"]
@@ -50,8 +50,8 @@ def test_default_server_keeps_embedding_disabled(tmp_path):
 
 def test_editor_mode_allows_only_desktop_editor_ancestors(tmp_path):
     with running_server(tmp_path, allow_editor_embedding=True) as server:
-        status, headers, body = request(server, "/ui4/")
-        assert status == 200 and b"UI 4.0" in body
+        status, headers, body = request(server, "/ui5/")
+        assert status == 200 and b"Trajectory Viewer" in body
         policy = directives(headers)
         assert policy["frame-ancestors"] == [
             "'self'",
@@ -84,7 +84,7 @@ def test_editor_mode_remains_read_only_even_for_same_origin_posts(tmp_path):
 
 def test_editor_mode_still_rejects_nonlocal_host(tmp_path):
     with running_server(tmp_path, allow_editor_embedding=True) as server:
-        for path in ("/ui4/", "/api/runs"):
+        for path in ("/ui5/", "/api/runs"):
             status, _, body = request(
                 server, path, headers={"Host": f"attacker.invalid:{server.server_port}"}
             )
@@ -98,8 +98,8 @@ def test_embedding_cannot_be_combined_with_a_launcher(tmp_path):
 
 
 def test_cli_passes_editor_embedding_option_without_enabling_a_launcher(tmp_path, monkeypatch):
-    from openrsi.cli.analysis_commands import ui
-    from openrsi.ui import server as server_module
+    from robouse_rsi.cli.analysis_commands import ui
+    from robouse_rsi.ui import server as server_module
 
     calls = []
     monkeypatch.setattr(
@@ -109,25 +109,19 @@ def test_cli_passes_editor_embedding_option_without_enabling_a_launcher(tmp_path
     assert calls == [((tmp_path, 0), {"launcher": None, "allow_editor_embedding": True})]
 
 
-def test_editor_mode_renders_ui4_and_preserved_streams_inside_an_iframe(browser):  # noqa: F811
+def test_editor_mode_renders_viewer_inside_an_iframe(browser):  # noqa: F811
     client, _ = browser
     client.dashboard_server.allow_editor_embedding = True
     client.evaluate(
         "(() => { const frame = document.createElement('iframe'); "
-        "frame.id = 'editor-preview'; frame.src = '/ui4/?run=run'; "
+        "frame.id = 'editor-preview'; frame.src = '/ui5/?run=run'; "
         "document.body.append(frame); return true; })()"
     )
     client.wait(
         "(() => { const doc = document.getElementById('editor-preview').contentDocument; "
-        "return !!doc && doc.querySelectorAll('.function-card').length === 5 "
-        "&& !!doc.getElementById('llm-events') && !!doc.getElementById('policy-events'); })()"
+        "return !!doc?.querySelector('.traj-card'); })()"
     )
     assert (
         client.evaluate("document.getElementById('editor-preview').contentDocument.title")
-        == "RoboUse-RSI · UI 4.0"
+        == "RoboUse-RSI · Trajectory Viewer"
     )
-    assert client.evaluate(
-        "(() => { const doc = document.getElementById('editor-preview').contentDocument; "
-        "return Array.from(doc.querySelectorAll('#panels > section'))"
-        ".map(node => node.getAttribute('aria-label')); })()"
-    ) == ["LLM logs", "Policy logs"]

@@ -3,10 +3,12 @@
 import json
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.method import load_method, prepare_method
-from openrsi.methods.catalog import METHODS_ROOT
-from openrsi.runtime.launch.method import run_method
+from robouse_rsi.config.method import load_method, prepare_method
+from robouse_rsi.methods.catalog import METHODS_ROOT
+from robouse_rsi.runtime.launch.method import run_method
+from robouse_rsi.utils.paths import external_assets
 
 
 def write(path, value):
@@ -28,7 +30,7 @@ def test_null_sections_allow_the_same_recipe_with_or_without_inheritance(tmp_pat
             "kind": "agent",
             "command": ["agent"],
             "config_option": "--config",
-            "config_file": str(METHODS_ROOT / "example/runtime.yaml"),
+            "config_file": str(asset_file("robouse_rsi/methods/example/runtime.yaml")),
         },
         "agent": None,
         "assembly": None,
@@ -51,7 +53,7 @@ def test_empty_object_retains_settings_while_null_removes_them(tmp_path):
             "schema_version": 1,
             "components": {
                 "workflow": {
-                    "factory": "openrsi.orchestration.workflows.window_supervision:WindowSupervisionWorkflow",
+                    "factory": "robouse_rsi.orchestration.workflows.window_supervision:WindowSupervisionWorkflow",
                     "settings": {"screening": True, "screen_every": 3},
                 }
             },
@@ -69,7 +71,7 @@ def test_empty_object_retains_settings_while_null_removes_them(tmp_path):
             {"extends": str(parent), "components": {"workflow": {"settings": None}}},
         )
     )
-    from openrsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_methods
 
     def workflow(recipe):
         spec = recipe["components"]["workflow"]
@@ -91,7 +93,7 @@ def test_null_does_not_erase_false_empty_lists_or_backend_nullable_values(tmp_pa
             "agent": {"role": None, "kind": None, "policy": None},
             "components": {
                 "memory": {
-                    "factory": "openrsi.methods.robo_probe.memory:HistorySelection",
+                    "factory": "robouse_rsi.methods.robo_probe.memory:HistorySelection",
                     "experience": None,
                     "knowledge": None,
                     "settings_files": None,
@@ -100,7 +102,7 @@ def test_null_does_not_erase_false_empty_lists_or_backend_nullable_values(tmp_pa
             },
         },
     )
-    from openrsi.config.memory_selection import build_index_selector
+    from robouse_rsi.config.memory_selection import build_index_selector
 
     spec = load_method(path)["components"]["memory"]
     assert spec["settings"] == {"keep": None, "skip": [], "retain_latest": False}
@@ -153,7 +155,9 @@ def test_null_component_does_not_silently_disable_runtime_defaults(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "path", sorted((METHODS_ROOT / "examples").glob("*.yaml")), ids=lambda p: p.stem
+    "path",
+    sorted((external_assets() / "robouse_rsi/methods/examples").glob("*.yaml")),
+    ids=lambda p: getattr(p, "stem", "external"),
 )
 def test_documented_examples_validate_without_running_services(path):
     def forbidden(args):
@@ -165,9 +169,9 @@ def test_documented_examples_validate_without_running_services(path):
 
 def test_examples_reach_the_intended_runtime_mechanisms():
     def config(name):
-        return prepare_method(METHODS_ROOT / "examples" / f"{name}.yaml").config
+        return prepare_method(asset_file(f"robouse_rsi/methods/examples/{name}.yaml")).config
 
-    from openrsi.config.memory_selection import build_index_selector
+    from robouse_rsi.config.memory_selection import build_index_selector
 
     indices = build_index_selector(config("context_indices")["memory_selector"])
     assert indices.select_indices([{}] * 9) == [0, 6, 8]

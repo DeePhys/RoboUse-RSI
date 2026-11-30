@@ -8,13 +8,13 @@ from unittest.mock import Mock, patch
 import numpy as np
 import pytest
 
-from openrsi.core.policy import BasePolicy
-from openrsi.core.types import Action, ActionChunk
-from openrsi.execution.policies.rollout import eval_one_episode_batch
-from openrsi.integrations.benchmarks.loading import create_environment, load_benchmark
-from openrsi.integrations.models.loading import load_model
-from openrsi.integrations.transport.policy import HttpRpcServer, PolicyClient, dispatch_for
-from openrsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
+from robouse_rsi.core.policy import BasePolicy
+from robouse_rsi.core.types import Action, ActionChunk
+from robouse_rsi.execution.policies.rollout import eval_one_episode_batch
+from robouse_rsi.integrations.benchmarks.loading import create_environment, load_benchmark
+from robouse_rsi.integrations.models.loading import load_model
+from robouse_rsi.integrations.transport.policy import HttpRpcServer, PolicyClient, dispatch_for
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 
 
 def test_robocasa_factory_preserves_native_arguments(monkeypatch):
@@ -35,8 +35,8 @@ def test_robocasa_factory_preserves_native_arguments(monkeypatch):
 
 def test_robodojo_factory_routes_to_owned_adapter():
     with (
-        patch("openrsi.integrations.benchmarks.loading.configure_imports"),
-        patch("openrsi.integrations.benchmarks.robodojo_adapter.create_environment") as create,
+        patch("robouse_rsi.integrations.benchmarks.loading.configure_imports"),
+        patch("robouse_rsi.integrations.benchmarks.robodojo_adapter.create_environment") as create,
     ):
         config, app = object(), object()
         assert create_environment("robodojo", config=config, app=app) is create.return_value
@@ -46,7 +46,7 @@ def test_robodojo_factory_routes_to_owned_adapter():
 def test_robotwin_factory_calls_native_task():
     native = SimpleNamespace(task=Mock(return_value=object()))
     with (
-        patch("openrsi.integrations.benchmarks.loading.configure_imports"),
+        patch("robouse_rsi.integrations.benchmarks.loading.configure_imports"),
         patch("importlib.import_module", return_value=native),
     ):
         assert create_environment("robotwin", task_name="task") is native.task.return_value
@@ -75,7 +75,7 @@ def test_robocasa_session_terminal_chunk_and_thread_affinity():
             self.closed = True
 
     env = Env()
-    with patch("openrsi.integrations.benchmarks.loading.create_environment", return_value=env):
+    with patch("robouse_rsi.integrations.benchmarks.loading.create_environment", return_value=env):
         with load_benchmark("robocasa") as session:
             assert session.reset().step == 0
             receipt = session.execute(
@@ -99,7 +99,7 @@ def test_robocasa_session_terminal_chunk_and_thread_affinity():
 
 
 def test_models_are_lazy_and_validate_benchmark_before_import():
-    with patch("openrsi.integrations.models.loading.importlib.import_module") as importer:
+    with patch("robouse_rsi.integrations.models.loading.importlib.import_module") as importer:
         with pytest.raises(ValueError, match="supports"):
             load_model("pi05", {}, benchmark="robodojo")
     importer.assert_not_called()
@@ -169,7 +169,7 @@ def test_batch_never_executes_a_finished_environment():
 
 
 def test_local_policy_failed_start_cleans_process_and_private_config(tmp_path):
-    from openrsi.integrations.models.service import LocalPolicyAdapter
+    from robouse_rsi.integrations.models.service import LocalPolicyAdapter
 
     adapter = LocalPolicyAdapter(
         ServiceSpec(
@@ -196,12 +196,12 @@ def test_local_policy_failed_start_cleans_process_and_private_config(tmp_path):
 
 
 def test_benchmark_launcher_finds_tools_from_selected_venv(monkeypatch, tmp_path):
-    from openrsi.cli.run_commands import benchmark as run
+    from robouse_rsi.cli.run_commands import benchmark as run
 
     python = tmp_path / "venv/bin/python"
     monkeypatch.setenv("ROBODOJO_PYTHON", str(python))
     monkeypatch.setenv("PATH", "/usr/bin")
-    with patch("openrsi.runtime.launch.benchmark.subprocess.run") as launch:
+    with patch("robouse_rsi.runtime.launch.benchmark.subprocess.run") as launch:
         launch.return_value.returncode = 7
         assert run(["robodojo", "--task", "align_blocks"]) == 7
     assert launch.call_args.kwargs["env"]["PATH"].split(":")[0] == str(python.parent)
@@ -222,10 +222,10 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
         side_effect=lambda args: setattr(args, "kit_args", "--synchronized-capture")
     )
     monkeypatch.setitem(sys.modules, "env.camera_manager.capture.render_sync", render_sync)
-    path = Path(__file__).parents[1] / "openrsi/runtime/hosts/robodojo.py"
+    path = Path(__file__).parents[1] / "robouse_rsi/runtime/hosts/robodojo.py"
     spec = importlib.util.spec_from_file_location("benchmark_startup_test", path)
     module = importlib.util.module_from_spec(spec)
-    with patch("openrsi.runtime.hosts.robodojo_imports.configure_imports"):
+    with patch("robouse_rsi.runtime.hosts.robodojo_imports.configure_imports"):
         spec.loader.exec_module(module)
 
     data = tmp_path / "data"
@@ -236,8 +236,8 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
         task="align_blocks", seed=0, layout=0, data_root=data, results_root=tmp_path / "results"
     )
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("OPENRSI_DATA_ROOT", "")
-    monkeypatch.setenv("OPENRSI_RESULTS_ROOT", "")
+    monkeypatch.setenv("ROBOUSE_RSI_DATA_ROOT", "")
+    monkeypatch.setenv("ROBOUSE_RSI_RESULTS_ROOT", "")
 
     def importing(name):
         if name == "env.global_configs":
@@ -245,7 +245,7 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
         raise RuntimeError("simulator import failed")
 
     with (
-        patch("openrsi.config.benchmark_runtime.validate_runtime"),
+        patch("robouse_rsi.config.benchmark_runtime.validate_runtime"),
         patch.object(module.importlib, "import_module", side_effect=importing),
     ):
         with pytest.raises(SystemExit) as stopped:
@@ -257,11 +257,11 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
 
 
 def test_benchmark_uses_installed_compatible_python_and_smoke_route(monkeypatch, tmp_path):
-    from openrsi.runtime.launch import benchmark as launcher
+    from robouse_rsi.runtime.launch import benchmark as launcher
 
     monkeypatch.setattr(launcher, "ROOT", tmp_path)
     monkeypatch.delenv("ROBOTWIN_PYTHON", raising=False)
-    monkeypatch.delenv("OPENRSI_PYTHON", raising=False)
+    monkeypatch.delenv("ROBOUSE_RSI_PYTHON", raising=False)
     python = tmp_path / ".venvs/robotwin/bin/python"
     python.parent.mkdir(parents=True)
     python.touch()
@@ -269,7 +269,7 @@ def test_benchmark_uses_installed_compatible_python_and_smoke_route(monkeypatch,
         process.return_value.returncode = 0
         launcher.run_benchmark(["robotwin", "--smoke-test", "--output", "result"])
     command = process.call_args.args[0]
-    assert command[:4] == [str(python), "-m", "openrsi.cli.main", "smoke"]
+    assert command[:4] == [str(python), "-m", "robouse_rsi.cli.main", "smoke"]
     assert "--smoke-test" not in command
     assert command[-2:] == ["--benchmark", "robotwin"]
 
@@ -281,8 +281,8 @@ def test_benchmark_uses_installed_compatible_python_and_smoke_route(monkeypatch,
 
 
 def test_native_codecs_report_running_and_actual_action_count():
-    from openrsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
-    from openrsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
+    from robouse_rsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
+    from robouse_rsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
 
     casa = RoboCasaCodec()
     env = SimpleNamespace(_check_success=lambda: False, horizon=1000)
@@ -302,3 +302,46 @@ def test_native_codecs_report_running_and_actual_action_count():
     assert twin.observation({}).step == 1
     env.take_action_cnt = 1000
     assert twin.result(env).status == "step_limit"
+
+
+def test_policy_evaluation_returns_native_verdict_with_decision_budget(monkeypatch):
+    from contextlib import nullcontext
+
+    from robouse_rsi.core.types import EpisodeResult
+    from robouse_rsi.evaluation.runners import policy
+
+    session = Mock()
+    session.is_done.return_value = False
+    session.reset.return_value.instruction = "pick up"
+    session.observe.return_value.instruction = "pick up"
+    session.native_observation.return_value = {}
+    session.result.return_value = EpisodeResult(False, 2, "running")
+    client = Mock()
+    client.predict_actions.return_value = [[1, 2]]
+    monkeypatch.setattr(policy, "PolicyClient", lambda endpoint: client)
+    monkeypatch.setattr(policy, "definition", lambda name: SimpleNamespace(benchmarks={"robocasa"}))
+    monkeypatch.setattr(policy, "load_benchmark", lambda *args, **kwargs: nullcontext(session))
+    monkeypatch.setattr(
+        "robouse_rsi.integrations.benchmarks.observations.robocasa.prepare_observation",
+        lambda observation, flip: observation,
+    )
+
+    result = policy.run(
+        {
+            "benchmark": "robocasa",
+            "model": "test",
+            "endpoint": "local",
+            "seed": 7,
+            "max_decisions": 2,
+        }
+    )
+    assert result == {
+        "decisions": 2,
+        "status": "decision_budget_exhausted",
+        "success": False,
+        "steps": 2,
+        "metrics": {},
+    }
+    assert [call.args[0]["seed"] for call in client.predict_actions.call_args_list] == [7, 8]
+    assert session.execute.call_count == session.observe.call_count == 2
+    client.close.assert_called_once_with()

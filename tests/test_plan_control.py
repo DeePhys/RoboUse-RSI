@@ -5,26 +5,27 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.agent import validate_config
-from openrsi.config.method import prepare_method
-from openrsi.config.plan_control import control_settings
-from openrsi.core.services import BaseAdapter
-from openrsi.orchestration.assembly.agent import assemble
-from openrsi.orchestration.planning.control import PlanController
-from openrsi.orchestration.planning.verified_plan import VerifiedPlan
-from openrsi.runtime.services import ServiceRuntime, builtin_registry
+from robouse_rsi.config.agent import validate_config
+from robouse_rsi.config.method import prepare_method
+from robouse_rsi.config.plan_control import control_settings
+from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.orchestration.assembly.agent import assemble
+from robouse_rsi.orchestration.planning.control import PlanController
+from robouse_rsi.orchestration.planning.verified_plan import VerifiedPlan
+from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
 
 def test_custom_workflow_keeps_native_session_and_memory_through_recovery(tmp_path):
     from test_emerge_orchestration import passed, step
     from test_native_methods_recording import Scene
 
-    from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-    from openrsi.memory.storage.corpus import ExperienceCorpus
-    from openrsi.orchestration.agents.native_tools import NativeToolAgent
+    from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+    from robouse_rsi.memory.storage.corpus import ExperienceCorpus
+    from robouse_rsi.orchestration.agents.native_tools import NativeToolAgent
 
-    cfg = prepare_method("tests/fixtures/plan_control.json").config
+    cfg = prepare_method(asset_file("tests/fixtures/plan_control.json")).config
     original_policy = deepcopy(cfg["agent"]["policy"])
     memory = tmp_path / "memory"
     for scope, body in [
@@ -166,8 +167,8 @@ def test_plan_checks_and_retry_are_settings_not_method_code():
 
     from test_emerge_orchestration import passed, step
 
-    from openrsi.core.decisions import ToolOutcome
-    from openrsi.core.types import Observation
+    from robouse_rsi.core.decisions import ToolOutcome
+    from robouse_rsi.core.types import Observation
 
     settings = control_settings(
         {
@@ -193,8 +194,8 @@ def test_plan_checks_and_retry_are_settings_not_method_code():
 
 
 def test_custom_workflow_preserves_base_method_and_learning_stages(tmp_path):
-    base = prepare_method("openrsi/methods/harness_vla/settings.yaml")
-    planned = prepare_method("tests/fixtures/plan_control.json")
+    base = prepare_method("robouse_rsi/methods/harness_vla/settings.yaml")
+    planned = prepare_method(asset_file("tests/fixtures/plan_control.json"))
     assert "control" not in base.config["method"]["settings"]
     for key in ("experience", "memory", "agent", "skills", "policies", "service_tools"):
         assert base.config[key] == planned.config[key]
@@ -202,7 +203,7 @@ def test_custom_workflow_preserves_base_method_and_learning_stages(tmp_path):
     recipe.write_text(
         json.dumps(
             {
-                "extends": str(Path("tests/fixtures/plan_control.json").absolute()),
+                "extends": str(asset_file("tests/fixtures/plan_control.json").absolute()),
                 "components": {
                     "learning": {
                         "settings": {"explore_before_execute": True, "summarize_experience": True}
@@ -223,7 +224,7 @@ def test_custom_workflow_preserves_base_method_and_learning_stages(tmp_path):
 
 
 def test_unobservable_step_monitoring_and_native_compaction_are_rejected():
-    cfg = prepare_method("tests/fixtures/plan_control.json").config
+    cfg = prepare_method(asset_file("tests/fixtures/plan_control.json")).config
     control = cfg["method"]["settings"]["control"]
     control["checks"]["unmonitored_tools"] = "reject"
     with pytest.raises(ValueError, match="cannot be monitored per step"):

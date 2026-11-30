@@ -3,7 +3,7 @@ set -euo pipefail
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$project_dir"
 python3 environment/setup-benchmarks.py --prepare
-benchmark_venv="${OPENRSI_ROBODOJO_VENV:-.venvs/robodojo-cloth}"
+benchmark_venv="${ROBOUSE_RSI_ROBODOJO_VENV:-.venvs/robodojo-cloth}"
 if [[ ! -x "$benchmark_venv/bin/python" ]]; then
   uv venv --python 3.11 --seed "$benchmark_venv"
 fi
@@ -24,4 +24,4 @@ if not path.exists():
 PY
 "$benchmark_venv/bin/python" environment/setup-benchmarks.py
 
-"$benchmark_venv/bin/python" -c 'from openrsi.config.benchmark_runtime import validate_runtime; validate_runtime()'
+"$benchmark_venv/bin/python" -c 'from robouse_rsi.config.benchmark_runtime import validate_runtime; validate_runtime()'

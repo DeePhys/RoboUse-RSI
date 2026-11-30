@@ -6,16 +6,16 @@ from unittest.mock import patch
 
 import pytest
 
-from openrsi.cli.dispatch import run
-from openrsi.config.pipeline import PipelineConfig
-from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
-from openrsi.memory.context.strategies import ICLContextStrategy
-from openrsi.memory.context.types import ContextRequest
-from openrsi.memory.definition.unit import GapView, UnitView
-from openrsi.memory.episode import InteractionMemory
-from openrsi.memory.trajectory import TrajectoryMemory
-from openrsi.methods.robo_icl.memory import AnchoredInteractionMemory
-from openrsi.orchestration.assembly.pipeline import build_memory
+from robouse_rsi.cli.dispatch import run
+from robouse_rsi.config.pipeline import PipelineConfig
+from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
+from robouse_rsi.memory.context.strategies import ICLContextStrategy
+from robouse_rsi.memory.context.types import ContextRequest
+from robouse_rsi.memory.definition.unit import GapView, UnitView
+from robouse_rsi.memory.episode import InteractionMemory
+from robouse_rsi.memory.trajectory import TrajectoryMemory
+from robouse_rsi.methods.robo_icl.memory import AnchoredInteractionMemory
+from robouse_rsi.orchestration.assembly.pipeline import build_memory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -98,7 +98,7 @@ def test_defaults_and_invalid_sampling_options(tmp_path):
 
 
 def test_icl_routes_full_and_reproduction_profile_routes_anchored():
-    with patch("openrsi.cli.run_commands.icl", return_value=0) as dispatch:
+    with patch("robouse_rsi.cli.run_commands.icl", return_value=0) as dispatch:
         assert run("run", ["icl", "align_blocks", "--shots", "0", "--dry-run"]) == 0
         assert dispatch.call_args.args[0][-2:] == ["--memory-strategy", "full"]
         assert (
@@ -113,7 +113,7 @@ def test_icl_routes_full_and_reproduction_profile_routes_anchored():
         assert (
             run(
                 "run",
-                ["--config", str(ROOT / "openrsi/config/profiles/icl_only.json"), "--dry-run"],
+                ["--config", str(ROOT / "robouse_rsi/config/profiles/icl_only.json"), "--dry-run"],
             )
             == 0
         )
@@ -124,7 +124,7 @@ def test_icl_routes_full_and_reproduction_profile_routes_anchored():
                 "run",
                 [
                     "--config",
-                    str(ROOT / "openrsi/config/profiles/icl_zero_shot.json"),
+                    str(ROOT / "robouse_rsi/config/profiles/icl_zero_shot.json"),
                     "--dry-run",
                 ],
             )
@@ -135,8 +135,8 @@ def test_icl_routes_full_and_reproduction_profile_routes_anchored():
 
 
 def test_owned_agent_selects_memory_without_monkeypatch(tmp_path, monkeypatch):
-    from openrsi.methods.robo_icl.memory import AnchoredTrajectoryMemory
-    from openrsi.methods.robo_icl.policy import ICLAgent
+    from robouse_rsi.methods.robo_icl.memory import AnchoredTrajectoryMemory
+    from robouse_rsi.methods.robo_icl.policy import ICLAgent
 
     config = tmp_path / "harness.json"
     config.write_text(

@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.runtime.datasets.llamafactory import sharegpt
-from openrsi.runtime.datasets.recording import finalize_with_runtime
-from openrsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.runtime.datasets.llamafactory import sharegpt
+from robouse_rsi.runtime.datasets.recording import finalize_with_runtime
+from robouse_rsi.runtime.recording import ExperimentRecorder
 
 
 def sample(messages):
@@ -70,8 +70,8 @@ def test_rejects_placeholder_mismatch_or_unrepresentable_roles(tmp_path):
 
 
 def test_current_export_is_idempotent_and_preserves_raw_interactions(tmp_path):
-    from openrsi.core.recording import record_evidence
-    from openrsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
+    from robouse_rsi.core.recording import record_evidence
+    from robouse_rsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
 
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "interactions"}})
     ep = run.episode()
@@ -131,3 +131,64 @@ def test_tool_feedback_then_sensor_input_is_one_sharegpt_input_group(tmp_path):
         "Accepted.\n\n[user]\nMeasured left_z=0.4; object still on table."
     )
     assert value["messages"][3]["role"] == "user"  # Source interaction is untouched.
+
+
+def test_responses_history_and_mixed_target_are_public_sharegpt_turns(tmp_path):
+    from robouse_rsi.runtime.datasets.dialogues import dialogue
+
+    hidden = {"type": "reasoning", "encrypted_content": "private-state"}
+    call = {"type": "function_call", "call_id": "a", "name": "move", "arguments": '{"x": 1}'}
+    tool = {"type": "function", "name": "move", "parameters": {"type": "object"}}
+    request = {
+        "input": [
+            {"role": "user", "content": "look"},
+            hidden,
+            {"role": "assistant", "content": "I will move."},
+            call,
+            {"type": "function_call_output", "call_id": "a", "output": "done"},
+        ],
+        "tools": [tool],
+    }
+    response = {
+        "object": "response",
+        "status": "completed",
+        "output": [
+            hidden,
+            {
+                "type": "message",
+                "role": "assistant",
+                "content": [{"type": "output_text", "text": "Moving again."}],
+            },
+            {**call, "call_id": "b"},
+        ],
+    }
+    rows = [
+        {
+            "event": event,
+            "category": "llm",
+            "run_id": "run",
+            "episode_id": "ep",
+            "operation_id": "decision",
+            "sequence": sequence,
+            "data": {"body": body},
+        }
+        for sequence, (event, body) in enumerate(
+            [("request.submitted", request), ("response.received", response)]
+        )
+    ]
+    sample = dialogue(rows, {})
+    exported = sharegpt(sample, tmp_path)
+    assert [t["from"] for t in exported["conversations"]] == ["human", "gpt", "observation", "gpt"]
+    suffix = '\n<tool_call>\n{"name": "move", "arguments": {"x": 1}}\n</tool_call>'
+    assert exported["conversations"][1]["value"] == "I will move." + suffix
+    assert exported["conversations"][-1]["value"] == "Moving again." + suffix
+    assert "private-state" not in json.dumps(exported)
+    assert sample["training"]["omitted_input_reasoning_items"] == 1
+    assert json.loads(exported["tools"])[0]["function"]["name"] == "move"
+    # Tool-only outputs still use the native function_call tag.
+    response["output"] = [hidden, call]
+    assert sharegpt(dialogue(rows, {}), tmp_path)["conversations"][-1]["from"] == "function_call"
+    response["output"] = [hidden]
+    assert not dialogue(rows, {})["training"]["eligible"]
+    request["input"].append({"type": "unsupported_item"})
+    assert not dialogue(rows, {})["training"]["eligible"]

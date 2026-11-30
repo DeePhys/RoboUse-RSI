@@ -8,13 +8,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from openrsi.core.recording import record_evidence
-from openrsi.core.recording_format import pack_interaction, unpack_interaction
-from openrsi.evaluation.records.experiments import events
-from openrsi.evaluation.records.live import LiveExperiments, llm_window
-from openrsi.runtime.recording import ExperimentRecorder
-from openrsi.ui.conversations import conversations
-from openrsi.ui.presentation import EventPresentation
+from robouse_rsi.core.recording import record_evidence
+from robouse_rsi.core.recording_format import pack_interaction, unpack_interaction
+from robouse_rsi.evaluation.records.experiments import events
+from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
+from robouse_rsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.ui.conversations import conversations
+from robouse_rsi.ui.presentation import EventPresentation
 
 
 def documents(episode, category="llm"):
@@ -60,7 +60,7 @@ def test_one_authoritative_file_exact_strings_and_no_reading_copies(tmp_path, mo
 
 
 def test_atomic_failure_keeps_previous_input_and_retry_recovers(tmp_path, monkeypatch):
-    import openrsi.runtime.recording as module
+    import robouse_rsi.runtime.recording as module
 
     run = ExperimentRecorder(tmp_path / "run")
     episode = run.episode()
@@ -334,7 +334,10 @@ def test_llm_message_field_names_are_clear_and_restore_exact_protocol(tmp_path):
 
 
 def test_field_aliases_do_not_rename_tool_arguments_or_colliding_keys():
-    from openrsi.core.conversation_fields import conversation_fields, restore_conversation_fields
+    from robouse_rsi.core.conversation_fields import (
+        conversation_fields,
+        restore_conversation_fields,
+    )
 
     for value in ({"input": {"temperature": 1}}, {"input": [], "messages": ["existing"]}):
         assert conversation_fields(value, "input") == (value, {})

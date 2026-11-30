@@ -4,27 +4,28 @@ from threading import Event, Thread
 from types import SimpleNamespace
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.core.decisions import Capability, ToolOutcome
-from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Observation
-from openrsi.execution.actions.capabilities import (
+from robouse_rsi.core.decisions import Capability, ToolOutcome
+from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Observation
+from robouse_rsi.execution.actions.capabilities import (
     PolicyBinding,
     RobotCapabilities,
     register_primitive,
 )
-from openrsi.execution.tools.capabilities import CapabilityRegistry
-from openrsi.memory.tool_memory import ToolMemory
-from openrsi.methods.robo_icl.memory import AnchoredTrajectoryView
-from openrsi.orchestration.agents import (
+from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.memory.tool_memory import ToolMemory
+from robouse_rsi.methods.robo_icl.memory import AnchoredTrajectoryView
+from robouse_rsi.orchestration.agents import (
     Decision,
     DecisionInput,
     DecisionPolicy,
     ModelAgent,
     ToolCall,
 )
-from openrsi.orchestration.agents.runner import AgentRunner
-from openrsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
-from openrsi.runtime.services.objects import ObjectAdapter
+from robouse_rsi.orchestration.agents.runner import AgentRunner
+from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.runtime.services.objects import ObjectAdapter
 
 EMPTY = {"type": "object", "properties": {}, "additionalProperties": False}
 ACTIONS = {
@@ -369,8 +370,8 @@ def test_runner_requires_owner_thread():
 
 @pytest.mark.parametrize("empty_experience", [False, True])
 def test_configured_services_execute_vla_and_keep_instruction_local(tmp_path, empty_experience):
-    from openrsi.config.agent import validate_config
-    from openrsi.orchestration.assembly.agent import assemble
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.orchestration.assembly.agent import assemble
 
     world = World()
     inputs, resets = [], []
@@ -483,8 +484,8 @@ def test_bad_receipt_is_recorded_then_stops_execution():
 def test_model_images_are_attachments_and_environment_truth_is_omitted():
     import numpy as np
 
-    from openrsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
-    from openrsi.memory.context.decision import decision_payload
+    from robouse_rsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
+    from robouse_rsi.memory.context.decision import decision_payload
 
     obs = RoboCasaCodec().observation(
         {
@@ -500,18 +501,17 @@ def test_model_images_are_attachments_and_environment_truth_is_omitted():
 
 
 def test_cli_dry_run_does_not_start_models_or_simulator(monkeypatch, capsys):
-    from pathlib import Path
 
-    from openrsi.cli.main import main
-    from openrsi.integrations.benchmarks.service import BenchmarkAdapter
-    from openrsi.integrations.providers.codex_structured import CodexStructuredAdapter
+    from robouse_rsi.cli.main import main
+    from robouse_rsi.integrations.benchmarks.service import BenchmarkAdapter
+    from robouse_rsi.integrations.providers.codex_structured import CodexStructuredAdapter
 
     def forbidden(*args):
         raise AssertionError("started external dependency")
 
     monkeypatch.setattr(BenchmarkAdapter, "start", forbidden)
     monkeypatch.setattr(CodexStructuredAdapter, "start", forbidden)
-    path = Path(__file__).parents[1] / "openrsi/config/agent.example.json"
+    path = asset_file("robouse_rsi/config/agent.example.json")
     assert main(["agent", "--config", str(path), "--dry-run"]) == 0
     assert '"execution": "not_started"' in capsys.readouterr().out
 
@@ -521,9 +521,9 @@ def test_structured_qwen_service_preserves_multiple_images_and_validates_result(
 ):
     import requests
 
-    from openrsi.core.services import CallContext
-    from openrsi.evaluation.detection.window_review import SCREEN_SCHEMA
-    from openrsi.integrations.providers.structured_chat import StructuredChatAdapter
+    from robouse_rsi.core.services import CallContext
+    from robouse_rsi.evaluation.detection.window_review import SCREEN_SCHEMA
+    from robouse_rsi.integrations.providers.structured_chat import StructuredChatAdapter
 
     recorded = []
     image = tmp_path / "frame.jpg"
@@ -566,8 +566,8 @@ def test_structured_qwen_service_preserves_multiple_images_and_validates_result(
 
 
 def test_native_benchmark_step_is_available_outside_icl_rollout():
-    from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
-    from openrsi.integrations.benchmarks.protocol import BenchmarkSession
+    from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
+    from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
 
     env = SimpleNamespace(
         take_action_cnt=[7], get_obs=lambda: {"instruction": "task", "state": {}, "vision": {}}
@@ -595,7 +595,7 @@ def test_agent_can_take_over_an_existing_episode_without_reset(anchored):
 
 
 def test_custom_workflow_uses_runtime_accounting_and_cannot_replay_decision():
-    from openrsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_methods
 
     class OneDecision:
         context_kind = "agent"
@@ -627,7 +627,7 @@ def test_custom_workflow_uses_runtime_accounting_and_cannot_replay_decision():
 
 
 def test_custom_workflow_cannot_exceed_runtime_tool_budget():
-    from openrsi.core.workflows import AgentRunResult
+    from robouse_rsi.core.workflows import AgentRunResult
 
     class Batch:
         context_kind = "agent"

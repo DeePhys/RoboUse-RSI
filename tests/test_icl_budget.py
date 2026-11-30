@@ -7,10 +7,10 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from openrsi.config.icl import DialogueConfig
-from openrsi.evaluation.runners import robodojo as robodojo_evaluation
-from openrsi.execution.policies.failure import PolicyServiceError
-from openrsi.execution.policies.icl import rollout as icl_rollout
+from robouse_rsi.config.icl import DialogueConfig
+from robouse_rsi.evaluation.runners import robodojo as robodojo_evaluation
+from robouse_rsi.execution.policies.failure import PolicyServiceError
+from robouse_rsi.execution.policies.icl import rollout as icl_rollout
 
 
 def episode(tmp_path, monkeypatch, *, reward=0.0, step_limit=200, max_turns=2):
@@ -144,3 +144,41 @@ def test_budget_annotation_is_reset_between_episodes(tmp_path, monkeypatch):
     assert env._rollout_termination is None
     # An already terminal environment must not receive another action.
     assert env.take_action.call_count == 6
+
+
+def test_rollout_rejects_incompatible_config_before_policy_io(tmp_path, monkeypatch):
+    env = episode(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        icl_rollout, "load_config", lambda _: DialogueConfig(rollout_method={"name": "agent"})
+    )
+    with pytest.raises(ValueError, match="different runtime context"):
+        icl_rollout.eval_one_episode(env, env.model_client)
+    env.model_client.call.assert_not_called()
+    env.take_action.assert_not_called()
+
+
+def test_replacing_chunk_workflow_preserves_native_receipts(tmp_path, monkeypatch):
+    from robouse_rsi.orchestration.workflows.action_chunks import ActionChunkWorkflow
+
+    env = episode(tmp_path, monkeypatch, max_turns=2)
+    lengths = []
+
+    class FirstActionOnly(ActionChunkWorkflow):
+        def run(self, context):
+            context.start()
+            while not context.ended() and not context.budget_exhausted():
+                chunk = context.propose()
+                lengths.append(len(chunk))
+                context.execute(chunk[:1])
+            context.finish(budget_exhausted=context.budget_exhausted())
+
+    icl_rollout.eval_one_episode(env, env.model_client, workflow=FirstActionOnly())
+    assert lengths == [3, 3]
+    assert env.take_action_cnt == [2]
+    assert env._rollout_termination["dialogue_turns"] == 2
+    calls = env.model_client.call.call_args_list
+    assert [
+        c.kwargs["obs"]["astra_meta"]["step"]
+        for c in calls
+        if c.kwargs["func_name"] == "update_obs"
+    ] == [0, 1, 2]

@@ -6,20 +6,21 @@ from types import SimpleNamespace
 import jsonschema
 import pytest
 import yaml
+from external_assets import asset_file
 from test_agent_capabilities import Script, World, build
 from test_layered_exploration import note
 
-from openrsi.config.method import prepare_method
-from openrsi.core.decisions import Decision, ToolCall
-from openrsi.execution.actions.capabilities import RobotCapabilities
-from openrsi.execution.tools.delegation import register_delegates
-from openrsi.learning.assembly import build_learner
-from openrsi.learning.validation import validate_drafts
-from openrsi.memory.context.model import ModelContext
-from openrsi.methods.catalog import METHODS_ROOT
-from openrsi.orchestration.agents.runner import AgentRunner
-from openrsi.orchestration.assembly.agent import bind_workflow, build_agent, build_context
-from openrsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
+from robouse_rsi.config.method import prepare_method
+from robouse_rsi.core.decisions import Decision, ToolCall
+from robouse_rsi.execution.actions.capabilities import RobotCapabilities
+from robouse_rsi.execution.tools.delegation import register_delegates
+from robouse_rsi.learning.assembly import build_learner
+from robouse_rsi.learning.validation import validate_drafts
+from robouse_rsi.memory.context.model import ModelContext
+from robouse_rsi.methods.catalog import METHODS_ROOT
+from robouse_rsi.orchestration.agents.runner import AgentRunner
+from robouse_rsi.orchestration.assembly.agent import bind_workflow, build_agent, build_context
+from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
 
 class Service:
@@ -50,7 +51,11 @@ def child(tmp_path, method, **values):
         tmp_path / "settings.yaml",
         {
             "schema_version": 3,
-            "extends": str(METHODS_ROOT / method / "settings.yaml"),
+            "extends": str(
+                asset_file("robouse_rsi/methods/example/settings.yaml")
+                if method == "example"
+                else METHODS_ROOT / method / "settings.yaml"
+            ),
             **values,
         },
     )
@@ -104,7 +109,7 @@ def test_code_agent_runs_without_a_model_service():
     _, tools = build(world, Script([]))
     config = {
         "agent": {
-            "factory": "openrsi.orchestration.agents.scripted:ScriptedAgent",
+            "factory": "robouse_rsi.orchestration.agents.scripted:ScriptedAgent",
             "settings": {"steps": [{"tool": "robot.execute_chunk", "arguments": {"count": 2}}]},
             "policy": {"allowed_tools": ["robot.execute_chunk"]},
         }
@@ -133,7 +138,7 @@ def test_model_context_selects_existing_history_without_changing_storage():
     context = build_context(
         {
             "context_builder": {
-                "factory": "openrsi.memory.context.model:ModelContext",
+                "factory": "robouse_rsi.memory.context.model:ModelContext",
                 "settings": {"role": "memory", "maximum": 2},
             }
         },
@@ -169,7 +174,7 @@ def test_program_evaluator_uses_existing_verified_workflow_without_model_calls(t
         "verification": {
             "max_recoveries": 0,
             "evaluator": {
-                "factory": "openrsi.evaluation.verification.feedback:FeedbackVerifier",
+                "factory": "robouse_rsi.evaluation.verification.feedback:FeedbackVerifier",
             },
         },
     }
@@ -230,7 +235,7 @@ def test_delegation_runs_local_feedback_loop_and_returns_auditable_effects(imple
     }
     if implementation == "code":
         agent = {
-            "factory": "openrsi.orchestration.agents.scripted:ScriptedAgent",
+            "factory": "robouse_rsi.orchestration.agents.scripted:ScriptedAgent",
             "settings": {"steps": [{"tool": "robot.execute_chunk", "arguments": {"count": 2}}]},
             "allowed_tools": ["robot.execute_chunk"],
         }
@@ -350,7 +355,7 @@ def test_delegation_preserves_executed_evidence_if_the_next_decision_fails():
 
 
 def test_delegation_checks_cancellation_before_running_the_child():
-    from openrsi.core.decisions import ToolExecutionContext
+    from robouse_rsi.core.decisions import ToolExecutionContext
 
     world = World()
     _, tools = build(world, Script([]))
@@ -361,7 +366,7 @@ def test_delegation_checks_cancellation_before_running_the_child():
                     "name": "worker.run",
                     "description": "Execute a task",
                     "agent": {
-                        "factory": "openrsi.orchestration.agents.scripted:ScriptedAgent",
+                        "factory": "robouse_rsi.orchestration.agents.scripted:ScriptedAgent",
                         "settings": {
                             "steps": [{"tool": "robot.execute_chunk", "arguments": {"count": 2}}]
                         },
@@ -384,7 +389,7 @@ def test_delegation_checks_cancellation_before_running_the_child():
 
 
 def test_invalid_evaluator_output_cannot_drive_recovery():
-    from openrsi.core.decisions import DecisionInput, ToolOutcome, ToolResult
+    from robouse_rsi.core.decisions import DecisionInput, ToolOutcome, ToolResult
 
     world = World()
     _, tools = build(world, Script([]))
@@ -414,15 +419,15 @@ def test_invalid_evaluator_output_cannot_drive_recovery():
     ],
 )
 def test_extension_examples_validate_before_starting_services(name):
-    from openrsi.runtime.launch.method import run_method
+    from robouse_rsi.runtime.launch.method import run_method
 
-    result = run_method(METHODS_ROOT / f"examples/{name}.yaml", None, dry_run=True)
+    result = run_method(asset_file(f"robouse_rsi/methods/examples/{name}.yaml"), None, dry_run=True)
     assert result["execution"] == "not_started"
     assert result["composition"]["roles"]
 
 
 def test_alias_sections_cannot_configure_the_same_runtime_context_builder(tmp_path):
-    factory = "openrsi.memory.context.model:ModelContext"
+    factory = "robouse_rsi.memory.context.model:ModelContext"
     with pytest.raises(ValueError, match="both configure"):
         prepare_method(
             child(

@@ -8,22 +8,22 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.config.intervention import PlanRules
-from openrsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
-from openrsi.evaluation.detection.pipeline import (
+from robouse_rsi.config.intervention import PlanRules
+from robouse_rsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
+from robouse_rsi.evaluation.detection.pipeline import (
     DetectorMonitor,
     MonitorPipeline,
     monitor_result,
     risk_finding,
 )
-from openrsi.evaluation.detection.types import DetectionInput, DetectionOutput
-from openrsi.evaluation.detection.vlm import detect as diagnose
-from openrsi.execution.actions.episode import EpisodeRunner
-from openrsi.memory.context.strategies import ICLContextStrategy
-from openrsi.memory.episode import InteractionMemory
-from openrsi.orchestration.recovery.execution.robodojo import RoboDojoExecutionMixin
-from openrsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin
-from openrsi.orchestration.recovery.planning.pipeline import (
+from robouse_rsi.evaluation.detection.types import DetectionInput, DetectionOutput
+from robouse_rsi.evaluation.detection.vlm import detect as diagnose
+from robouse_rsi.execution.actions.episode import EpisodeRunner
+from robouse_rsi.memory.context.strategies import ICLContextStrategy
+from robouse_rsi.memory.episode import InteractionMemory
+from robouse_rsi.orchestration.recovery.execution.robodojo import RoboDojoExecutionMixin
+from robouse_rsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin
+from robouse_rsi.orchestration.recovery.planning.pipeline import (
     InterventionDecision,
     InterventionPipeline,
 )
@@ -189,7 +189,7 @@ def test_generic_plan_rules_allow_policy_or_direct_grasp_and_keep_fault_guards(c
 
 
 def test_robocasa_rules_are_explicit_and_keep_motion_limits():
-    from openrsi.orchestration.recovery.planning.robocasa_rules import (
+    from robouse_rsi.orchestration.recovery.planning.robocasa_rules import (
         RoboCasaPlanRules,
         _repair_gate_check,
     )
@@ -226,28 +226,28 @@ def test_automatic_rewrite_is_opt_in_and_reports_original_even_on_rejection():
 
 
 def test_config_file_controls_rules_and_screening(tmp_path):
-    from openrsi.config.detection import ScreeningSettings
+    from robouse_rsi.config.detection import ScreeningSettings
 
     path = tmp_path / "intervention.yaml"
     path.write_text("require_lift_after_close: true\n")
-    rules = PlanRules.from_environment({"OPENRSI_INTERVENTION_CONFIG": str(path)})
+    rules = PlanRules.from_environment({"ROBOUSE_RSI_INTERVENTION_CONFIG": str(path)})
     assert rules.require_lift_after_close and not rules.require_policy_before_close
     path = tmp_path / "detection.yaml"
     path.write_text("threshold: 8\nports: [8301]\n")
-    settings = ScreeningSettings.from_environment({"OPENRSI_DETECTION_CONFIG": str(path)})
+    settings = ScreeningSettings.from_environment({"ROBOUSE_RSI_DETECTION_CONFIG": str(path)})
     assert settings.threshold == 8 and settings.ports == (8301,)
 
 
 def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
-    root = Path(__file__).resolve().parents[1] / "openrsi"
+    root = Path(__file__).resolve().parents[1] / "robouse_rsi"
     forbidden = (
-        "openrsi.runtime.services",
-        "openrsi.runtime",
-        "openrsi.integrations.benchmarks",
-        "openrsi.integrations",
-        "openrsi.methods",
-        "openrsi.memory.storage",
-        "openrsi.memory.knowledge",
+        "robouse_rsi.runtime.services",
+        "robouse_rsi.runtime",
+        "robouse_rsi.integrations.benchmarks",
+        "robouse_rsi.integrations",
+        "robouse_rsi.methods",
+        "robouse_rsi.memory.storage",
+        "robouse_rsi.memory.knowledge",
     )
     for package in (
         "evaluation/detection",
@@ -268,7 +268,7 @@ def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
 
 
 def test_episode_workflow_can_change_check_phase_without_replacing_components():
-    from openrsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_methods
 
     runner, env, memory, policy = episode(phase="before_execution")
     runner.workflow = builtin_methods().build(

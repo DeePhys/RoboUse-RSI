@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.runtime.hosts.native_episode import run_reported_episode
+from robouse_rsi.runtime.hosts.native_episode import run_reported_episode
 
 
 def native_environment(tmp_path, success):

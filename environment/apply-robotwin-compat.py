@@ -13,7 +13,7 @@ new = "if np.linalg.norm(delta_twist) < 1e-4 or not within_joint_limit:"
 source = path.read_text()
 if old in source:
     assert source.count(old) == 1
-    temporary = path.with_suffix(".openrsi-tmp")
+    temporary = path.with_suffix(".robouse-rsi-tmp")
     temporary.write_text(source.replace(old, new))
     temporary.chmod(path.stat().st_mode)
     temporary.replace(path)

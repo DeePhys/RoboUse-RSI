@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.core.services import CallContext, ServiceSpec
-from openrsi.integrations.providers import codex_structured as adapter
+from robouse_rsi.core.services import CallContext, ServiceSpec
+from robouse_rsi.integrations.providers import codex_structured as adapter
 
 
 def test_timeout_retries_same_input_within_total_deadline(monkeypatch, tmp_path):

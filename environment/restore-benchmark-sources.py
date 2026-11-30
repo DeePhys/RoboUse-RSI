@@ -1,4 +1,4 @@
-"""Restore known OpenRSI patches to pinned upstream sources; never apply patches."""
+"""Restore known RoboUse-RSI patches to pinned upstream sources; never apply patches."""
 
 import argparse
 import subprocess
@@ -49,7 +49,7 @@ def main(argv=None):
     for name, command in actions:
         subprocess.run(command, check=True)
         print("removed:", name)
-    print("Pinned upstream sources restored; environment adaptation is owned by OpenRSI")
+    print("Pinned upstream sources restored; environment adaptation is owned by RoboUse-RSI")
     return 0
 
 

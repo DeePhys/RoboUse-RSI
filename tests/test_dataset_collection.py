@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.core.recording import record_evidence
-from openrsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
-from openrsi.runtime.datasets.collection import publish_collection
-from openrsi.runtime.datasets.recording import _finalize_local, finalize_training
-from openrsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.core.recording import record_evidence
+from robouse_rsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
+from robouse_rsi.runtime.datasets.collection import publish_collection
+from robouse_rsi.runtime.datasets.recording import _finalize_local, finalize_training
+from robouse_rsi.runtime.recording import ExperimentRecorder
 
 
 def make_run(path):
@@ -95,13 +95,15 @@ def test_concurrent_runs_share_catalog_and_remain_readable_without_logs(tmp_path
             with Image.open(moved / name) as image:
                 image.verify()
     for entry in catalog["robot"]:
-        dataset = LeRobotDataset("openrsi/test", root=moved / entry["path"], video_backend="pyav")
+        dataset = LeRobotDataset(
+            "robouse_rsi/test", root=moved / entry["path"], video_backend="pyav"
+        )
         assert len(dataset) == 2 and dataset[1]["observation.images.front"].shape == (3, 8, 8)
         assert dataset[1]["observation.state"].item() == 1
 
 
 def test_copy_failure_keeps_local_export_and_retry_is_safe(tmp_path, monkeypatch):
-    from openrsi.runtime.datasets import collection
+    from robouse_rsi.runtime.datasets import collection
 
     run = make_run(tmp_path / "runs" / "example")
     _finalize_local(run.root)
@@ -148,7 +150,7 @@ def test_collection_cannot_be_inside_its_logs(tmp_path):
 def test_failed_execution_skips_worker_and_keeps_raw_logs(tmp_path, monkeypatch, status):
     import subprocess
 
-    from openrsi.runtime.datasets.recording import finalize_with_runtime
+    from robouse_rsi.runtime.datasets.recording import finalize_with_runtime
 
     run = ExperimentRecorder(tmp_path / "run")
     episode = run.episode()
@@ -225,7 +227,7 @@ def test_completed_run_can_keep_failed_task_but_excludes_bad_episodes(tmp_path):
 
 
 def test_finalize_cli_reports_skipped_without_dataset_store(tmp_path, capsys):
-    from openrsi.cli.dataset_commands import finalize
+    from robouse_rsi.cli.dataset_commands import finalize
 
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "interactions"}})
     run.episode().finish("failed")
@@ -241,7 +243,7 @@ def test_finalize_cli_reports_skipped_without_dataset_store(tmp_path, capsys):
 def test_failed_run_recovers_chunk_and_completed_llm_without_rewriting_outcome(tmp_path, primary):
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    from openrsi.evaluation.records.interaction_records import read_episode_events
+    from robouse_rsi.evaluation.records.interaction_records import read_episode_events
 
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "interactions"}})
     episode = run.episode()
@@ -299,7 +301,7 @@ def test_failed_run_recovers_chunk_and_completed_llm_without_rewriting_outcome(t
     assert (run.root / "result.json").read_bytes() == outcome
     source = dataset_directory(run.root)
     ds = LeRobotDataset(
-        "openrsi/test", root=source / data["robot"][0]["path"], video_backend="pyav"
+        "robouse_rsi/test", root=source / data["robot"][0]["path"], video_backend="pyav"
     )
     assert len(ds) == 2
     assert ds[1]["observation.images.front"].shape == (3, 8, 8)

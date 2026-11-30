@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.config.motion_batch import DEFAULT_MANIFEST, DIMENSIONS, load_manifest
-from openrsi.runtime.launch.motion_planning import build_commands, run_batch
+from robouse_rsi.config.motion_batch import DEFAULT_MANIFEST, DIMENSIONS, load_manifest
+from robouse_rsi.runtime.launch.motion_planning import build_commands, run_batch
 
 
 def test_native_batch_preserves_explicit_layout_ids(tmp_path):
@@ -28,7 +28,7 @@ def test_native_batch_preserves_explicit_layout_ids(tmp_path):
         seed=3,
     )
     assert [c[c.index("--layout") + 1] for c in commands] == ["2", "55"]
-    assert all(c[1:5] == ["-m", "openrsi.cli.main", "serve", "robodojo"] for c in commands)
+    assert all(c[1:5] == ["-m", "robouse_rsi.cli.main", "serve", "robodojo"] for c in commands)
     assert all(c[c.index("--rollout") + 1] == "motion_eef" for c in commands)
     assert all("--enable_cameras" in c for c in commands)
     assert all("--max-steps" not in c for c in commands)
@@ -63,7 +63,7 @@ def test_manifest_rejects_ambiguous_layouts(layouts, tmp_path):
 
 
 def test_batch_dry_run_needs_no_simulator_or_provider(tmp_path, monkeypatch):
-    import openrsi.runtime.launch.motion_planning as launch
+    import robouse_rsi.runtime.launch.motion_planning as launch
 
     monkeypatch.setattr(launch, "run_process", lambda *a, **kw: pytest.fail("started a process"))
     output = tmp_path / "preview"
@@ -80,8 +80,8 @@ def test_batch_dry_run_needs_no_simulator_or_provider(tmp_path, monkeypatch):
 
 
 def test_batch_stops_at_process_failure_and_records_it(tmp_path, monkeypatch):
-    import openrsi.runtime.launch.motion_planning as launch
-    from openrsi.config.motion_batch import TaskSpec
+    import robouse_rsi.runtime.launch.motion_planning as launch
+    from robouse_rsi.config.motion_batch import TaskSpec
 
     calls = []
 
@@ -120,7 +120,7 @@ def test_batch_refuses_existing_case_artifacts(tmp_path):
 
 
 def test_batch_preserves_prior_summary_before_starting_process(tmp_path, monkeypatch):
-    import openrsi.runtime.launch.motion_planning as launch
+    import robouse_rsi.runtime.launch.motion_planning as launch
 
     summary = tmp_path / "batch.json"
     summary.write_text('{"cases": [{"returncode": 0}]}')
@@ -133,7 +133,7 @@ def test_batch_preserves_prior_summary_before_starting_process(tmp_path, monkeyp
 
 
 def test_batch_resolves_inherited_paths_and_interpreter_before_chdir(tmp_path, monkeypatch):
-    import openrsi.runtime.launch.motion_planning as launch
+    import robouse_rsi.runtime.launch.motion_planning as launch
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("L3_INSPECT_ICL_ROOT", "memories")
@@ -156,7 +156,7 @@ def test_batch_resolves_inherited_paths_and_interpreter_before_chdir(tmp_path, m
 
 
 def test_five_dimensions_required_for_lite_total():
-    from openrsi.evaluation.metrics.dimension_scores import summarize
+    from robouse_rsi.evaluation.metrics.dimension_scores import summarize
 
     rows = [
         {"task": f"task-{index}", "dimension": dimension, "episodes": 2, "successes": index % 3}
@@ -170,16 +170,16 @@ def test_five_dimensions_required_for_lite_total():
 
 @pytest.mark.parametrize("mode", ["joint", "eef"])
 def test_launch_examples_route_to_native_evaluation(mode):
-    from openrsi.config.launch import LaunchConfig
+    from robouse_rsi.config.launch import LaunchConfig
 
     root = Path(__file__).resolve().parents[1]
-    config = LaunchConfig.load(root / f"openrsi/config/launch/motion_{mode}.yaml")
+    config = LaunchConfig.load(root / f"robouse_rsi/config/launch/motion_{mode}.yaml")
     assert config.command == ("evaluate", "motion")
     assert config.options["mode"] == mode
 
 
 def test_evaluate_cli_is_registered_and_offline(tmp_path, capsys):
-    from openrsi.cli.main import main
+    from robouse_rsi.cli.main import main
 
     assert (
         main(

@@ -13,8 +13,8 @@ def dump(path, value):
 
 
 def test_telemetry_separates_missing_measurements_from_measured_discrepancy():
-    from openrsi.evaluation.detection.telemetry import telemetry_findings
-    from openrsi.memory.context.telemetry import telemetry_lines
+    from robouse_rsi.evaluation.detection.telemetry import telemetry_findings
+    from robouse_rsi.memory.context.telemetry import telemetry_lines
 
     assert telemetry_findings([{}]) == []
     assert telemetry_findings([{"moved_cm": [None, 0]}]) == []
@@ -45,7 +45,7 @@ def test_telemetry_separates_missing_measurements_from_measured_discrepancy():
 def test_montage_preserves_camera_rows_endpoints_and_legacy_filename(tmp_path):
     from PIL import Image
 
-    from openrsi.utils.image.montage import write_montage
+    from robouse_rsi.utils.image.montage import write_montage
 
     frames = [{"primary": [[[i, 0, 0]]], "wrist": [[[0, i, 0]]]} for i in range(12)]
     result = write_montage(
@@ -62,8 +62,8 @@ def test_montage_preserves_camera_rows_endpoints_and_legacy_filename(tmp_path):
 def test_live_status_tolerates_empty_and_incomplete_logs_but_summary_rejects_corruption(
     tmp_path, capsys
 ):
-    from openrsi.evaluation.metrics import summarize
-    from openrsi.evaluation.records import status
+    from robouse_rsi.evaluation.metrics import summarize
+    from robouse_rsi.evaluation.records import status
 
     dump(tmp_path / "run.json", {})
     log = tmp_path / "astra/session/decisions.jsonl"
@@ -78,7 +78,7 @@ def test_live_status_tolerates_empty_and_incomplete_logs_but_summary_rejects_cor
 
 
 def test_summary_uses_recorded_metadata_and_does_not_assign_unknown_provider(tmp_path):
-    from openrsi.evaluation.metrics.summarize import run
+    from robouse_rsi.evaluation.metrics.summarize import run
 
     first, second = tmp_path / "a", tmp_path / "b"
     dump(first / "run.json", {"robodojo_task": "pick_scissors", "provider": "responses"})
@@ -97,8 +97,8 @@ def test_summary_uses_recorded_metadata_and_does_not_assign_unknown_provider(tmp
 
 
 def test_posthoc_uses_structured_agent_and_preserves_online_score(tmp_path):
-    from openrsi.evaluation.runners.audit import audit
-    from openrsi.orchestration.agents import StructuredAgent
+    from robouse_rsi.evaluation.runners.audit import audit
+    from robouse_rsi.orchestration.agents import StructuredAgent
 
     evidence = tmp_path / "trajectory/supervision"
     dump(evidence / "observations/000.json", {"image": "frame.png", "task": "pick scissors"})
@@ -123,9 +123,9 @@ def test_posthoc_uses_structured_agent_and_preserves_online_score(tmp_path):
 
 
 def test_analysis_cli_only_requests_review_explicitly(tmp_path, monkeypatch):
-    import openrsi.evaluation.records.supervision as display
-    import openrsi.evaluation.runners.audit as reviews
-    from openrsi.cli.analysis_commands import report as main
+    import robouse_rsi.evaluation.records.supervision as display
+    import robouse_rsi.evaluation.runners.audit as reviews
+    from robouse_rsi.cli.analysis_commands import report as main
 
     render, audit = Mock(return_value=0), Mock()
     monkeypatch.setattr(display, "run", render)
@@ -157,7 +157,7 @@ def recorded_videos(tmp_path):
 
 
 def test_visualize_exports_each_episode_with_its_actual_task(tmp_path, recorded_videos):
-    from openrsi.evaluation.visualization import run
+    from robouse_rsi.evaluation.visualization import run
 
     summaries = []
     for i, task in enumerate(("pick_scissors", "general_pickup"), 1):
@@ -188,7 +188,7 @@ def test_visualize_exports_each_episode_with_its_actual_task(tmp_path, recorded_
 
 @pytest.mark.parametrize("threshold", [None, 4])
 def test_supervision_report_only_uses_recorded_threshold(tmp_path, recorded_videos, threshold):
-    from openrsi.evaluation.records.supervision import run
+    from robouse_rsi.evaluation.records.supervision import run
 
     trajectory = tmp_path / "trajectory"
     trajectory.mkdir()

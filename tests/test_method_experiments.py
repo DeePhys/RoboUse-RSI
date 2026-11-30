@@ -5,10 +5,11 @@ import json
 import jsonschema
 import pytest
 import yaml
+from external_assets import asset_file
 
-from openrsi.config.method import load_method, prepare_method
-from openrsi.methods.catalog import METHODS_ROOT
-from openrsi.runtime.launch.method import run_method
+from robouse_rsi.config.method import load_method, prepare_method
+from robouse_rsi.methods.catalog import METHODS_ROOT
+from robouse_rsi.runtime.launch.method import run_method
 
 
 def write(path, values):
@@ -20,7 +21,15 @@ def write(path, values):
 def experiment(tmp_path, method, **values):
     return write(
         tmp_path / "experiment.yaml",
-        {"schema_version": 2, "extends": str(METHODS_ROOT / method / "settings.yaml"), **values},
+        {
+            "schema_version": 2,
+            "extends": str(
+                asset_file("robouse_rsi/methods/example/settings.yaml")
+                if method == "example"
+                else METHODS_ROOT / method / "settings.yaml"
+            ),
+            **values,
+        },
     )
 
 
@@ -114,8 +123,8 @@ def test_agent_environment_model_and_named_selector_reach_real_components(tmp_pa
     settings = config["services"]["environment"]["settings"]
     assert settings["name"] == "libero" and settings["settings"]["task"] == 3
     assert settings["settings"]["seed"] == 7 and settings["settings"]["max_steps"] == 100
-    from openrsi.config.memory_selection import build_selector
-    from openrsi.memory.selection.trajectory import FullTrajectoryView
+    from robouse_rsi.config.memory_selection import build_selector
+    from robouse_rsi.memory.selection.trajectory import FullTrajectoryView
 
     assert isinstance(build_selector(config["memory"]), FullTrajectoryView)
 
@@ -134,7 +143,7 @@ def test_runner_overrides_generate_arguments_without_shell_interpretation(tmp_pa
 
 
 def test_shared_action_interface_still_rejects_count_type_and_range_errors():
-    config = prepare_method(METHODS_ROOT / "example/settings.yaml").config
+    config = prepare_method(asset_file("robouse_rsi/methods/example/settings.yaml")).config
     schema = config["actions"]["parameters"]
     action = {"value": [0.1] * 7}
     jsonschema.validate({"actions": [action]}, schema)

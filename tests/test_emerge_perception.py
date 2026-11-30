@@ -5,13 +5,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.core.decisions import ToolCall, ToolExecutionContext
-from openrsi.core.services import ServiceSpec
-from openrsi.core.types import Observation
-from openrsi.execution.tools.capabilities import CapabilityRegistry
-from openrsi.execution.tools.perception import register_segmentation
-from openrsi.orchestration.assembly.perception import register_perception
-from openrsi.orchestration.planning.verified_plan import VerifiedPlan as EmergeState
+from robouse_rsi.core.decisions import ToolCall, ToolExecutionContext
+from robouse_rsi.core.services import ServiceSpec
+from robouse_rsi.core.types import Observation
+from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.execution.tools.perception import register_segmentation
+from robouse_rsi.orchestration.assembly.perception import register_perception
+from robouse_rsi.orchestration.planning.verified_plan import VerifiedPlan as EmergeState
 
 
 def test_perception_measures_masks_and_uses_independent_context(tmp_path):
@@ -61,7 +61,7 @@ def test_perception_measures_masks_and_uses_independent_context(tmp_path):
 
 
 def test_sam3_alternative_is_lazy_validates_text_and_releases_resources():
-    from openrsi.integrations.registry import builtin_registry
+    from robouse_rsi.integrations.registry import builtin_registry
 
     adapter = builtin_registry().create(ServiceSpec("sam3_transformers", {"checkpoint": "."}))
     assert adapter.model is None

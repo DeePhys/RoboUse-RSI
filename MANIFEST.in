@@ -1,0 +1,5 @@
+prune third_party
+prune data
+prune runs
+prune tests/fixtures
+exclude robouse_rsi/config/env.sh

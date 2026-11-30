@@ -4,18 +4,18 @@ from dataclasses import replace
 
 import pytest
 
-from openrsi.config.pipeline import PipelineConfig
-from openrsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
-from openrsi.memory.definition.protocol import UnsupportedMemoryFormat
-from openrsi.memory.definition.unit import ContextView, GapView, MemoryUnit, TypedContent
-from openrsi.memory.protocols.interaction import (
-    OpenRSIInteractionProtocol,
+from robouse_rsi.config.pipeline import PipelineConfig
+from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
+from robouse_rsi.memory.definition.protocol import UnsupportedMemoryFormat
+from robouse_rsi.memory.definition.unit import ContextView, GapView, MemoryUnit, TypedContent
+from robouse_rsi.memory.protocols.interaction import (
+    RoboUseRSIInteractionProtocol,
     StructuredContextProtocol,
 )
-from openrsi.memory.protocols.tool_calls import ToolCallProtocol
-from openrsi.memory.retrieval.units import encode_context
-from openrsi.methods.robo_icl.memory import AnchoredInteractionMemory, AnchoredTrajectoryMemory
-from openrsi.orchestration.assembly.pipeline import build_memory
+from robouse_rsi.memory.protocols.tool_calls import ToolCallProtocol
+from robouse_rsi.memory.retrieval.units import encode_context
+from robouse_rsi.methods.robo_icl.memory import AnchoredInteractionMemory, AnchoredTrajectoryMemory
+from robouse_rsi.orchestration.assembly.pipeline import build_memory
 
 
 def interaction(start, end, *, before=None, after=None):
@@ -31,7 +31,7 @@ def interaction(start, end, *, before=None, after=None):
     )
 
 
-class DictionaryBenchmarkProtocol(OpenRSIInteractionProtocol):
+class DictionaryBenchmarkProtocol(RoboUseRSIInteractionProtocol):
     """Test adapter for a second external envelope; not a simulator integration."""
 
     name = "test.dictionary-benchmark.v1"
@@ -98,7 +98,7 @@ def test_same_archive_supports_two_output_protocols_without_reselection():
 
 
 def test_configuration_injects_conversion_protocols():
-    config = PipelineConfig.load("openrsi/config/profiles/icl_zero_shot.json")
+    config = PipelineConfig.load("robouse_rsi/config/profiles/icl_zero_shot.json")
     memory = build_memory(
         config,
         maximum=200,
@@ -190,7 +190,7 @@ def test_store_copies_units_and_observation_resources():
 
 
 def test_bad_protocol_cannot_replace_episode_identity():
-    class BadProtocol(OpenRSIInteractionProtocol):
+    class BadProtocol(RoboUseRSIInteractionProtocol):
         def decode_interaction(self, item, **identity):
             unit, before, after = super().decode_interaction(item, **identity)
             return replace(unit, id="other"), before, after

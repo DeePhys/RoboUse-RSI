@@ -6,16 +6,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.config.hexashell import HexaShellConfig
-from openrsi.config.shell_profiles import task_prompt
+from robouse_rsi.config.hexashell import HexaShellConfig
+from robouse_rsi.config.shell_profiles import task_prompt
 
 
 def test_generic_shell_ignores_installed_task_pack_and_runs_commands(tmp_path, monkeypatch):
-    from openrsi.execution.tools.shell_protocol import base_commands
-    from openrsi.execution.tools.shell_registry import Registry
-    from openrsi.integrations.providers.codex_shell import prepare_workspace
+    from robouse_rsi.execution.tools.shell_protocol import base_commands
+    from robouse_rsi.execution.tools.shell_registry import Registry
+    from robouse_rsi.integrations.providers.codex_shell import prepare_workspace
 
-    monkeypatch.setenv("OPENRSI_TASK_PACK_ROOT", str(tmp_path / "not-downloaded"))
+    monkeypatch.setenv("ROBOUSE_RSI_TASK_PACK_ROOT", str(tmp_path / "not-downloaded"))
     config = HexaShellConfig()
     registry = Registry(config.source_root, "general_pickup")
     assert registry.descriptors == base_commands()
@@ -44,8 +44,8 @@ def test_historical_text_requires_explicit_opt_in(tmp_path):
 
 
 def test_empty_bank_reads_without_creating_seed_memories(tmp_path, monkeypatch):
-    from openrsi.cli.memory_commands import select
-    from openrsi.memory.ingestion.experience import load_experiences
+    from robouse_rsi.cli.memory_commands import select
+    from robouse_rsi.memory.ingestion.experience import load_experiences
 
     root = tmp_path / "bank"
     monkeypatch.setenv("MEMORY_BANK", str(root))
@@ -54,10 +54,10 @@ def test_empty_bank_reads_without_creating_seed_memories(tmp_path, monkeypatch):
 
 
 def test_supervision_preflight_accepts_empty_default_but_checks_explicit_bank(tmp_path):
-    from openrsi.config.runtime import Settings
-    from openrsi.runtime.validation.supervision import REQUIRED_FILES, preflight
+    from robouse_rsi.config.runtime import Settings
+    from robouse_rsi.runtime.validation.supervision import REQUIRED_FILES, preflight
 
-    for name in (*REQUIRED_FILES, "openrsi/config/prompts/BRIEF_RT.md"):
+    for name in (*REQUIRED_FILES, "robouse_rsi/config/prompts/BRIEF_RT.md"):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
@@ -72,7 +72,7 @@ def test_supervision_preflight_accepts_empty_default_but_checks_explicit_bank(tm
 
 
 def test_distributed_data_contains_no_memory_bank_or_score_records():
-    root = Path(__file__).parents[1] / "openrsi"
+    root = Path(__file__).parents[1] / "robouse_rsi"
     assert not (root / "memory/banks").exists()
     references = root / "config/references/roboprobe"
     assert {p.name for p in references.glob("*.json")} == {"smoke.json"}
@@ -80,7 +80,7 @@ def test_distributed_data_contains_no_memory_bank_or_score_records():
 
 
 def test_new_corpus_initialization_cannot_override_a_pinned_snapshot():
-    from openrsi.config.experience import validate_experience
+    from robouse_rsi.config.experience import validate_experience
 
     validate_experience({"root": "data/memory/new", "initialize_empty": True})
     with pytest.raises(ValueError, match="pinned"):

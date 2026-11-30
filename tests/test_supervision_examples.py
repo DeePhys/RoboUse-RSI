@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from openrsi.memory.context.examples import examples_payload
-from openrsi.memory.supervision_examples import load_supervision_examples
+from robouse_rsi.memory.context.examples import examples_payload
+from robouse_rsi.memory.supervision_examples import load_supervision_examples
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -133,7 +133,7 @@ def test_generic_fewshot_cli_strict_mode_fails_for_empty_task_bank(tmp_path):
         [
             sys.executable,
             "-m",
-            "openrsi",
+            "robouse_rsi",
             "memory",
             "fewshot",
             "--strict",
@@ -159,7 +159,7 @@ def test_generic_fewshot_cli_strict_mode_preserves_legacy_marker_protocol(tmp_pa
         [
             sys.executable,
             "-m",
-            "openrsi",
+            "robouse_rsi",
             "memory",
             "fewshot",
             "--strict",
@@ -181,14 +181,14 @@ def test_generic_fewshot_cli_strict_mode_preserves_legacy_marker_protocol(tmp_pa
 
 def test_strict_driver_preflight_cannot_override_missing_bank(tmp_path):
     result = subprocess.run(
-        ["bash", str(ROOT / "openrsi/orchestration/supervision/driver.sh"), "0"],
+        ["bash", str(ROOT / "robouse_rsi/orchestration/supervision/driver.sh"), "0"],
         cwd=ROOT,
         env=dict(
             os.environ,
             JUDGE_REPO_ROOT=str(ROOT),
             FAMILY_OVERRIDE="pi05",
             ENGINE="qwen",
-            OPENRSI_SUPERVISION_PREFLIGHT="1",
+            ROBOUSE_RSI_SUPERVISION_PREFLIGHT="1",
             FEWSHOT="1",
             FEWSHOT_STRICT="1",
             FEWSHOT_ALLOW_MISSING="1",

@@ -5,13 +5,13 @@ import threading
 import numpy as np
 import pytest
 
-from openrsi.core.decisions import Capability, ToolOutcome
-from openrsi.core.types import Observation
-from openrsi.execution.tools.capabilities import CapabilityRegistry
-from openrsi.integrations.models.pi05_rlinf import decode_actions, encode_observation
-from openrsi.orchestration.agents.native_tools import NativeToolAgent
-from openrsi.orchestration.agents.policies import DecisionPolicy
-from openrsi.orchestration.agents.runner import AgentRunner
+from robouse_rsi.core.decisions import Capability, ToolOutcome
+from robouse_rsi.core.types import Observation
+from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.integrations.models.pi05_rlinf import decode_actions, encode_observation
+from robouse_rsi.orchestration.agents.native_tools import NativeToolAgent
+from robouse_rsi.orchestration.agents.policies import DecisionPolicy
+from robouse_rsi.orchestration.agents.runner import AgentRunner
 
 
 def test_terminal_receipt_is_delivered_on_owner_thread():
@@ -74,7 +74,7 @@ def test_rlinf_action_and_state_order_round_trip():
 
 
 def test_native_rejects_unbound_tool():
-    from openrsi.core.decisions import DecisionInput
+    from robouse_rsi.core.decisions import DecisionInput
 
     class Service:
         def call(self, *args, **kwargs):

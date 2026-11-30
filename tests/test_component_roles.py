@@ -2,15 +2,15 @@
 
 import json
 from dataclasses import replace
-from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.joint_motion import JointMotionSettings
-from openrsi.core.decisions import (
+from robouse_rsi.config.joint_motion import JointMotionSettings
+from robouse_rsi.core.decisions import (
     Capability,
     Decision,
     DecisionInput,
@@ -18,13 +18,13 @@ from openrsi.core.decisions import (
     ToolOutcome,
     ToolResult,
 )
-from openrsi.core.types import Observation
-from openrsi.evaluation.verification.subgoal import SubgoalVerifier
-from openrsi.execution.tools.capabilities import CapabilityRegistry
-from openrsi.orchestration.agents.planning import PlanningAgent
-from openrsi.orchestration.agents.policies import DecisionPolicy
-from openrsi.orchestration.agents.runner import AgentRunner
-from openrsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
+from robouse_rsi.core.types import Observation
+from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
+from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.orchestration.agents.planning import PlanningAgent
+from robouse_rsi.orchestration.agents.policies import DecisionPolicy
+from robouse_rsi.orchestration.agents.runner import AgentRunner
+from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
 
 def request(effect="motion"):
@@ -166,11 +166,11 @@ def test_workflow_preparation_sees_current_plan():
 
 
 def test_generic_verification_configuration_without_reference_prompts(tmp_path):
-    from openrsi.config.agent import validate_config
-    from openrsi.orchestration.assembly.agent import assemble
-    from openrsi.runtime.services import ServiceRuntime, builtin_registry
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.orchestration.assembly.agent import assemble
+    from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
-    config = json.loads(Path("openrsi/config/emerge.example.json").read_text())
+    config = json.loads(asset_file("robouse_rsi/config/emerge.example.json").read_text())
     config["method"] = {"name": "verified_agent"}
     config["verification"] = config.pop("emerge")
     definitions, bindings = validate_config(config)
@@ -185,7 +185,7 @@ def test_generic_verification_configuration_without_reference_prompts(tmp_path):
 
 
 def test_phase_permissions_are_method_policy():
-    from openrsi.execution.code.configuration import code_session_options
+    from robouse_rsi.execution.code.configuration import code_session_options
 
     settings = {"phase": "playground", "timeout": 3}
     assert code_session_options(settings) == {
@@ -203,7 +203,7 @@ def test_phase_permissions_are_method_policy():
 
 
 def test_joint_timing_uses_instance_limits(monkeypatch):
-    from openrsi.robotics.motion.shell_motion.motion import time_path
+    from robouse_rsi.robotics.motion.shell_motion.motion import time_path
 
     path = np.array([[0.0] * 6, [1.0] * 6])
     default = time_path(path)
@@ -229,10 +229,10 @@ def test_motion_rejects_invalid_limits(setting):
 
 
 @pytest.mark.parametrize(
-    "metadata", ['{"Emerge":{"requires":{"bins":["missing"]}}}', '{"openrsi": []}', "invalid"]
+    "metadata", ['{"Emerge":{"requires":{"bins":["missing"]}}}', '{"robouse_rsi": []}', "invalid"]
 )
 def test_skill_metadata_cannot_silently_drop_requirements(tmp_path, metadata):
-    from openrsi.memory.knowledge.documents import SkillsLoader
+    from robouse_rsi.memory.knowledge.documents import SkillsLoader
 
     path = tmp_path / "skills/checked/SKILL.md"
     path.parent.mkdir(parents=True)
@@ -242,7 +242,7 @@ def test_skill_metadata_cannot_silently_drop_requirements(tmp_path, metadata):
 
 
 def test_external_tool_packs_reject_conflicting_instance_timing(tmp_path):
-    from openrsi.config.hexashell import HexaShellConfig
+    from robouse_rsi.config.hexashell import HexaShellConfig
 
     with pytest.raises(ValueError, match="fixed default motion"):
         HexaShellConfig(source_root=tmp_path, motion={"joint_speed": 1.0})

@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.core.motion import Action, MotionPlan
-from openrsi.integrations.benchmarks.motion.adapter import _observation
-from openrsi.runtime.hosts.motion import joint
+from robouse_rsi.core.motion import Action, MotionPlan
+from robouse_rsi.integrations.benchmarks.motion.adapter import _observation
+from robouse_rsi.runtime.hosts.motion import joint
 
 
 class FakeEnvironment:
@@ -86,8 +86,8 @@ def test_public_observation_keeps_rgb_and_excludes_score():
 
 @pytest.mark.parametrize("name", ["motion_joint", "motion_eef"])
 def test_host_binds_selected_episode_without_policy_server(monkeypatch, name):
-    from openrsi.runtime.hosts.motion import eef
-    from openrsi.runtime.hosts.motion.host import bind_rollout
+    from robouse_rsi.runtime.hosts.motion import eef
+    from robouse_rsi.runtime.hosts.motion.host import bind_rollout
 
     module = joint if name.endswith("joint") else eef
     calls = []
@@ -101,7 +101,7 @@ def test_host_binds_selected_episode_without_policy_server(monkeypatch, name):
 
 @pytest.mark.parametrize("value", [None, "", "  "])
 def test_native_host_keeps_reference_eval_image_history_defaults(tmp_path, value):
-    from openrsi.runtime.hosts.motion.host import prepare_environment_paths
+    from robouse_rsi.runtime.hosts.motion.host import prepare_environment_paths
 
     env = (
         {}
@@ -121,7 +121,7 @@ def test_native_host_keeps_reference_eval_image_history_defaults(tmp_path, value
 
 
 def test_reference_defaults_preserve_explicit_experiment_overrides():
-    from openrsi.runtime.hosts.motion.host import apply_reference_defaults
+    from robouse_rsi.runtime.hosts.motion.host import apply_reference_defaults
 
     env = {
         "L3_INSPECT_KEEP_ALL_IMAGES": "1",
@@ -135,7 +135,7 @@ def test_reference_defaults_preserve_explicit_experiment_overrides():
 
 
 def test_reference_deadline_keeps_kimi_profile():
-    from openrsi.runtime.hosts.motion.host import apply_reference_defaults
+    from robouse_rsi.runtime.hosts.motion.host import apply_reference_defaults
 
     env = apply_reference_defaults({"L3_INSPECT_PLANNER": "kimi"})
     assert env["L3_INSPECT_REASONING_EFFORT"] == "high"
@@ -145,9 +145,9 @@ def test_reference_deadline_keeps_kimi_profile():
 def test_cli_accepts_rollout_and_rejects_unsupported_backend_before_importing_simulator(
     monkeypatch,
 ):
-    monkeypatch.setattr("openrsi.config.benchmark_runtime.validate_runtime", lambda: None)
-    from openrsi.cli.run_commands import build_robodojo_parser
-    from openrsi.runtime.hosts.robodojo import run_from_options
+    monkeypatch.setattr("robouse_rsi.config.benchmark_runtime.validate_runtime", lambda: None)
+    from robouse_rsi.cli.run_commands import build_robodojo_parser
+    from robouse_rsi.runtime.hosts.robodojo import run_from_options
 
     args = build_robodojo_parser().parse_args(
         [
@@ -174,7 +174,7 @@ def test_cli_accepts_rollout_and_rejects_unsupported_backend_before_importing_si
 
 
 def test_eef_planner_uses_live_robot_and_isolates_mount_pose():
-    from openrsi.integrations.benchmarks.motion.planner import _planner
+    from robouse_rsi.integrations.benchmarks.motion.planner import _planner
 
     robot = SimpleNamespace(robot_name="x5", entity_origin_pose=[1, 2, 3])
 

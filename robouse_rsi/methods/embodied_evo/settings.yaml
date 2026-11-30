@@ -1,0 +1,62 @@
+# 组件定义决定实现；roles 只绑定职责，不额外触发一次调用。
+schema_version: 3
+
+runner:
+  name: agent
+  config: runtime.yaml
+
+environment:
+  name: libero
+  suite: libero_spatial
+  task: 0
+  seed: 0
+  max_steps: 40
+  resolution: 256
+
+model: gpt-6-astra
+
+components:
+  loop:
+    implementation: code
+    protocol: direct
+    workflow:
+      name: sequential
+  controller:
+    implementation: model
+    protocol: tool_call
+    agent:
+      role: operator
+      max_calls: 1
+      allowed_tools:
+        - python.execute
+        - knowledge.read
+        - knowledge.write
+        - knowledge.freeze
+      instructions_file: robouse_rsi/methods/embodied_evo/prompts/controller.md
+  history:
+    implementation: code
+    protocol: direct
+    memory:
+      name: full
+  executor:
+    implementation: code
+    protocol: direct
+    execution:
+      code_session:
+        phase: playground
+        knowledge_root: data/knowledge/embodied-evo/playground
+        frozen_root: data/knowledge/embodied-evo/frozen
+        timeout: 30
+        max_executions: 6
+        max_steps: 40
+      max_policy_steps: 30
+      max_decisions: 12
+      max_tool_calls: 12
+
+roles:
+  orchestration:
+    - loop
+    - controller
+  learning: controller
+  context: history
+  execution: executor

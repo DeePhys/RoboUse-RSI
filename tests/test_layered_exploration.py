@@ -4,18 +4,19 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.core.decisions import ToolCall, ToolExecutionContext, ToolOutcome, ToolResult
-from openrsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
-from openrsi.evaluation.detection.grasp_stop import LiftGraspStop
-from openrsi.execution.actions.capabilities import PolicyBinding, RobotCapabilities
-from openrsi.execution.skills.policy import register_policy_skill
-from openrsi.execution.tools.capabilities import CapabilityRegistry
-from openrsi.memory.protocols.layered_files import render_document
-from openrsi.memory.selection.recent import RecentInteractionView
-from openrsi.memory.storage.corpus import CorpusAccess, ExperienceCorpus
-from openrsi.memory.tool_memory import ToolMemory
-from openrsi.orchestration.workflows.exploration import ExplorationWorkflow
+from robouse_rsi.core.decisions import ToolCall, ToolExecutionContext, ToolOutcome, ToolResult
+from robouse_rsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
+from robouse_rsi.evaluation.detection.grasp_stop import LiftGraspStop
+from robouse_rsi.execution.actions.capabilities import PolicyBinding, RobotCapabilities
+from robouse_rsi.execution.skills.policy import register_policy_skill
+from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.memory.protocols.layered_files import render_document
+from robouse_rsi.memory.selection.recent import RecentInteractionView
+from robouse_rsi.memory.storage.corpus import CorpusAccess, ExperienceCorpus
+from robouse_rsi.memory.tool_memory import ToolMemory
+from robouse_rsi.orchestration.workflows.exploration import ExplorationWorkflow
 
 
 def note(cell, body="Observed contact before lifting", **extra):
@@ -192,7 +193,7 @@ def test_outer_flow_uses_environment_verdict():
 
 
 def test_robodojo_live_flag_is_not_success():
-    from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
+    from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 
     env = SimpleNamespace(
         success=[True],
@@ -206,7 +207,7 @@ def test_robodojo_live_flag_is_not_success():
 
 
 def test_reward_predicates_registered_after_each_reset():
-    from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
+    from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 
     calls = []
     env = SimpleNamespace(
@@ -221,7 +222,7 @@ def test_reward_predicates_registered_after_each_reset():
 
 
 def test_rejected_native_action_is_not_counted():
-    from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
+    from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 
     env = SimpleNamespace(
         take_action_cnt=[0], is_episode_end=lambda: False, take_action=lambda payload: None
@@ -233,9 +234,9 @@ def test_rejected_native_action_is_not_counted():
 def test_grounded_replay_relocalizes_and_uses_relative_offset():
     import numpy as np
 
-    from openrsi.core.decisions import Capability, DecisionInput
-    from openrsi.orchestration.agents.grounded_plan import GroundedPlanAgent
-    from openrsi.robotics.perception.mask_anchor import ANCHOR_METHOD, mask_geometry
+    from robouse_rsi.core.decisions import Capability, DecisionInput
+    from robouse_rsi.orchestration.agents.grounded_plan import GroundedPlanAgent
+    from robouse_rsi.robotics.perception.mask_anchor import ANCHOR_METHOD, mask_geometry
 
     plan = {
         "version": 2,
@@ -293,9 +294,9 @@ def test_grounded_replay_relocalizes_and_uses_relative_offset():
 
 
 def test_grounded_plan_rejects_absolute_waypoints_before_motion():
-    from openrsi.core.decisions import Capability
-    from openrsi.orchestration.agents.grounded_plan import validate_plan
-    from openrsi.robotics.perception.mask_anchor import ANCHOR_METHOD
+    from robouse_rsi.core.decisions import Capability
+    from robouse_rsi.orchestration.agents.grounded_plan import validate_plan
+    from robouse_rsi.robotics.perception.mask_anchor import ANCHOR_METHOD
 
     plan = {
         "version": 2,
@@ -328,7 +329,7 @@ def test_grounded_plan_rejects_absolute_waypoints_before_motion():
 def test_strict_schema_roundtrip_optional_nested_tool_arguments():
     import jsonschema
 
-    from openrsi.integrations.providers.strict_schema import decode_strict, strict_schema
+    from robouse_rsi.integrations.providers.strict_schema import decode_strict, strict_schema
 
     schema = {
         "type": "object",
@@ -360,8 +361,8 @@ def test_strict_schema_roundtrip_optional_nested_tool_arguments():
 def exploration_fixture(tmp_path, reflect):
     import re
 
-    from openrsi.core.services import AdapterRegistry
-    from openrsi.runtime.services.objects import ObjectAdapter
+    from robouse_rsi.core.services import AdapterRegistry
+    from robouse_rsi.runtime.services.objects import ObjectAdapter
 
     corpus = tmp_path / "corpus"
     corpus.mkdir()
@@ -467,9 +468,9 @@ def exploration_fixture(tmp_path, reflect):
 
 @pytest.mark.parametrize("reflect", [True, False])
 def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(tmp_path, reflect):
-    from openrsi.config.exploration import validate_exploration
-    from openrsi.orchestration.campaign.exploration import ExplorationRunner
-    from openrsi.runtime.services import ServiceRuntime
+    from robouse_rsi.config.exploration import validate_exploration
+    from robouse_rsi.orchestration.campaign.exploration import ExplorationRunner
+    from robouse_rsi.runtime.services import ServiceRuntime
 
     config, registry, corpus, reads, _ = exploration_fixture(tmp_path, reflect)
     _, definitions, bindings = validate_exploration(config)
@@ -480,7 +481,7 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
     assert ("Contact" in reads[1]) is reflect
     assert not (corpus / "task-specific/task_s0_a0.json").exists()
     assert (corpus / "task-specific/task_s0_a1.json").exists()
-    from openrsi.evaluation.records.experiments import events
+    from robouse_rsi.evaluation.records.experiments import events
 
     saved = events(tmp_path / "run", episode_id="episode_001", category="runtime", resolve=True)
     assert any(r["event"] == "memory.appended" and r["data"]["trace"] for r in saved)
@@ -492,12 +493,12 @@ def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(t
 def test_harness_recipe_runs_exploration_freezes_and_reuses_experience(
     tmp_path, monkeypatch, summarize
 ):
-    from openrsi.config.method import PreparedMethod
-    from openrsi.methods.harness_vla.campaign import prepare
-    from openrsi.orchestration.campaign.runner import CampaignRunner
+    from robouse_rsi.config.method import PreparedMethod
+    from robouse_rsi.methods.harness_vla.campaign import prepare
+    from robouse_rsi.orchestration.campaign.runner import CampaignRunner
 
     config, registry, _, reads, world = exploration_fixture(tmp_path, summarize)
-    monkeypatch.setattr("openrsi.runtime.services.builtin_registry", lambda: registry)
+    monkeypatch.setattr("robouse_rsi.runtime.services.builtin_registry", lambda: registry)
     recipe = prepare(
         PreparedMethod("agent", ("agent",), "--config", config["run"]),
         explore_before_execute=True,
@@ -525,10 +526,10 @@ def test_reference_memory_and_projection_golden_values():
 
     import numpy as np
 
-    from openrsi.integrations.benchmarks.control.dual_arm_primitives import back_project
-    from openrsi.memory.protocols.layered_files import LayeredFileProtocol
+    from robouse_rsi.integrations.benchmarks.control.dual_arm_primitives import back_project
+    from robouse_rsi.memory.protocols.layered_files import LayeredFileProtocol
 
-    fixture = json.loads((Path(__file__).parent / "fixtures/rpent_reference.json").read_text())
+    fixture = json.loads((asset_file("tests/fixtures/rpent_reference.json")).read_text())
     for item in fixture["merges"]:
         assert LayeredFileProtocol().merge_evidence(item["old"], item["new"]) == item["expected"]
     for item in fixture["back_project"]:
@@ -542,7 +543,7 @@ def test_evidence_attaches_images_once_and_preserves_camera_references():
 
     import numpy as np
 
-    from openrsi.memory.context.evidence import encode_evidence
+    from robouse_rsi.memory.context.evidence import encode_evidence
 
     frame = np.zeros((4, 4, 3), dtype=np.uint8)
     observation = {
@@ -562,7 +563,7 @@ def test_evidence_attaches_images_once_and_preserves_camera_references():
 
 
 def test_host_resource_paths_do_not_depend_on_simulator_working_directory(tmp_path):
-    from openrsi.config.agent_paths import resolve_agent_paths
+    from robouse_rsi.config.agent_paths import resolve_agent_paths
 
     config = {
         "run": {
@@ -591,7 +592,7 @@ def test_artifacts_are_lossless_and_deduplicate_camera_pixels(tmp_path):
 
     import numpy as np
 
-    from openrsi.runtime.artifacts import ArtifactStore
+    from robouse_rsi.runtime.artifacts import ArtifactStore
 
     store = ArtifactStore(tmp_path)
     frame = np.arange(32 * 32 * 3, dtype=np.uint8).reshape(32, 32, 3)
@@ -605,7 +606,7 @@ def test_artifacts_are_lossless_and_deduplicate_camera_pixels(tmp_path):
 
 
 def test_launch_preserves_virtualenv_interpreter_symlink(tmp_path):
-    from openrsi.config.launch import LaunchConfig
+    from robouse_rsi.config.launch import LaunchConfig
 
     executable = tmp_path / "venv/bin/python"
     executable.parent.mkdir(parents=True)
@@ -620,7 +621,7 @@ def test_successful_recipe_keeps_its_external_image_resources(tmp_path):
 
     import numpy as np
 
-    from openrsi.runtime.artifacts import ArtifactStore
+    from robouse_rsi.runtime.artifacts import ArtifactStore
 
     corpus = ExperienceCorpus(tmp_path / "corpus")
     run = tmp_path / "run"

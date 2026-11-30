@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.orchestration.recovery.execution import failure, replay
+from robouse_rsi.orchestration.recovery.execution import failure, replay
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTROLLER = Path("cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl")
@@ -47,7 +47,7 @@ def test_recovery_entrypoints_resolve_controller_source(layout, tmp_path, monkey
 @pytest.mark.parametrize("base,lane", [("0", "0"), ("65536", "0"), ("65535", "1"), ("abc", "0")])
 def test_invalid_simulator_port_fails_before_startup(base, lane):
     completed = subprocess.run(
-        ["bash", str(ROOT / "openrsi/orchestration/supervision/driver.sh"), lane],
+        ["bash", str(ROOT / "robouse_rsi/orchestration/supervision/driver.sh"), lane],
         env={**os.environ, "SIM_PORT_BASE": base},
         capture_output=True,
         text=True,

@@ -1,8 +1,0 @@
-# 实验只覆盖涉及的组件；同名组件递归合并，null 删除继承项。
-schema_version: 3
-extends: ../pyrua_lean/settings.yaml
-components:
-  code_policy:
-    execution:
-      max_turns: 20
-      max_wall_seconds: 600

@@ -1,17 +1,17 @@
 """Plan branches and imagined evidence cannot silently become robot execution."""
 
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.core.decisions import Decision, DecisionInput, ToolCall, ToolExecutionContext
-from openrsi.core.types import Observation
-from openrsi.execution.tools.capabilities import CapabilityRegistry
-from openrsi.execution.tools.planning import register_planning
-from openrsi.orchestration.agents.planning import PlanningAgent
-from openrsi.orchestration.planning.state import PlanStack
+from robouse_rsi.core.decisions import Decision, DecisionInput, ToolCall, ToolExecutionContext
+from robouse_rsi.core.types import Observation
+from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.execution.tools.planning import register_planning
+from robouse_rsi.orchestration.agents.planning import PlanningAgent
+from robouse_rsi.orchestration.planning.state import PlanStack
 
 
 def test_nested_recovery_returns_to_parent_and_roundtrips():
@@ -110,11 +110,11 @@ def test_imagination_cancellation_and_invalid_scores():
 
 
 def test_assembly_exposes_plans_to_emerge_and_persists_them(tmp_path):
-    from openrsi.config.agent import validate_config
-    from openrsi.orchestration.assembly.agent import assemble
-    from openrsi.runtime.services import ServiceRuntime, builtin_registry
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.orchestration.assembly.agent import assemble
+    from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
-    cfg = json.loads(Path("openrsi/config/emerge.example.json").read_text())
+    cfg = json.loads(asset_file("robouse_rsi/config/emerge.example.json").read_text())
     cfg["planning"] = {"max_depth": 8}
     definitions, bindings = validate_config(cfg)
     with ServiceRuntime(definitions, bindings, builtin_registry()) as services:

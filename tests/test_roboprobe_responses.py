@@ -2,7 +2,7 @@
 
 import json
 
-from openrsi.integrations.providers.tool_responses import (
+from robouse_rsi.integrations.providers.tool_responses import (
     ReasoningReplayStore,
     chat_messages_to_responses_input,
     chat_tools_to_responses_tools,

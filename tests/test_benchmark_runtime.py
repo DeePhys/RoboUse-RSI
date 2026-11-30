@@ -5,13 +5,13 @@ from unittest.mock import Mock
 
 import pytest
 
-from openrsi.config import benchmark_runtime as runtime
+from robouse_rsi.config import benchmark_runtime as runtime
 
 
 def test_select_runtime_precedence_and_no_controller_fallback(tmp_path, monkeypatch):
     monkeypatch.setattr(runtime, "PROJECT_ROOT", tmp_path)
     monkeypatch.delenv("ROBODOJO_PYTHON", raising=False)
-    monkeypatch.delenv("OPENRSI_SIM_PYTHON", raising=False)
+    monkeypatch.delenv("ROBOUSE_RSI_SIM_PYTHON", raising=False)
     standard = tmp_path / ".venvs/robodojo/bin/python"
     legacy = tmp_path / ".venvs/robodojo-cloth/bin/python"
     assert runtime.simulator_python() == str(standard)
@@ -21,7 +21,7 @@ def test_select_runtime_precedence_and_no_controller_fallback(tmp_path, monkeypa
     standard.parent.mkdir(parents=True)
     standard.touch()
     assert runtime.simulator_python() == str(standard)
-    monkeypatch.setenv("OPENRSI_SIM_PYTHON", "/sim")
+    monkeypatch.setenv("ROBOUSE_RSI_SIM_PYTHON", "/sim")
     assert runtime.simulator_python() == "/sim"
     monkeypatch.setenv("ROBODOJO_PYTHON", "/benchmark")
     assert runtime.simulator_python() == "/benchmark"

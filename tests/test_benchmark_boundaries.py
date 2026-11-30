@@ -6,10 +6,10 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from openrsi.core.errors import PrimitiveExecutionError
-from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-from openrsi.orchestration.recovery.execution.robodojo import RoboDojoExecutionMixin
-from openrsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin
+from robouse_rsi.core.errors import PrimitiveExecutionError
+from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
+from robouse_rsi.orchestration.recovery.execution.robodojo import RoboDojoExecutionMixin
+from robouse_rsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin
 
 
 def test_session_accepts_adapter_for_new_backend_without_name_branches():
@@ -37,8 +37,8 @@ def test_session_accepts_adapter_for_new_backend_without_name_branches():
 
 
 def test_robotwin_reset_uses_native_setup_and_robodojo_reads_actual_clock():
-    from openrsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
-    from openrsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
+    from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
+    from robouse_rsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
 
     twin = SimpleNamespace(setup_demo=Mock(), get_obs=Mock(return_value={}), close=Mock())
     codec = RoboTwinCodec()
@@ -59,9 +59,9 @@ def test_robotwin_reset_uses_native_setup_and_robodojo_reads_actual_clock():
 
 
 def test_robocasa_serve_entry_routes_to_runtime_without_starting_a_simulator(tmp_path, monkeypatch):
-    from openrsi.cli.serve_commands import robocasa as main
-    from openrsi.orchestration.recovery.execution import failure
-    from openrsi.runtime.hosts import robocasa
+    from robouse_rsi.cli.serve_commands import robocasa as main
+    from robouse_rsi.orchestration.recovery.execution import failure
+    from robouse_rsi.runtime.hosts import robocasa
 
     launch = Mock(return_value=23)
     monkeypatch.setattr(robocasa, "run_from_options", launch)
@@ -78,8 +78,8 @@ def test_robocasa_serve_entry_routes_to_runtime_without_starting_a_simulator(tmp
 @pytest.mark.parametrize(
     "cls,module",
     [
-        (RoboDojoExecutionMixin, "openrsi.orchestration.recovery.execution.robodojo"),
-        (RoboTwinExecutionMixin, "openrsi.orchestration.recovery.execution.robotwin"),
+        (RoboDojoExecutionMixin, "robouse_rsi.orchestration.recovery.execution.robodojo"),
+        (RoboTwinExecutionMixin, "robouse_rsi.orchestration.recovery.execution.robotwin"),
     ],
 )
 @pytest.mark.parametrize("charge", [False, True])
@@ -126,7 +126,7 @@ def test_policy_handback_spends_only_available_budget(cls):
 
 
 def test_robotwin_recovery_rules_keep_rewrite_evidence_and_input_immutable():
-    from openrsi.config.intervention import PlanRules
+    from robouse_rsi.config.intervention import PlanRules
 
     host = RoboTwinExecutionMixin()
     host._init_intervention_state()
@@ -166,7 +166,7 @@ def test_runtime_plan_stops_at_failed_primitive_without_policy_handback():
 
 
 def test_native_snapshot_restores_physics_and_runtime_restores_policy_history():
-    from openrsi.integrations.benchmarks.state.robotwin import RoboTwinStateMixin
+    from robouse_rsi.integrations.benchmarks.state.robotwin import RoboTwinStateMixin
 
     physics = SimpleNamespace(pack=lambda: b"state", unpack=Mock())
     env = SimpleNamespace(
@@ -199,7 +199,9 @@ def test_native_snapshot_restores_physics_and_runtime_restores_policy_history():
 
 
 def test_supervised_bridge_uses_native_images_and_real_step_budget():
-    from openrsi.orchestration.recovery.execution.robodojo_supervision import RoboDojoSupervision
+    from robouse_rsi.orchestration.recovery.execution.robodojo_supervision import (
+        RoboDojoSupervision,
+    )
 
     rgb = np.zeros((8, 8, 3), dtype=np.uint8)
     env = SimpleNamespace(take_action_cnt=[2], is_episode_end=lambda: False)
@@ -221,8 +223,8 @@ def test_supervised_bridge_uses_native_images_and_real_step_budget():
 
 
 def test_policy_request_adapter_preserves_camera_order_and_array_contract():
-    from openrsi.integrations.models.robotwin_observation import build_policy_request
-    from openrsi.utils.image.arrays import ensure_chw_uint8
+    from robouse_rsi.integrations.models.robotwin_observation import build_policy_request
+    from robouse_rsi.utils.image.arrays import ensure_chw_uint8
 
     raw = {
         "observation": {
@@ -244,7 +246,7 @@ def test_benchmark_has_no_plan_orchestration_entrypoints():
     import ast
     from pathlib import Path
 
-    root = Path(__file__).parents[1] / "openrsi/integrations/benchmarks"
+    root = Path(__file__).parents[1] / "robouse_rsi/integrations/benchmarks"
     forbidden = {
         "execute_plan",
         "_plan_fix",

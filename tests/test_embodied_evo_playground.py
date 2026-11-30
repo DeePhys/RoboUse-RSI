@@ -6,12 +6,12 @@ from types import SimpleNamespace
 import pytest
 from test_native_methods import Robot, context
 
-from openrsi.execution.code.session import PersistentCodeSession
-from openrsi.integrations.benchmarks.codecs.robodojo_playground import RoboDojoPlaygroundCodec
+from robouse_rsi.execution.code.session import PersistentCodeSession
+from robouse_rsi.integrations.benchmarks.codecs.robodojo_playground import RoboDojoPlaygroundCodec
 
 
 def test_native_workspaces_and_exchange_do_not_follow_simulator_cwd(tmp_path):
-    from openrsi.config.agent_paths import resolve_agent_paths
+    from robouse_rsi.config.agent_paths import resolve_agent_paths
 
     config = {
         "services": {
@@ -38,7 +38,7 @@ def test_native_workspaces_and_exchange_do_not_follow_simulator_cwd(tmp_path):
 def test_knowledge_overwrites_preserve_executable_versions(tmp_path):
     import json
 
-    from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
+    from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 
     store = WorkspaceKnowledge(
         tmp_path / "knowledge", access="write", frozen_root=tmp_path / "frozen"
@@ -66,7 +66,7 @@ def test_knowledge_overwrites_preserve_executable_versions(tmp_path):
 def test_reward_snapshot_clones_mutable_data_but_retains_native_handles():
     import numpy as np
 
-    from openrsi.integrations.benchmarks.state.robodojo import RoboDojoStateMixin
+    from robouse_rsi.integrations.benchmarks.state.robodojo import RoboDojoStateMixin
 
     class NativeHandle:
         def __deepcopy__(self, memo):
@@ -141,7 +141,7 @@ def test_wall_limit_survives_reset_and_closes_worker(tmp_path):
 
 
 def test_test_phase_cannot_invoke_supplied_reset(tmp_path):
-    from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
+    from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 
     WorkspaceKnowledge(
         tmp_path / "knowledge", access="write", frozen_root=tmp_path / "frozen"
@@ -164,7 +164,7 @@ def test_test_phase_cannot_invoke_supplied_reset(tmp_path):
 
 
 def test_native_reset_keeps_control_indices_and_splits_datasets(tmp_path):
-    from openrsi.runtime.datasets.robot import split_segments
+    from robouse_rsi.runtime.datasets.robot import split_segments
 
     codec = RoboDojoPlaygroundCodec()
     native = SimpleNamespace(

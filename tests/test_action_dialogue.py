@@ -7,11 +7,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.config.icl import DialogueConfig
-from openrsi.config.image_profiles import image_encoding
-from openrsi.execution.policies.action_dialogue import ActionDialogue
-from openrsi.utils.image.encoding import image_url
-from openrsi.utils.image.processing import prompt_image
+from robouse_rsi.config.icl import DialogueConfig
+from robouse_rsi.config.image_profiles import image_encoding
+from robouse_rsi.execution.policies.action_dialogue import ActionDialogue
+from robouse_rsi.utils.image.encoding import image_url
+from robouse_rsi.utils.image.processing import prompt_image
 
 
 def test_shared_dialogue_runs_another_action_format_without_roboicl(tmp_path, monkeypatch):
@@ -105,7 +105,7 @@ def test_shared_dialogue_runs_another_action_format_without_roboicl(tmp_path, mo
 
 @pytest.mark.parametrize("shots", [0, 1])
 def test_expert_prefix_survives_episode_reset_without_executing_demo(tmp_path, monkeypatch, shots):
-    from openrsi.methods.robo_icl.policy import ICLAgent
+    from robouse_rsi.methods.robo_icl.policy import ICLAgent
 
     state = {
         f"{arm}_{field}": deepcopy(value)
@@ -144,7 +144,7 @@ def test_expert_prefix_survives_episode_reset_without_executing_demo(tmp_path, m
     reference.write_text(json.dumps(demo))
     monkeypatch.setenv("ASTRA_LOG_DIR", str(tmp_path / "logs"))
     monkeypatch.delenv("ASTRA_HARNESS_CONFIG", raising=False)
-    monkeypatch.delenv("OPENRSI_MEMORY_SELECTOR", raising=False)
+    monkeypatch.delenv("ROBOUSE_RSI_MEMORY_SELECTOR", raising=False)
     if shots:
         monkeypatch.setenv("ASTRA_DEMO_MANIFEST", str(reference))
     else:

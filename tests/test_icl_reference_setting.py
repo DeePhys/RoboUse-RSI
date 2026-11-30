@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from openrsi.config.icl_tasks import load_adaptive_horizons
-from openrsi.config.reference_setting import load_reference_setting
+from robouse_rsi.config.icl_tasks import load_adaptive_horizons
+from robouse_rsi.config.reference_setting import load_reference_setting
 
 
 class ReferenceSettingTest(unittest.TestCase):

@@ -7,15 +7,15 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.evaluation.records.training_records import dataset_cell
-from openrsi.runtime.datasets.robot import video_encoder
+from robouse_rsi.evaluation.records.training_records import dataset_cell
+from robouse_rsi.runtime.datasets.robot import video_encoder
 
 
 def make_dataset(directory, *, videos, episodes=1):
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
     dataset = LeRobotDataset.create(
-        "openrsi/test-video",
+        "robouse_rsi/test-video",
         root=directory,
         fps=25,
         use_videos=videos,

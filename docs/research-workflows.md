@@ -1,6 +1,6 @@
 # 研究流程：场景、执行与知识产物
 
-OpenRSI 将“如何改进方法”与“如何执行当前任务”分开。一次研究运行可以包含多个场景、多次尝试和独立测试；内层仍使用现有 Agent、工具、模型服务和 benchmark 记录。
+RoboUse-RSI 将“如何改进方法”与“如何执行当前任务”分开。一次研究运行可以包含多个场景、多次尝试和独立测试；内层仍使用现有 Agent、工具、模型服务和 benchmark 记录。
 
 ```mermaid
 flowchart TD
@@ -31,14 +31,16 @@ flowchart TD
 
 ## 启动跨场景流程
 
+以下命令使用外部资产包的 Campaign 配置。先将 `ROBOUSE_RSI_ASSETS` 设为包含 `robouse_rsi/config/embodied_evo.campaign.yaml` 的目录。
+
 ```bash
 # 只解析和校验，不启动模型/环境，不创建实验文件
-python -m openrsi campaign \
-  --config openrsi/config/embodied_evo.campaign.yaml --dry-run
+python -m robouse_rsi campaign \
+  --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/embodied_evo.campaign.yaml" --dry-run
 
 # 使用装有对应 benchmark 的 Python 环境执行
-python -m openrsi campaign \
-  --config openrsi/config/embodied_evo.campaign.yaml
+python -m robouse_rsi campaign \
+  --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/embodied_evo.campaign.yaml"
 ```
 
 这个有界示例依次执行 LIBERO task 0、task 1 的 Playground，冻结共同知识，再以 task 0 的新 seed 启动 Test。实际任务成功由 benchmark 评分；示例不保证任务成功，也不证明知识提高了成功率。模型、仿真及资产按原有方式另行配置。
@@ -104,12 +106,12 @@ planning:
 
 ## 扩展方法与执行器
 
-外层与内层分别选择 `method`：顶层默认 `campaign`；每个 stage 的 `config.method` 决定内层算法。自定义外层实现 `context_kind="campaign"`、`run(context)`，可在预算内根据 `TrialResult` 选择声明的场景、重复尝试或冻结。按现有 `openrsi.methods` entry point 注册。
+外层与内层分别选择 `method`：顶层默认 `campaign`；每个 stage 的 `config.method` 决定内层算法。自定义外层实现 `context_kind="campaign"`、`run(context)`，可在预算内根据 `TrialResult` 选择声明的场景、重复尝试或冻结。按现有 `robouse_rsi.methods` entry point 注册。
 
 其他 harness 可以通过 `core.campaign.TrialExecutor` 接入：
 
 ```toml
-[project.entry-points."openrsi.trial_executors"]
+[project.entry-points."robouse_rsi.trial_executors"]
 my_cells = "my_package.runtime:CellsTrial"
 ```
 
@@ -127,7 +129,7 @@ runs/<实验>/<运行>/
     working/                  探索产物
     frozen/                   固定版本
     snapshot.json             协议和内容哈希
-  trials/<stage>-001/          常规 OpenRSI 运行目录
+  trials/<stage>-001/          常规 RoboUse-RSI 运行目录
     episodes/episode_000/     原有 LLM / Policy / Benchmark / Runtime 记录
       method-state/plan.json  开启 planning 时保存
 ```

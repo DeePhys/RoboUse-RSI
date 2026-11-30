@@ -8,9 +8,9 @@ from urllib.parse import urlencode
 
 import pytest
 
-from openrsi.evaluation.records.live import LiveExperiments
-from openrsi.runtime.recording import ExperimentRecorder
-from openrsi.ui.server import DashboardServer
+from robouse_rsi.evaluation.records.live import LiveExperiments
+from robouse_rsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.ui.server import DashboardServer
 
 
 @pytest.fixture
@@ -142,17 +142,7 @@ def request(server, path, *, method="GET", headers=None):
 
 
 def test_http_live_calls_artifacts_and_static_assets(server, recording):
-    for path in [
-        "/",
-        "/app.js",
-        "/llm-content.js",
-        "/policy-content.js",
-        "/cell-content.js",
-        "/style.css",
-        "/framework.css",
-        "/framework.js",
-        "/role-content.js",
-    ]:
+    for path in ("/", "/app.js", "/style.css", "/records.js", "/live.js"):
         status, headers, body = request(server, path)
         assert status == 200 and body
         assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
@@ -200,7 +190,7 @@ def test_http_is_read_only_local_and_supports_video_seeking(server, recording):
 
 
 def test_bounded_pages_across_categories_and_episodes(recording, monkeypatch):
-    monkeypatch.setattr("openrsi.evaluation.records.live.MAX_BATCH_EVENTS", 3)
+    monkeypatch.setattr("robouse_rsi.evaluation.records.live.MAX_BATCH_EVENTS", 3)
     for name in ("a", "b"):
         episode = recording.episode(name)
         for category in ("llm", "policy", "benchmark", "runtime"):
@@ -219,7 +209,7 @@ def test_bounded_pages_across_categories_and_episodes(recording, monkeypatch):
 
 
 def test_human_titles_preserve_tool_request_feedback_and_reset_meaning(recording):
-    from openrsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.presentation import EventPresentation
 
     presenter = EventPresentation(recording.root)
 
@@ -265,7 +255,7 @@ def test_human_titles_preserve_tool_request_feedback_and_reset_meaning(recording
 
 
 def test_image_preview_references_verified_rasters_and_sdk_base64(server, recording):
-    from openrsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.presentation import EventPresentation
 
     # A complete tiny PNG, used both as a canonical camera frame and SDK tool image.
     png = base64.b64decode(
@@ -330,7 +320,7 @@ def test_sdk_raster_reference_loads_without_double_base64_decoding(server, recor
 
     from PIL import Image
 
-    from openrsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.presentation import EventPresentation
 
     stream = io.BytesIO()
     Image.new("RGB", (3, 4), (50, 10, 70)).save(stream, format="JPEG")
@@ -356,7 +346,7 @@ def test_sdk_raster_reference_loads_without_double_base64_decoding(server, recor
 
 
 def test_icl_observations_use_recorded_step_not_unlabelled_rpc(recording):
-    from openrsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.presentation import EventPresentation
 
     episode = recording.episode()
     image = recording.bytes(
@@ -381,7 +371,7 @@ def test_icl_observations_use_recorded_step_not_unlabelled_rpc(recording):
 
 
 def test_live_robot_transition_shows_only_post_action_observation(recording):
-    from openrsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.presentation import EventPresentation
 
     episode = recording.episode()
     before = recording.bytes(b"before", ".png")
@@ -407,7 +397,7 @@ def test_live_robot_transition_shows_only_post_action_observation(recording):
 
 
 def test_memory_events_keep_their_recorded_observation_phases(recording):
-    from openrsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.presentation import EventPresentation
 
     episode = recording.episode()
     before = {"step": 9, "images": {"head": recording.bytes(b"before", ".png")}}
@@ -430,7 +420,7 @@ def test_memory_events_keep_their_recorded_observation_phases(recording):
 
 
 def test_cell_projection_preserves_exception_and_unknown_image_count(recording):
-    from openrsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.presentation import EventPresentation
 
     episode = recording.episode()
     episode.event(
@@ -519,8 +509,8 @@ def test_http_lists_shared_robot_videos_without_copying_them(server, recording, 
 def test_shell_progress_reaches_http_before_session_finishes(server, recording, tmp_path):
     from types import SimpleNamespace
 
-    from openrsi.config.hexashell import HexaShellConfig
-    from openrsi.integrations.providers.codex_shell import CodexShellSession
+    from robouse_rsi.config.hexashell import HexaShellConfig
+    from robouse_rsi.integrations.providers.codex_shell import CodexShellSession
 
     episode = recording.episode()
     session = CodexShellSession(HexaShellConfig(), tmp_path, tmp_path)
@@ -568,8 +558,8 @@ def test_shell_progress_reaches_http_before_session_finishes(server, recording, 
     assert after["items"][0]["interaction"]["output"]["public_events"] == [first, second]
     assert after["sessions"][0]["usage"]["input_tokens"] == 50
     # The session contains observable public telemetry, not invented training rounds.
-    from openrsi.evaluation.records.experiments import events
-    from openrsi.runtime.datasets.dialogues import dialogue
+    from robouse_rsi.evaluation.records.experiments import events
+    from robouse_rsi.runtime.datasets.dialogues import dialogue
 
     assert dialogue(events(recording.root, category="llm"), {}) is None
     episode.finish("completed")

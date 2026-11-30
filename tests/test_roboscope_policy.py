@@ -16,13 +16,13 @@ from roboscope_kit import PolicyClient, SessionContext
 from roboscope_kit.benchmark_specs import get_benchmark_spec
 from roboscope_kit.server import PolicyServer
 
-from openrsi.core.services import ServiceSpec
-from openrsi.integrations.roboscope.codec import encode_actions
-from openrsi.integrations.roboscope.policy import OpenRSIPolicy
-from openrsi.integrations.roboscope.service import RoboScopePolicyAdapter, RoboScopePolicyModel
-from openrsi.integrations.transport.http_rpc import HttpRpcServer
-from openrsi.integrations.transport.policy import PolicyClient as HttpPolicyClient
-from openrsi.integrations.transport.policy import dispatch_for
+from robouse_rsi.core.services import ServiceSpec
+from robouse_rsi.integrations.roboscope.codec import encode_actions
+from robouse_rsi.integrations.roboscope.policy import RoboUseRSIPolicy
+from robouse_rsi.integrations.roboscope.service import RoboScopePolicyAdapter, RoboScopePolicyModel
+from robouse_rsi.integrations.transport.http_rpc import HttpRpcServer
+from robouse_rsi.integrations.transport.policy import PolicyClient as HttpPolicyClient
+from robouse_rsi.integrations.transport.policy import dispatch_for
 
 
 def observation(value=0):
@@ -82,7 +82,7 @@ class StochasticReferenceModel:
 
 @pytest.fixture
 def kit_server(tmp_path, monkeypatch):
-    from openrsi.integrations.models import loading
+    from robouse_rsi.integrations.models import loading
 
     model = StochasticReferenceModel()
     loads = []
@@ -92,7 +92,7 @@ def kit_server(tmp_path, monkeypatch):
         return model
 
     monkeypatch.setattr(loading, "load_model", load)
-    policy = OpenRSIPolicy({"model": "pi05_rlinf", "settings": {"weights": "/test/weights"}})
+    policy = RoboUseRSIPolicy({"model": "pi05_rlinf", "settings": {"weights": "/test/weights"}})
     path = tmp_path / "policy.sock"
     server = PolicyServer(policy, path)
     thread = threading.Thread(target=server.serve, daemon=True)
@@ -181,12 +181,12 @@ def test_http_bridge_matches_direct_msgpack_adapter(kit_server):
 
 def test_unsupported_stateful_models_are_not_silently_shared():
     with pytest.raises(ValueError, match="pi05_rlinf only"):
-        OpenRSIPolicy({"model": "openwam"})
+        RoboUseRSIPolicy({"model": "openwam"})
 
 
 def test_standalone_load_failure_terminates_server(tmp_path, monkeypatch):
-    from openrsi.integrations.models import loading
-    from openrsi.integrations.roboscope.policy import serve_policy
+    from robouse_rsi.integrations.models import loading
+    from robouse_rsi.integrations.roboscope.policy import serve_policy
 
     def fail(*args, **kwargs):
         raise RuntimeError("checkpoint load failed")

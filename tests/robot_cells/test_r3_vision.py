@@ -1,4 +1,4 @@
-# Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
+# Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 """R3 vision fixes: what measure says when its cameras cannot pin an object down.
 
 Outlines come from the colour stand-in for SAM3 in test_vision, on FakeTable's exact pictures; where
@@ -13,16 +13,16 @@ import re
 import numpy as np
 import pytest
 
-from openrsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
-from openrsi.robotics.motion.pose_control import ik
-from openrsi.robotics.motion.pose_control.chain import arm_chain
-from openrsi.robotics.motion.pose_control.pose import rotation_of
-from openrsi.robotics.perception.multiview import hull
-from openrsi.robotics.perception.multiview import scene as scene_module
-from openrsi.robotics.perception.multiview.robotmask import label_name, robot_labels, robot_mask
-from openrsi.robotics.perception.multiview.scene import Scene
-from openrsi.robotics.perception.robot_state import ArmReading, parse_obs
-from openrsi.robotics.representations.geometry3d import homogeneous
+from robouse_rsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
+from robouse_rsi.robotics.motion.pose_control import ik
+from robouse_rsi.robotics.motion.pose_control.chain import arm_chain
+from robouse_rsi.robotics.motion.pose_control.pose import rotation_of
+from robouse_rsi.robotics.perception.multiview import hull
+from robouse_rsi.robotics.perception.multiview import scene as scene_module
+from robouse_rsi.robotics.perception.multiview.robotmask import label_name, robot_labels, robot_mask
+from robouse_rsi.robotics.perception.multiview.scene import Scene
+from robouse_rsi.robotics.perception.robot_state import ArmReading, parse_obs
+from robouse_rsi.robotics.representations.geometry3d import homogeneous
 
 from .fakes import Box, FakeTable
 from .test_vision import OutlinesByColour, _Bowl, _Host, on_table

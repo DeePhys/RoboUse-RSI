@@ -9,10 +9,11 @@ from unittest.mock import Mock
 
 import numpy as np
 import pytest
+from external_assets import asset_file
 
 
 def test_action_spec_accepts_a_non_robodojo_robot():
-    from openrsi.core.motion import ActionSpace, ActionSpec
+    from robouse_rsi.core.motion import ActionSpace, ActionSpec
 
     channels = (("arm", 3), ("gripper", 1))
     spec = ActionSpec(channels, ("x", "y", "z", "g"), np.zeros(4), np.ones(4), 17, "test robot")
@@ -24,8 +25,8 @@ def test_action_spec_accepts_a_non_robodojo_robot():
 
 
 def test_code_dialogue_executes_and_replays_real_tool_feedback(tmp_path):
-    from openrsi.execution.code.dialogue.dialogue import run_openai_agent
-    from openrsi.execution.code.primitives.cells import ArmResult
+    from robouse_rsi.execution.code.dialogue.dialogue import run_openai_agent
+    from robouse_rsi.execution.code.primitives.cells import ArmResult
 
     class Toolkit:
         finish = None
@@ -97,7 +98,7 @@ def test_code_dialogue_executes_and_replays_real_tool_feedback(tmp_path):
     "mode,expected", [("timeout", "timeout"), ("malformed", "malformed"), ("nudge", "completed")]
 )
 def test_code_dialogue_flow_does_not_own_transport(mode, expected):
-    from openrsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
+    from robouse_rsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
 
     calls, nudges, warnings = [], [], []
     context = SimpleNamespace(
@@ -119,8 +120,8 @@ def test_code_dialogue_flow_does_not_own_transport(mode, expected):
 
 
 def test_shutdown_timeout_preserves_active_resource_then_closes_on_owner_thread():
-    from openrsi.core.services import AdapterRegistry, BaseAdapter, RoleBinding, ServiceSpec
-    from openrsi.runtime.services import ServiceRuntime
+    from robouse_rsi.core.services import AdapterRegistry, BaseAdapter, RoleBinding, ServiceSpec
+    from robouse_rsi.runtime.services import ServiceRuntime
 
     entered, release = threading.Event(), threading.Event()
     contexts, closed = [], []
@@ -158,10 +159,10 @@ def test_shutdown_timeout_preserves_active_resource_then_closes_on_owner_thread(
 
 
 def test_generic_agent_can_use_workspace_knowledge(tmp_path):
-    from openrsi.config.agent import validate_config
-    from openrsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
 
-    config = json.loads(Path("openrsi/config/embodied_evo.example.json").read_text())
+    config = json.loads(asset_file("robouse_rsi/config/embodied_evo.example.json").read_text())
     config["method"] = {"name": "agent"}
     store = CampaignKnowledge(tmp_path / "knowledge", {"learned": "skills_lessons"})
     store.bind(
@@ -173,11 +174,11 @@ def test_generic_agent_can_use_workspace_knowledge(tmp_path):
 
 
 def test_custom_workflow_can_configure_verification(tmp_path):
-    from openrsi.config.agent import validate_config
-    from openrsi.orchestration.assembly.agent import assemble
-    from openrsi.runtime.services import ServiceRuntime, builtin_registry
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.orchestration.assembly.agent import assemble
+    from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
-    config = json.loads(Path("openrsi/config/emerge.example.json").read_text())
+    config = json.loads(asset_file("robouse_rsi/config/emerge.example.json").read_text())
     config["verification"] = config.pop("emerge")
     config["method"] = {"name": "user_workflow"}
     definitions, bindings = validate_config(config)
@@ -189,7 +190,7 @@ def test_custom_workflow_can_configure_verification(tmp_path):
 
 
 def test_atomic_write_failure_keeps_previous_document(tmp_path):
-    from openrsi.utils.io.json import atomic_json
+    from robouse_rsi.utils.io.json import atomic_json
 
     destination = tmp_path / "nested/result.json"
     atomic_json(destination, {"text": "正常"}, durable=True)
@@ -202,7 +203,7 @@ def test_atomic_write_failure_keeps_previous_document(tmp_path):
 def test_libero_frequency_is_passed_to_native_constructor(monkeypatch, tmp_path):
     import sys
 
-    from openrsi.integrations.benchmarks.libero import LiberoEnvironment
+    from robouse_rsi.integrations.benchmarks.libero import LiberoEnvironment
 
     native = Mock(return_value=SimpleNamespace(env=SimpleNamespace(close=lambda: None)))
     benchmark = SimpleNamespace(
@@ -245,7 +246,7 @@ def test_sublayer_boundaries_include_relative_imports():
         for node in ast.walk(ast.parse(path.read_text())):
             for name in resolved_imports(node, relative):
                 if relative.parts[:2] == ("robotics", "perception"):
-                    assert not name.startswith("openrsi.execution.tools"), (relative, name)
+                    assert not name.startswith("robouse_rsi.execution.tools"), (relative, name)
                 if relative.parts[:2] == ("orchestration", "workflows"):
                     assert name.split(".")[0] not in {
                         "threading",
@@ -255,13 +256,13 @@ def test_sublayer_boundaries_include_relative_imports():
                         "socket",
                     }, (relative, name)
     node = ast.parse("from ... import runtime").body[0]
-    assert "openrsi.runtime" in resolved_imports(node, Path("robotics/perception/example.py"))
+    assert "robouse_rsi.runtime" in resolved_imports(node, Path("robotics/perception/example.py"))
 
 
 def test_unsupported_training_archive_is_rejected_without_rewriting(tmp_path, monkeypatch):
-    from openrsi.runtime.datasets.recording import _finalize_local
+    from robouse_rsi.runtime.datasets.recording import _finalize_local
 
-    monkeypatch.setattr("openrsi.runtime.datasets.recording.skip_export", lambda root: False)
+    monkeypatch.setattr("robouse_rsi.runtime.datasets.recording.skip_export", lambda root: False)
     path = tmp_path / "manifest.json"
     content = {
         "recording": {"primary": "dual-v1"},
@@ -276,7 +277,7 @@ def test_unsupported_training_archive_is_rejected_without_rewriting(tmp_path, mo
 
 
 def test_campaign_knowledge_provider_is_injected_without_new_content_store(tmp_path):
-    from openrsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
 
     events = []
 

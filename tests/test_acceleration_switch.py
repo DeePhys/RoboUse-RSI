@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.cli.acceleration_commands import evaluate
-from openrsi.evaluation.comparison import acceleration
+from robouse_rsi.cli.acceleration_commands import evaluate
+from robouse_rsi.evaluation.comparison import acceleration
 
 
 def _save(path, value):
@@ -112,7 +112,7 @@ def test_cli_dry_run_prints_effective_switch_and_output_without_running(
     path = _configuration(tmp_path, acceleration="off")
     preflight_calls = []
     monkeypatch.setattr(
-        "openrsi.evaluation.comparison.preflight.check_runtime_dependencies",
+        "robouse_rsi.evaluation.comparison.preflight.check_runtime_dependencies",
         lambda machine, methods: preflight_calls.append((machine, methods)) or [],
     )
     monkeypatch.setattr(
@@ -149,7 +149,7 @@ def fake_native_runtime(monkeypatch):
         guard=threading.Lock(),
     )
     monkeypatch.setattr(
-        "openrsi.evaluation.comparison.preflight.check_runtime_dependencies", lambda *_: []
+        "robouse_rsi.evaluation.comparison.preflight.check_runtime_dependencies", lambda *_: []
     )
     monkeypatch.setattr(
         acceleration.importlib.metadata, "version", lambda _: acceleration.KIT_VERSION
@@ -206,7 +206,7 @@ def fake_native_runtime(monkeypatch):
 
     monkeypatch.setattr(acceleration, "_policy", fake_policy)
     monkeypatch.setattr(acceleration, "_process", fake_process)
-    monkeypatch.setattr("openrsi.config.acceleration.prepare_case", fake_prepare)
+    monkeypatch.setattr("robouse_rsi.config.acceleration.prepare_case", fake_prepare)
     return observed
 
 

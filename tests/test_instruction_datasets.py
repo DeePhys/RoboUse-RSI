@@ -8,13 +8,13 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.core.recording import record_evidence
-from openrsi.evaluation.records.dataset_paths import dataset_directory
-from openrsi.evaluation.records.interaction_records import read_episode_events
-from openrsi.runtime.datasets.instructions import _tool_calls, align_instructions
-from openrsi.runtime.datasets.recording import finalize_training
-from openrsi.runtime.datasets.robot import split_segments, training_frames, transitions
-from openrsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.core.recording import record_evidence
+from robouse_rsi.evaluation.records.dataset_paths import dataset_directory
+from robouse_rsi.evaluation.records.interaction_records import read_episode_events
+from robouse_rsi.runtime.datasets.instructions import _tool_calls, align_instructions
+from robouse_rsi.runtime.datasets.recording import finalize_training
+from robouse_rsi.runtime.datasets.robot import split_segments, training_frames, transitions
+from robouse_rsi.runtime.recording import ExperimentRecorder
 
 
 def make_run(
@@ -273,7 +273,7 @@ def test_structured_provider_function_names_keep_instruction_causality(tmp_path,
 
 
 def test_failed_delegation_retains_instruction_for_complete_chunk_only(tmp_path):
-    from openrsi.runtime.datasets.chunks import completed_chunks
+    from robouse_rsi.runtime.datasets.chunks import completed_chunks
 
     run = make_run(tmp_path / "run", instructions=("Move the visible object.",))
     frames, rows, outcome = evidence(run)

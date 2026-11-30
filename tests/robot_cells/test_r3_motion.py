@@ -1,4 +1,4 @@
-# Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
+# Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 """R3's changes to motion/driver.py and robot/host.py: a release that leaves the fingers on what they
 held stops the cell (FREE_GAP_M), and a target a few mm too low for the fingertips is raised
 (CLEAR_RAISE_M).  (The slip stop in descents is in test_stops.py; R3's halt after an open descent that
@@ -7,11 +7,11 @@ test_r4_motion.py.)"""
 
 from __future__ import annotations
 
-from openrsi.config.robots.robodojo_x5 import TABLE_Z
-from openrsi.execution.code.cells.host import RobotHost
-from openrsi.execution.code.kernel.host import CallFailed
-from openrsi.robotics.motion.pose_control import ik
-from openrsi.robotics.motion.pose_control.pose import rotation_of
+from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+from robouse_rsi.execution.code.cells.host import RobotHost
+from robouse_rsi.execution.code.kernel.host import CallFailed
+from robouse_rsi.robotics.motion.pose_control import ik
+from robouse_rsi.robotics.motion.pose_control.pose import rotation_of
 
 from .test_motion import _Arms
 from .test_stops import _goto, _host

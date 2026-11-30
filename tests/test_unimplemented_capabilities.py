@@ -4,10 +4,14 @@ import json
 
 import pytest
 
-from openrsi.core.policy import BasePolicy
-from openrsi.core.services import BaseAdapter
-from openrsi.integrations.transport.http_rpc import RpcError, check_response, make_error_response
-from openrsi.integrations.transport.policy import dispatch_for
+from robouse_rsi.core.policy import BasePolicy
+from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.integrations.transport.http_rpc import (
+    RpcError,
+    check_response,
+    make_error_response,
+)
+from robouse_rsi.integrations.transport.policy import dispatch_for
 
 
 def test_policy_health_excludes_inherited_stubs_and_rpc_preserves_error_type():
@@ -46,8 +50,8 @@ def test_base_service_reports_the_missing_operation():
 
 
 def test_unimplemented_failure_mode_does_not_allocate_a_simulator(monkeypatch):
-    from openrsi.orchestration.recovery.execution import failure
-    from openrsi.runtime.hosts.robocasa import RecoveryEnvService
+    from robouse_rsi.orchestration.recovery.execution import failure
+    from robouse_rsi.runtime.hosts.robocasa import RecoveryEnvService
 
     monkeypatch.setattr(
         failure, "build_fresh_env", lambda **kwargs: pytest.fail("Allocated an unsupported mode")
@@ -60,8 +64,8 @@ def test_unimplemented_failure_mode_does_not_allocate_a_simulator(monkeypatch):
 
 
 def test_empty_export_exception_preserves_the_journal_and_a_readable_failure(tmp_path, monkeypatch):
-    from openrsi.runtime.datasets import recording
-    from openrsi.runtime.recording.finalize import finalize_run
+    from robouse_rsi.runtime.datasets import recording
+    from robouse_rsi.runtime.recording.finalize import finalize_run
 
     root = tmp_path / "run"
     root.mkdir()
@@ -70,7 +74,7 @@ def test_empty_export_exception_preserves_the_journal_and_a_readable_failure(tmp
     journal = root / "evidence.json"
     journal.write_text('{"observation": 1}')
     before = journal.read_bytes()
-    monkeypatch.setattr("openrsi.runtime.media.finalize_media", lambda root: None)
+    monkeypatch.setattr("robouse_rsi.runtime.media.finalize_media", lambda root: None)
 
     def unavailable(root):
         raise NotImplementedError

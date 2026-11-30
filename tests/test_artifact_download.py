@@ -4,8 +4,8 @@ import hashlib
 
 import pytest
 
-from openrsi.assets.manifest import download_manifest
-from openrsi.integrations.transport.download import download_file
+from robouse_rsi.assets.manifest import download_manifest
+from robouse_rsi.integrations.transport.download import download_file
 
 
 @pytest.mark.parametrize("range_honored", [True, False])

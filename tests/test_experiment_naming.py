@@ -8,8 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.config.experiment import experiment_identity, validate_experiment
-from openrsi.runtime.run_paths import configured_output, run_directory
+from robouse_rsi.config.experiment import experiment_identity, validate_experiment
+from robouse_rsi.runtime.run_paths import configured_output, run_directory
 
 
 def test_named_run_preview_and_concurrent_allocations(tmp_path):
@@ -62,8 +62,8 @@ def test_identity_from_services_and_explicit_output(tmp_path):
 
 
 def test_manifest_and_nested_ui_discovery_keep_same_identity(tmp_path):
-    from openrsi.evaluation.records.live import LiveExperiments
-    from openrsi.runtime.recording import ExperimentRecorder
+    from robouse_rsi.evaluation.records.live import LiveExperiments
+    from robouse_rsi.runtime.recording import ExperimentRecorder
 
     spec = {"name": "robodojo-align_blocks-direct", "seed": 2}
     path = run_directory(experiment_identity({"experiment": spec}), tmp_path)
@@ -90,8 +90,8 @@ def test_manifest_and_nested_ui_discovery_keep_same_identity(tmp_path):
 
 
 def test_icl_preview_uses_anchor_interval_not_memory_capacity(monkeypatch, tmp_path, capsys):
-    from openrsi.cli.run_commands import build_icl_parser
-    from openrsi.runtime.launch import icl as icl_run
+    from robouse_rsi.cli.run_commands import build_icl_parser
+    from robouse_rsi.runtime.launch import icl as icl_run
 
     profile, layout = tmp_path / "profile.json", tmp_path / "layout.json"
     profile.write_text("{}")
@@ -136,8 +136,8 @@ def test_icl_dry_run_serializes_explicit_reference_without_launching(monkeypatch
     from pathlib import Path
     from unittest.mock import patch
 
-    from openrsi.cli.run_commands import icl
-    from openrsi.runtime.launch import icl as icl_run
+    from robouse_rsi.cli.run_commands import icl
+    from robouse_rsi.runtime.launch import icl as icl_run
 
     profile, layout = tmp_path / "profile.json", tmp_path / "layout.json"
     profile.write_text("{}")
@@ -199,7 +199,7 @@ def test_icl_dry_run_serializes_explicit_reference_without_launching(monkeypatch
 
 
 def test_paired_summary_only_reads_current_run_directories(tmp_path):
-    from openrsi.evaluation.comparison.paired import summarize
+    from robouse_rsi.evaluation.comparison.paired import summarize
 
     for relative in ("runs_old_pi05", "robocasa-pick-supervised-policy/20261104-143052-s0"):
         directory = tmp_path / relative

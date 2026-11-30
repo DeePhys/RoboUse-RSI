@@ -12,22 +12,22 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.config.motion_planning import client_config_from_env
-from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
-from openrsi.core.motion import (
+from robouse_rsi.config.motion_planning import client_config_from_env
+from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.core.motion import (
     ActionSpec,
     CapabilityFailure,
     InfrastructureFailure,
     Observation,
 )
-from openrsi.integrations.providers.tool_client import (
+from robouse_rsi.integrations.providers.tool_client import (
     AzureAgentClient,
     _retry_delay_seconds,
     classify_openai_error,
 )
-from openrsi.memory.context.motion_images import encode_jpeg_data_uri
-from openrsi.methods.robo_probe.policy.joint import JointAgentPolicy
-from openrsi.utils.redaction import redact
+from robouse_rsi.memory.context.motion_images import encode_jpeg_data_uri
+from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
+from robouse_rsi.utils.redaction import redact
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1"
 
@@ -320,7 +320,7 @@ def test_azure_client_retries_transient_failures_with_exponential_backoff(monkey
         raise InfrastructureFailure(f"HTTP {status}", retryable=True)
 
     monkeypatch.setattr(
-        "openrsi.integrations.providers.tool_client.time.sleep",
+        "robouse_rsi.integrations.providers.tool_client.time.sleep",
         sleeps.append,
     )
     client = AzureAgentClient.from_env(
@@ -507,7 +507,7 @@ def test_a_spare_key_is_picked_up_without_being_named_at_launch():
 
 
 def test_the_same_key_under_two_names_counts_once():
-    from openrsi.integrations.providers.tool_client import api_key_pool
+    from robouse_rsi.integrations.providers.tool_client import api_key_pool
 
     pool = api_key_pool(
         {"OPENAI_API_KEY": "same", "OPENAI_API_KEY_BACKUP": "same"}, DEFAULT_KEY_ENVS
@@ -534,7 +534,7 @@ def test_a_throttled_key_moves_the_call_on_instead_of_waiting(monkeypatch):
         return _move()
 
     monkeypatch.setattr(AzureAgentClient, "_azure_complete", fake_azure)
-    monkeypatch.setattr("openrsi.integrations.providers.tool_client.time.sleep", sleeps.append)
+    monkeypatch.setattr("robouse_rsi.integrations.providers.tool_client.time.sleep", sleeps.append)
     client = AzureAgentClient.from_env(
         _env({"OPENAI_API_KEY": "primary", "OPENAI_API_KEY_BACKUP": "spare"})
     )
@@ -613,7 +613,7 @@ def test_when_every_key_is_throttled_the_call_waits_rather_than_ping_ponging(mon
         return _move()
 
     monkeypatch.setattr(AzureAgentClient, "_azure_complete", fake_azure)
-    monkeypatch.setattr("openrsi.integrations.providers.tool_client.time.sleep", sleeps.append)
+    monkeypatch.setattr("robouse_rsi.integrations.providers.tool_client.time.sleep", sleeps.append)
     client = AzureAgentClient.from_env(
         _env({"OPENAI_API_KEY": "primary", "OPENAI_API_KEY_BACKUP": "spare"})
     )
@@ -644,7 +644,7 @@ def test_the_provider_statuses_are_tallied_against_the_key_that_drew_them(monkey
         return _move()
 
     monkeypatch.setattr(AzureAgentClient, "_azure_complete", fake_azure)
-    monkeypatch.setattr("openrsi.integrations.providers.tool_client.time.sleep", lambda _: None)
+    monkeypatch.setattr("robouse_rsi.integrations.providers.tool_client.time.sleep", lambda _: None)
     client = AzureAgentClient.from_env(
         _env({"OPENAI_API_KEY": "primary", "OPENAI_API_KEY_BACKUP": "spare"})
     )
@@ -705,7 +705,7 @@ def test_the_status_tally_is_named_so_the_transcript_does_not_redact_it(monkeypa
         raise _HTTPError(429)
 
     monkeypatch.setattr(AzureAgentClient, "_azure_complete", fake_azure)
-    monkeypatch.setattr("openrsi.integrations.providers.tool_client.time.sleep", lambda _: None)
+    monkeypatch.setattr("robouse_rsi.integrations.providers.tool_client.time.sleep", lambda _: None)
     client = AzureAgentClient.from_env(
         _env({DEFAULT_KEY_ENV: "secret", "L3_INSPECT_MAX_RETRIES": "0"})
     )
@@ -960,7 +960,7 @@ def test_responses_path_always_sends_session_headers_even_without_kept_images(
 
 
 def test_responses_base_url_drops_the_chat_completions_suffix():
-    from openrsi.integrations.providers.tool_client import responses_base_url
+    from robouse_rsi.integrations.providers.tool_client import responses_base_url
 
     assert (
         responses_base_url("https://provider.example/api/v2/crawl")
@@ -1053,7 +1053,7 @@ def test_retry_delay_is_jittered_so_a_burst_does_not_retry_in_lockstep():
 
 
 def test_the_backoff_ladder_grows_and_then_holds_at_a_cap():
-    from openrsi.integrations.providers.tool_client import _RETRY_BACKOFF
+    from robouse_rsi.integrations.providers.tool_client import _RETRY_BACKOFF
 
     failure = InfrastructureFailure("HTTP 429", retryable=True, status=429)
     floors = [
@@ -1076,7 +1076,7 @@ def test_the_default_retry_budget_outlasts_a_rate_limit_window():
     progress it had already made. The upper bound is asserted too: the other
     failure mode is a shard that waits so long it holds a GPU for nothing.
     """
-    from openrsi.integrations.providers.tool_client import (
+    from robouse_rsi.integrations.providers.tool_client import (
         _DEFAULT_MAX_RETRIES,
     )
 
@@ -1142,7 +1142,7 @@ def test_azure_client_retries_classified_transient_errors(monkeypatch):
         return _move()
 
     monkeypatch.setattr(
-        "openrsi.integrations.providers.tool_client.time.sleep",
+        "robouse_rsi.integrations.providers.tool_client.time.sleep",
         sleeps.append,
     )
     monkeypatch.setattr(AzureAgentClient, "_azure_complete", fake_azure)
@@ -1187,7 +1187,7 @@ def test_azure_client_disables_sdk_retries_and_sets_timeout(monkeypatch):
         chat = _FakeChat()
 
     monkeypatch.setattr(
-        "openrsi.integrations.providers.tool_client.AzureOpenAI",
+        "robouse_rsi.integrations.providers.tool_client.AzureOpenAI",
         _FakeAzureOpenAI,
         raising=False,
     )

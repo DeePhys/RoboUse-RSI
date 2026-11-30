@@ -2,7 +2,7 @@
 
 import pytest
 
-from openrsi.assets.prepare_robodojo import (
+from robouse_rsi.assets.prepare_robodojo import (
     layout_assets,
     layout_visual_assets,
     validate_layout_visual_assets,
@@ -70,8 +70,8 @@ def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
     import hashlib
     import json
 
-    from openrsi.config.paths import CONFIG
-    from openrsi.runtime.launch.icl import asset_preflight
+    from robouse_rsi.config.paths import CONFIG
+    from robouse_rsi.runtime.launch.icl import asset_preflight
 
     layout = tmp_path / "Assets/Eval_Layout/RoboDojo/arx_x5/0/fold_clothes_0.json"
     layout.parent.mkdir(parents=True)
@@ -94,7 +94,7 @@ def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
         "scope": "explicit-files",
         "files": [record(layout)],
     }
-    index = tmp_path / ".openrsi-assets.json"
+    index = tmp_path / ".robouse-rsi-assets.json"
     index.write_text(json.dumps(manifest))
     with pytest.raises(ValueError, match="outside the asset manifest"):
         asset_preflight(tmp_path, layout)

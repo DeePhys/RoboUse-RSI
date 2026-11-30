@@ -6,8 +6,8 @@ import imageio_ffmpeg
 import numpy as np
 import pytest
 
-from openrsi.evaluation.records.live import LiveExperiments
-from openrsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.evaluation.records.live import LiveExperiments
+from robouse_rsi.runtime.recording import ExperimentRecorder
 
 
 def observation(step):
@@ -42,7 +42,7 @@ def record(root, method, *, fps=25):
 
 
 def test_methods_share_camera_order_control_frequency_and_terminal_frame(tmp_path, monkeypatch):
-    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interactions")
+    monkeypatch.setenv("ROBOUSE_RSI_RECORDING_PRIMARY", "interactions")
     mappings = []
     for method in ("icl", "motion-eef", "supervised-policy"):
         run = record(tmp_path / method, method)
@@ -72,7 +72,7 @@ def test_methods_share_camera_order_control_frequency_and_terminal_frame(tmp_pat
 
 
 def test_missing_control_frequency_is_reported_without_inventing_fps(tmp_path, monkeypatch):
-    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interactions")
+    monkeypatch.setenv("ROBOUSE_RSI_RECORDING_PRIMARY", "interactions")
     with pytest.warns(RuntimeWarning, match="recorded control frequency"):
         run = record(tmp_path / "run", "motion-eef", fps=None)
     manifest = json.loads((run.root / "manifest.json").read_text())
@@ -82,7 +82,7 @@ def test_missing_control_frequency_is_reported_without_inventing_fps(tmp_path, m
 
 
 def test_montage_is_default_while_training_stream_remains_accessible(tmp_path, monkeypatch):
-    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interactions")
+    monkeypatch.setenv("ROBOUSE_RSI_RECORDING_PRIMARY", "interactions")
     run = record(tmp_path / "run", "motion-eef")
     relative = (
         "robot/episode_000/segment_000/videos/observation.images.overview/chunk-000/file-000.mp4"

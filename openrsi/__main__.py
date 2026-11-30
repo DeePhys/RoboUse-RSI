@@ -1,6 +1,5 @@
-"""Run the public command tree with python -m openrsi."""
+"""Legacy command entry point."""
 
-from openrsi.cli.main import main
+from robouse_rsi.cli.main import main
 
-if __name__ == "__main__":
-    raise SystemExit(main())
+raise SystemExit(main())

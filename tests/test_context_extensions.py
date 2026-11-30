@@ -7,13 +7,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.config.method import prepare_method
-from openrsi.memory.conversation import ConversationMemory
-from openrsi.memory.definition.protocol import UnsupportedMemoryFormat
-from openrsi.memory.definition.unit import MemoryEvent, TypedContent
-from openrsi.memory.selection.indices import IndexedTrajectoryView, IndexSelection
-from openrsi.memory.trajectory import TrajectoryMemory
-from openrsi.methods.catalog import METHODS_ROOT
+from robouse_rsi.config.method import prepare_method
+from robouse_rsi.memory.conversation import ConversationMemory
+from robouse_rsi.memory.definition.protocol import UnsupportedMemoryFormat
+from robouse_rsi.memory.definition.unit import MemoryEvent, TypedContent
+from robouse_rsi.memory.selection.indices import IndexedTrajectoryView, IndexSelection
+from robouse_rsi.memory.trajectory import TrajectoryMemory
+from robouse_rsi.methods.catalog import METHODS_ROOT
 
 
 def test_sparse_chat_keeps_pairs_prefix_and_active_turn_without_deleting_source():
@@ -67,7 +67,7 @@ def test_indices_also_select_executed_trajectory_segments_with_real_gaps():
 def test_roboprobe_memory_config_changes_actual_client_history():
     from test_roboprobe_joint import _env, _move, _observation, _RecordingClient, _spec
 
-    from openrsi.methods.robo_probe.policy.joint import JointAgentPolicy
+    from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
 
     recipe = prepare_method(METHODS_ROOT / "robo_probe/settings.yaml")
     spec = recipe.config["memory_selector"]
@@ -76,7 +76,7 @@ def test_roboprobe_memory_config_changes_actual_client_history():
     policy = JointAgentPolicy(
         action_spec=_spec(),
         client=client,
-        env=_env({"OPENRSI_MOTION_MEMORY_SELECTOR": json.dumps(spec)}),
+        env=_env({"ROBOUSE_RSI_MOTION_MEMORY_SELECTOR": json.dumps(spec)}),
     )
     for step in range(4):
         plan = policy.act(_observation(step))
@@ -91,8 +91,8 @@ def test_roboprobe_memory_config_changes_actual_client_history():
 
 
 def test_code_history_preserves_output_and_images_after_window_trim(tmp_path):
-    from openrsi.execution.code.dialogue.dialogue import _Transcript
-    from openrsi.memory.context.image_window import Conversation
+    from robouse_rsi.execution.code.dialogue.dialogue import _Transcript
+    from robouse_rsi.memory.context.image_window import Conversation
 
     transcript = _Transcript(tmp_path)
     call = {
@@ -122,10 +122,10 @@ def test_code_history_preserves_output_and_images_after_window_trim(tmp_path):
 
 
 def test_prompt_files_resolve_from_installed_package_not_working_directory(tmp_path, monkeypatch):
-    from openrsi.config.agent import policy_values
-    from openrsi.config.code_policy import CodePolicyConfig
-    from openrsi.config.robot_cells import RobotCellsConfig
-    from openrsi.execution.code.cells.episode import task_prompt
+    from robouse_rsi.config.agent import policy_values
+    from robouse_rsi.config.code_policy import CodePolicyConfig
+    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.execution.code.cells.episode import task_prompt
 
     monkeypatch.chdir(tmp_path)
     for name in ("embodied_evo", "emerge_policy", "harness_vla"):
@@ -144,8 +144,8 @@ def test_prompt_files_resolve_from_installed_package_not_working_directory(tmp_p
 
 
 def test_spotter_method_prompt_file_reaches_review_input(tmp_path):
-    from openrsi.config.context import ReviewPresentation, review_templates
-    from openrsi.orchestration.supervision.context import review_payload
+    from robouse_rsi.config.context import ReviewPresentation, review_templates
+    from robouse_rsi.orchestration.supervision.context import review_payload
 
     recipe = prepare_method(METHODS_ROOT / "spotter/settings.yaml")
     files = recipe.config["supervision"]["prompt_files"]

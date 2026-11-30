@@ -2,7 +2,7 @@
 
 import pytest
 
-from openrsi.config.robots.robodojo_x5 import ROBOT_MODEL_ROOT
+from robouse_rsi.config.robots.robodojo_x5 import ROBOT_MODEL_ROOT
 
 
 @pytest.fixture(autouse=True)

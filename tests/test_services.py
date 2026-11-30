@@ -3,10 +3,11 @@ import threading
 from unittest.mock import Mock, patch
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.services import parse_services
-from openrsi.core.services import BaseAdapter
-from openrsi.core.types import (
+from robouse_rsi.config.services import parse_services
+from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.core.types import (
     Action,
     ActionChunk,
     EpisodeResult,
@@ -14,21 +15,21 @@ from openrsi.core.types import (
     MonitorResult,
     Observation,
 )
-from openrsi.execution.actions.episode import EpisodeRunner
-from openrsi.integrations.models.http import LocalPi05Adapter
-from openrsi.integrations.providers.judge_contracts import SessionInput
-from openrsi.memory.context.strategies import ICLContextStrategy
-from openrsi.memory.episode import InteractionMemory
-from openrsi.runtime.services import (
+from robouse_rsi.execution.actions.episode import EpisodeRunner
+from robouse_rsi.integrations.models.http import LocalPi05Adapter
+from robouse_rsi.integrations.providers.judge_contracts import SessionInput
+from robouse_rsi.memory.context.strategies import ICLContextStrategy
+from robouse_rsi.memory.episode import InteractionMemory
+from robouse_rsi.runtime.services import (
     AdapterRegistry,
     RoleBinding,
     ServiceRuntime,
     ServiceSpec,
     builtin_registry,
 )
-from openrsi.runtime.services.assembly import build_services
-from openrsi.runtime.services.objects import EnvironmentAdapter, ObjectAdapter
-from openrsi.runtime.services.roles import ServiceMonitor
+from robouse_rsi.runtime.services.assembly import build_services
+from robouse_rsi.runtime.services.objects import EnvironmentAdapter, ObjectAdapter
+from robouse_rsi.runtime.services.roles import ServiceMonitor
 
 
 class Recorder(BaseAdapter):
@@ -141,7 +142,7 @@ def test_judge_continuations_do_not_cross_roles_or_sessions(tmp_path):
         contexts.append(context)
         return {"session_id": f"id{len(contexts)}", "result": "ok"}
 
-    with patch("openrsi.integrations.providers.llm_client.LLMClient.complete", complete):
+    with patch("robouse_rsi.integrations.providers.llm_client.LLMClient.complete", complete):
         with ServiceRuntime(specs, bindings, builtin_registry()) as runtime:
             planner = runtime.role("planner")
             monitor = runtime.role("monitor")
@@ -201,7 +202,7 @@ def test_missing_key_fails_before_network(monkeypatch):
 
 
 def test_real_http_rpc_roundtrip_and_no_remote_shutdown():
-    from openrsi.integrations.transport.http_rpc import HttpRpcServer
+    from robouse_rsi.integrations.transport.http_rpc import HttpRpcServer
 
     received = []
 
@@ -269,7 +270,7 @@ def test_episode_runner_through_services_keeps_memory_and_monitor():
         def action_schema(self, env):
             return {"type": "delta"}
 
-    from openrsi.evaluation.detection.pipeline import MonitorPipeline
+    from robouse_rsi.evaluation.detection.pipeline import MonitorPipeline
 
     env = Env()
     contexts = []
@@ -317,8 +318,8 @@ def test_episode_runner_through_services_keeps_memory_and_monitor():
 
 
 def test_vlm_uses_service_and_retains_json_retry():
-    from openrsi.evaluation.detection.vlm import call_vlm
-    from openrsi.memory.context.diagnosis import VlmDiagnosisInput
+    from robouse_rsi.evaluation.detection.vlm import call_vlm
+    from robouse_rsi.memory.context.diagnosis import VlmDiagnosisInput
 
     def response(text):
         return {"choices": [{"message": {"content": text}}]}
@@ -374,7 +375,7 @@ def test_local_pi05_failed_start_reaps_owned_child(tmp_path):
 
 
 def test_config_load_build_and_unknown_adapter(tmp_path):
-    from openrsi.config.pipeline import PipelineConfig
+    from robouse_rsi.config.pipeline import PipelineConfig
 
     data = {
         "benchmark": {"name": "robodojo"},
@@ -429,7 +430,7 @@ def test_thread_bound_environment_rejects_worker_thread():
 
 
 def test_model_api_preserves_allowlist_when_using_services():
-    from openrsi.execution.tools.api import ModelAPI
+    from robouse_rsi.execution.tools.api import ModelAPI
 
     role = Mock()
     api = ModelAPI(service=role)
@@ -440,7 +441,10 @@ def test_model_api_preserves_allowlist_when_using_services():
 
 
 def test_legacy_cli_does_not_silently_ignore_bindings():
-    from openrsi.cli.dispatch import ROOT, run
+    from robouse_rsi.cli.dispatch import run
 
     with pytest.raises(ValueError, match="do not consume service bindings"):
-        run("run", ["--config", str(ROOT / "openrsi/config/services.example.json"), "--dry-run"])
+        run(
+            "run",
+            ["--config", str(asset_file("robouse_rsi/config/services.example.json")), "--dry-run"],
+        )

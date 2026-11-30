@@ -1,1 +1,0 @@
-"""OpenRSI integrations benchmarks references."""

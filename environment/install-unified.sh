@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 python3 environment/setup-benchmarks.py --prepare
 export PATH="$HOME/.local/bin:$PATH"
 export UV_HTTP_TIMEOUT=600 UV_CONCURRENT_DOWNLOADS=8 UV_LOCK_TIMEOUT=7200
-mkdir -p "$HOME/.cache/openrsi-wheels/ready"
+mkdir -p "$HOME/.cache/robouse-rsi-wheels/ready"
 if [[ ! -x .venv/bin/python ]]; then
   uv venv --python 3.12 --seed .venv
 fi
@@ -14,7 +14,7 @@ uv pip install --python .venv/bin/python --no-deps \
   -r environment/unified-resolved.txt \
   --extra-index-url https://pypi.nvidia.com \
   --extra-index-url https://download.pytorch.org/whl/cu128 \
-  --find-links "$HOME/.cache/openrsi-wheels/ready" \
+  --find-links "$HOME/.cache/robouse-rsi-wheels/ready" \
   --index-strategy unsafe-best-match
 .venv/bin/python - <<'PYTHON'
 from pathlib import Path

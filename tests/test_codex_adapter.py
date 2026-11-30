@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.core.services import CallContext, ServiceSpec
-from openrsi.integrations.providers import codex as adapter
-from openrsi.integrations.providers import codex_structured
+from robouse_rsi.core.services import CallContext, ServiceSpec
+from robouse_rsi.integrations.providers import codex as adapter
+from robouse_rsi.integrations.providers import codex_structured
 
 
 class CodexAdapterTests(unittest.TestCase):

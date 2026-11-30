@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from openrsi.integrations.benchmarks.dependencies import verify_submodules  # noqa: E402
+from robouse_rsi.integrations.benchmarks.dependencies import verify_submodules  # noqa: E402
 
 
 def main(argv=None):

@@ -1,11 +1,11 @@
 """EMERGE's state/permission/verification contracts, without native-model claims."""
 
 import json
-from pathlib import Path
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.orchestration.planning.verified_plan import VerifiedPlan as EmergeState
+from robouse_rsi.orchestration.planning.verified_plan import VerifiedPlan as EmergeState
 
 
 def step(goal):
@@ -65,8 +65,8 @@ def test_mode_requires_tool_detail_and_new_facts_reject_old_values():
 def test_specialist_context_has_no_main_history_or_tools():
     from test_native_methods import Service
 
-    from openrsi.core.types import Observation
-    from openrsi.evaluation.verification.plan import PlanVerifier as EmergeVerifier
+    from robouse_rsi.core.types import Observation
+    from robouse_rsi.evaluation.verification.plan import PlanVerifier as EmergeVerifier
 
     service = Service(passed())
     verifier = EmergeVerifier(service)
@@ -80,9 +80,11 @@ def test_specialist_context_has_no_main_history_or_tools():
 
 
 def test_orchestration_rejects_unsupported_context_and_imagination_before_startup():
-    from openrsi.config.agent import validate_config
+    from robouse_rsi.config.agent import validate_config
 
-    config = json.loads(Path("openrsi/config/emerge.orchestration.example.json").read_text())
+    config = json.loads(
+        asset_file("robouse_rsi/config/emerge.orchestration.example.json").read_text()
+    )
     config["memory"] = {"strategy": "recent", "count": 2}
     with pytest.raises(ValueError, match="full memory"):
         validate_config(config)
@@ -98,26 +100,26 @@ def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(
 ):
     from test_native_methods_recording import Scene, call, finish
 
-    from openrsi.config.agent import validate_config
-    from openrsi.core.recording import record_evidence
-    from openrsi.core.services import BaseAdapter
-    from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-    from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-    from openrsi.orchestration.assembly.agent import execute_agent
-    from openrsi.runtime.services import ServiceRuntime, builtin_registry
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.core.recording import record_evidence
+    from robouse_rsi.core.services import BaseAdapter
+    from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+    from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
+    from robouse_rsi.orchestration.assembly.agent import execute_agent
+    from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
     scene = Scene()
     monkeypatch.setattr(
-        "openrsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
-    cfg = json.loads(Path("openrsi/config/emerge.example.json").read_text())
+    cfg = json.loads(asset_file("robouse_rsi/config/emerge.example.json").read_text())
     cfg["emerge"].update(orchestration={"compact_after": 3, "history_tail": 1}, max_recoveries=3)
     if shared_recipe:
-        from openrsi.config.method import prepare_method
+        from robouse_rsi.config.method import prepare_method
 
         cfg.pop("emerge")
-        cfg["method"] = prepare_method("openrsi/methods/emerge_policy/settings.yaml").config[
+        cfg["method"] = prepare_method("robouse_rsi/methods/emerge_policy/settings.yaml").config[
             "method"
         ]
         cfg["method"]["settings"]["control"]["context"] = {"compact_after": 3, "history_tail": 1}
@@ -203,11 +205,11 @@ def test_failed_precondition_blocks_execution_and_monitor_stops_remaining_contro
     from test_native_methods import context
     from test_native_methods_recording import Scene
 
-    from openrsi.config.plan_control import control_settings
-    from openrsi.execution.actions.capabilities import RobotCapabilities
-    from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-    from openrsi.orchestration.planning.control import PlanController
-    from openrsi.robotics.representations.chunks import native_chunk
+    from robouse_rsi.config.plan_control import control_settings
+    from robouse_rsi.execution.actions.capabilities import RobotCapabilities
+    from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+    from robouse_rsi.orchestration.planning.control import PlanController
+    from robouse_rsi.robotics.representations.chunks import native_chunk
 
     scene = Scene()
     scene.reset()

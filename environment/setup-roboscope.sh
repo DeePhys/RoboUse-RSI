@@ -5,7 +5,7 @@ set -euo pipefail
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 python_path=${1:-"$project_dir/.venv/bin/python"}
 if [[ $# -gt 1 || "${1:-}" == --help || "${1:-}" == -h ]]; then
-  printf 'Usage: [OPENRSI_SETUP_NATIVE_FFMPEG=1] bash environment/setup-roboscope.sh [virtualenv-python]\n'
+  printf 'Usage: [ROBOUSE_RSI_SETUP_NATIVE_FFMPEG=1] bash environment/setup-roboscope.sh [virtualenv-python]\n'
   exit "$(( $# > 1 ))"
 fi
 if [[ ! -x "$python_path" ]]; then
@@ -92,7 +92,7 @@ PY
 # Native RoboDojo evaluation invokes `ffmpeg` by name. Reuse the video binary
 # bundled with the existing imageio-ffmpeg installation; never install a system
 # package or overwrite an existing executable.
-if [[ "${OPENRSI_SETUP_NATIVE_FFMPEG:-0}" == 1 ]]; then
+if [[ "${ROBOUSE_RSI_SETUP_NATIVE_FFMPEG:-0}" == 1 ]]; then
   "$python_path" - <<'PY'
 import os
 import sys

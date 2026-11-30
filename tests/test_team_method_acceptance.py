@@ -1,21 +1,21 @@
 """Team capability probes. CPU fixtures only; never native benchmark evidence."""
 
 import pytest
+from external_assets import asset_file
 from test_native_methods import Robot, context, session
 
-from openrsi.execution.code.session import PersistentCodeSession
+from robouse_rsi.execution.code.session import PersistentCodeSession
 
 
 @pytest.mark.parametrize("method", ["emerge", "embodied_evo"])
 def test_native_preview_needs_no_simulator_and_checks_operations(method, tmp_path, capsys):
     import json
     import sys
-    from pathlib import Path
     from types import SimpleNamespace
 
-    from openrsi.orchestration.assembly.agent import run_from_options
+    from robouse_rsi.orchestration.assembly.agent import run_from_options
 
-    cfg = json.loads(Path(f"openrsi/config/{method}.example.json").read_text())
+    cfg = json.loads(asset_file(f"robouse_rsi/config/{method}.example.json").read_text())
     cfg["services"]["environment"] = {"adapter": "attached_benchmark", "settings": {}}
     path = tmp_path / "config.json"
     path.write_text(json.dumps(cfg))
@@ -104,25 +104,24 @@ def test_verified_local_skill_survives_failed_task_into_two_fresh_tests(tmp_path
 
 def test_every_control_before_and_after_code_error_has_video_and_action(tmp_path, monkeypatch):
     import json
-    from pathlib import Path
 
     import numpy as np
     from acceptance_records import check_products
     from test_native_methods_recording import Scene, call, finish
 
-    from openrsi.config.agent import validate_config
-    from openrsi.core.services import BaseAdapter
-    from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-    from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-    from openrsi.orchestration.assembly.agent import execute_agent
-    from openrsi.runtime.services import ServiceRuntime, builtin_registry
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.core.services import BaseAdapter
+    from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+    from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
+    from robouse_rsi.orchestration.assembly.agent import execute_agent
+    from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
     scene = Scene()
     monkeypatch.setattr(
-        "openrsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
-    cfg = json.loads(Path("openrsi/config/embodied_evo.example.json").read_text())
+    cfg = json.loads(asset_file("robouse_rsi/config/embodied_evo.example.json").read_text())
     cfg["recording"] = {"primary": "both", "dataset_root": str(tmp_path / "datasets")}
     cfg["services"]["model"] = {"adapter": "test_model"}
     cfg["code_session"].update(
@@ -148,7 +147,7 @@ def test_every_control_before_and_after_code_error_has_video_and_action(tmp_path
         operations = frozenset({"generate"})
 
         def call(self, operation, payload, options, context):
-            from openrsi.core.recording import record_evidence
+            from robouse_rsi.core.recording import record_evidence
 
             record_evidence("llm", "request.submitted", **payload)
             result = next(responses)
@@ -166,13 +165,13 @@ def test_every_control_before_and_after_code_error_has_video_and_action(tmp_path
 
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    from openrsi.evaluation.records.dataset_paths import dataset_directory
+    from robouse_rsi.evaluation.records.dataset_paths import dataset_directory
 
     manifest = json.loads((output / "manifest.json").read_text())
     segments = manifest["datasets"]["episode_000"]["robot"]
     assert len(segments) == 1
     dataset = LeRobotDataset(
-        "openrsi/acceptance",
+        "robouse_rsi/acceptance",
         root=dataset_directory(output) / segments[0]["path"],
         video_backend="pyav",
     )

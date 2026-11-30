@@ -1,19 +1,19 @@
 """Method presets must retain per-role dialogue and the common robot/UI format."""
 
 import json
-from pathlib import Path
 
 import numpy as np
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.agent import validate_config
-from openrsi.core.recording import record_evidence
-from openrsi.core.services import BaseAdapter
-from openrsi.evaluation.records.live import LiveExperiments, llm_window
-from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-from openrsi.orchestration.assembly.agent import execute_agent
-from openrsi.runtime.services import ServiceRuntime, builtin_registry
+from robouse_rsi.config.agent import validate_config
+from robouse_rsi.core.recording import record_evidence
+from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
+from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
+from robouse_rsi.orchestration.assembly.agent import execute_agent
+from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
 
 class Scene:
@@ -71,10 +71,10 @@ def test_full_recording_and_live_view(method, terminal, tmp_path, monkeypatch):
 
         scene.step = terminal_step
     monkeypatch.setattr(
-        "openrsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
-    cfg = json.loads(Path(f"openrsi/config/{method}.example.json").read_text())
+    cfg = json.loads(asset_file(f"robouse_rsi/config/{method}.example.json").read_text())
     cfg["recording"] = {"dataset_root": str(tmp_path / "datasets")}
     cfg["services"]["model"] = {"adapter": "test_model"}
     if method == "embodied_evo":
@@ -133,8 +133,8 @@ def test_full_recording_and_live_view(method, terminal, tmp_path, monkeypatch):
     assert result["metrics"]["runtime_failed_calls"] == 0
     store = LiveExperiments(tmp_path)
     view = llm_window(store, "run")
-    from openrsi.ui.conversations import conversations
-    from openrsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.conversations import conversations
+    from robouse_rsi.ui.presentation import EventPresentation
 
     items = conversations(view["events"], EventPresentation(output), view["execution"])["items"]
     roles = [item["role"] for item in items]
@@ -164,14 +164,14 @@ def test_full_recording_and_live_view(method, terminal, tmp_path, monkeypatch):
     "method", ["emerge", "harness_vla", "harness_vla_native", "harness_default"]
 )
 def test_emerge_delegates_subgoal_verifies_and_recovers_with_policy(tmp_path, monkeypatch, method):
-    from openrsi.evaluation.records.experiments import events
+    from robouse_rsi.evaluation.records.experiments import events
 
     scene = Scene()
     monkeypatch.setattr(
-        "openrsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
-    cfg = json.loads(Path("openrsi/config/emerge.example.json").read_text())
+    cfg = json.loads(asset_file("robouse_rsi/config/emerge.example.json").read_text())
     cfg.pop("actions")
     cfg["agent"]["policy"]["allowed_tools"] = ["policy.run"]
     cfg["services"]["model"] = {"adapter": "test_model"}
@@ -301,8 +301,8 @@ def test_emerge_delegates_subgoal_verifies_and_recovers_with_policy(tmp_path, mo
     if method.startswith("harness") and method != "harness_default":
         import copy
 
-        from openrsi.runtime.datasets.instructions import align_instructions
-        from openrsi.runtime.datasets.robot import training_frames, transitions
+        from robouse_rsi.runtime.datasets.instructions import align_instructions
+        from robouse_rsi.runtime.datasets.robot import training_frames, transitions
 
         frames, _ = training_frames(transitions(rows), rows)
         for damage in ("arguments", "response", "prediction", "parent"):

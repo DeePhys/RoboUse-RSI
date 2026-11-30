@@ -4,16 +4,17 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from external_assets import asset_file
 from test_agent_capabilities import Script, World, build
 
-from openrsi.config.agent import validate_config
-from openrsi.config.method import prepare_method
-from openrsi.core.decisions import Decision, ToolCall, ToolExecutionContext
-from openrsi.execution.tools.context import register_context_tools
-from openrsi.memory.context.working import WorkingContext
-from openrsi.methods.catalog import METHODS_ROOT
-from openrsi.orchestration.assembly.agent import assemble
-from openrsi.runtime.launch.method import run_method
+from robouse_rsi.config.agent import validate_config
+from robouse_rsi.config.method import prepare_method
+from robouse_rsi.core.decisions import Decision, ToolCall, ToolExecutionContext
+from robouse_rsi.execution.tools.context import register_context_tools
+from robouse_rsi.memory.context.working import WorkingContext
+from robouse_rsi.methods.catalog import METHODS_ROOT
+from robouse_rsi.orchestration.assembly.agent import assemble
+from robouse_rsi.runtime.launch.method import run_method
 
 
 def recorded_context():
@@ -140,7 +141,7 @@ def test_context_tools_do_not_reinsert_large_documents_into_pending_history():
             Decision("finish", result={}),
         ]
     )
-    from openrsi.orchestration.agents.runner import AgentRunner
+    from robouse_rsi.orchestration.agents.runner import AgentRunner
 
     runner = AgentRunner(
         agent=script, tools=tools, memory=memory, context_builder=context, observe=world.get_obs
@@ -161,9 +162,13 @@ def test_context_tools_do_not_reinsert_large_documents_into_pending_history():
     assert script.inputs[-1].feedback[0].call.name == "context.read"
 
 
-@pytest.mark.parametrize("assembly", [None, {"factory": "openrsi.methods.example.assembly:build"}])
+@pytest.mark.parametrize(
+    "assembly", [None, {"factory": "robouse_rsi.orchestration.assembly.agent:build_components"}]
+)
 def test_same_model_manages_context_and_writes_knowledge_without_a_second_agent(tmp_path, assembly):
-    config = prepare_method(METHODS_ROOT / "examples/context_agent_managed.yaml").config
+    config = prepare_method(
+        asset_file("robouse_rsi/methods/examples/context_agent_managed.yaml")
+    ).config
     config["knowledge"].update(root=str(tmp_path / "working"), frozen_root=str(tmp_path / "frozen"))
     config.pop("planning", None)
     if assembly is not None:
@@ -173,7 +178,7 @@ def test_same_model_manages_context_and_writes_knowledge_without_a_second_agent(
 
     def call(payload=None, *, operation, **options):
         if operation == "observe":
-            from openrsi.core.types import Observation
+            from robouse_rsi.core.types import Observation
 
             return Observation("Inspect the scene", 0)
         if operation == "episode_done":
@@ -233,21 +238,29 @@ def test_same_model_manages_context_and_writes_knowledge_without_a_second_agent(
 
 
 def test_editable_context_configuration_rejects_hidden_selection_and_native_ownership():
-    config = prepare_method(METHODS_ROOT / "examples/context_agent_managed.yaml").config
+    config = prepare_method(
+        asset_file("robouse_rsi/methods/examples/context_agent_managed.yaml")
+    ).config
     config["memory"] = {"strategy": "recent", "count": 2}
     # Use the actual selector form produced by the recipe compiler.
-    recent = prepare_method(METHODS_ROOT / "examples/context_recent.yaml").config["memory"]
+    recent = prepare_method(asset_file("robouse_rsi/methods/examples/context_recent.yaml")).config[
+        "memory"
+    ]
     config["memory"] = recent
     with pytest.raises(ValueError, match="full archive"):
         validate_config(config)
-    config = prepare_method(METHODS_ROOT / "examples/context_agent_managed.yaml").config
+    config = prepare_method(
+        asset_file("robouse_rsi/methods/examples/context_agent_managed.yaml")
+    ).config
     config["agent"]["kind"] = "native_tools"
     with pytest.raises(ValueError, match="Native sessions own context"):
         validate_config(config)
 
 
 def test_editable_context_example_dry_run_never_starts_a_service():
-    result = run_method(METHODS_ROOT / "examples/context_agent_managed.yaml", None, dry_run=True)
+    result = run_method(
+        asset_file("robouse_rsi/methods/examples/context_agent_managed.yaml"), None, dry_run=True
+    )
     roles = result["composition"]["roles"]
     assert "controller" in roles["context"] and "controller" in roles["orchestration"]
     assert roles["learning"] == ["controller"]
@@ -271,9 +284,9 @@ def test_unacknowledged_records_stay_visible_and_new_feedback_is_pinned():
 
 
 def test_context_revision_and_selected_input_are_saved_in_existing_records(tmp_path):
-    from openrsi.evaluation.records.experiments import events
-    from openrsi.orchestration.agents.runner import AgentRunner
-    from openrsi.runtime.recording import ExperimentRecorder
+    from robouse_rsi.evaluation.records.experiments import events
+    from robouse_rsi.orchestration.agents.runner import AgentRunner
+    from robouse_rsi.runtime.recording import ExperimentRecorder
 
     world, memory, tools, context = recorded_context()
     script = Script(
@@ -321,6 +334,6 @@ def test_context_revision_and_selected_input_are_saved_in_existing_records(tmp_p
 
 def test_editable_context_rejects_a_second_workflow_history_owner():
     config = prepare_method(METHODS_ROOT / "emerge_policy/settings.yaml").config
-    config["context_builder"] = {"factory": "openrsi.memory.context.working:WorkingContext"}
+    config["context_builder"] = {"factory": "robouse_rsi.memory.context.working:WorkingContext"}
     with pytest.raises(ValueError, match="omit workflow control.context"):
         validate_config(config)

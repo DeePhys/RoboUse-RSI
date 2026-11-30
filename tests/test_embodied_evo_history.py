@@ -6,9 +6,9 @@ import json
 import numpy as np
 import pytest
 
-from openrsi.core.types import Observation
-from openrsi.evaluation.records.embodied_evo_history import export_public_history
-from openrsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.core.types import Observation
+from robouse_rsi.evaluation.records.embodied_evo_history import export_public_history
+from robouse_rsi.runtime.recording import ExperimentRecorder
 
 
 def test_public_history_keeps_program_images_feedback_and_checks_versions(tmp_path):
@@ -72,8 +72,8 @@ def test_public_history_keeps_program_images_feedback_and_checks_versions(tmp_pa
 def test_test_context_checks_hash_before_starting_kernel(tmp_path):
     from test_native_methods import Robot
 
-    from openrsi.execution.code.session import PersistentCodeSession
-    from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
+    from robouse_rsi.execution.code.session import PersistentCodeSession
+    from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 
     source = WorkspaceKnowledge(
         tmp_path / "knowledge", access="write", frozen_root=tmp_path / "frozen"
@@ -96,8 +96,8 @@ def test_test_context_checks_hash_before_starting_kernel(tmp_path):
         assert not session.allow_reset and session.knowledge.files() == {}
         from types import SimpleNamespace
 
-        from openrsi.core.decisions import DecisionInput
-        from openrsi.execution.code.session import SessionAgent
+        from robouse_rsi.core.decisions import DecisionInput
+        from robouse_rsi.execution.code.session import SessionAgent
 
         requests = []
         agent = SessionAgent(

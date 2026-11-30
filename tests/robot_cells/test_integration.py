@@ -8,12 +8,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 import pytest
 
-from openrsi.config.robot_cells import RobotCellsConfig
-from openrsi.core.execution import POLICY_WAIT
-from openrsi.execution.code.cells.episode import play
-from openrsi.execution.code.native.bridge import Bridge
-from openrsi.integrations.models.sam3_multi import candidates
-from openrsi.memory.context.image_window import Conversation
+from robouse_rsi.config.robot_cells import RobotCellsConfig
+from robouse_rsi.core.execution import POLICY_WAIT
+from robouse_rsi.execution.code.cells.episode import play
+from robouse_rsi.execution.code.native.bridge import Bridge
+from robouse_rsi.integrations.models.sam3_multi import candidates
+from robouse_rsi.memory.context.image_window import Conversation
 
 from .fakes import FakeTable
 from .test_vision import OutlinesByColour, on_table
@@ -72,8 +72,8 @@ def test_invalid_configuration_is_rejected_before_launch(values):
 
 
 def test_missing_geometry_fails_before_robot_host(tmp_path, monkeypatch):
-    from openrsi.config import robot_geometry
-    from openrsi.execution.code.cells import episode
+    from robouse_rsi.config import robot_geometry
+    from robouse_rsi.execution.code.cells import episode
 
     monkeypatch.setattr(robot_geometry, "ROBOT_MODEL_ROOT", tmp_path / "missing")
 
@@ -86,9 +86,9 @@ def test_missing_geometry_fails_before_robot_host(tmp_path, monkeypatch):
 
 
 def test_cells_bind_perception_preserve_state_and_feed_back_tool_results(tmp_path, monkeypatch):
-    from openrsi.evaluation.records.interaction_records import read_episode_events
-    from openrsi.integrations.models import sam3_multi
-    from openrsi.runtime.recording import ExperimentRecorder
+    from robouse_rsi.evaluation.records.interaction_records import read_episode_events
+    from robouse_rsi.integrations.models import sam3_multi
+    from robouse_rsi.runtime.recording import ExperimentRecorder
 
     table = FakeTable(
         [on_table((0.05, 0.02), (0.05, 0.035, 0.05), label="red block")], step_limit=20
@@ -217,7 +217,7 @@ def test_cells_bind_perception_preserve_state_and_feed_back_tool_results(tmp_pat
         assert len(cells[0]["data"]["requested_images"]) == 1
         assert cells[1]["data"]["requested_images"] == []
         assert receipts[0]["data"]["record"]["cell"] == 1
-        from openrsi.ui.presentation import EventPresentation
+        from robouse_rsi.ui.presentation import EventPresentation
 
         view = EventPresentation(recorder.root).describe(cells[0])
         assert view["cell"]["images_known"] and len(view["cell"]["images"]) == 1
@@ -231,7 +231,7 @@ def test_cells_bind_perception_preserve_state_and_feed_back_tool_results(tmp_pat
 
 
 def test_anthropic_training_preserves_system_images_and_tool_feedback():
-    from openrsi.runtime.datasets.dialogues import _messages
+    from robouse_rsi.runtime.datasets.dialogues import _messages
 
     native = {
         "system": [{"type": "text", "text": "robot rules", "cache_control": {"type": "ephemeral"}}],

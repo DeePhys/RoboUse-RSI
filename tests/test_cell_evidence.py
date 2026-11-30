@@ -1,8 +1,8 @@
 """Audit calls without changing PyRUA's selective model feedback."""
 
-from openrsi.core.recording import recording_scope
-from openrsi.execution.code.dialogue.toolkit import ArmToolkit
-from openrsi.execution.code.primitives.robot import RobotBase
+from robouse_rsi.core.recording import recording_scope
+from robouse_rsi.execution.code.dialogue.toolkit import ArmToolkit
+from robouse_rsi.execution.code.primitives.robot import RobotBase
 
 
 def test_audit_does_not_leak_unprinted_results_or_rollback_actions(tmp_path):

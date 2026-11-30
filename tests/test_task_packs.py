@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.assets import task_packs as installer
-from openrsi.config import task_packs as config
+from robouse_rsi.assets import task_packs as installer
+from robouse_rsi.config import task_packs as config
 
 
 @pytest.fixture
@@ -72,7 +72,7 @@ def small_pack(tmp_path, monkeypatch):
 
 
 def test_offline_pack_loads_tools_without_vendoring_or_network(small_pack, tmp_path, monkeypatch):
-    from openrsi.execution.tools.shell_registry import Registry
+    from robouse_rsi.execution.tools.shell_registry import Registry
 
     repo, spec = small_pack
     target = tmp_path / "installed"
@@ -90,7 +90,7 @@ def test_offline_pack_loads_tools_without_vendoring_or_network(small_pack, tmp_p
     output, code = registry.execute(api, ["robo", "measure"])
     assert code == 0 and output["height"] == 1.0 and api.commands_used == 0
     assert installer.prepare(destination=target, source_repo=repo)["cached"]
-    assert config.verify_pack(target)["implementation"] == "openrsi"
+    assert config.verify_pack(target)["implementation"] == "robouse_rsi"
     # Executable copies own import caches; the verified source stays unchanged.
     assert not list(target.rglob("__pycache__"))
     execution_root = registry._task_imports.root
@@ -129,10 +129,10 @@ def test_invalid_archives_never_publish_partial_packs(small_pack, tmp_path, kind
 
 
 def test_missing_pack_is_actionable_and_never_downloaded(tmp_path, monkeypatch):
-    from openrsi.config.hexashell import HexaShellConfig
-    from openrsi.config.shell_profiles import verify_source
+    from robouse_rsi.config.hexashell import HexaShellConfig
+    from robouse_rsi.config.shell_profiles import verify_source
 
-    monkeypatch.setenv("OPENRSI_TASK_PACK_ROOT", str(tmp_path / "empty"))
+    monkeypatch.setenv("ROBOUSE_RSI_TASK_PACK_ROOT", str(tmp_path / "empty"))
     assert HexaShellConfig().source_root is None
     root = config.pack_root()
     with pytest.raises(FileNotFoundError, match="assets task-pack robodojo-shell"):
@@ -142,9 +142,9 @@ def test_missing_pack_is_actionable_and_never_downloaded(tmp_path, monkeypatch):
 
 def test_task_implementations_are_not_in_the_core_package():
     root = Path(__file__).resolve().parents[1]
-    assert not (root / "openrsi/execution/tools/shell_recipes").exists()
-    assert not (root / "openrsi/config/shell_profiles").exists()
-    spec = json.loads((root / "openrsi/config/assets/task-packs.json").read_text())[
+    assert not (root / "robouse_rsi/execution/tools/shell_recipes").exists()
+    assert not (root / "robouse_rsi/config/shell_profiles").exists()
+    spec = json.loads((root / "robouse_rsi/config/assets/task-packs.json").read_text())[
         "robodojo-shell"
     ]
     assert len(spec["revision"]) == 40 and len(spec["content_sha256"]) == 64
@@ -153,13 +153,13 @@ def test_task_implementations_are_not_in_the_core_package():
 
 def test_wheel_install_uses_user_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path / "site-packages")
-    monkeypatch.delenv("OPENRSI_TASK_PACK_ROOT", raising=False)
+    monkeypatch.delenv("ROBOUSE_RSI_TASK_PACK_ROOT", raising=False)
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
-    assert config.pack_root().is_relative_to(tmp_path / "cache/openrsi/task-packs")
+    assert config.pack_root().is_relative_to(tmp_path / "cache/robouse_rsi/task-packs")
 
 
 def test_subsystem_import_adapter_preserves_source_and_nested_tool_loading(small_pack, tmp_path):
-    from openrsi.integrations.hexashell.task_pack import TaskPackImports
+    from robouse_rsi.integrations.hexashell.task_pack import TaskPackImports
 
     source = tmp_path / "external"
     tool = source / "tools/legacy/tool.py"

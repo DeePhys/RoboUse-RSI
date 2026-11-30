@@ -1,1 +1,0 @@
-"""openrsi.core package."""

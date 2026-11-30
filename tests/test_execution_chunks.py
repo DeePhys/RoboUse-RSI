@@ -1,6 +1,6 @@
 """Only complete, acknowledged action batches survive an interrupted run."""
 
-from openrsi.runtime.datasets.chunks import completed_chunks
+from robouse_rsi.runtime.datasets.chunks import completed_chunks
 
 
 def trace(*, lengths=(3,), executed=(3,), scope_status=None, failed_prediction=False):

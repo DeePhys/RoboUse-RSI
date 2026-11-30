@@ -1,5 +1,5 @@
 # ruff: noqa: E402
-# Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
+# Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 """A robot call's error reaches the cell as the class the prompt names (Blocked, Dropped, NotExecuted).
 
 Run: ``python tests/test_cell_errors.py`` in the policy environment.
@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from openrsi.execution.code.kernel.host import (
+from robouse_rsi.execution.code.kernel.host import (
     CallFailed,
     Kernel,  # noqa: E402
 )

@@ -8,18 +8,18 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from openrsi.config.motion_planning import client_config_from_env
-from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
-from openrsi.core.motion import ActionSpec, InfrastructureFailure
-from openrsi.integrations.providers import codex_structured
-from openrsi.integrations.providers.tool_codex import (
+from robouse_rsi.config.motion_planning import client_config_from_env
+from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.core.motion import ActionSpec, InfrastructureFailure
+from robouse_rsi.integrations.providers import codex_structured
+from robouse_rsi.integrations.providers.tool_codex import (
     CodexAgentClient,
     _decision_input,
     planner_client_from_env,
 )
-from openrsi.methods.robo_probe.policy.eef import EefAgentPolicy
-from openrsi.methods.robo_probe.policy.joint import JointAgentPolicy
-from openrsi.runtime.hosts.motion.host import resolve_environment_paths
+from robouse_rsi.methods.robo_probe.policy.eef import EefAgentPolicy
+from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
+from robouse_rsi.runtime.hosts.motion.host import resolve_environment_paths
 
 TOOLS = [
     {
@@ -228,7 +228,7 @@ def test_timeout_has_a_hard_bound_and_separate_call_artifacts(invocation):
 
 
 def test_http_factory_is_unchanged(monkeypatch):
-    from openrsi.integrations.providers.tool_client import AzureAgentClient
+    from robouse_rsi.integrations.providers.tool_client import AzureAgentClient
 
     env = {"L3_INSPECT_BASE_URL": "https://example.com/v1"}
     sentinel = object()

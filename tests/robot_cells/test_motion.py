@@ -1,4 +1,4 @@
-# Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
+# Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 """Speed profiles of the motion planner (motion/ik.py): v1 is R0's, v2 is faster mid-motion and places
 a line's actions by cost (none past a limit), v3 also starts and stops an empty hand faster.  And the
 driver's notes: a BLOCKED note names the other arm when it is pushed, a dry run warns when it is close,
@@ -15,11 +15,11 @@ import math
 import numpy as np
 import pytest
 
-from openrsi.config.robots.robodojo_x5 import TABLE_Z
-from openrsi.robotics.motion.pose_control import ik
-from openrsi.robotics.motion.pose_control.chain import arm_chain
-from openrsi.robotics.motion.pose_control.pose import rotation_of
-from openrsi.robotics.representations.geometry3d import homogeneous
+from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+from robouse_rsi.robotics.motion.pose_control import ik
+from robouse_rsi.robotics.motion.pose_control.chain import arm_chain
+from robouse_rsi.robotics.motion.pose_control.pose import rotation_of
+from robouse_rsi.robotics.representations.geometry3d import homogeneous
 
 V1, V2 = ik.SPEEDS["v1"], ik.SPEEDS["v2"]
 
@@ -219,8 +219,8 @@ def test_too_low_says_how_low_it_can_go():
 
 
 def test_blocked_note_names_the_other_arm():
-    from openrsi.robotics.motion.pose_control.chain import link_points
-    from openrsi.robotics.motion.pose_control.driver import NUDGE_M, OTHER_PUSH_M, blocked_note
+    from robouse_rsi.robotics.motion.pose_control.chain import link_points
+    from robouse_rsi.robotics.motion.pose_control.driver import NUDGE_M, OTHER_PUSH_M, blocked_note
 
     chains = {arm: arm_chain(arm) for arm in ("left", "right")}
     start = {arm: np.zeros(6) for arm in chains}
@@ -259,7 +259,7 @@ def test_blocked_note_names_a_measured_thing_at_the_hand():
     """In a hand-over the arms are always within NEAR_ARM_M, and in R1 3 of 5 blocks against a lock said
     "perhaps the other arm" while it had not moved: a measured Thing at the hand is named first, unless
     the other arm is pushed."""
-    from openrsi.robotics.motion.pose_control.driver import Solid, blocked_note
+    from robouse_rsi.robotics.motion.pose_control.driver import Solid, blocked_note
 
     chains = {arm: arm_chain(arm) for arm in ("left", "right")}
     close = {
@@ -289,7 +289,7 @@ def test_blocked_note_names_a_measured_thing_at_the_hand():
 
 
 def test_a_block_names_what_the_hand_touches():
-    from openrsi.robotics.motion.pose_control.driver import TOUCH_M, Solid
+    from robouse_rsi.robotics.motion.pose_control.driver import TOUCH_M, Solid
 
     def box(top, x=-0.25, id=4, label="box"):
         return Solid(
@@ -393,7 +393,7 @@ class _Arms:
         return {"state": state}
 
     def act(self, action):
-        from openrsi.robotics.perception.robot_state import parse_obs
+        from robouse_rsi.robotics.perception.robot_state import parse_obs
 
         self.grip_floor = self.later.get(self.seq + 1, self.grip_floor)
         for arm in self.q:
@@ -407,8 +407,8 @@ class _Arms:
         return parse_obs(self.obs(), self.seq)
 
     def driver(self):
-        from openrsi.robotics.motion.pose_control.driver import Driver
-        from openrsi.robotics.perception.robot_state import parse_obs
+        from robouse_rsi.robotics.motion.pose_control.driver import Driver
+        from robouse_rsi.robotics.perception.robot_state import parse_obs
 
         return Driver(self, parse_obs(self.obs(), 0))
 
@@ -421,7 +421,7 @@ class _Floor(_Arms):
         self.floor = floor
 
     def act(self, action):
-        from openrsi.robotics.perception.robot_state import parse_obs
+        from robouse_rsi.robotics.perception.robot_state import parse_obs
 
         before = self.q["left"].copy()
         super().act(action)
@@ -477,7 +477,7 @@ def test_open_that_stops_short_says_why():
 def test_status_names_its_arms():
     import pickle
 
-    from openrsi.core.robot_results import ArmStatus, Status
+    from robouse_rsi.core.robot_results import ArmStatus, Status
 
     arm = {
         a: ArmStatus(
@@ -502,8 +502,8 @@ def test_status_names_its_arms():
 def test_left_out_angles_keep_the_asked_ones():
     """R0 filled left-out angles from the pose read back, so a twist from a contact (or a closest
     reachable pose) was carried into every later motion; now they are the angles last asked for."""
-    from openrsi.robotics.motion.pose_control.driver import display_angles
-    from openrsi.robotics.perception.robot_state import parse_obs
+    from robouse_rsi.robotics.motion.pose_control.driver import display_angles
+    from robouse_rsi.robotics.perception.robot_state import parse_obs
 
     arms = _Arms()
     driver = arms.driver()
@@ -523,7 +523,7 @@ def test_half_turn_only_pointing_straight_down(monkeypatch):
     """An open, empty gripper may arrive with its fingers half a turn round only when pointing about
     straight down, and the yaw it arrives at is kept; R0 also turned camera hovers at pitch 60, which
     then saw the table upside down."""
-    from openrsi.robotics.motion.pose_control import driver as motion
+    from robouse_rsi.robotics.motion.pose_control import driver as motion
 
     where = (-0.20, -0.20, TABLE_Z + 0.15)
     driver = _Arms().driver()
@@ -552,8 +552,8 @@ def test_after_a_half_turn_no_new_angles_keep_the_exact_rotation(pitch):
     tilted the other way, 2 x (90 - pitch) degrees off.  3fe2a88 kept the folded angles, so a later
     motion that left the angles out turned the hand 9.7 degrees at pitch 85.  Now a motion that asks
     for no other angles (none, or the printed ones) keeps the exact rotation."""
-    from openrsi.robotics.motion.pose_control.pose import finger_flip
-    from openrsi.robotics.representations.geometry3d import angle_between
+    from robouse_rsi.robotics.motion.pose_control.pose import finger_flip
+    from robouse_rsi.robotics.representations.geometry3d import angle_between
 
     where = (-0.20, -0.20, 0.915)
     exact = finger_flip(rotation_of(pitch, 150.0, 0.0))  # where the half-turn went
@@ -580,7 +580,7 @@ def test_after_a_half_turn_no_new_angles_keep_the_exact_rotation(pitch):
 def test_after_a_half_turn_new_angles_fill_in_from_the_printed_ones():
     """A motion that asks for other angles takes the ones it leaves out from those printed (the
     note's yaw), and turns to exactly those."""
-    from openrsi.robotics.representations.geometry3d import angle_between
+    from robouse_rsi.robotics.representations.geometry3d import angle_between
 
     where = (-0.20, -0.20, 0.915)
     driver = _Arms().driver()
@@ -600,8 +600,8 @@ def test_after_a_half_turn_new_angles_fill_in_from_the_printed_ones():
 def test_angles_print_folded_from_80_degrees():
     """Pointing within 10 degrees of vertical, yaw and roll turn about nearly the same axis: results
     print the fingers' heading as yaw and roll 0 (R0 folded only from 87)."""
-    from openrsi.robotics.motion.pose_control.driver import display_angles
-    from openrsi.robotics.motion.pose_control.pose import angles_of, closing_axis_heading
+    from robouse_rsi.robotics.motion.pose_control.driver import display_angles
+    from robouse_rsi.robotics.motion.pose_control.pose import angles_of, closing_axis_heading
 
     assert display_angles(rotation_of(79.0, 30.0, 40.0)) == angles_of(rotation_of(79.0, 30.0, 40.0))
     for pitch in (80.0, 84.0, 89.0):
@@ -637,7 +637,7 @@ def test_close_that_stays_open_is_not_holding():
     assert jammed.holding is None and "the fingers stayed about fully open" in str(jammed), str(
         jammed
     )
-    from openrsi.core.robot_results import ArmStatus
+    from robouse_rsi.core.robot_results import ArmStatus
 
     status = ArmStatus(
         arm="left",

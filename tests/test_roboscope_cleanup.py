@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from openrsi.evaluation.comparison.acceleration import (
+from robouse_rsi.evaluation.comparison.acceleration import (
     _ensure_port_free,
     _process,
     _process_identity,

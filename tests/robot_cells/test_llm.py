@@ -1,4 +1,4 @@
-# Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
+# Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 """The gateway client (runtime/llm.py) against a local fake gateway: a streamed reply must come out
 exactly like the same reply sent whole, and a stream that fails is retried like any failed request."""
 
@@ -9,7 +9,7 @@ import json
 import threading
 import time
 
-import openrsi.integrations.providers.cell_gateway as llm
+import robouse_rsi.integrations.providers.cell_gateway as llm
 
 SSE, JSON = "text/event-stream; charset=utf-8", "application/json"
 TEXT = "Hello world   é"  # U+2028 is a line break to str.splitlines(), not to the stream
@@ -301,8 +301,8 @@ CLAUDE_STREAM = _events(
 
 def test_claude_reply_and_history():
     """A streamed Messages answer comes out like a chat-completions one, and its content blocks (the
-    from openrsi.memory.context.image_window import Conversationst."""
-    from openrsi.memory.context.image_window import Conversation
+    from robouse_rsi.memory.context.image_window import Conversationst."""
+    from robouse_rsi.memory.context.image_window import Conversation
 
     fake = FakeGateway()
     events = []

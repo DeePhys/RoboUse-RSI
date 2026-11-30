@@ -1,4 +1,4 @@
-# Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
+# Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 """Path clearance (motion/driver.py): goto and its dry run say when the planned path goes into the box
 of a measured Thing below its top - the fingers, or what the arm carries - and a refusal does not offer
 a joint swing that would.  It is only a note.  The Thing the move ends at (grasped, or placed into) is
@@ -12,13 +12,13 @@ import types
 
 import numpy as np
 
-import openrsi.core.robot_results as R
-from openrsi.config.robots.robodojo_x5 import TABLE_Z
-from openrsi.execution.code.cells.host import RobotHost
-from openrsi.robotics.motion.pose_control import ik
-from openrsi.robotics.motion.pose_control.driver import Solid, current, first_hit, path_points
-from openrsi.robotics.motion.pose_control.pose import rotation_of
-from openrsi.robotics.representations.geometry3d import homogeneous
+import robouse_rsi.core.robot_results as R
+from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+from robouse_rsi.execution.code.cells.host import RobotHost
+from robouse_rsi.robotics.motion.pose_control import ik
+from robouse_rsi.robotics.motion.pose_control.driver import Solid, current, first_hit, path_points
+from robouse_rsi.robotics.motion.pose_control.pose import rotation_of
+from robouse_rsi.robotics.representations.geometry3d import homogeneous
 
 from .test_motion import _Arms
 

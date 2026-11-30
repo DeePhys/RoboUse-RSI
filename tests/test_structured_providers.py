@@ -5,13 +5,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.core.services import CallContext, RoleBinding, ServiceSpec
-from openrsi.evaluation.detection.window_review import SCREEN_SCHEMA
-from openrsi.integrations.providers import structured_responses
-from openrsi.integrations.providers.structured_chat import StructuredChatAdapter
-from openrsi.orchestration.agents import StructuredAgent
-from openrsi.orchestration.recovery.planning.window_review import JUDGE_SCHEMA
-from openrsi.runtime.services import ServiceRuntime, builtin_registry
+from robouse_rsi.core.services import CallContext, RoleBinding, ServiceSpec
+from robouse_rsi.evaluation.detection.window_review import SCREEN_SCHEMA
+from robouse_rsi.integrations.providers import structured_responses
+from robouse_rsi.integrations.providers.structured_chat import StructuredChatAdapter
+from robouse_rsi.orchestration.agents import StructuredAgent
+from robouse_rsi.orchestration.recovery.planning.window_review import JUDGE_SCHEMA
+from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
 
 def completed(value):

@@ -1,0 +1,409 @@
+{
+  "scope": "Owned algorithm integrations; source notices and licenses retained.",
+  "sources": [
+    {
+      "repository": "https://github.com/RoboProbe/RoboProbe",
+      "revision": "3c0bc68383a75bf3fa2d7bfc5ab1d1241c7e171e",
+      "license_file": "LICENSE",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_license_verified": true,
+      "locations": [
+        "robouse_rsi/methods/robo_probe",
+        "robouse_rsi/memory/context/motion_images.py",
+        "robouse_rsi/robotics/representations/eef_docs.py",
+        "robouse_rsi/robotics/motion/joint_targets.py",
+        "robouse_rsi/robotics/motion/cartesian.py",
+        "robouse_rsi/memory/ingestion/motion_demonstrations.py",
+        "robouse_rsi/memory/selection/recent_images.py",
+        "robouse_rsi/core/motion.py",
+        "robouse_rsi/integrations/benchmarks/motion",
+        "robouse_rsi/integrations/providers/tool_client.py",
+        "robouse_rsi/integrations/providers/tool_responses.py",
+        "robouse_rsi/integrations/providers/tool_worker.py",
+        "robouse_rsi/config/prompts/roboprobe",
+        "robouse_rsi/config/references/roboprobe",
+        "robouse_rsi/config/motion_planning.py",
+        "robouse_rsi/config/motion_prompts.py",
+        "robouse_rsi/config/motion_batch.py",
+        "robouse_rsi/runtime/hosts/motion",
+        "robouse_rsi/evaluation/metrics/dimension_scores.py",
+        "robouse_rsi/config/robots/robodojo_x5.py",
+        "robouse_rsi/robotics/representations/x5_notes.py"
+      ],
+      "notice": "THIRD_PARTY_NOTICES.md#roboprobe",
+      "modifications": "Shared observation/action contracts, memory selection, provider and benchmark interfaces, execution receipts, recording and dataset export replace standalone runtime and transcript facilities. Task priors and optional reference resources require explicit selection.",
+      "upstream_files": [
+        "policy/RoboDojo_Agent_L3_Inspect",
+        "policy/RoboDojo_Agent_L3_Inspect_EEF"
+      ]
+    },
+    {
+      "repository": "https://github.com/zqc3117/Spotter",
+      "revision": "e90090cbbd625d27f140b771cf72dfe0110b4a9d",
+      "license_file": "licenses/Spotter-MIT.txt",
+      "license_sha256": "29828ade576068fe556ff146806aad2502cb19a3b59db3e4c6b3868dd104520f",
+      "upstream_license_verified": true,
+      "locations": [
+        "robouse_rsi/config/supervision.py",
+        "robouse_rsi/memory/selection/reviews.py",
+        "robouse_rsi/memory/supervision_examples.py",
+        "robouse_rsi/orchestration/supervision/runner.py",
+        "robouse_rsi/orchestration/workflows/window_supervision.py",
+        "robouse_rsi/runtime/hosts/robocasa.py",
+        "robouse_rsi/integrations/benchmarks/observations/robocasa_service.py",
+        "robouse_rsi/integrations/transport/http_rpc.py",
+        "robouse_rsi/memory/__init__.py",
+        "robouse_rsi/memory/definition/schema.py",
+        "robouse_rsi/memory/storage/store.py",
+        "robouse_rsi/utils/io/yaml.py",
+        "robouse_rsi/integrations/benchmarks/control/robocasa.py"
+      ],
+      "notice": "THIRD_PARTY_NOTICES.md#spotter",
+      "modifications": "Supervision, review-history selection, recovery and example preparation use shared roles, memory, benchmark control and recording. RoboDojo presets adapt the method beyond its original RoboCasa protocol; demonstration banks are separate downloads.",
+      "upstream_files": [
+        "recovery_explore/__init__.py",
+        "recovery_explore/env_service.py",
+        "recovery_explore/primitives.py",
+        "recovery_explore/rpc_transport.py",
+        "recovery_explore/memory_bank/_yamlish.py",
+        "recovery_explore/memory_bank/manager.py",
+        "recovery_explore/memory_bank/schema.py"
+      ],
+      "upstream_files_note": "RPent-derived subset identified by upstream THIRD_PARTY_NOTICES; not the entire Spotter adaptation.",
+      "license_exceptions": [
+        {
+          "locations": [
+            "robouse_rsi/runtime/hosts/robocasa.py",
+            "robouse_rsi/integrations/benchmarks/observations/robocasa_service.py",
+            "robouse_rsi/integrations/transport/http_rpc.py",
+            "robouse_rsi/memory/__init__.py",
+            "robouse_rsi/memory/definition/schema.py",
+            "robouse_rsi/memory/storage/store.py",
+            "robouse_rsi/utils/io/yaml.py",
+            "robouse_rsi/integrations/benchmarks/control/robocasa.py"
+          ],
+          "license_file": "LICENSE",
+          "copyright": "Copyright 2026 The RPent Authors",
+          "evidence": "https://github.com/zqc3117/Spotter/blob/e90090cbbd625d27f140b771cf72dfe0110b4a9d/THIRD_PARTY_NOTICES.md",
+          "upstream_files": [
+            "recovery_explore/env_service.py",
+            "recovery_explore/rpc_transport.py",
+            "recovery_explore/__init__.py",
+            "recovery_explore/primitives.py",
+            "recovery_explore/memory_bank/_yamlish.py",
+            "recovery_explore/memory_bank/manager.py",
+            "recovery_explore/memory_bank/schema.py"
+          ],
+          "note": "These upstream files are explicitly distributed under Apache-2.0. Preserve this exception after splitting the host, observation mixin and transport."
+        }
+      ]
+    },
+    {
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "d1a2a24dc4c528a652b359fd689398530ef941d8",
+      "license_file": "LICENSE",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_license_verified": true,
+      "notice": "THIRD_PARTY_NOTICES.md#hexashell",
+      "locations": [
+        "robouse_rsi/robotics/motion/shell_motion"
+      ],
+      "optional_task_pack": {
+        "name": "robodojo-shell",
+        "descriptor": "robouse_rsi/config/assets/task-packs.json",
+        "contents": "Task tools, recipes, manuals and original license/notice; prepared outside the core package."
+      },
+      "upstream_license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "license_note": "Root LICENSE contains the same Apache-2.0 terms as the upstream license, with whitespace-only formatting differences.",
+      "modifications": "Public shell motion helpers use shared benchmark control and recording, conservative path-cost estimates and route tracking. Task-specific tools, recipes and manuals are optional external resources; private services and unreleased tool evolution are excluded."
+    },
+    {
+      "repository": "https://github.com/DAGroup-PKU/PyRUA-Lean",
+      "revision": "a8ed9fab9084c971d684136faf6d21e1afabd5b0",
+      "license_file": "LICENSE",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_license_verified": true,
+      "notice": "THIRD_PARTY_NOTICES.md#pyrua-lean",
+      "locations": [
+        "robouse_rsi/execution/code/primitives",
+        "robouse_rsi/execution/code/presentation/policy.py",
+        "robouse_rsi/execution/code/presentation/prompt.py",
+        "robouse_rsi/robotics/motion/x5_kinematics.py",
+        "robouse_rsi/robotics/perception/rgb_geometry.py",
+        "robouse_rsi/orchestration/workflows/code_dialogue.py",
+        "robouse_rsi/execution/code/native",
+        "robouse_rsi/integrations/models/sam3_local.py",
+        "robouse_rsi/config/prompts/python_cells",
+        "robouse_rsi/integrations/providers/code_chat.py",
+        "robouse_rsi/execution/code/dialogue",
+        "robouse_rsi/integrations/providers/code_protocol.py",
+        "robouse_rsi/config/robots/robodojo_x5.py",
+        "robouse_rsi/robotics/perception/robot_state.py"
+      ],
+      "upstream_license_sha256": "4135cedb444c19860a53c85dc984b9c0a9644cba632c8ef44c45cbb1f88699b2",
+      "license_note": "Root LICENSE contains the same Apache-2.0 terms as the upstream license, with whitespace-only formatting differences.",
+      "modifications": "Online cells and RoboDojo RGB algorithms use shared model services, recording, native control and bounded policy delegation. The pi0_pick interface retains the upstream instruction and grasp-stop semantics. No upstream MCP server, alternate benchmark host, training loop or RoboColiseum/GenieSim asset is imported.",
+      "upstream_files": [
+        "src/pyrualean/robodojo.py",
+        "src/pyrualean/hosts/rpent_robodojo.py"
+      ]
+    },
+    {
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "e0190ddb757955131578e9f9071f4ee8e7113f7a",
+      "license_file": "LICENSE",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_license_verified": true,
+      "notice": "THIRD_PARTY_NOTICES.md#hexashell",
+      "locations": [
+        "robouse_rsi/robotics/representations/geometry3d.py",
+        "robouse_rsi/robotics/motion/pose_control/chain.py",
+        "robouse_rsi/robotics/motion/pose_control/driver.py",
+        "robouse_rsi/robotics/motion/pose_control/ik.py",
+        "robouse_rsi/robotics/motion/pose_control/pose.py",
+        "robouse_rsi/robotics/motion/pose_control/rig.py",
+        "robouse_rsi/memory/context/image_window.py",
+        "robouse_rsi/robotics/perception/multiview/cameras.py",
+        "robouse_rsi/robotics/perception/multiview/depth.py",
+        "robouse_rsi/robotics/perception/multiview/hull.py",
+        "robouse_rsi/robotics/perception/multiview/matching.py",
+        "robouse_rsi/robotics/perception/multiview/overlay.py",
+        "robouse_rsi/robotics/perception/multiview/rim.py",
+        "robouse_rsi/robotics/perception/multiview/robotmask.py",
+        "robouse_rsi/robotics/perception/multiview/scene.py",
+        "robouse_rsi/robotics/perception/multiview/spots.py",
+        "robouse_rsi/robotics/perception/robot_state.py",
+        "robouse_rsi/execution/tools/robot_cells.py",
+        "robouse_rsi/config/robots/robodojo_x5.py",
+        "robouse_rsi/core/robot_errors.py",
+        "robouse_rsi/core/robot_results.py",
+        "robouse_rsi/integrations/isolation/python_cells.py",
+        "robouse_rsi/integrations/models/sam3_candidates.py",
+        "robouse_rsi/integrations/providers/cell_gateway.py",
+        "robouse_rsi/integrations/transport/cell_kernel.py",
+        "robouse_rsi/execution/code/kernel/host.py",
+        "robouse_rsi/execution/code/kernel/worker.py",
+        "robouse_rsi/execution/code/cells/host.py",
+        "robouse_rsi/config/prompts/robot_cells",
+        "robouse_rsi/orchestration/workflows/robot_cells.py",
+        "tests/robot_cells"
+      ],
+      "exclusions": [
+        "task skills",
+        "score ladders",
+        "run histories",
+        "benchmark assets",
+        "model weights",
+        "upstream deployment servers"
+      ],
+      "upstream_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "modifications": "Robot cells, motion, RGB geometry, result contracts and image-window selection use RoboUse-RSI native-action bridging, main-thread execution, model services, recording and dataset export. Skills and score descriptions are explicit user inputs; geometry assets are downloaded separately with their licenses.",
+      "module_mapping": {
+        "hexashell.errors": "robouse_rsi.core.robot_errors",
+        "hexashell.geometry": "robouse_rsi.robotics.representations.geometry3d",
+        "hexashell.world": "robouse_rsi.config.robots.robodojo_x5",
+        "hexashell.state": "robouse_rsi.robotics.perception.robot_state",
+        "hexashell.robot.results": "robouse_rsi.core.robot_results",
+        "hexashell.robot.proxy": "robouse_rsi.execution.tools.robot_cells",
+        "hexashell.robot.host": "robouse_rsi.execution.code.cells.host",
+        "hexashell.runtime.conversation": "robouse_rsi.memory.context.image_window",
+        "hexashell.runtime.llm": "robouse_rsi.integrations.providers.cell_gateway",
+        "hexashell.kernel.host": "robouse_rsi.execution.code.kernel.host",
+        "hexashell.kernel.worker": "robouse_rsi.execution.code.kernel.worker",
+        "hexashell.kernel.sandbox": "robouse_rsi.integrations.isolation.python_cells",
+        "hexashell.kernel.wire": "robouse_rsi.integrations.transport.cell_kernel",
+        "hexashell.motion.chain": "robouse_rsi.robotics.motion.pose_control.chain",
+        "hexashell.motion.driver": "robouse_rsi.robotics.motion.pose_control.driver",
+        "hexashell.motion.ik": "robouse_rsi.robotics.motion.pose_control.ik",
+        "hexashell.motion.pose": "robouse_rsi.robotics.motion.pose_control.pose",
+        "hexashell.motion.rig": "robouse_rsi.robotics.motion.pose_control.rig",
+        "hexashell.vision.cameras": "robouse_rsi.robotics.perception.multiview.cameras",
+        "hexashell.vision.depth": "robouse_rsi.robotics.perception.multiview.depth",
+        "hexashell.vision.hull": "robouse_rsi.robotics.perception.multiview.hull",
+        "hexashell.vision.matching": "robouse_rsi.robotics.perception.multiview.matching",
+        "hexashell.vision.overlay": "robouse_rsi.robotics.perception.multiview.overlay",
+        "hexashell.vision.rim": "robouse_rsi.robotics.perception.multiview.rim",
+        "hexashell.vision.robotmask": "robouse_rsi.robotics.perception.multiview.robotmask",
+        "hexashell.vision.scene": "robouse_rsi.robotics.perception.multiview.scene",
+        "hexashell.vision.spots": "robouse_rsi.robotics.perception.multiview.spots",
+        "hexashell.vision.sam3_client": "robouse_rsi.integrations.models.sam3_candidates"
+      }
+    },
+    {
+      "repository": "https://github.com/EMERGE-Policy/EMERGE-Policy",
+      "revision": "d6d0a2e2016ce363be8a9c5352c849a161291aef",
+      "license_file": "LICENSE",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "upstream_license_verified": true,
+      "notice": "THIRD_PARTY_NOTICES.md#emerge-policy",
+      "license_note": "Pinned docs/LICENSE is Apache-2.0; pyproject.toml says MIT. Both statements are recorded; no replacement license is assigned.",
+      "locations": [
+        "robouse_rsi/memory/knowledge/documents.py",
+        "robouse_rsi/config/prompts/emerge",
+        "robouse_rsi/evaluation/verification/subgoal.py",
+        "robouse_rsi/orchestration/workflows/verified_agent.py",
+        "robouse_rsi/orchestration/planning/verified_plan.py",
+        "robouse_rsi/orchestration/agents/planned.py",
+        "robouse_rsi/orchestration/assembly/plan_control.py",
+        "robouse_rsi/evaluation/verification/plan.py",
+        "robouse_rsi/orchestration/agents/perception.py",
+        "robouse_rsi/orchestration/assembly/perception.py",
+        "robouse_rsi/orchestration/planning/control.py",
+        "robouse_rsi/orchestration/planning/prompts.py"
+      ],
+      "modifications": "Knowledge loading, planning and verification use explicit workspaces, injected model roles, bounded recovery and shared tool execution/recording. Skill frontmatter uses the RoboUse-RSI namespace. Policy delegation follows the upstream executor design without copying additional executor source.",
+      "upstream_files": [
+        "Emerge/agent/skills.py"
+      ],
+      "design_reference_files": [
+        "robot/vla/mujoco_policy_executor.py"
+      ],
+      "copied_or_adapted": [
+        "Emerge/agent/skills.py",
+        "coordination and verification design",
+        "generic planning/operation/verification prompts"
+      ]
+    },
+    {
+      "repository": "https://github.com/RLinf/RPent",
+      "revision": "0e406bb96d670d0c18a4cea9a6ea047119661d19",
+      "license_file": "LICENSE",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "notice": "THIRD_PARTY_NOTICES.md#rpent",
+      "copyright": "Copyright 2026 The RPent Authors.",
+      "upstream_files": [
+        "rpent/memory/manager.py",
+        "robots/robodojo/tools.py",
+        "robots/libero/tools.py",
+        "robots/robodojo/agent_support.py",
+        "robots/robodojo/flash/grounding.py",
+        "robots/robodojo/flash/plan.py",
+        "robots/robodojo/flash/generate.py",
+        "robots/robodojo/flash/replay.py",
+        "rpent/robots/components/sam3_server.py",
+        "robots/robodojo/prompts/system.py",
+        "rpent/robots/components/pi05_vla_server.py",
+        "robots/libero/prompts/evaluate.py"
+      ],
+      "locations": [
+        "robouse_rsi/evaluation/detection/grasp_stop.py",
+        "robouse_rsi/integrations/benchmarks/control/dual_arm_primitives.py",
+        "robouse_rsi/integrations/benchmarks/control/libero.py",
+        "robouse_rsi/integrations/benchmarks/control/position_ik.py",
+        "robouse_rsi/integrations/models/pi05_rlinf.py",
+        "robouse_rsi/integrations/models/segmentation.py",
+        "robouse_rsi/learning/distillation/grounded_plan.py",
+        "robouse_rsi/memory/knowledge/grounded_plan.py",
+        "robouse_rsi/memory/protocols/layered_files.py",
+        "robouse_rsi/memory/storage/corpus.py",
+        "robouse_rsi/orchestration/agents/grounded_plan.py",
+        "robouse_rsi/robotics/perception/mask_anchor.py"
+      ],
+      "modifications": "Experience validation/publication, manipulation stopping rules, depth projection, position IK, grounded plans and SAM3 selection use RoboUse-RSI lifecycle, service, memory and recording contracts. Checkpoint layout and step/chunk budgets are explicit. No RPent package is imported at runtime."
+    },
+    {
+      "repository": "https://github.com/Mosi-AI/RoboICL",
+      "revision": "17b379a6deea33f71bd31e05bd60d1daf627acfb",
+      "license_file": "licenses/RoboICL-MIT.txt",
+      "license_sha256": "f9ab1c60939b0bf565f4eb06df7bc87ab14753f20b7f2af74ed598a3b78cefaf",
+      "locations": [
+        "robouse_rsi/config/icl.py",
+        "robouse_rsi/config/icl_tasks.py",
+        "robouse_rsi/config/image_profiles.py",
+        "robouse_rsi/config/reference_setting.py",
+        "robouse_rsi/config/robots/robodojo_observation.py",
+        "robouse_rsi/evaluation/detection/action_tracking.py",
+        "robouse_rsi/execution/policies/action_dialogue.py",
+        "robouse_rsi/execution/policies/failure.py",
+        "robouse_rsi/execution/policies/icl/rollout.py",
+        "robouse_rsi/execution/policies/instructions.py",
+        "robouse_rsi/execution/policies/model_session.py",
+        "robouse_rsi/execution/policies/requests.py",
+        "robouse_rsi/integrations/benchmarks/camera_calibration.py",
+        "robouse_rsi/integrations/benchmarks/camera_readiness.py",
+        "robouse_rsi/integrations/benchmarks/observations/action_dialogue.py",
+        "robouse_rsi/integrations/benchmarks/references/robodojo/dialogue.py",
+        "robouse_rsi/integrations/benchmarks/references/robodojo/reference_bundle.py",
+        "robouse_rsi/integrations/benchmarks/references/robodojo/reference_checks.py",
+        "robouse_rsi/integrations/benchmarks/references/robodojo/reference_data.py",
+        "robouse_rsi/integrations/benchmarks/references/robodojo/reference_observations.py",
+        "robouse_rsi/integrations/benchmarks/references/robodojo/reference_prepare.py",
+        "robouse_rsi/integrations/providers/responses_http.py",
+        "robouse_rsi/integrations/providers/responses_protocol.py",
+        "robouse_rsi/memory/context/cache.py",
+        "robouse_rsi/memory/context/camera_prompt.py",
+        "robouse_rsi/memory/context/image_budget.py",
+        "robouse_rsi/memory/context/observation_images.py",
+        "robouse_rsi/memory/context/reference_messages.py",
+        "robouse_rsi/memory/protocols/tool_calls.py",
+        "robouse_rsi/memory/selection/sparse.py",
+        "robouse_rsi/memory/selection/trajectory.py",
+        "robouse_rsi/methods/robo_icl/memory.py",
+        "robouse_rsi/methods/robo_icl/policy.py",
+        "robouse_rsi/methods/robo_icl/prompt_rendering.py",
+        "robouse_rsi/robotics/representations/conversion.py",
+        "robouse_rsi/runtime/hosts/robodojo.py",
+        "robouse_rsi/runtime/launch/icl.py",
+        "robouse_rsi/runtime/recording/policy.py",
+        "robouse_rsi/runtime/validation/camera.py",
+        "robouse_rsi/utils/image/calibration.py",
+        "robouse_rsi/utils/image/processing.py"
+      ],
+      "notice": "THIRD_PARTY_NOTICES.md#roboicl",
+      "modifications": "Trajectory selection, camera context and action dialogue are adapted to shared RoboUse-RSI interfaces.",
+      "upstream_license_verified": true
+    },
+    {
+      "repository": "https://github.com/robodojo-benchmark/RoboDojo",
+      "revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+      "license_file": "licenses/RoboDojo-MIT.txt",
+      "license_sha256": "4f2b6958d25115c1bc461044e022889852d9e3a9bb854ab581c416514b9984a0",
+      "locations": [
+        "robouse_rsi/integrations/benchmarks/control/robodojo_execution.py",
+        "robouse_rsi/integrations/benchmarks/observations/robodojo_capture.py"
+      ],
+      "notice": "THIRD_PARTY_NOTICES.md#robodojo",
+      "modifications": "Observation capture and action execution fragments use RoboUse-RSI benchmark contracts; simulator and assets remain external.",
+      "upstream_license_verified": true
+    },
+    {
+      "repository": "https://github.com/XPolicyLab/XPolicyLab",
+      "revision": null,
+      "license_file": "LICENSE",
+      "license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "locations": [
+        "robouse_rsi/integrations/models/openwam.py",
+        "robouse_rsi/integrations/models/pi05_openpi.py",
+        "robouse_rsi/integrations/models/state.py",
+        "robouse_rsi/utils/image/dataset.py"
+      ],
+      "notice": "THIRD_PARTY_NOTICES.md#xpolicylab",
+      "modifications": "Image preprocessing and model input/state adapters use RoboUse-RSI model contracts.",
+      "revision_status": "Original adaptation revision was not recorded. License checked against local upstream checkout 5d0be1499634d3176258c8f2e31f5fe816497b0a; this is not asserted to be the adaptation base.",
+      "upstream_license_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ],
+  "path_base": "repository root (also preserved within the distribution license directory)",
+  "design_references": [
+    {
+      "repository": "https://github.com/Einsia/EmbodiedEvo",
+      "upstream_revision": "689a09b419d2555bf94f7345f58c62969a43739e",
+      "project_license": "No project license identified at the referenced revision.",
+      "implementation": "Independently authored workspace-session-v1 Skills/Lessons snapshots and RoboUse-RSI execution interfaces; the shared Apache-licensed cell kernel supplies code execution.",
+      "locations": [
+        "robouse_rsi/memory/knowledge/workspace.py",
+        "robouse_rsi/execution/code/session.py",
+        "robouse_rsi/orchestration/campaign",
+        "robouse_rsi/methods/embodied_evo"
+      ],
+      "not_copied": [
+        "upstream prompts",
+        "learned skills/lessons",
+        "task recipes",
+        "orchestrator source",
+        "simulator source",
+        "worker and snippet implementations"
+      ]
+    }
+  ]
+}

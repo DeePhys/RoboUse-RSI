@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.config.method import load_method, prepare_method
-from openrsi.methods.catalog import METHODS_ROOT, create
-from openrsi.orchestration.recovery.planning.window_review import PlanReviewStrategy
+from robouse_rsi.config.method import load_method, prepare_method
+from robouse_rsi.methods.catalog import METHODS_ROOT, create
+from robouse_rsi.orchestration.recovery.planning.window_review import PlanReviewStrategy
 
 
 def write(path, value):
@@ -74,7 +74,7 @@ def test_copied_method_criteria_and_recovery_change_real_supervision(tmp_path, m
     directory = create("supervision_choices", source="spotter", root=tmp_path)
     criterion = {"factory": f"{__name__}:ImmediateRisk"}
     recovery = {"factory": f"{__name__}:CloseGripper"}
-    from openrsi.config.documents import load_mapping
+    from robouse_rsi.config.documents import load_mapping
 
     settings = load_mapping(directory / "settings.yaml")
     settings["components"]["intervention_rules"]["verification"]["supervision"].update(
@@ -101,7 +101,7 @@ def test_copied_method_criteria_and_recovery_change_real_supervision(tmp_path, m
 
 class InvalidRecovery(PlanReviewStrategy):
     def intervene(self, request):
-        from openrsi.core.types import Action, ActionChunk
+        from robouse_rsi.core.types import Action, ActionChunk
 
         decision = super().intervene(request)
         if decision.action is None:
@@ -141,8 +141,8 @@ def test_custom_recovery_cannot_bypass_execution_contract(tmp_path, monkeypatch)
 
 
 def test_role_guidance_does_not_offer_repairs_during_verification():
-    from openrsi.config.context import ReviewPresentation, review_templates
-    from openrsi.orchestration.supervision.context import review_payload
+    from robouse_rsi.config.context import ReviewPresentation, review_templates
+    from robouse_rsi.orchestration.supervision.context import review_payload
 
     config = prepare_method(METHODS_ROOT / "spotter/settings.yaml").config
     templates = review_templates(config["supervision"]["prompt_files"])
@@ -160,12 +160,12 @@ def test_role_guidance_does_not_offer_repairs_during_verification():
 
 
 def test_robot_api_selection_changes_prompt_and_rejects_unselected_call_before_motion():
-    from openrsi.config.robot_cells import RobotCellsConfig
-    from openrsi.execution.code.cells.episode import task_prompt
-    from openrsi.execution.code.cells.host import RobotHost
-    from openrsi.execution.code.kernel.host import CallFailed
-    from openrsi.execution.tools.robot_api import PUBLIC, select_api
-    from openrsi.execution.tools.robot_cells import Robot
+    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.execution.code.cells.episode import task_prompt
+    from robouse_rsi.execution.code.cells.host import RobotHost
+    from robouse_rsi.execution.code.kernel.host import CallFailed
+    from robouse_rsi.execution.tools.robot_api import PUBLIC, select_api
+    from robouse_rsi.execution.tools.robot_cells import Robot
 
     config = RobotCellsConfig(robot_api=["state"])
     prompt, _, _ = task_prompt(SimpleNamespace(_task=lambda: "inspect"), config)

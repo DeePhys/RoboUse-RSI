@@ -9,9 +9,9 @@ from unittest.mock import Mock
 import pytest
 from omegaconf import OmegaConf
 
-from openrsi.evaluation.runners import robodojo as evaluation
-from openrsi.integrations.benchmarks import robodojo_adapter as adapter
-from openrsi.runtime.hosts.kit_args import disable_hang_dialog
+from robouse_rsi.evaluation.runners import robodojo as evaluation
+from robouse_rsi.integrations.benchmarks import robodojo_adapter as adapter
+from robouse_rsi.runtime.hosts.kit_args import disable_hang_dialog
 
 
 @pytest.mark.parametrize("fail", [False, True])

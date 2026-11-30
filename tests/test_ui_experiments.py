@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from openrsi.runtime.recording import ExperimentRecorder
-from openrsi.runtime.ui_experiments import ExperimentLauncher
-from openrsi.ui.server import DashboardServer
+from robouse_rsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.runtime.ui_experiments import ExperimentLauncher
+from robouse_rsi.ui.server import DashboardServer
 
 
 def launcher(tmp_path, source="print('experiment')", timeout=5):

@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from openrsi.assets import download_models
+from robouse_rsi.assets import download_models
 
 
 def test_file_download_resumes_each_range_and_skips_verified_assets(tmp_path, monkeypatch):

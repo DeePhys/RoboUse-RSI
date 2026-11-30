@@ -1,4 +1,4 @@
-# Adapted from HexaShell e0190dd (Apache-2.0); see licenses/HexaShell-NOTICE.txt.
+# Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 """Measuring an object again after a hand carried it (vision/scene.py, robot/host.py): the host tells the
 scene when a close catches something and when the hand lets go, and a re-measure looks where the hand set
 it down; one that finds nothing there takes the nearest outline of the words that shows no other Thing.
@@ -11,12 +11,12 @@ import math
 
 import numpy as np
 
-from openrsi.config.robots.robodojo_x5 import ARMS, GRASP_REACH, TABLE_Z
-from openrsi.execution.code.cells.host import RobotHost
-from openrsi.robotics.motion.pose_control.chain import slide
-from openrsi.robotics.perception.multiview.scene import Scene
-from openrsi.robotics.perception.robot_state import parse_obs
-from openrsi.robotics.representations.geometry3d import homogeneous, rot_z
+from robouse_rsi.config.robots.robodojo_x5 import ARMS, GRASP_REACH, TABLE_Z
+from robouse_rsi.execution.code.cells.host import RobotHost
+from robouse_rsi.robotics.motion.pose_control.chain import slide
+from robouse_rsi.robotics.perception.multiview.scene import Scene
+from robouse_rsi.robotics.perception.robot_state import parse_obs
+from robouse_rsi.robotics.representations.geometry3d import homogeneous, rot_z
 
 from .fakes import FakeTable
 from .test_vision import OutlinesByColour, _Host, _hover_q, on_table

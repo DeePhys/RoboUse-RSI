@@ -86,7 +86,7 @@ def test_history_batches_reduce_requests_without_losing_events(server, recording
 
 
 def test_history_batches_still_respect_byte_budget(server, recording, monkeypatch):
-    monkeypatch.setattr("openrsi.evaluation.records.live.MAX_BATCH_BYTES", 4096)
+    monkeypatch.setattr("robouse_rsi.evaluation.records.live.MAX_BATCH_BYTES", 4096)
     episode = recording.episode()
     for index in range(20):
         episode.event("runtime", "test.record", data={"index": index, "text": "x" * 500})

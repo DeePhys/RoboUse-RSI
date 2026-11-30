@@ -11,13 +11,13 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from openrsi.config.robots.robodojo_x5 import JOINT_CHANNELS
-from openrsi.core.motion import ActionSpec, Observation
-from openrsi.integrations.benchmarks.motion.trace import measured_flange_poses
-from openrsi.methods.robo_probe.policy.eef import EefAgentPolicy
-from openrsi.robotics.motion import cartesian as pose
-from openrsi.robotics.representations.eef_docs import ARX_X5_EEF_DOCS
-from openrsi.utils.source_revision import source_revision
+from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.core.motion import ActionSpec, Observation
+from robouse_rsi.integrations.benchmarks.motion.trace import measured_flange_poses
+from robouse_rsi.methods.robo_probe.policy.eef import EefAgentPolicy
+from robouse_rsi.robotics.motion import cartesian as pose
+from robouse_rsi.robotics.representations.eef_docs import ARX_X5_EEF_DOCS
+from robouse_rsi.utils.source_revision import source_revision
 
 TOP_DOWN = list(pose.TOP_DOWN_QUAT_WXYZ)
 
@@ -132,7 +132,7 @@ def build(client, planner, env=None):
 
 
 def test_reference_eef_budget_allows_170_calls_before_adapter_stops():
-    from openrsi.runtime.hosts.motion.host import apply_reference_defaults
+    from robouse_rsi.runtime.hosts.motion.host import apply_reference_defaults
 
     client = RecordingClient(
         [response("move_eef", {"targets": {"right_gripper": 0.5}}) for _ in range(170)]
@@ -949,7 +949,7 @@ def test_an_unreadable_flange_pose_is_named_unavailable_not_dropped():
 
 
 def test_a_missing_flange_pose_is_infrastructure_not_a_model_error():
-    from openrsi.core.motion import (
+    from robouse_rsi.core.motion import (
         InfrastructureFailure,
     )
 
@@ -1019,8 +1019,11 @@ def test_the_trace_records_the_measured_flange_poses():
 
 
 def test_eef_docs_replace_the_joint_cheatsheet_and_keep_mounting():
-    from openrsi.robotics.representations.eef_docs import ARX_X5_EEF_DOCS, eef_docs_from_joint_docs
-    from openrsi.robotics.representations.x5_notes import ARX_X5_JOINT_DOCS
+    from robouse_rsi.robotics.representations.eef_docs import (
+        ARX_X5_EEF_DOCS,
+        eef_docs_from_joint_docs,
+    )
+    from robouse_rsi.robotics.representations.x5_notes import ARX_X5_JOINT_DOCS
 
     mounting = (
         "RoboDojo mounting (base poses are fixed embodiment configuration):\n"

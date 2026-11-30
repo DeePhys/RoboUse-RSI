@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 from PIL import Image
 
-from openrsi.cli.main import main
-from openrsi.integrations.providers import codex_judge
+from robouse_rsi.cli.main import main
+from robouse_rsi.integrations.providers import codex_judge
 
 
 @pytest.fixture

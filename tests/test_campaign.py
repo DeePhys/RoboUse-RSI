@@ -6,13 +6,14 @@ from pathlib import Path
 from threading import Event
 
 import pytest
+from external_assets import asset_file
 
-from openrsi.config.campaign import load_campaign, validate_campaign
-from openrsi.orchestration.campaign.runner import CampaignRunner, run_campaign
+from robouse_rsi.config.campaign import load_campaign, validate_campaign
+from robouse_rsi.orchestration.campaign.runner import CampaignRunner, run_campaign
 
 
 def example():
-    return load_campaign("openrsi/config/embodied_evo.campaign.yaml")
+    return load_campaign(asset_file("robouse_rsi/config/embodied_evo.campaign.yaml"))
 
 
 class FixtureExecutor:
@@ -25,7 +26,7 @@ class FixtureExecutor:
         pass
 
     def run(self, config, directory, *, reset, cancel):
-        from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
+        from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 
         directory.mkdir(parents=True)
         spec = config["code_session"]
@@ -137,7 +138,7 @@ def test_test_mutation_is_detected(tmp_path):
 
 
 def test_experience_protocol_preserves_published_files_only(tmp_path):
-    from openrsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
 
     store = CampaignKnowledge(tmp_path, {"memory": "experience_corpus"})
     root = store.root("memory") / "working"
@@ -157,10 +158,10 @@ def test_experience_protocol_preserves_published_files_only(tmp_path):
 
 
 def test_campaign_uses_actual_agent_runtime_and_dialogue_recorder(tmp_path, monkeypatch):
-    from openrsi.core.recording import record_evidence
-    from openrsi.core.services import AdapterRegistry, BaseAdapter
-    from openrsi.core.types import EpisodeResult, Observation
-    from openrsi.runtime.services.objects import ObjectAdapter
+    from robouse_rsi.core.recording import record_evidence
+    from robouse_rsi.core.services import AdapterRegistry, BaseAdapter
+    from robouse_rsi.core.types import EpisodeResult, Observation
+    from robouse_rsi.runtime.services.objects import ObjectAdapter
 
     seen, closed = [], []
 
@@ -219,10 +220,10 @@ def test_campaign_uses_actual_agent_runtime_and_dialogue_recorder(tmp_path, monk
     from importlib import import_module
 
     import_module(
-        "openrsi.orchestration.assembly.agent"
+        "robouse_rsi.orchestration.assembly.agent"
     )  # Load normal registry before the test override.
 
-    monkeypatch.setattr("openrsi.runtime.services.builtin_registry", lambda: registry)
+    monkeypatch.setattr("robouse_rsi.runtime.services.builtin_registry", lambda: registry)
     cfg = example()
     for stage in cfg["stages"]:
         if "config" in stage:
@@ -236,14 +237,14 @@ def test_campaign_uses_actual_agent_runtime_and_dialogue_recorder(tmp_path, monk
     records = list((tmp_path / "campaign" / "trials").glob("*/episodes/episode_000/llm/*.json"))
     assert len(records) == 6
     assert all(json.loads(path.read_text())["usage"]["input_tokens"] == 5 for path in records)
-    from openrsi.evaluation.records.live import LiveExperiments
+    from robouse_rsi.evaluation.records.live import LiveExperiments
 
     discovered = LiveExperiments(tmp_path / "campaign").discover()
     assert len(discovered["runs"]) == 3 and not discovered["errors"]
 
 
 def test_exploration_cells_are_unique_across_stages(tmp_path):
-    from openrsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
 
     store = CampaignKnowledge(tmp_path / "knowledge", {"memory": "experience_corpus"})
     cells = []
@@ -265,15 +266,15 @@ def test_registered_trial_executor_loads_only_selected_plugin(tmp_path, monkeypa
         loaded.append((group, name))
         return [SimpleNamespace(load=lambda: lambda: executor)]
 
-    monkeypatch.setattr("openrsi.orchestration.campaign.runner.entry_points", entries)
+    monkeypatch.setattr("robouse_rsi.orchestration.campaign.runner.entry_points", entries)
     cfg = {"stages": [{"name": "external", "executor": "external", "config": {}}]}
     runner = CampaignRunner(cfg, tmp_path / "run")
     assert runner.executor(cfg["stages"][0]) is executor
-    assert loaded == [("openrsi.trial_executors", "external")]
+    assert loaded == [("robouse_rsi.trial_executors", "external")]
 
 
 def test_index_alone_is_not_transferable_experience(tmp_path):
-    from openrsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
 
     store = CampaignKnowledge(tmp_path, {"memory": "experience_corpus"})
     root = store.root("memory") / "working"

@@ -5,8 +5,8 @@ from dataclasses import asdict
 
 import pytest
 
-from openrsi.core.decisions import Capability
-from openrsi.learning.distillation.frozen_plan import freeze_plan
+from robouse_rsi.core.decisions import Capability
+from robouse_rsi.learning.distillation.frozen_plan import freeze_plan
 
 
 @pytest.mark.parametrize(

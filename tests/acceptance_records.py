@@ -8,8 +8,8 @@ from urllib.parse import urlencode
 
 import numpy as np
 
-from openrsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
-from openrsi.ui.server import DashboardServer
+from robouse_rsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
+from robouse_rsi.ui.server import DashboardServer
 
 
 def check_products(
@@ -41,7 +41,7 @@ def check_products(
         assert counts[product] == expected, (product, counts, data)
         for segment in data[product]:
             dataset = LeRobotDataset(
-                "openrsi/acceptance", root=base / segment["path"], video_backend="pyav"
+                "robouse_rsi/acceptance", root=base / segment["path"], video_backend="pyav"
             )
             assert len(dataset) == segment["frames"]
             camera_keys = tuple(sorted(dataset.meta.video_keys))

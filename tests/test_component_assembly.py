@@ -9,13 +9,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.core.decisions import Decision, ToolCall, ToolExecutionContext
-from openrsi.core.types import Observation
-from openrsi.execution.tools.access import ToolView
-from openrsi.execution.tools.capabilities import CapabilityRegistry
-from openrsi.execution.tools.knowledge import register_knowledge_tools
-from openrsi.memory.context.builder import MemoryContext
-from openrsi.memory.knowledge.workspace import WorkspaceKnowledge
+from robouse_rsi.core.decisions import Decision, ToolCall, ToolExecutionContext
+from robouse_rsi.core.types import Observation
+from robouse_rsi.execution.tools.access import ToolView
+from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.execution.tools.knowledge import register_knowledge_tools
+from robouse_rsi.memory.context.builder import MemoryContext
+from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 
 
 def invoke(tools, name, arguments=None):
@@ -51,7 +51,7 @@ def test_knowledge_is_shared_by_callers_and_frozen_without_code_session(tmp_path
 def test_code_session_uses_an_injected_store_without_owning_tool_registration(tmp_path):
     from test_native_methods import Robot, context
 
-    from openrsi.execution.code.session import PersistentCodeSession
+    from robouse_rsi.execution.code.session import PersistentCodeSession
 
     knowledge = WorkspaceKnowledge(
         tmp_path / "working", access="write", frozen_root=tmp_path / "frozen"
@@ -98,14 +98,27 @@ def test_context_can_hide_history_without_losing_executed_evidence():
 
 @pytest.mark.parametrize("with_code", [False, True])
 def test_copied_python_recipe_runs_with_local_prompt_and_context(tmp_path, monkeypatch, with_code):
-    import openrsi.methods
-    from openrsi.config.agent import validate_config
-    from openrsi.config.method import prepare_method
-    from openrsi.methods.catalog import create
-    from openrsi.orchestration.assembly.agent import assemble
+    from shutil import copytree
 
-    directory = create("assembly_fixture", root=tmp_path)
-    monkeypatch.setattr(openrsi.methods, "__path__", [str(tmp_path), *openrsi.methods.__path__])
+    from external_assets import asset_file
+
+    import robouse_rsi.methods
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.method import prepare_method
+    from robouse_rsi.orchestration.assembly.agent import assemble
+
+    directory = tmp_path / "assembly_fixture"
+    copytree(asset_file("robouse_rsi/methods/example"), directory)
+    settings = directory / "settings.yaml"
+    settings.write_text(
+        settings.read_text().replace(
+            "robouse_rsi.orchestration.assembly.agent:build_components",
+            "robouse_rsi.methods.assembly_fixture.assembly:build",
+        )
+    )
+    monkeypatch.setattr(
+        robouse_rsi.methods, "__path__", [str(tmp_path), *robouse_rsi.methods.__path__]
+    )
     importlib.invalidate_caches()
     source = directory / "assembly.py"
     source.write_text(
@@ -115,7 +128,7 @@ def test_copied_python_recipe_runs_with_local_prompt_and_context(tmp_path, monke
         + """
 
 from dataclasses import replace
-from openrsi.memory.context.builder import MemoryContext
+from robouse_rsi.memory.context.builder import MemoryContext
 
 class CurrentOnly(MemoryContext):
     def build(self, **values):
@@ -179,14 +192,14 @@ class CurrentOnly(MemoryContext):
         assert (tmp_path / "knowledge/lessons/example.md").read_text() == "Shared capability."
         assert (
             runner.context_builder.__class__.__module__
-            == "openrsi.methods.assembly_fixture.assembly"
+            == "robouse_rsi.methods.assembly_fixture.assembly"
         )
         if with_code:
             assert runner.agent.session.closed
             assert runner.agent.session.knowledge.root == tmp_path / "knowledge"
     finally:
         for name in list(sys.modules):
-            if name.startswith("openrsi.methods.assembly_fixture"):
+            if name.startswith("robouse_rsi.methods.assembly_fixture"):
                 sys.modules.pop(name)
 
 
@@ -194,12 +207,12 @@ def test_workflow_and_verifiers_do_not_import_assembly_or_agent_implementations(
     import ast
 
     paths = [
-        Path("openrsi/orchestration/workflows/agent.py"),
-        *Path("openrsi/evaluation/verification").glob("*.py"),
+        Path("robouse_rsi/orchestration/workflows/agent.py"),
+        *Path("robouse_rsi/evaluation/verification").glob("*.py"),
     ]
     for path in paths:
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, ast.ImportFrom):
                 module = node.module or ""
-                assert not module.startswith("openrsi.orchestration.assembly"), path
-                assert not module.startswith("openrsi.orchestration.agents"), path
+                assert not module.startswith("robouse_rsi.orchestration.assembly"), path
+                assert not module.startswith("robouse_rsi.orchestration.agents"), path

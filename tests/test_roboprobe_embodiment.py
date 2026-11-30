@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from openrsi.integrations.benchmarks.motion.adapter import _action_spec
+from robouse_rsi.integrations.benchmarks.motion.adapter import _action_spec
 
 
 class _Tensor:
@@ -31,11 +31,11 @@ class _Tensor:
 
 def test_action_spec_comes_from_the_live_articulation_and_observation_rate(monkeypatch):
     monkeypatch.setattr(
-        "openrsi.integrations.benchmarks.motion.adapter._gripper_eps",
+        "robouse_rsi.integrations.benchmarks.motion.adapter._gripper_eps",
         lambda root: 0.1,
     )
     monkeypatch.setattr(
-        "openrsi.integrations.benchmarks.motion.adapter._robodojo_root",
+        "robouse_rsi.integrations.benchmarks.motion.adapter._robodojo_root",
         lambda: SimpleNamespace(),
     )
     left = SimpleNamespace(
@@ -105,7 +105,7 @@ def test_action_spec_comes_from_the_live_articulation_and_observation_rate(monke
 
 
 def test_joint_probe_measures_both_directions_and_returns_to_baseline():
-    from openrsi.integrations.benchmarks.motion.probe import (
+    from robouse_rsi.integrations.benchmarks.motion.probe import (
         probe_joint_directions,
     )
 

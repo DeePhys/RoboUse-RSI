@@ -5,9 +5,9 @@ from copy import deepcopy
 
 import pytest
 
-from openrsi.ui.conversation_context import interaction_context
-from openrsi.ui.conversations import conversations
-from openrsi.ui.presentation import EventPresentation
+from robouse_rsi.ui.conversation_context import interaction_context
+from robouse_rsi.ui.conversations import conversations
+from robouse_rsi.ui.presentation import EventPresentation
 
 
 def image(name, digest=None, encoding="data_url"):
@@ -75,7 +75,7 @@ def test_real_turn_45_shape_survives_truncated_conversation_window(tmp_path):
                 "operation": "generate",
                 "adapter": "codex_actions",
                 "options": {
-                    "directory": "/tmp/openrsi-recording-fxkulshj/episode_000/request-0045-2fdac1bd"
+                    "directory": "/tmp/robouse-rsi-recording-fxkulshj/episode_000/request-0045-2fdac1bd"
                 },
                 "input_ref": adapter,
             },

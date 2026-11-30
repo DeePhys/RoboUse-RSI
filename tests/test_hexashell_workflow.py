@@ -10,11 +10,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from openrsi.config.hexashell import HexaShellConfig
-from openrsi.config.shell_profiles import COMMIT, profile, task_prompt, verify_source
-from openrsi.config.task_packs import pack_root
-from openrsi.execution.tools.shell_protocol import base_commands, parse_command
-from openrsi.orchestration.registry import builtin_methods
+from robouse_rsi.config.hexashell import HexaShellConfig
+from robouse_rsi.config.shell_profiles import COMMIT, profile, task_prompt, verify_source
+from robouse_rsi.config.task_packs import pack_root
+from robouse_rsi.execution.tools.shell_protocol import base_commands, parse_command
+from robouse_rsi.orchestration.registry import builtin_methods
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -25,14 +25,14 @@ SOURCE = pack_root()
 def hexa():
     if not (SOURCE / "interface/INTERFACE.md").is_file():
         pytest.skip(
-            "Prepare optional task tools: python -m openrsi assets task-pack robodojo-shell"
+            "Prepare optional task tools: python -m robouse_rsi assets task-pack robodojo-shell"
         )
     for package in ("numpy", "scipy", "cv2", "PIL", "transforms3d"):
         pytest.importorskip(package)
-    from openrsi.config.shell_profiles import activate
+    from robouse_rsi.config.shell_profiles import activate
 
     activate(SOURCE)
-    from openrsi.execution.tools.shell_registry import Registry
+    from robouse_rsi.execution.tools.shell_registry import Registry
 
     return Registry
 
@@ -136,10 +136,10 @@ def test_prompt_uses_native_instruction_and_released_text(hexa):
 
 def test_source_drift_is_rejected_before_import(hexa, monkeypatch):
     # Owned algorithms may be extended; profile paths are validated without changing sys.path.
-    from openrsi.config.shell_profiles import activate
+    from robouse_rsi.config.shell_profiles import activate
 
     before = list(sys.path)
-    assert activate(SOURCE)["implementation"] == "openrsi"
+    assert activate(SOURCE)["implementation"] == "robouse_rsi"
     assert sys.path == before
     with pytest.raises(FileNotFoundError):
         activate(SOURCE / "missing")
@@ -149,7 +149,7 @@ def test_source_drift_is_rejected_before_import(hexa, monkeypatch):
 def env(monkeypatch):
     import numpy as np
 
-    from openrsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
+    from robouse_rsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
 
     robots = [
         SimpleNamespace(tag=tag, arm_name=tag + "_arm", gripper_name=tag + "_gripper")
@@ -228,7 +228,7 @@ class ScriptedSession:
 
 @pytest.mark.parametrize("source", [None, SOURCE])
 def test_real_shell_client_reaches_workflow_scoring_and_records(env, tmp_path, monkeypatch, source):
-    import openrsi.execution.code.shell.controller as runtime
+    import robouse_rsi.execution.code.shell.controller as runtime
 
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
     monkeypatch.setattr(runtime, "check_installation", lambda config: "fixture")
@@ -259,7 +259,7 @@ def test_real_shell_client_reaches_workflow_scoring_and_records(env, tmp_path, m
 def test_model_failure_or_timeout_never_becomes_scored(
     env, tmp_path, monkeypatch, script, timeout, error
 ):
-    import openrsi.execution.code.shell.controller as runtime
+    import robouse_rsi.execution.code.shell.controller as runtime
 
     monkeypatch.setattr(ScriptedSession, "script", script)
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
@@ -274,7 +274,7 @@ def test_model_failure_or_timeout_never_becomes_scored(
 
 
 def test_capture_never_starts_model_or_scores(env, tmp_path, monkeypatch):
-    import openrsi.execution.code.shell.controller as runtime
+    import robouse_rsi.execution.code.shell.controller as runtime
 
     def forbidden(*args):
         raise AssertionError("Model/scorer must not be called")
@@ -289,7 +289,7 @@ def test_capture_never_starts_model_or_scores(env, tmp_path, monkeypatch):
 
 
 def test_request_replay_is_rejected(env, tmp_path):
-    from openrsi.execution.code.shell.controller import HexaShellContext
+    from robouse_rsi.execution.code.shell.controller import HexaShellContext
 
     output, workspace = tmp_path / "run", tmp_path / "agent"
     output.mkdir()
@@ -315,8 +315,8 @@ def test_read_only_tools_cannot_dispatch_actions_and_partial_failure_keeps_budge
 ):
     import numpy as np
 
-    from openrsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
-    from openrsi.robotics.motion.shell_motion.core import BadRequest
+    from robouse_rsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
+    from robouse_rsi.robotics.motion.shell_motion.core import BadRequest
 
     api = EpisodeAPI(env, tmp_path)
     tools = hexa(SOURCE)
@@ -341,7 +341,7 @@ def test_read_only_tools_cannot_dispatch_actions_and_partial_failure_keeps_budge
 
 
 def test_session_sandbox_and_config_serialization(tmp_path):
-    from openrsi.integrations.providers.codex_shell import native_command
+    from robouse_rsi.integrations.providers.codex_shell import native_command
 
     args = native_command(
         tmp_path, model="requested-model", effort="high", codex_bin="/usr/bin/codex"
@@ -360,7 +360,7 @@ def test_session_sandbox_and_config_serialization(tmp_path):
 def test_native_evaluator_owns_setup_and_report(env, tmp_path, monkeypatch, write_report):
     import hashlib
 
-    import openrsi.execution.code.shell.controller as runtime
+    import robouse_rsi.execution.code.shell.controller as runtime
 
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)
     monkeypatch.setattr(runtime, "check_installation", lambda config: "fixture")
@@ -412,12 +412,12 @@ def test_native_evaluator_owns_setup_and_report(env, tmp_path, monkeypatch, writ
 
 
 def test_cli_preview_and_check_do_not_start_external_processes(tmp_path, monkeypatch, hexa, capsys):
-    from openrsi.cli.main import main
+    from robouse_rsi.cli.main import main
 
     def forbidden(*args, **kwargs):
         raise AssertionError("Preview/check cannot launch external processes")
 
-    import openrsi.runtime.launch.code_policy as shared_launcher
+    import robouse_rsi.runtime.launch.code_policy as shared_launcher
 
     monkeypatch.setattr(shared_launcher, "owned_process", forbidden)
     output = tmp_path / "unused"
@@ -470,8 +470,8 @@ def test_cli_preview_and_check_do_not_start_external_processes(tmp_path, monkeyp
 def test_planner_uses_framework_live_articulation_limits(env, tmp_path, monkeypatch):
     import numpy as np
 
-    from openrsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
-    from openrsi.robotics.motion.shell_motion import motion
+    from robouse_rsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
+    from robouse_rsi.robotics.motion.shell_motion import motion
 
     manager = env.robot_manager
     manager.num_envs = 1

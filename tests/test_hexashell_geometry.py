@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from openrsi.config import robot_geometry
+from robouse_rsi.config import robot_geometry
 
 
 @pytest.fixture
@@ -33,7 +33,7 @@ def test_missing_assets_error_names_both_files_and_install_command(geometry):
         robot_geometry.check_robot_geometry()
     detail = str(exc.value)
     assert "X5A.urdf" in detail and "robot_model.npz" in detail
-    assert "python -m openrsi assets download" in detail
+    assert "python -m robouse_rsi assets download" in detail
     assert f"--destination '{root}'" in detail
 
 

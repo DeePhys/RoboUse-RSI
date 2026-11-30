@@ -1,0 +1,996 @@
+{
+  "schema": 1,
+  "reviewed_on": "2026-11-17",
+  "scope": "Current adapted sources, registered methods/benchmarks/policies, configured asset downloads and key separately installed integrations. Not a full transitive dependency SBOM or a legal clearance opinion. Unknowns are explicit.",
+  "methods": {
+    "robo_icl": [
+      "roboicl-17b379a6"
+    ],
+    "robo_probe": [
+      "roboprobe-3c0bc683"
+    ],
+    "spotter": [
+      "spotter-e90090cb"
+    ],
+    "harness_vla": [
+      "rpent-0e406bb9"
+    ],
+    "pyrua_lean": [
+      "pyrua-lean-a8ed9fab"
+    ],
+    "hexa_shell": [
+      "hexashell-e0190ddb"
+    ],
+    "emerge_policy": [
+      "emerge-policy-d6d0a2e2"
+    ],
+    "embodied_evo": [
+      "embodied-evo"
+    ]
+  },
+  "benchmarks": {
+    "robodojo": [
+      "robodojo",
+      "robodojo-runtime"
+    ],
+    "robocasa": [
+      "robocasa",
+      "robosuite"
+    ],
+    "robotwin": [
+      "robotwin",
+      "curobo"
+    ],
+    "libero": [
+      "libero"
+    ],
+    "libero_pro": [
+      "libero-pro"
+    ]
+  },
+  "policies": {
+    "icl": [
+      "roboicl-17b379a6"
+    ],
+    "pi05_libero_rlinf": [
+      "rlinf",
+      "openpi-reference",
+      "libero-pi05-weights"
+    ],
+    "pi05_rlinf": [
+      "rlinf-robodojo",
+      "openpi-reference",
+      "robodojo-pi05-weights"
+    ],
+    "pi05_flash": [
+      "flashvla",
+      "robodojo-pi05-weights"
+    ],
+    "pi05": [
+      "lerobot",
+      "user-policy-weights"
+    ],
+    "pi05_openpi": [
+      "openpi-reference",
+      "robodojo-pi05-weights"
+    ],
+    "openwam": [
+      "openwam",
+      "user-policy-weights"
+    ],
+    "robotwin_pi05": [
+      "robotwin",
+      "openpi-reference",
+      "user-policy-weights"
+    ]
+  },
+  "asset_manifests": {
+    "robodojo_robot_geometry.json": [
+      "robot-geometry"
+    ],
+    "libero_perception_tokenizer.json": [
+      "sam3-weights",
+      "paligemma-tokenizer"
+    ],
+    "robodojo_pi05_sam3.json": [
+      "robodojo-pi05-weights",
+      "sam3-weights",
+      "paligemma-tokenizer"
+    ],
+    "libero_pi05.json": [
+      "libero-pi05-weights"
+    ],
+    "libero_reference_memory.json": [
+      "rpent-memory"
+    ],
+    "task-packs.json": [
+      "task-packs"
+    ]
+  },
+  "entries": [
+    {
+      "id": "roboprobe-3c0bc683",
+      "name": "RoboProbe",
+      "category": "adapted-source",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "repository": "https://github.com/RoboProbe/RoboProbe",
+      "revision": "3c0bc68383a75bf3fa2d7bfc5ab1d1241c7e171e",
+      "evidence": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/RoboProbe/RoboProbe/3c0bc68383a75bf3fa2d7bfc5ab1d1241c7e171e/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "See source mapping for scope, modifications and license exceptions."
+    },
+    {
+      "id": "spotter-e90090cb",
+      "name": "Spotter",
+      "category": "adapted-source",
+      "license": "MIT",
+      "status": "verified",
+      "repository": "https://github.com/zqc3117/Spotter",
+      "revision": "e90090cbbd625d27f140b771cf72dfe0110b4a9d",
+      "evidence": [
+        {
+          "path": "licenses/Spotter-MIT.txt",
+          "sha256": "29828ade576068fe556ff146806aad2502cb19a3b59db3e4c6b3868dd104520f"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/zqc3117/Spotter/e90090cbbd625d27f140b771cf72dfe0110b4a9d/LICENSE",
+          "sha256": "29828ade576068fe556ff146806aad2502cb19a3b59db3e4c6b3868dd104520f"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "See source mapping for scope, modifications and license exceptions."
+    },
+    {
+      "id": "hexashell-d1a2a24d",
+      "name": "HexaShell",
+      "category": "adapted-source",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "d1a2a24dc4c528a652b359fd689398530ef941d8",
+      "evidence": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/HexaFuture/HexaShell/d1a2a24dc4c528a652b359fd689398530ef941d8/LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "See source mapping for scope, modifications and license exceptions."
+    },
+    {
+      "id": "pyrua-lean-a8ed9fab",
+      "name": "PyRUA-Lean",
+      "category": "adapted-source",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "repository": "https://github.com/DAGroup-PKU/PyRUA-Lean",
+      "revision": "a8ed9fab9084c971d684136faf6d21e1afabd5b0",
+      "evidence": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/DAGroup-PKU/PyRUA-Lean/a8ed9fab9084c971d684136faf6d21e1afabd5b0/LICENSE",
+          "sha256": "4135cedb444c19860a53c85dc984b9c0a9644cba632c8ef44c45cbb1f88699b2"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "See source mapping for scope, modifications and license exceptions."
+    },
+    {
+      "id": "hexashell-e0190ddb",
+      "name": "HexaShell",
+      "category": "adapted-source",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "e0190ddb757955131578e9f9071f4ee8e7113f7a",
+      "evidence": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/HexaFuture/HexaShell/e0190ddb757955131578e9f9071f4ee8e7113f7a/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "See source mapping for scope, modifications and license exceptions."
+    },
+    {
+      "id": "emerge-policy-d6d0a2e2",
+      "name": "EMERGE-Policy",
+      "category": "adapted-source",
+      "license": "Apache-2.0",
+      "status": "needs-clarification",
+      "repository": "https://github.com/EMERGE-Policy/EMERGE-Policy",
+      "revision": "d6d0a2e2016ce363be8a9c5352c849a161291aef",
+      "evidence": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/EMERGE-Policy/EMERGE-Policy/d6d0a2e2016ce363be8a9c5352c849a161291aef/docs/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/EMERGE-Policy/EMERGE-Policy/d6d0a2e2016ce363be8a9c5352c849a161291aef/pyproject.toml",
+          "sha256": "9d5d16a97c16f2a04ba2d1e5c7d456a545b81c965a06ff6e8d05105a94c4e8ff"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "See source mapping for scope, modifications and license exceptions."
+    },
+    {
+      "id": "rpent-0e406bb9",
+      "name": "RPent",
+      "category": "adapted-source",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "repository": "https://github.com/RLinf/RPent",
+      "revision": "0e406bb96d670d0c18a4cea9a6ea047119661d19",
+      "evidence": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/RLinf/RPent/0e406bb96d670d0c18a4cea9a6ea047119661d19/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "See source mapping for scope, modifications and license exceptions."
+    },
+    {
+      "id": "roboicl-17b379a6",
+      "name": "RoboICL",
+      "category": "adapted-source",
+      "license": "MIT",
+      "status": "verified",
+      "repository": "https://github.com/Mosi-AI/RoboICL",
+      "revision": "17b379a6deea33f71bd31e05bd60d1daf627acfb",
+      "evidence": [
+        {
+          "path": "licenses/RoboICL-MIT.txt",
+          "sha256": "f9ab1c60939b0bf565f4eb06df7bc87ab14753f20b7f2af74ed598a3b78cefaf"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "See source mapping for scope, modifications and license exceptions."
+    },
+    {
+      "id": "robodojo-f57e1633",
+      "name": "RoboDojo",
+      "category": "adapted-source",
+      "license": "MIT",
+      "status": "verified",
+      "repository": "https://github.com/robodojo-benchmark/RoboDojo",
+      "revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+      "evidence": [
+        {
+          "path": "licenses/RoboDojo-MIT.txt",
+          "sha256": "4f2b6958d25115c1bc461044e022889852d9e3a9bb854ab581c416514b9984a0"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "See source mapping for scope, modifications and license exceptions."
+    },
+    {
+      "id": "xpolicylab-unrecord",
+      "name": "XPolicyLab",
+      "category": "adapted-source",
+      "license": "Apache-2.0",
+      "status": "needs-clarification",
+      "repository": "https://github.com/XPolicyLab/XPolicyLab",
+      "revision": null,
+      "evidence": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "source_mapping": "docs/provenance/integration-sources.json",
+      "distribution": "RoboUse-RSI source/wheel; retained license and notices",
+      "note": "Original adaptation revision was not recorded. License checked against local upstream checkout 5d0be1499634d3176258c8f2e31f5fe816497b0a; this is not asserted to be the adaptation base."
+    },
+    {
+      "id": "embodied-evo",
+      "name": "EmbodiedEVO",
+      "category": "design-reference",
+      "license": null,
+      "status": "boundary-only",
+      "repository": "https://github.com/Einsia/EmbodiedEvo",
+      "revision": "689a09b419d2555bf94f7345f58c62969a43739e",
+      "evidence": [
+        {
+          "path": "docs/provenance/integration-sources.json"
+        }
+      ],
+      "distribution": "Independently authored implementation only; upstream source, prompts and learned knowledge excluded",
+      "note": "No project license identified at the reference revision; this is not an upstream code license grant."
+    },
+    {
+      "id": "robotwin",
+      "name": "RoboTwin",
+      "category": "external-code",
+      "license": "MIT",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/RoboTwin/LICENSE",
+          "sha256": "c695d421718e54e6f3a60858f0c601125c3ecc60c199332c15947360561e2a9f",
+          "url": "https://github.com/RoboTwin-Platform/RoboTwin/blob/ea8b21121ebb3cd201ff5b3fe361944ac94eda3f/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/RoboTwin-Platform/RoboTwin",
+      "revision": "ea8b21121ebb3cd201ff5b3fe361944ac94eda3f",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/benchmark-sources.json",
+      "note": "Code license; task assets and datasets may have additional terms."
+    },
+    {
+      "id": "robocasa",
+      "name": "RoboCasa",
+      "category": "external-code",
+      "license": "MIT",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/RoboCasa/LICENSE",
+          "sha256": "6e673d7d323a92f054e673fd51439ffdd2cb33235e7f8fac4cbd0c349698ea1f",
+          "url": "https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/robocasa/robocasa",
+      "revision": "756598a5be52e052339bb2d957426e39015c2afb",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/benchmark-sources.json",
+      "note": "Code license; task assets and datasets may have additional terms."
+    },
+    {
+      "id": "robosuite",
+      "name": "robosuite",
+      "category": "external-code",
+      "license": "MIT",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/robosuite/LICENSE",
+          "sha256": "177978cbece0a4c454c2aaec5b3f145b39270814874c43109da9e829c39d9cba",
+          "url": "https://github.com/ARISE-Initiative/robosuite/blob/a071383d53568ab798eb315c0e95357911be922d/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/ARISE-Initiative/robosuite",
+      "revision": "a071383d53568ab798eb315c0e95357911be922d",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/benchmark-sources.json",
+      "note": "Code license; task assets and datasets may have additional terms."
+    },
+    {
+      "id": "curobo",
+      "name": "curobo",
+      "category": "external-code",
+      "license": "LicenseRef-NVIDIA-cuRobo",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/RoboTwin/envs/curobo/LICENSE",
+          "sha256": "797d1e69fe7fd1c502e87af12c5a0ed08a84c7a8a22af1c7a3589cbfadff4364",
+          "url": "https://github.com/NVlabs/curobo/blob/d64c4b005459db10c5dd867d8b30a87d5bda9bdb/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/NVlabs/curobo",
+      "revision": "d64c4b005459db10c5dd867d8b30a87d5bda9bdb",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/benchmark-sources.json",
+      "note": "RoboTwin pinned cuRobo LICENSE is NVIDIA License; do not substitute newer Apache releases."
+    },
+    {
+      "id": "robodojo-runtime",
+      "name": "RoboDojo-runtime",
+      "category": "external-code",
+      "license": "MIT",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/robodojo-runtime/LICENSE",
+          "sha256": "7794bb06af8fe5485ca912454ad1665ccd7846c45f9c2b1258658e480948cdbe",
+          "url": "https://github.com/RLinf/RoboDojo/blob/6d76a0c4a49a7a47bf5ee3924de2ccd7ecb8a8b7/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/RLinf/RoboDojo",
+      "revision": "6d76a0c4a49a7a47bf5ee3924de2ccd7ecb8a8b7",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/benchmark-sources.json",
+      "note": "Code license; task assets and datasets may have additional terms."
+    },
+    {
+      "id": "libero",
+      "name": "LIBERO",
+      "category": "external-code",
+      "license": "MIT",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/libero-reference/LICENSE",
+          "sha256": "e2885fd30a08381b799c4a33385522b23d637b4051b8f9a7f9f2519944b68ff6",
+          "url": "https://github.com/RLinf/LIBERO/blob/a8323074d93a09e32bd898630a70531b1f51bc77/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/RLinf/LIBERO",
+      "revision": "a8323074d93a09e32bd898630a70531b1f51bc77",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/libero-reference-sources.json"
+    },
+    {
+      "id": "libero-pro",
+      "name": "LIBERO-PRO",
+      "category": "external-code",
+      "license": "MIT",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/liberopro-reference/LICENSE",
+          "sha256": "e2885fd30a08381b799c4a33385522b23d637b4051b8f9a7f9f2519944b68ff6",
+          "url": "https://github.com/RLinf/LIBERO-PRO/blob/d1e11fb181b8544487d27742c0caa3a4d46452ad/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/RLinf/LIBERO-PRO",
+      "revision": "d1e11fb181b8544487d27742c0caa3a4d46452ad",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/libero-reference-sources.json"
+    },
+    {
+      "id": "rlinf",
+      "name": "RLinf",
+      "category": "external-code",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/rlinf-reference/LICENSE",
+          "sha256": "a48a5e0eb7baa16390fb777b366c294f9840e74d2e6795502288f27cd5135834",
+          "url": "https://github.com/RLinf/RLinf/blob/2348ece3df113874671478be1360ae3115b346e3/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/RLinf/RLinf",
+      "revision": "2348ece3df113874671478be1360ae3115b346e3",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/libero-reference-sources.json"
+    },
+    {
+      "id": "flashvla",
+      "name": "FlashVLA",
+      "category": "external-code",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/FlashVLA/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+          "url": "https://github.com/z-lab/flashvla/blob/8539f1cdfcf878e3a93c39f3d6c885c19ede6af8/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/z-lab/flashvla",
+      "revision": "8539f1cdfcf878e3a93c39f3d6c885c19ede6af8",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/model-sources.json",
+      "note": "Model implementation license; weight license checked separately."
+    },
+    {
+      "id": "rlinf-robodojo",
+      "name": "RLinf-RoboDojo",
+      "category": "external-code",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/rlinf-rpent-robodojo/LICENSE",
+          "sha256": "a48a5e0eb7baa16390fb777b366c294f9840e74d2e6795502288f27cd5135834",
+          "url": "https://github.com/littleZ05/RLinf/blob/91e0c6e361eff9371e2423a4183602481ae95ee5/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/littleZ05/RLinf",
+      "revision": "91e0c6e361eff9371e2423a4183602481ae95ee5",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/model-sources.json",
+      "note": "Model implementation license; weight license checked separately."
+    },
+    {
+      "id": "openpi-reference",
+      "name": "OpenPI-reference",
+      "category": "external-code",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/openpi-rpent/LICENSE",
+          "sha256": "43070e2d4e532684de521b885f385d0841030efa2b1a20bafb76133a5e1379c1",
+          "url": "https://github.com/RLinf/openpi/blob/a560f4dd8205b8423ecd4c8a0fabb5f54140b8a0/LICENSE"
+        },
+        {
+          "path": "third_party/openpi-rpent/LICENSE_GEMMA.txt",
+          "sha256": "3e2c24001f9ef57bf7ec959a3658fbb49cdad113cdf394c264da9d16f9bdd132",
+          "url": "https://github.com/RLinf/openpi/blob/a560f4dd8205b8423ecd4c8a0fabb5f54140b8a0/LICENSE_GEMMA.txt"
+        }
+      ],
+      "repository": "https://github.com/RLinf/openpi",
+      "revision": "a560f4dd8205b8423ecd4c8a0fabb5f54140b8a0",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/model-sources.json",
+      "note": "Gemma components follow LICENSE_GEMMA.txt; code license does not cover arbitrary checkpoints."
+    },
+    {
+      "id": "sam3",
+      "name": "SAM3",
+      "category": "external-code",
+      "license": "LicenseRef-SAM",
+      "status": "needs-clarification",
+      "evidence": [
+        {
+          "path": "third_party/sam3-model/LICENSE",
+          "sha256": "4dea99bfaa016e21bc860d73f344236bd1e5c4977d1a9a8fd32f822b500ae1be",
+          "url": "https://github.com/facebookresearch/sam3/blob/c1f6b1e83967c912f675d8975d437ccdc41e17d8/LICENSE"
+        },
+        {
+          "path": "third_party/sam3-model/SOURCE.json"
+        }
+      ],
+      "repository": "https://github.com/facebookresearch/sam3",
+      "revision": "c1f6b1e83967c912f675d8975d437ccdc41e17d8",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "manifest": "environment/model-sources.json",
+      "note": "SAM License covers code and weights. Local SOURCE.json records RLinf/sam3 blobs, whereas environment/model-sources.json names facebookresearch/sam3. License text checked locally; repository/revision association requires confirmation."
+    },
+    {
+      "id": "robodojo",
+      "name": "RoboDojo",
+      "category": "external-code",
+      "license": "MIT",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/RoboDojo/LICENSE",
+          "sha256": "4f2b6958d25115c1bc461044e022889852d9e3a9bb854ab581c416514b9984a0",
+          "url": "https://github.com/robodojo-benchmark/RoboDojo/blob/f57e1633ffed59761bc8e568cfe7530c4b33381c/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/robodojo-benchmark/RoboDojo",
+      "revision": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "note": "Subcomponents/assets retain their own licenses; see additional evidence files."
+    },
+    {
+      "id": "openwam",
+      "name": "OpenWAM",
+      "category": "external-code",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/OpenWAM/LICENSE",
+          "sha256": "ac4ff0270f722d840125fa9d9e53f4c916d7a54adae913820518e6d277a7b167",
+          "url": "https://github.com/OpenWAM-Official/OpenWAM/blob/3dfc9a7d9230f0e1382e6b22639278f1a86e5eb5/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/OpenWAM-Official/OpenWAM",
+      "revision": "3dfc9a7d9230f0e1382e6b22639278f1a86e5eb5",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "note": "Subcomponents/assets retain their own licenses; see additional evidence files."
+    },
+    {
+      "id": "isaaclab-eval",
+      "name": "IsaacLab-eval",
+      "category": "external-code",
+      "license": "BSD-3-Clause",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/IsaacLab-eval/LICENSE",
+          "sha256": "df351ebfa8af317bf5a9ad83df63a8b68e4f5c04b71f30767cdb27aa434eac62",
+          "url": "https://github.com/isaac-sim/IsaacLab/blob/afca7b09d60d8beb9c1cb28b43066499940b969b/LICENSE"
+        },
+        {
+          "path": "third_party/IsaacLab-eval/LICENSE-mimic",
+          "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+          "url": "https://github.com/isaac-sim/IsaacLab/blob/afca7b09d60d8beb9c1cb28b43066499940b969b/LICENSE-mimic"
+        }
+      ],
+      "repository": "https://github.com/isaac-sim/IsaacLab",
+      "revision": "afca7b09d60d8beb9c1cb28b43066499940b969b",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "note": "Subcomponents/assets retain their own licenses; see additional evidence files."
+    },
+    {
+      "id": "curobo-eval",
+      "name": "cuRobo-eval",
+      "category": "external-code",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/cuRobo-eval/LICENSE",
+          "sha256": "f39b6dc8b687586fe57a7d6dd6df4d241575e9dea459dbc4c2c080452397b45c",
+          "url": "https://github.com/NVlabs/curobo/blob/895c6517243f8cb091c73c018c8167192d39599a/LICENSE"
+        },
+        {
+          "path": "third_party/cuRobo-eval/LICENSE_ASSETS",
+          "sha256": "1875daf7da4ff7554e49558b734a42af5d7077703f8bf6ec0239765b9225e4c1",
+          "url": "https://github.com/NVlabs/curobo/blob/895c6517243f8cb091c73c018c8167192d39599a/LICENSE_ASSETS"
+        }
+      ],
+      "repository": "https://github.com/NVlabs/curobo",
+      "revision": "895c6517243f8cb091c73c018c8167192d39599a",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "note": "Subcomponents/assets retain their own licenses; see additional evidence files."
+    },
+    {
+      "id": "llama-factory",
+      "name": "LLaMA-Factory",
+      "category": "external-code",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/LLaMA-Factory/LICENSE",
+          "sha256": "50e6751797c50dedd75ef1b8a0d9e42f5f8472e9fbce91f34718e9f97b0c780a",
+          "url": "https://github.com/hiyouga/LLaMA-Factory/blob/a3e7f60ae68a9a836fd878a9745a28b62ad33881/LICENSE"
+        }
+      ],
+      "repository": "https://github.com/hiyouga/LLaMA-Factory",
+      "revision": "a3e7f60ae68a9a836fd878a9745a28b62ad33881",
+      "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
+      "note": "Subcomponents/assets retain their own licenses; see additional evidence files."
+    },
+    {
+      "id": "rpent-submodule",
+      "name": "RPent submodule",
+      "category": "external-code",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "repository": "https://github.com/RLinf/RPent",
+      "revision": "a744bd5f128ebef3cb8c6736cf7cd98adff681f1",
+      "evidence": [
+        {
+          "url": "https://raw.githubusercontent.com/RLinf/RPent/a744bd5f128ebef3cb8c6736cf7cd98adff681f1/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        }
+      ],
+      "distribution": "Optional uninitialized submodule; not included in wheel/sdist"
+    },
+    {
+      "id": "roboscope-kit",
+      "name": "RoboScope-Kit",
+      "category": "external-code",
+      "license": null,
+      "status": "unverified",
+      "repository": "https://github.com/MINT-SJTU/RoboScope-Kit",
+      "revision": "9174d1b6fb557c0285deb4b3d7d28cc66e2f4ba4",
+      "evidence": [
+        {
+          "path": "pyproject.toml"
+        }
+      ],
+      "distribution": "Optional acceleration extra, installed separately",
+      "note": "Pinned upstream LICENSE request timed out; no local installation evidence. Do not infer license."
+    },
+    {
+      "id": "lerobot",
+      "name": "lerobot",
+      "category": "external-package",
+      "license": "Apache-2.0",
+      "status": "metadata-verified",
+      "version": "0.6.1",
+      "evidence": [
+        {
+          "path": ".venv/lib/python3.12/site-packages/lerobot-0.6.1.dist-info/METADATA",
+          "sha256": "0269a6ad5649134835ee3a247d901e125501fb067ce407d76048612f538d6105",
+          "license_metadata": "Apache-2.0",
+          "license_files": [
+            "LICENSE"
+          ]
+        }
+      ],
+      "distribution": "Installed separately; package license files remain with installation",
+      "note": "Representative installed version, not a lock of all supported versions or transitive binary dependencies."
+    },
+    {
+      "id": "transformers",
+      "name": "transformers",
+      "category": "external-package",
+      "license": "Apache-2.0",
+      "status": "metadata-verified",
+      "version": "5.5.4",
+      "evidence": [
+        {
+          "path": ".venv/lib/python3.12/site-packages/transformers-5.5.4.dist-info/METADATA",
+          "sha256": "80cc300d56251959c9e7bfdcdcfa05ca508bc5c5873805c6cbc813329cb4cae2",
+          "license_metadata": "Apache 2.0 License",
+          "license_files": [
+            "LICENSE"
+          ]
+        }
+      ],
+      "distribution": "Installed separately; package license files remain with installation",
+      "note": "Representative installed version, not a lock of all supported versions or transitive binary dependencies."
+    },
+    {
+      "id": "mujoco",
+      "name": "mujoco",
+      "category": "external-package",
+      "license": "Apache-2.0",
+      "status": "metadata-verified",
+      "version": "3.8.0",
+      "evidence": [
+        {
+          "path": ".venv/lib/python3.12/site-packages/mujoco-3.8.0.dist-info/METADATA",
+          "sha256": "9713c35f9909184f812c6902ac5923634278978bf742f71ce555a68636a26473",
+          "license_metadata": "Apache-2.0",
+          "license_files": [
+            "LICENSE",
+            "LICENSES_THIRD_PARTY.md"
+          ]
+        }
+      ],
+      "distribution": "Installed separately; package license files remain with installation",
+      "note": "Representative installed version, not a lock of all supported versions or transitive binary dependencies."
+    },
+    {
+      "id": "sapien",
+      "name": "sapien",
+      "category": "external-package",
+      "license": "MIT",
+      "status": "metadata-verified",
+      "version": "3.0.0b1",
+      "evidence": [
+        {
+          "path": ".venvs/robotwin/lib/python3.10/site-packages/sapien-3.0.0b1.dist-info/METADATA",
+          "sha256": "579f754c76fcb7a1e77af9c2c05cec6a986e5e8c48eacf85e7b07c208bfbd906",
+          "license_metadata": "MIT",
+          "license_files": [
+            "LICENSE"
+          ]
+        }
+      ],
+      "distribution": "Installed separately; package license files remain with installation",
+      "note": "Representative installed version, not a lock of all supported versions or transitive binary dependencies."
+    },
+    {
+      "id": "isaacsim",
+      "name": "isaacsim",
+      "category": "external-package",
+      "license": "LicenseRef-NVIDIA-Isaac-Sim",
+      "status": "metadata-verified",
+      "version": "5.1.0.0",
+      "evidence": [
+        {
+          "path": ".venvs/robodojo-cloth/lib/python3.11/site-packages/isaacsim-5.1.0.0.dist-info/METADATA",
+          "sha256": "62886aa8eed75cdd927a5865055e4cf957b271a623f9c1c74e1cbcb51a84a7b9",
+          "license_metadata": "NVIDIA Proprietary Software",
+          "license_files": []
+        }
+      ],
+      "distribution": "Installed separately; package license files remain with installation",
+      "note": "Representative installed version, not a lock of all supported versions or transitive binary dependencies."
+    },
+    {
+      "id": "robodojo-pi05-weights",
+      "name": "RoboDojo Pi0.5 checkpoint",
+      "category": "external-asset",
+      "license": "Apache-2.0",
+      "status": "card-declared",
+      "evidence": [
+        {
+          "url": "https://hf-mirror.com/datasets/RoboDojo-Benchmark/RoboDojo/raw/63fcc045f2e974902eb7800d29de48004cf86016/README.md",
+          "sha256": "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+        }
+      ],
+      "distribution": "Explicit separate download; not included in RoboUse-RSI package",
+      "note": "Model card declares Apache-2.0; base-model/Gemma obligations must be checked separately."
+    },
+    {
+      "id": "qwen3-vl-2b",
+      "name": "Qwen3-VL-2B-Instruct",
+      "category": "external-asset",
+      "license": "Apache-2.0",
+      "status": "card-declared",
+      "evidence": [
+        {
+          "url": "https://hf-mirror.com/Qwen/Qwen3-VL-2B-Instruct/raw/89644892e4d85e24eaac8bacfd4f463576704203/README.md",
+          "sha256": "5fc5be1ca9a3910399bd6239ee5086ab5d82a2a59c5d2b00e887a8835cc110e4"
+        }
+      ],
+      "distribution": "Explicit separate download; not included in RoboUse-RSI package",
+      "note": "Fixed model card declares Apache-2.0."
+    },
+    {
+      "id": "rpent-memory",
+      "name": "RPent memory",
+      "category": "external-asset",
+      "license": null,
+      "status": "needs-clarification",
+      "evidence": [
+        {
+          "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/raw/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/README.md",
+          "sha256": "83575f9365513d5e89caad93f246e9c4a456e6af8b57193f5fb41018207ac1f5"
+        }
+      ],
+      "distribution": "Explicit separate download; not included in RoboUse-RSI package",
+      "note": "Fixed dataset card contains no license declaration; root LICENSE returned 404. Do not infer Apache-2.0 from RPent code."
+    },
+    {
+      "id": "libero-pi05-weights",
+      "name": "RLinf Pi0.5 LIBERO checkpoint",
+      "category": "external-asset",
+      "license": null,
+      "status": "needs-clarification",
+      "evidence": [],
+      "distribution": "Explicit separate download; not included in RoboUse-RSI package",
+      "note": "README.md and LICENSE at configured revision returned 404. Checkpoint license and base-model terms remain to be confirmed."
+    },
+    {
+      "id": "sam3-weights",
+      "name": "SAM3 weights",
+      "category": "external-asset",
+      "license": "LicenseRef-SAM",
+      "status": "verified",
+      "evidence": [
+        {
+          "path": "third_party/sam3-model/LICENSE",
+          "sha256": "4dea99bfaa016e21bc860d73f344236bd1e5c4977d1a9a8fd32f822b500ae1be"
+        }
+      ],
+      "distribution": "Separate download; SAM License and model-provider access terms",
+      "note": "Same SAM Materials definition includes trained model weights; model archive license should accompany redistribution."
+    },
+    {
+      "id": "paligemma-tokenizer",
+      "name": "PaliGemma tokenizer",
+      "category": "external-asset",
+      "license": "LicenseRef-Gemma",
+      "status": "needs-clarification",
+      "evidence": [
+        {
+          "path": "third_party/openpi-rpent/LICENSE_GEMMA.txt",
+          "sha256": "3e2c24001f9ef57bf7ec959a3658fbb49cdad113cdf394c264da9d16f9bdd132"
+        }
+      ],
+      "distribution": "Separate download",
+      "note": "OpenPI includes Gemma Terms. The standalone GCS tokenizer URL carries no per-file license receipt; confirm exact asset scope before redistribution."
+    },
+    {
+      "id": "robot-geometry",
+      "name": "RoboDojo X5 geometry",
+      "category": "external-asset",
+      "license": "MIT",
+      "status": "verified",
+      "evidence": [
+        {
+          "url": "https://raw.githubusercontent.com/HexaFuture/HexaShell/e0190ddb757955131578e9f9071f4ee8e7113f7a/NOTICE",
+          "sha256": "fc88bf56f698c2f15f72cb2ec863a2a80acad10d1d16ca7a68edf8d7a314600a"
+        },
+        {
+          "path": "licenses/RoboDojo-MIT.txt",
+          "sha256": "4f2b6958d25115c1bc461044e022889852d9e3a9bb854ab581c416514b9984a0"
+        }
+      ],
+      "distribution": "Separate download",
+      "note": "HexaShell NOTICE attributes X5A.urdf and derived robot_model.npz to RoboDojo MIT. Retain that attribution with redistributed geometry."
+    },
+    {
+      "id": "task-packs",
+      "name": "Optional HexaShell task pack",
+      "category": "external-asset",
+      "license": "Apache-2.0",
+      "status": "manifest-verified",
+      "evidence": [
+        {
+          "path": "robouse_rsi/config/assets/task-packs.json"
+        }
+      ],
+      "distribution": "Explicit opt-in download; manifest exports license and NOTICE along with content",
+      "note": "No task priors bundled in package. Download source revision remains operational and must not be renamed during license cleanup."
+    },
+    {
+      "id": "user-policy-weights",
+      "name": "User-selected OpenWAM / RoboCasa / RoboTwin / Cosmos weights",
+      "category": "external-asset",
+      "license": null,
+      "status": "user-supplied",
+      "evidence": [
+        {
+          "path": "robouse_rsi/config/policies.py"
+        }
+      ],
+      "distribution": "User-supplied checkpoint or remote policy service",
+      "note": "Backend/code license does not establish checkpoint rights. Verify each selected checkpoint, base model and asset license before use/redistribution."
+    },
+    {
+      "id": "model-services",
+      "name": "External LLM / policy API services",
+      "category": "external-service",
+      "license": null,
+      "status": "service-terms",
+      "evidence": [
+        {
+          "path": "robouse_rsi/integrations/providers"
+        }
+      ],
+      "distribution": "Network call; model/service not distributed",
+      "note": "Service agreement governs access, output use and training/distillation rights; exporting ShareGPT or LeRobot does not grant additional rights."
+    }
+  ],
+  "open_items": [
+    {
+      "id": "emerge-license-conflict",
+      "entries": [
+        "emerge-policy-d6d0a2e2"
+      ],
+      "required": "Ask upstream to reconcile Apache-2.0 docs/LICENSE with MIT pyproject.toml at the pinned revision. No dual-license grant inferred."
+    },
+    {
+      "id": "xpolicylab-adaptation-base",
+      "entries": [
+        "xpolicylab-unrecord"
+      ],
+      "required": "Recover the original adaptation commit. Existing headers identify source and Apache license, but the checked local commit is only license evidence."
+    },
+    {
+      "id": "sam3-source-receipt",
+      "entries": [
+        "sam3"
+      ],
+      "required": "Resolve facebookresearch/sam3 manifest versus RLinf/sam3 source receipt before asserting exact repository provenance."
+    },
+    {
+      "id": "unlicensed-assets",
+      "entries": [
+        "rpent-memory",
+        "libero-pi05-weights",
+        "paligemma-tokenizer"
+      ],
+      "required": "Obtain explicit license and base-model scope for the pinned downloadable resources; do not infer from code licenses."
+    },
+    {
+      "id": "roboscope-license-retrieval",
+      "entries": [
+        "roboscope-kit"
+      ],
+      "required": "Read the pinned upstream license or installed distribution license; public retrieval failed during review."
+    },
+    {
+      "id": "spotter-secondary-files",
+      "entries": [
+        "spotter-e90090cb"
+      ],
+      "required": "Recover exact upstream revision/path for candidate selection and branching runner files naming rpc/run_remote_robocasa_*; value_select path was absent at the pinned Spotter revision. Existing module source references remain, but exact mapping is not claimed verified."
+    }
+  ]
+}

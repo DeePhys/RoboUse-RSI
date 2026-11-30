@@ -1,11 +1,11 @@
 import json
 
-from openrsi.evaluation.comparison.supervision import summarize, write_dashboard
-from openrsi.runtime.recording import ExperimentRecorder
+from robouse_rsi.evaluation.comparison.supervision import summarize, write_dashboard
+from robouse_rsi.runtime.recording import ExperimentRecorder
 
 
 def test_comparison_uses_canonical_outcomes_and_roles(tmp_path, monkeypatch):
-    monkeypatch.setenv("OPENRSI_RECORDING_PRIMARY", "interaction")
+    monkeypatch.setenv("ROBOUSE_RSI_RECORDING_PRIMARY", "interaction")
     run = tmp_path / "run"
     recording = ExperimentRecorder(run)
     episode = recording.episode()

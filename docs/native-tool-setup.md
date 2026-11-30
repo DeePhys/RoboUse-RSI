@@ -1,6 +1,6 @@
 # 原生工具会话与参考模型
 
-这套配置让 LLM 在一个持久 SDK 会话里读取经验、调用 SAM3 定位、委托 Pi0.5 或执行运动原语。OpenRSI 的执行器执行动作并返回真实回执；SDK 管理模型会话和上下文压缩。第三方只提供 SDK、模型和 benchmark，不导入 RPent。
+这套配置让 LLM 在一个持久 SDK 会话里读取经验、调用 SAM3 定位、委托 Pi0.5 或执行运动原语。RoboUse-RSI 的执行器执行动作并返回真实回执；SDK 管理模型会话和上下文压缩。第三方只提供 SDK、模型和 benchmark，不导入 RPent。
 
 ## 依赖与下载
 
@@ -27,8 +27,8 @@ uv pip install --python .venvs/robodojo-cloth/bin/python --no-deps \
 Pi0.5 使用 RoboDojo 官方 `59999` checkpoint，SAM3 使用 `facebook/sam3`。下载清单包含 tokenizer，并固定仓库 revision、文件长度和可用的 SHA256；默认忽略环境代理，支持断点续传：
 
 ```bash
-python -m openrsi assets download \
-  --manifest openrsi/config/assets/robodojo_pi05_sam3.json \
+python -m robouse_rsi assets download \
+  --manifest robouse_rsi/config/assets/robodojo_pi05_sam3.json \
   --destination . --receipt runs/reference-assets.json
 ```
 
@@ -51,9 +51,9 @@ cp data/checkpoints/pi05_robodojo_59999_jax/assets/arx_x5_sim/norm_stats.json \
 
 ## 运行
 
-[单轮配置](../openrsi/config/experiments/native_tool_robodojo.yaml) 使用 `gpt-6-astra / medium`、SAM3、Pi0.5 horizon 50、5 次去噪、最多 40 次模型响应。抓取委托默认最多 8 个 chunk；机器人完成任务时立即停止剩余动作。
+[单轮配置](../robouse_rsi/config/experiments/native_tool_robodojo.yaml) 使用 `gpt-6-astra / medium`、SAM3、Pi0.5 horizon 50、5 次去噪、最多 40 次模型响应。抓取委托默认最多 8 个 chunk；机器人完成任务时立即停止剩余动作。
 
-[探索配置](../openrsi/config/experiments/native_exploration_robodojo.yaml) 增加独立提炼角色、经验发布和最多两次尝试，成功即停。两个配置中的解释器、权重和记忆目录均可替换。模型名称和推理强度在 `services.model.settings` 中设置。
+[探索配置](../robouse_rsi/config/experiments/native_exploration_robodojo.yaml) 增加独立提炼角色、经验发布和最多两次尝试，成功即停。两个配置中的解释器、权重和记忆目录均可替换。模型名称和推理强度在 `services.model.settings` 中设置。
 
 ```bash
 mkdir -p data/memory/robodojo-local
@@ -61,18 +61,18 @@ mkdir -p data/memory/robodojo-local
 test -f data/memory/robodojo-local/MEMORY.md || \
   printf '# Memory\n\nNo published experience yet.\n' > data/memory/robodojo-local/MEMORY.md
 # 使用已接受许可并设置好 EULA 环境变量的终端。
-PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m openrsi serve robodojo \
+PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m robouse_rsi serve robodojo \
   --task general_pickup --layout 0 --seed 0 --data-root data/robodojo \
   --results-root runs/native-exploration \
   --runtime-backend steppable --placement-settle-steps 1000 \
   --rollout agent \
-  --agent-config openrsi/config/experiments/native_exploration_robodojo.yaml \
+  --agent-config robouse_rsi/config/experiments/native_exploration_robodojo.yaml \
   --max-steps 700 --headless --enable_cameras
 ```
 
 `max-steps` 是上限，仍服从任务自己的限制。`general_pickup` 原生上限为 200 步。新运行使用新的结果目录，避免覆盖审计文件。
 
-只读复用：取探索配置中的 `run` 内容，设 `experience.mode: evaluate`，不加外层探索流程。运行前后会核对经验库快照。下文给出冻结计划与重放示例；探索开关和双层记忆配置见 [HarnessVLA](../openrsi/methods/harness_vla/README.md)。
+只读复用：取探索配置中的 `run` 内容，设 `experience.mode: evaluate`，不加外层探索流程。运行前后会核对经验库快照。下文给出冻结计划与重放示例；探索开关和双层记忆配置见 [HarnessVLA](../robouse_rsi/methods/harness_vla/README.md)。
 
 ## 服务边界
 
@@ -90,7 +90,7 @@ PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m openrsi serve robodojo \
 复用成功轨迹生成只读重放配置：
 
 ```bash
-python -m openrsi memory freeze --run /path/to/successful-attempt \
+python -m robouse_rsi memory freeze --run /path/to/successful-attempt \
   --task general_pickup --output runs/pickup-plan.json
 ```
 
@@ -101,7 +101,7 @@ python - <<'PYCONFIG'
 import json
 from pathlib import Path
 import yaml
-config = yaml.safe_load(Path("openrsi/config/experiments/native_exploration_robodojo.yaml").read_text())["run"]
+config = yaml.safe_load(Path("robouse_rsi/config/experiments/native_exploration_robodojo.yaml").read_text())["run"]
 config["experience"]["mode"] = "evaluate"
 config["experience"].pop("cell", None)
 config["replay"] = {

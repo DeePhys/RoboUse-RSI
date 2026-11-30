@@ -6,19 +6,20 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from external_assets import asset_file
 from test_agent_capabilities import Script, World, build
 
-from openrsi.config.agent import validate_config
-from openrsi.config.documents import load_mapping
-from openrsi.config.method import load_method, prepare_method
-from openrsi.core.decisions import Decision, ToolCall
-from openrsi.evaluation.verification.subgoal import SubgoalVerifier
-from openrsi.memory.selection.recent import RecentInteractionView
-from openrsi.memory.tool_memory import ToolMemory
-from openrsi.methods.catalog import METHOD_ALIASES, METHODS_ROOT, available, create, describe
-from openrsi.orchestration.agents.policies import DecisionPolicy
-from openrsi.orchestration.registry import builtin_methods
-from openrsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
+from robouse_rsi.config.agent import validate_config
+from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.method import load_method, prepare_method
+from robouse_rsi.core.decisions import Decision, ToolCall
+from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
+from robouse_rsi.memory.selection.recent import RecentInteractionView
+from robouse_rsi.memory.tool_memory import ToolMemory
+from robouse_rsi.methods.catalog import METHOD_ALIASES, METHODS_ROOT, available, create, describe
+from robouse_rsi.orchestration.agents.policies import DecisionPolicy
+from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
 REFERENCE_METHODS = (
     "robo_icl",
@@ -29,7 +30,6 @@ REFERENCE_METHODS = (
     "spotter",
     "emerge_policy",
     "embodied_evo",
-    "example",
 )
 
 
@@ -44,7 +44,7 @@ def test_legacy_method_names_resolve_and_copy_canonical_extensions(alias, name, 
     recipe = json.dumps(load_method(directory / "settings.yaml"))
     original = json.dumps(load_method(method.settings_path))
     assert recipe == original.replace(str(method.directory), str(directory)).replace(
-        f"openrsi.methods.{name}.", "openrsi.methods.local_copy."
+        f"robouse_rsi.methods.{name}.", "robouse_rsi.methods.local_copy."
     ).replace(f"methods/{name}/", "methods/local_copy/")
 
 
@@ -58,12 +58,12 @@ def test_create_rejects_noncanonical_or_reserved_names_without_writing(name, tmp
 def test_reference_packages_expose_settings_for_their_actual_entrypoints():
     descriptions = {method.name: method for method in available()}
     assert set(descriptions) >= set(REFERENCE_METHODS)
-    from openrsi.config.launch import LaunchConfig
-    from openrsi.config.pyrualean import PyRUALeanConfig
-    from openrsi.config.robot_cells import RobotCellsConfig
-    from openrsi.config.services import parse_services
+    from robouse_rsi.config.launch import LaunchConfig
+    from robouse_rsi.config.pyrualean import PyRUALeanConfig
+    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.services import parse_services
 
-    for name in ("emerge_policy", "embodied_evo", "harness_vla", "example"):
+    for name in ("emerge_policy", "embodied_evo", "harness_vla"):
         config = prepare_method(descriptions[name].settings_path).config
         validate_config(config)
         builtin_methods().build(config["method"], context_kind="agent")
@@ -80,12 +80,12 @@ def test_reference_packages_expose_settings_for_their_actual_entrypoints():
 
 
 def test_create_method_loads_edited_workflow_without_registry_changes(tmp_path, monkeypatch):
-    import openrsi.methods
+    import robouse_rsi.methods
 
     directory = create("local_research", root=tmp_path)
     assert not (directory / "workflow.py").exists()
     source = directory / "workflow.py"
-    source.write_text("""from openrsi.core.workflows import AgentContext
+    source.write_text("""from robouse_rsi.core.workflows import AgentContext
 
 class Workflow:
     context_kind = "agent"
@@ -96,11 +96,13 @@ class Workflow:
     def run(self, context: AgentContext):
         return context.finish(f"custom_limit_{self.limit}")
 """)
-    monkeypatch.setattr(openrsi.methods, "__path__", [str(tmp_path), *openrsi.methods.__path__])
+    monkeypatch.setattr(
+        robouse_rsi.methods, "__path__", [str(tmp_path), *robouse_rsi.methods.__path__]
+    )
     importlib.invalidate_caches()
     config = prepare_method(directory / "settings.yaml").config
     config["method"] = {
-        "name": "openrsi.methods.local_research.workflow:Workflow",
+        "name": "robouse_rsi.methods.local_research.workflow:Workflow",
         "settings": {"history_limit": 3},
     }
     try:
@@ -112,22 +114,22 @@ class Workflow:
         assert result.tool_calls == result.decisions == 0
         with pytest.raises(FileExistsError):
             create("local_research", root=tmp_path)
-        assert source.read_text().startswith("from openrsi.core.workflows")
+        assert source.read_text().startswith("from robouse_rsi.core.workflows")
         assert (
             describe("local_research", root=tmp_path).settings_path == directory / "settings.yaml"
         )
     finally:
-        sys.modules.pop("openrsi.methods.local_research.workflow", None)
-        sys.modules.pop("openrsi.methods.local_research", None)
+        sys.modules.pop("robouse_rsi.methods.local_research.workflow", None)
+        sys.modules.pop("robouse_rsi.methods.local_research", None)
 
 
 @pytest.mark.parametrize("source", REFERENCE_METHODS)
 def test_copy_method_keeps_runner_resources_and_rebinds_local_extensions(
     source, tmp_path, monkeypatch
 ):
-    import openrsi.methods
-    from openrsi.config.pyrualean import PyRUALeanConfig
-    from openrsi.config.robot_cells import RobotCellsConfig
+    import robouse_rsi.methods
+    from robouse_rsi.config.pyrualean import PyRUALeanConfig
+    from robouse_rsi.config.robot_cells import RobotCellsConfig
 
     original = describe(source)
     directory = create("my_method", source=source, root=tmp_path)
@@ -143,10 +145,12 @@ def test_copy_method_keeps_runner_resources_and_rebinds_local_extensions(
     )
     assert json.dumps(after_recipe["components"]) == json.dumps(
         before_recipe["components"]
-    ).replace(f"openrsi.methods.{source}.", "openrsi.methods.my_method.").replace(
+    ).replace(f"robouse_rsi.methods.{source}.", "robouse_rsi.methods.my_method.").replace(
         f"methods/{source}/", "methods/my_method/"
     )
-    monkeypatch.setattr(openrsi.methods, "__path__", [str(tmp_path), *openrsi.methods.__path__])
+    monkeypatch.setattr(
+        robouse_rsi.methods, "__path__", [str(tmp_path), *robouse_rsi.methods.__path__]
+    )
     if source in ("hexa_shell", "pyrua_lean"):
         loader = RobotCellsConfig if source == "hexa_shell" else PyRUALeanConfig
         before, after = loader.load(original.settings_path), loader.load(copied.settings_path)
@@ -223,25 +227,33 @@ def test_example_stops_after_failed_verification_before_another_action():
 
 
 def test_example_cli_dry_run_starts_no_model_or_environment(capsys):
-    from openrsi.cli.main import main
+    from robouse_rsi.cli.main import main
 
     assert (
-        main(["agent", "--config", str(METHODS_ROOT / "example/settings.yaml"), "--dry-run"]) == 0
+        main(
+            [
+                "agent",
+                "--config",
+                str(asset_file("robouse_rsi/methods/example/settings.yaml")),
+                "--dry-run",
+            ]
+        )
+        == 0
     )
     preview = json.loads(capsys.readouterr().out)
     assert preview["execution"] == "not_started"
     assert (
         preview["method"]["name"]
-        == "openrsi.orchestration.workflows.verified_agent:VerifiedAgentWorkflow"
+        == "robouse_rsi.orchestration.workflows.verified_agent:VerifiedAgentWorkflow"
     )
 
 
 @pytest.mark.parametrize(
     "name",
     [
-        "openrsi.orchestration.workflows.agent:missing",
-        "openrsi.orchestration.workflows.agent:__doc__",
-        "openrsi.orchestration.workflows.agent:AgentWorkflow:invalid",
+        "robouse_rsi.orchestration.workflows.agent:missing",
+        "robouse_rsi.orchestration.workflows.agent:__doc__",
+        "robouse_rsi.orchestration.workflows.agent:AgentWorkflow:invalid",
     ],
 )
 def test_invalid_explicit_factories_fail_before_execution(name):
@@ -250,7 +262,7 @@ def test_invalid_explicit_factories_fail_before_execution(name):
 
 
 def test_explicit_factory_preserves_context_and_setting_validation():
-    name = "openrsi.orchestration.workflows.code_dialogue:CodeDialogueWorkflow"
+    name = "robouse_rsi.orchestration.workflows.code_dialogue:CodeDialogueWorkflow"
     with pytest.raises(ValueError, match="different runtime"):
         builtin_methods().build({"name": name}, context_kind="window_supervision")
     with pytest.raises(ValueError, match="nudges"):
@@ -261,10 +273,10 @@ def test_explicit_factory_preserves_context_and_setting_validation():
 
 @pytest.mark.parametrize("method", ["hexashell", "pyrualean"])
 def test_code_method_commands_use_their_own_settings_by_default(method, monkeypatch, capsys):
-    from openrsi.cli.main import main
+    from robouse_rsi.cli.main import main
 
     runner = "robot_cells" if method == "hexashell" else "pyrualean"
-    module = importlib.import_module(f"openrsi.runtime.launch.{runner}")
+    module = importlib.import_module(f"robouse_rsi.runtime.launch.{runner}")
     selected = []
 
     def preview(args):
@@ -278,10 +290,10 @@ def test_code_method_commands_use_their_own_settings_by_default(method, monkeypa
 
 
 def test_explicit_emerge_factory_can_use_role_orchestration(tmp_path, capsys):
-    from openrsi.cli.main import main
+    from robouse_rsi.cli.main import main
 
     config = prepare_method(METHODS_ROOT / "emerge_policy/settings.yaml").config
-    config["method"]["name"] = "openrsi.methods.emerge_policy.workflow:EmergeWorkflow"
+    config["method"]["name"] = "robouse_rsi.methods.emerge_policy.workflow:EmergeWorkflow"
     path = tmp_path / "custom-emerge.json"
     path.write_text(json.dumps(config))
     assert main(["agent", "--config", str(path), "--dry-run"]) == 0
@@ -289,7 +301,7 @@ def test_explicit_emerge_factory_can_use_role_orchestration(tmp_path, capsys):
 
 
 def test_missing_orchestration_hooks_fail_before_services_start(tmp_path, monkeypatch):
-    from openrsi.cli.main import main
+    from robouse_rsi.cli.main import main
 
     config = prepare_method(METHODS_ROOT / "emerge_policy/settings.yaml").config
     config["method"] = {"name": "verified_agent"}
@@ -299,7 +311,7 @@ def test_missing_orchestration_hooks_fail_before_services_start(tmp_path, monkey
     def forbidden(*args, **kwargs):
         pytest.fail("A service was constructed before workflow capability validation")
 
-    monkeypatch.setattr("openrsi.orchestration.assembly.agent.ServiceRuntime", forbidden)
+    monkeypatch.setattr("robouse_rsi.orchestration.assembly.agent.ServiceRuntime", forbidden)
     with pytest.raises(ValueError, match="requires verification settings"):
         main(["agent", "--config", str(path), "--dry-run"])
 
@@ -312,19 +324,13 @@ def test_configuration_composes_shared_execution_memory_and_verification(
     """A new recipe runs real components; only the model and physics are fixtures."""
     from test_native_methods_recording import Scene, call, finish
 
-    from openrsi.core.services import BaseAdapter
-    from openrsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-    from openrsi.integrations.benchmarks.protocol import BenchmarkSession
-    from openrsi.orchestration.assembly.agent import assemble
-    from openrsi.runtime.services import ServiceRuntime, builtin_registry
+    from robouse_rsi.core.services import BaseAdapter
+    from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
+    from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
+    from robouse_rsi.orchestration.assembly.agent import assemble
+    from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
-    directory = create("composed", root=tmp_path)
-    import openrsi.methods
-
-    monkeypatch.setattr(openrsi.methods, "__path__", [str(tmp_path), *openrsi.methods.__path__])
-    for module in ("openrsi.methods.composed.assembly", "openrsi.methods.composed"):
-        monkeypatch.delitem(sys.modules, module, raising=False)
-    importlib.invalidate_caches()
+    directory = asset_file("robouse_rsi/methods/example")
     config = prepare_method(directory / "settings.yaml").config
     config.pop("planning")
     config["memory"] = {"strategy": "recent", "count": 1}
@@ -350,11 +356,11 @@ def test_configuration_composes_shared_execution_memory_and_verification(
         requests = [call(tool, {"actions": [{"value": [0.1, 0, 0, 0, 0, 0, 0]}]})] * 2
     config["agent"]["policy"]["allowed_tools"] = [tool]
     requests.append(finish())
-    (directory / "settings.yaml").write_text(json.dumps(config))
-    config = load_mapping(directory / "settings.yaml")
+    (tmp_path / "settings.yaml").write_text(json.dumps(config))
+    config = load_mapping(tmp_path / "settings.yaml")
     scene = Scene()
     monkeypatch.setattr(
-        "openrsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
     operator_inputs, verifier_inputs = [], []

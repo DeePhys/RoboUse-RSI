@@ -12,11 +12,11 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from openrsi.core.services import ServiceSpec
+from robouse_rsi.core.services import ServiceSpec
 
 
 def test_c01_legacy_policy_rejects_missing_weights_before_spawn(tmp_path, monkeypatch):
-    from openrsi.integrations.models.http import LocalPi05Adapter
+    from robouse_rsi.integrations.models.http import LocalPi05Adapter
 
     spawn = Mock()
     monkeypatch.setattr("subprocess.Popen", spawn)
@@ -36,7 +36,7 @@ def test_c01_legacy_policy_rejects_missing_weights_before_spawn(tmp_path, monkey
 
 
 def test_c01_generic_policy_rejects_missing_weights_before_spawn(tmp_path, monkeypatch):
-    from openrsi.integrations.models.service import LocalPolicyAdapter
+    from robouse_rsi.integrations.models.service import LocalPolicyAdapter
 
     class SpawnReached(Exception):
         pass
@@ -63,7 +63,7 @@ def test_c01_generic_policy_rejects_missing_weights_before_spawn(tmp_path, monke
 
 
 def test_c06_absent_and_partial_usage_are_not_fabricated():
-    from openrsi.evaluation.metrics.token_usage import normalize_usage, usage_metrics
+    from robouse_rsi.evaluation.metrics.token_usage import normalize_usage, usage_metrics
 
     assert normalize_usage({}) is None
     assert normalize_usage(None) is None
@@ -75,7 +75,7 @@ def test_c06_absent_and_partial_usage_are_not_fabricated():
 def test_c08_codec_camera_identity_and_rgb_do_not_depend_on_mapping_order():
     from types import SimpleNamespace
 
-    from openrsi.integrations.benchmarks.codecs.libero import LiberoCodec
+    from robouse_rsi.integrations.benchmarks.codecs.libero import LiberoCodec
 
     red = np.zeros((4, 6, 3), dtype=np.uint8)
     blue = red.copy()
@@ -111,7 +111,7 @@ def campaign_config():
 
 
 def test_c21_unknown_executor_fails_before_creating_output(tmp_path):
-    from openrsi.orchestration.campaign.runner import CampaignRunner
+    from robouse_rsi.orchestration.campaign.runner import CampaignRunner
 
     config = campaign_config()
     config["stages"][0]["executor"] = "audit_unknown_executor"
@@ -121,7 +121,7 @@ def test_c21_unknown_executor_fails_before_creating_output(tmp_path):
 
 
 def test_c22_current_limit_post_freeze_sampler_is_not_a_supported_stage():
-    from openrsi.config.campaign import validate_campaign
+    from robouse_rsi.config.campaign import validate_campaign
 
     config = campaign_config()
     config["stages"][0]["sampler"] = {"after_freeze": True, "count": 2}
@@ -130,7 +130,7 @@ def test_c22_current_limit_post_freeze_sampler_is_not_a_supported_stage():
 
 
 def test_c27_failed_trial_preserves_unscored_outcome(tmp_path):
-    from openrsi.orchestration.campaign.runner import CampaignRunner
+    from robouse_rsi.orchestration.campaign.runner import CampaignRunner
 
     config = campaign_config()
     config["stages"][0]["config"]["fail"] = True
@@ -148,7 +148,7 @@ def test_c27_failed_trial_preserves_unscored_outcome(tmp_path):
 
 
 def test_c22_current_limit_existing_campaign_cannot_resume(tmp_path):
-    from openrsi.orchestration.campaign.runner import CampaignRunner
+    from robouse_rsi.orchestration.campaign.runner import CampaignRunner
 
     config = campaign_config()
     CampaignRunner(config, tmp_path / "run", executors={"fixture": AuditExecutor()}).run()
@@ -157,8 +157,8 @@ def test_c22_current_limit_existing_campaign_cannot_resume(tmp_path):
 
 
 def test_c30_new_trials_are_discoverable_but_parent_is_not_a_run(tmp_path):
-    from openrsi.evaluation.records.live import LiveExperiments
-    from openrsi.runtime.recording import ExperimentRecorder
+    from robouse_rsi.evaluation.records.live import LiveExperiments
+    from robouse_rsi.runtime.recording import ExperimentRecorder
 
     parent = tmp_path / "campaign"
     parent.mkdir()
@@ -192,8 +192,8 @@ def test_c25_five_frames_three_cameras_and_zero_step_calls(tmp_path):
     """Exercise the real LeRobot writer with explicit synthetic sensor fixtures."""
     import pyarrow.parquet as pq
 
-    from openrsi.evaluation.records.dataset_paths import dataset_directory
-    from openrsi.runtime.recording import ExperimentRecorder
+    from robouse_rsi.evaluation.records.dataset_paths import dataset_directory
+    from robouse_rsi.runtime.recording import ExperimentRecorder
 
     run = ExperimentRecorder(tmp_path / "run", {"recording": {"primary": "both"}})
     ep = run.episode()
@@ -241,8 +241,8 @@ def test_c25_five_frames_three_cameras_and_zero_step_calls(tmp_path):
 
 
 def test_c25_libero_recording_uses_explicit_control_frequency():
-    from openrsi.integrations.benchmarks.libero import LiberoEnvironment
-    from openrsi.integrations.benchmarks.recording import control_frequency
+    from robouse_rsi.integrations.benchmarks.libero import LiberoEnvironment
+    from robouse_rsi.integrations.benchmarks.recording import control_frequency
 
     # Uninitialized environments must not fabricate a frequency.
     env = LiberoEnvironment.__new__(LiberoEnvironment)
