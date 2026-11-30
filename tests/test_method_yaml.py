@@ -13,11 +13,27 @@ from robouse_rsi.methods import catalog
 @pytest.mark.parametrize("method", [item.name for item in catalog.available()])
 def test_yaml_recipe_and_external_json_produce_the_same_run(method, tmp_path):
     source = catalog.describe(method).settings_path
-    assert source.suffix == ".yaml"
+    assert {path.name for path in source.parent.glob("*.yaml")} == {
+        "settings.yaml",
+        "runtime.yaml",
+        "components.yaml",
+    }
     # A resolved recipe keeps declaration-relative paths when saved elsewhere.
     external = tmp_path / "external.json"
     external.write_text(json.dumps(load_method(source)))
     assert prepare_method(source) == prepare_method(external)
+
+
+def test_component_file_errors_identify_the_missing_or_duplicated_definition(tmp_path):
+    settings = tmp_path / "settings.yaml"
+    settings.write_text(
+        "schema_version: 3\ncomponents_file: components.yaml\ncomponents: {policy: {}}\n"
+    )
+    with pytest.raises(FileNotFoundError, match="components.yaml"):
+        load_method(settings)
+    (tmp_path / "components.yaml").write_text("components: {policy: {}}\n")
+    with pytest.raises(ValueError, match="both settings and components.yaml.*policy"):
+        load_method(settings)
 
 
 def test_yaml_child_can_remove_json_parent_values_without_losing_false_or_lists(tmp_path):
@@ -59,8 +75,8 @@ def test_copy_retains_yaml_comments_and_rebinds_multiline_metadata(tmp_path, mon
     runtime.write_text(
         runtime.read_text() + "# Keep my service notes.\nexperiment: {method: seed}\n"
     )
-    (source / "method.yaml").write_text(
-        "title: |\n  Temporary name\ndescription: Original description\n"
+    settings.write_text(
+        settings.read_text().replace('title: "seed"', "title: |\n    Temporary name")
     )
     original_describe = catalog.describe
 
@@ -71,11 +87,15 @@ def test_copy_retains_yaml_comments_and_rebinds_multiline_metadata(tmp_path, mon
     copied = catalog.create("copy", source="seed", root=tmp_path)
     assert "# Keep deployment separate." in (copied / "settings.yaml").read_text()
     assert "# Keep my service notes." in (copied / "runtime.yaml").read_text()
-    assert "# 组件定义" in (copied / "settings.yaml").read_text()
+    assert {p.name for p in copied.glob("*.yaml")} == {
+        "settings.yaml",
+        "runtime.yaml",
+        "components.yaml",
+    }
     assert load_mapping(copied / "runtime.yaml")["experiment"]["method"] == "copy"
-    assert load_mapping(copied / "method.yaml")["title"] == "copy"
-    assert "description" in load_mapping(copied / "method.yaml")
-    assert "robouse_rsi.methods.copy.campaign:prepare" in (copied / "settings.yaml").read_text()
+    assert load_mapping(copied / "settings.yaml")["method"]["title"] == "copy"
+    assert "description" in load_mapping(copied / "settings.yaml")["method"]
+    assert "robouse_rsi.methods.copy.campaign:prepare" in (copied / "components.yaml").read_text()
     assert not list(copied.glob("*.json"))
 
 

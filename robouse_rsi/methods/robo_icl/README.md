@@ -18,9 +18,9 @@ robouse-rsi ui
 
 ## 修改配置
 
-| 修改内容 | [settings.yaml](settings.yaml) 中的位置 |
+| 修改内容 | [components.yaml](components.yaml) 中的位置（另注除外） |
 | --- | --- |
-| 任务、种子与布局 | `environment.task/seed/layout` |
+| 任务、种子与布局 | [settings.yaml](settings.yaml) 的 `environment.task/seed/layout` |
 | zero-shot / 1-shot | `components.policy.execution.shots`，当前支持 0 或 1 |
 | 专家轨迹目录 | `components.policy.execution.reference`；没有内置 bundle 时显式指定 |
 | anchor 参数 | `components.history.memory.count/retain_latest` |

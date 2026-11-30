@@ -2,7 +2,7 @@
 
 **论文：** [arXiv:2608.29896](https://arxiv.org/abs/2608.29896) · **原始代码：** [EMERGE-Policy/EMERGE-Policy](https://github.com/EMERGE-Policy/EMERGE-Policy) · **许可与适配：** [来源说明](#来源与实现范围)
 
-方法 ID：`emerge_policy`。配置入口：[settings.yaml](settings.yaml)；部署配置：[runtime.yaml](runtime.yaml)。
+方法 ID：`emerge_policy`。配置入口：[settings.yaml](settings.yaml)；算法组件：[components.yaml](components.yaml)；部署配置：[runtime.yaml](runtime.yaml)。
 
 主 Agent 维护计划和恢复分支，独立验证角色提供执行前、执行中、执行后的证据。默认配置启用历史整合和逐步监控；感知委托需显式配置。
 
@@ -25,8 +25,8 @@ RoboDojo 需要对应的双臂动作或策略委托接口。VLA 委托示例见 
 | 文件 | 修改内容 |
 | --- | --- |
 | `settings.yaml → components.loop.workflow.control.plan/recovery` | 计划长度、工具文档读取要求、恢复策略、恢复次数和深度 |
-| `settings.yaml → components.plan_verifier.workflow.control.checks` | 验证角色、执行前检查、执行中监控及频率 |
-| `components.history_archive.workflow.control.context` | 历史整合阈值与保留数量；其他方法可不加载它 |
+| `components.yaml → components.plan_verifier.workflow.control.checks` | 验证角色、执行前检查、执行中监控及频率 |
+| `components.yaml → components.history_archive.workflow.control.context` | 历史整合阈值与保留数量；其他方法可不加载它 |
 | `prompts/controller.md` | 主 Agent 的行为指导 |
 | `prompts/verification.md` | 独立验证角色的判断标准 |
 | `prompts/perception.md` | 可选感知角色的提示词 |
@@ -67,7 +67,7 @@ RoboDojo 需要对应的双臂动作或策略委托接口。VLA 委托示例见 
 
 ## 提示词修改入口
 
-主 Agent 的提示词入口是 `settings.yaml → components.controller.agent.instructions_file`；验证提示词在 `settings.yaml → components.plan_verifier.workflow.control.checks.instructions_file`。`prompts/perception.md` 是可选感知角色的样例，默认没有绑定该角色；启用时还需配置角色服务和 `control.perception`，只编辑文档不会启用额外 Agent。
+主 Agent 的提示词入口是 `components.yaml → components.controller.agent.instructions_file`；验证提示词在 `components.yaml → components.plan_verifier.workflow.control.checks.instructions_file`。`prompts/perception.md` 是可选感知角色的样例，默认没有绑定该角色；启用时还需配置角色服务和 `control.perception`，只编辑文档不会启用额外 Agent。
 
 ## 来源与实现范围
 

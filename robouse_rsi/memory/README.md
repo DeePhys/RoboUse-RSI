@@ -35,7 +35,7 @@ Memory 保存机器人交互和可复用知识，并为本轮决策选择、检�
 | --- | --- | --- |
 | full | 保留全部候选交互 | [方法模板](../methods/template.yaml) |
 | recent | 保留最近若干完整交互 | [近期历史](selection/recent.py) |
-| 指定索引 | 保留或跳过指定序号，再按设置保留最新记录 | [RoboProbe 设置](../methods/robo_probe/settings.yaml) |
+| 指定索引 | 保留或跳过指定序号，再按设置保留最新记录 | [RoboProbe 设置](../methods/robo_probe/components.yaml) |
 | anchor | 按实际控制区间选中历史，省略区间以 GAP 表示 | [RoboICL 历史选择](../methods/robo_icl/memory.py) |
 | 模型选择 | 模型从候选历史中选择原始索引 | [模型筛选](context/model.py) |
 | Agent 编辑 | Agent 重写工作文档，并可读回原始记忆 | [工作上下文](context/README.md) |

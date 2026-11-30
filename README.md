@@ -40,7 +40,7 @@ robouse-rsi ui
 
 ## 构建自己的方法
 
-在可编辑安装的源码中运行 `robouse-rsi methods create my_method --from robo_icl`。在新方法的 `settings.yaml` 中选择组件、绑定职责并设置预算，在 `prompts/` 中修改指令，在 `runtime.yaml` 中配置执行后端及其依赖。也可以继承现有方法，仅覆盖一个实验变量。[方法开发](robouse_rsi/methods/README.md) · [配置目录](robouse_rsi/config/README.md) · [代码架构](robouse_rsi/README.md)
+在可编辑安装的源码中运行 `robouse-rsi methods create my_method --from robo_icl`。在 `settings.yaml` 中定义工作流与职责绑定，在 `components.yaml` 中选择算法组件、提示词与预算，在 `runtime.yaml` 中配置后端服务和资源。也可以继承现有方法，仅覆盖一个实验变量。[方法开发](robouse_rsi/methods/README.md) · [配置目录](robouse_rsi/config/README.md) · [代码架构](robouse_rsi/README.md)
 
 ## 仓库目录
 

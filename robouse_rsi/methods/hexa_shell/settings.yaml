@@ -1,5 +1,8 @@
-# 组件定义决定实现；roles 只绑定职责，不额外触发一次调用。
 schema_version: 3
+method:
+  title: HexaShell
+  description: Persistent robot cells, shared robot APIs and optional skill guidance.
+components_file: components.yaml
 
 runner:
   name: robot_cells
@@ -13,42 +16,6 @@ components:
     protocol: direct
     workflow:
       name: native_policy
-  coder:
-    implementation: model
-    protocol: tool_call
-    execution:
-      system_prompt_files:
-        - robouse_rsi/methods/hexa_shell/prompts/rules.md
-        - robouse_rsi/methods/hexa_shell/prompts/world.md
-        - robouse_rsi/methods/hexa_shell/prompts/api.md
-        - robouse_rsi/methods/hexa_shell/prompts/perception.md
-        - robouse_rsi/methods/hexa_shell/prompts/actions.md
-        - robouse_rsi/methods/hexa_shell/prompts/verification.md
-  images:
-    implementation: code
-    protocol: direct
-    execution:
-      images_max: 20
-      images_low: 14
-  code_policy:
-    implementation: code
-    protocol: direct
-    execution:
-      robot_api:
-        - goto
-        - gripper
-        - home
-        - wait
-        - find
-        - measure
-        - to_world
-        - to_pixel
-        - state
-        - image
-        - look
-        - camera
-      max_turns: 30
-      max_wall_seconds: 1800
 
 roles:
   orchestration:

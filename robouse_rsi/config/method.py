@@ -66,9 +66,9 @@ def _load_method(path, *, _parents=(), _kind=None, _base=None):
     config = resolve_prompt_paths(load_mapping(path), base=path.parent)
     composition = None
     if config.get("schema_version") == 3:
-        from robouse_rsi.config.composition import declaration
+        from robouse_rsi.config.composition import declaration, with_component_file
 
-        config, composition = declaration(config)
+        config, composition = declaration(with_component_file(config, path.parent))
     from robouse_rsi.config.method_experiment import RUNNERS, document_path, lower
 
     parent = config.pop("extends", None)

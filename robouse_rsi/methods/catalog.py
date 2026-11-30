@@ -89,12 +89,17 @@ def describe(name, *, root=METHODS_ROOT):
     if not directory.exists() and name in METHOD_ALIASES:
         name = METHOD_ALIASES[name]
         directory = root / name
-    metadata = load_mapping(_document(directory, "method"))
-    if set(metadata) != {"title", "description"} or not all(
-        isinstance(value, str) and value.strip() for value in metadata.values()
+    settings_path = _document(directory, "settings")
+    metadata = load_mapping(settings_path).get("method")
+    if metadata is None:
+        metadata = load_mapping(_document(directory, "method"))
+    if (
+        not isinstance(metadata, dict)
+        or set(metadata) != {"title", "description"}
+        or not all(isinstance(value, str) and value.strip() for value in metadata.values())
     ):
         raise ValueError("Method metadata requires a title and description")
-    load_method(_document(directory, "settings"))
+    load_method(settings_path)
     return MethodDescription(name, metadata["title"], metadata["description"], directory)
 
 
@@ -102,6 +107,9 @@ def available(*, root=METHODS_ROOT):
     directories = {
         path.parent for path in root.glob("*/method.*") if path.suffix in {".yaml", ".yml", ".json"}
     }
+    directories.update(
+        path.parent for path in root.glob("*/settings.yaml") if "method" in load_mapping(path)
+    )
     return tuple(describe(directory.name, root=root) for directory in sorted(directories))
 
 
@@ -151,9 +159,14 @@ def create(name, *, source="harness_vla", root=METHODS_ROOT):
             "title": name,
             "description": f"Method based on {source}; configure or extend its components.",
         }
-        _rewrite_scalars(
-            _document(destination, "method"), {(key,): value for key, value in metadata.items()}
-        )
+        if "method" in settings:
+            _rewrite_scalars(
+                settings_path, {("method", key): value for key, value in metadata.items()}
+            )
+        else:
+            _rewrite_scalars(
+                _document(destination, "method"), {(key,): value for key, value in metadata.items()}
+            )
     except BaseException:
         shutil.rmtree(destination)
         raise

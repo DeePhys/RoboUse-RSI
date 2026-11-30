@@ -82,11 +82,11 @@ class EarlyAnchors(AnchoredTrajectoryView):
         robouse_rsi.methods, "__path__", [str(tmp_path), *robouse_rsi.methods.__path__]
     )
     importlib.invalidate_caches()
-    recipe = load_mapping(directory / "settings.yaml")
+    recipe = load_mapping(directory / "components.yaml")
     recipe["components"]["history"]["memory"]["factory"] = (
         "robouse_rsi.methods.my_anchors.selection:EarlyAnchors"
     )
-    write(directory / "settings.yaml", recipe)
+    write(directory / "components.yaml", recipe)
     try:
         prepared = prepare_method(directory / "settings.yaml")
         spec = json.loads(prepared.config["options"]["memory_selector"])

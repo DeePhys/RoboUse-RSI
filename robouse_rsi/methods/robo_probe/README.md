@@ -22,7 +22,7 @@ robouse-rsi methods run robo_probe
 | --- | --- |
 | `eef` / `joint`、资产和输出目录 | [settings.yaml](settings.yaml) 的 `runner.mode/data_root/output` |
 | 任务、评估维度、布局列表 | [runtime.yaml](runtime.yaml) 的 `tasks[].name/dimension/layouts` |
-| 保留／跳过历史、保留最新交互 | `components.history.memory.keep/skip/retain_latest` |
+| 保留／跳过历史、保留最新交互 | [components.yaml](components.yaml) 的 `components.history.memory.keep/skip/retain_latest` |
 | 关节／末端策略实现 | `components.policy.execution.policy_factories` |
 | Prompt 文档 | `components.policy.execution.prompt_files` |
 

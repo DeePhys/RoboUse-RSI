@@ -1,5 +1,8 @@
-# 组件定义决定实现；roles 只绑定职责，不额外触发一次调用。
 schema_version: 3
+method:
+  title: PyRUA-Lean
+  description: Generated Python cells with persistent state and local feedback control.
+components_file: components.yaml
 
 runner:
   name: python_cells
@@ -13,20 +16,6 @@ components:
     protocol: direct
     workflow:
       name: native_policy
-  coder:
-    implementation: model
-    protocol: tool_call
-    execution:
-      max_tokens: 8192
-      prompt_file: robouse_rsi/methods/pyrua_lean/prompts/controller.md
-  code_policy:
-    implementation: code
-    protocol: direct
-    execution:
-      max_turns: 100
-      max_wall_seconds: 5400
-      wrap_up_seconds: 30
-      nudges: 20
 
 roles:
   orchestration:

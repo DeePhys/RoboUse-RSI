@@ -8,7 +8,7 @@
 
 ## 准备与运行
 
-准备 RoboDojo 仿真、已启动的匹配策略服务，以及 screen/judge 模型服务。在 [runtime.yaml](runtime.yaml) 设置服务连接，在 settings 中设置任务与预算。
+准备 RoboDojo 仿真、已启动的匹配策略服务，以及 screen/judge 模型服务。在 [runtime.yaml](runtime.yaml) 设置服务连接，在 settings.yaml 中设置任务，在 components.yaml 中设置干预预算。
 
 ```bash
 robouse-rsi methods run spotter --dry-run
@@ -20,7 +20,7 @@ robouse-rsi ui
 
 ## 配置位置
 
-实验参数集中在 [settings.yaml](settings.yaml)，服务连接和资源路径位于 [runtime.yaml](runtime.yaml)。`method.yaml` 只保存名称和简介。设置位于 `components.<名称>`，`roles` 绑定五类功能职责；公共接口通过 `defaults` 加载。完整结构见 [配置指南](../README.md)。
+[settings.yaml](settings.yaml) 定义工作流与职责绑定，[components.yaml](components.yaml) 定义算法组件，[runtime.yaml](runtime.yaml) 配置服务和资源。设置位于 `components.<名称>`，`roles` 绑定五类功能职责；公共接口通过 `defaults` 加载。完整结构见 [配置指南](../README.md)。
 
 本方法的组件：`loop`、`executor`、`reviewers`、`review_history`、`intervention_rules`。共享职责不会额外发起调用。
 
@@ -39,15 +39,15 @@ robouse-rsi ui
 | 文件 | 修改内容 |
 | --- | --- |
 | `settings.yaml` | 是否筛查、是否验证修复、工作流选择 |
-| `settings.yaml → components.executor.execution.supervision` | 窗口长度、是否有界并行 |
-| `settings.yaml → components.review_history.verification.supervision.history` | 遥测和历史评审保留范围 |
-| `settings.yaml → components.intervention_rules.verification.supervision` | 风险阈值、连续确认次数、触发规则工厂 |
-| `settings.yaml → components.intervention_rules.verification.supervision` | 干预预算、恢复策略工厂 |
-| `settings.yaml` 的 `components.reviewers.verification.supervision.prompt_files` 与 `prompts/` | common、screen、judge、repair、verification 的角色指令 |
+| `components.yaml → components.executor.execution.supervision` | 窗口长度、是否有界并行 |
+| `components.yaml → components.review_history.verification.supervision.history` | 遥测和历史评审保留范围 |
+| `components.yaml → components.intervention_rules.verification.supervision` | 风险阈值、连续确认次数、触发规则工厂 |
+| `components.yaml → components.intervention_rules.verification.supervision` | 干预预算、恢复策略工厂 |
+| `components.yaml` 的 `components.reviewers.verification.supervision.prompt_files` 与 `prompts/` | common、screen、judge、repair、verification 的角色指令 |
 
 `judge.md` 说明继续、修复、终止的判断；`repair.md` 说明如何修复。修复后的观察验证不加载 repair 指令，输出契约也禁止再次立即修复。原有把修复说明写在 judge 中的配置仍能加载。
 
-自定义判断规则实现 `factory(threshold, confirmations, **settings)`，对象的 `update(verdict)` 返回 bool；在 `settings.yaml → components.intervention_rules.verification.supervision` 的 `criteria.factory` 指向它。自定义恢复策略实现 `factory(review, verification, **settings)`，返回已有 `InterventionStrategy` 接口：`intervene(request)`。可继承公共 `PlanReviewStrategy` 调整判定或计划，在 `settings.yaml → components.intervention_rules.verification.supervision` 的 `recovery.factory` 指向它。
+自定义判断规则实现 `factory(threshold, confirmations, **settings)`，对象的 `update(verdict)` 返回 bool；在 `components.yaml → components.intervention_rules.verification.supervision` 的 `criteria.factory` 指向它。自定义恢复策略实现 `factory(review, verification, **settings)`，返回已有 `InterventionStrategy` 接口：`intervene(request)`。可继承公共 `PlanReviewStrategy` 调整判定或计划，在 `components.yaml → components.intervention_rules.verification.supervision` 的 `recovery.factory` 指向它。
 
 规则不持有机器人或执行器。运行器负责执行修复、记录实际采用的计划、清空策略旧预测并交还控制。当前窗口接口支持 continue、stop 和有界 repair_plan；不支持的 replan 或越界动作会报错。增加新的修复动作类型还需要对应执行适配器，不能只改 prompt。
 

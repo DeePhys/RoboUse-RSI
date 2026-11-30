@@ -18,11 +18,11 @@ robouse-rsi ui
 
 ## 配置位置
 
-| 修改内容 | settings.yaml 中的位置 |
+| 修改内容 | [components.yaml](components.yaml) 中的位置（另注除外） |
 | --- | --- |
-| 环境、任务与模型名称 | `environment`、`model` |
+| 环境、任务与模型名称 | [settings.yaml](settings.yaml) 中的 `environment`、`model` |
 | 控制指令和允许的工具 | `components.controller.agent` |
-| 公共原语 Schema | `defaults` 引用的工具预设 |
+| 公共原语 Schema | [settings.yaml](settings.yaml) 中的 `defaults` 引用的工具预设 |
 | VLA 与观测格式 | `components.vla.execution.policies` |
 | 分割服务和相机 | `components.executor.execution.perception` |
 | 策略 Skill 的预算和停止规则 | `components.executor.execution.skills` |

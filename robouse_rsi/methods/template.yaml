@@ -17,6 +17,7 @@ schema_version: 3
 # model: gpt-6-astra
 
 # 命名组件选择实际实现；不要求每个职责各自拥有一个 Agent。
+# components_file: components.yaml   # 导入含 components 映射的文件
 # components:
 #   loop:
 #     implementation: code
@@ -55,4 +56,4 @@ schema_version: 3
 # 支持的组合取决于 runner，不是任意可交换的节点。
 # 对象递归合并，列表整体替换；null 删除继承项，false 是明确开关。
 # 删除组件时同时调整 roles；不同组件不能覆盖同一参数。
-# 实际配置见同目录下的 robo_icl/settings.yaml 和 harness_vla/settings.yaml。
+# 实际配置见同目录下的 robo_icl/ 和 harness_vla/ 的三份 YAML。

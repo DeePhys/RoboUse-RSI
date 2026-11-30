@@ -11,7 +11,7 @@
 
 `config/defaults/` 保存 CLI、上下文、记忆等功能的默认值，`config/presets/` 保存方法可通过 `defaults` 引用的组件片段。基准任务参数、通用提示词和参考设置分别位于 `icl/`、`prompts/` 和 `references/`。新增方法专用的提示词放在该方法自己的 `prompts/`。
 
-例如，修改 RoboICL 的默认历史选择规则，编辑 [RoboICL 的 settings.yaml](../methods/robo_icl/settings.yaml)。只对一次实验调整动作块长度，可以直接预览启动参数：
+例如，修改 RoboICL 的默认历史选择规则，编辑 [RoboICL 的 components.yaml](../methods/robo_icl/components.yaml)。只对一次实验调整动作块长度，可以直接预览启动参数：
 
 ```bash
 robouse-rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --set action_horizon=20 --dry-run

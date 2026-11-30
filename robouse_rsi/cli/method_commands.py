@@ -4,6 +4,7 @@ import argparse
 import json
 import shlex
 
+from robouse_rsi.config.composition import with_component_file
 from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.methods.catalog import available, create, describe
 
@@ -29,7 +30,9 @@ def show(argv=None):
                     "description": method.description,
                     "command": shlex.join(["robouse-rsi", *method.arguments()]),
                     "settings_path": str(method.settings_path),
-                    "settings": load_mapping(method.settings_path),
+                    "settings": with_component_file(
+                        load_mapping(method.settings_path), method.directory
+                    ),
                 },
                 indent=2,
                 ensure_ascii=False,

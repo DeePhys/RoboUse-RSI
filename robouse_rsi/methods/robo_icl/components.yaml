@@ -1,0 +1,22 @@
+components:
+  history:
+    implementation: code
+    protocol: direct
+    memory:
+      factory: robouse_rsi.methods.robo_icl.memory:AnchoredTrajectoryView
+      count: 12
+      retain_latest: true
+  policy:
+    implementation: model
+    protocol: action_chunk
+    execution:
+      shots: 1
+      provider: codex
+      memory_strategy: anchored
+      memory_capacity: 12
+      reasoning_effort: xhigh
+      action_horizon: 10
+      policy_factory: robouse_rsi.methods.robo_icl.policy:ICLAgent
+      prompt_files:
+        controller: robouse_rsi/methods/robo_icl/prompts/controller.md
+        memory: robouse_rsi/methods/robo_icl/prompts/memory.md

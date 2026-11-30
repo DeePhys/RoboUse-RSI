@@ -1,5 +1,8 @@
-# 组件定义决定实现；roles 只绑定职责，不额外触发一次调用。
 schema_version: 3
+method:
+  title: EMERGE-Policy
+  description: Role-specific evidence, explicit task branches and monitored execution.
+components_file: components.yaml
 
 defaults:
   - robouse_rsi/config/presets/actions/single.yaml
@@ -19,28 +22,6 @@ environment:
 model: gpt-6-astra
 
 components:
-  plan_verifier:
-    implementation: model
-    protocol: direct
-    workflow:
-      control:
-        checks:
-          verifier_role: verifier
-          before_action: true
-          during_execution: true
-          monitor_every_steps: 1
-          monitor_tolerance_rad: 0.01
-          unmonitored_tools: reject
-          instructions_file: robouse_rsi/methods/emerge_policy/prompts/verification.md
-          tool_instructions_file: robouse_rsi/config/prompts/emerge/operational/SKILL.md
-  history_archive:
-    implementation: code
-    protocol: direct
-    workflow:
-      control:
-        context:
-          compact_after: 12
-          history_tail: 2
   loop:
     implementation: code
     protocol: direct
@@ -61,36 +42,6 @@ components:
           tool: emerge.tool
           perceive: emerge.perceive
         record_name: emerge
-  controller:
-    implementation: model
-    protocol: tool_call
-    agent:
-      role: operator
-      max_calls: 1
-      allowed_tools:
-        - robot.execute_chunk
-        - memory.inspect
-        - plan.read
-        - plan.push
-        - plan.resolve
-        - emerge.plan
-        - emerge.tool
-        - emerge.mode
-        - plan.revise
-        - memory.fact
-      instructions_file: robouse_rsi/methods/emerge_policy/prompts/controller.md
-  history:
-    implementation: code
-    protocol: direct
-    memory:
-      name: full
-  executor:
-    implementation: code
-    protocol: direct
-    execution:
-      max_policy_steps: 30
-      max_decisions: 24
-      max_tool_calls: 24
 
 roles:
   evaluation: plan_verifier

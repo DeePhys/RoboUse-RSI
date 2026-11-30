@@ -76,11 +76,11 @@ def test_copied_method_criteria_and_recovery_change_real_supervision(tmp_path, m
     recovery = {"factory": f"{__name__}:CloseGripper"}
     from robouse_rsi.config.documents import load_mapping
 
-    settings = load_mapping(directory / "settings.yaml")
+    settings = load_mapping(directory / "components.yaml")
     settings["components"]["intervention_rules"]["verification"]["supervision"].update(
         criteria=criterion, recovery=recovery
     )
-    write(directory / "settings.yaml", settings)
+    write(directory / "components.yaml", settings)
     config = prepare_method(directory / "settings.yaml").config
     loop, env, policy, judgments, repaired = make(
         tmp_path / "run",

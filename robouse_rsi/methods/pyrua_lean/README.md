@@ -31,9 +31,9 @@ robouse-rsi pyrualean --task general_pickup --capture-only --sim-python .venvs/r
 
 ## 修改方法
 
-| 内容 | [settings.yaml](settings.yaml) 中的位置 |
+| 内容 | [components.yaml](components.yaml) 中的位置（另注除外） |
 | --- | --- |
-| 外层进程协调流程 | `components.loop.workflow` |
+| 外层进程协调流程 | [settings.yaml](settings.yaml) 中的 `components.loop.workflow` |
 | Prompt | `components.coder.execution.prompt_file` |
 | HTTP 输出 token 限额 | `components.coder.execution.max_tokens` |
 | cell 轮次和墙钟预算 | `components.code_policy.execution.max_turns/max_wall_seconds` |

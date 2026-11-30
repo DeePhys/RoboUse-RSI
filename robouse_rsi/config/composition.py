@@ -2,6 +2,10 @@
 
 from copy import deepcopy
 
+from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.method_experiment import document_path
+from robouse_rsi.config.prompt_sources import resolve_prompt_paths
+
 ROLES = frozenset({"orchestration", "context", "execution", "evaluation", "learning"})
 SECTIONS = frozenset(
     {"agent", "workflow", "memory", "context", "execution", "verification", "learning"}
@@ -9,11 +13,36 @@ SECTIONS = frozenset(
 PROTOCOLS = frozenset({"direct", "tool_call", "action_chunk", "delegation", "events"})
 
 
+def with_component_file(settings, directory):
+    """Read component definitions beside a method, resolving its prompt paths at their source."""
+    if "components_file" not in settings:
+        return settings
+    values = dict(settings)
+    path = document_path(values.pop("components_file"), directory)
+    document = load_mapping(path)
+    if set(document) != {"components"} or not isinstance(document["components"], dict):
+        raise ValueError(f"{path}: expected a components mapping")
+    local = values.get("components", {})
+    if not isinstance(local, dict):
+        raise ValueError("Inline components must be a mapping")
+    duplicate = local.keys() & document["components"].keys()
+    if duplicate:
+        raise ValueError(
+            f"Components defined in both settings and {path.name}: {sorted(duplicate)}"
+        )
+    values["components"] = {
+        **local,
+        **resolve_prompt_paths(document["components"], base=path.parent),
+    }
+    return values
+
+
 def declaration(config):
     """Keep named definitions unresolved until inheritance and defaults are complete."""
     values = deepcopy(config)
     if type(values.pop("schema_version", None)) is not int or config["schema_version"] != 3:
         raise ValueError("Composition schema_version must be 3")
+    values.pop("method", None)  # Catalog metadata does not affect execution.
     composition = {key: values.pop(key) for key in ("components", "roles") if key in values}
     values["schema_version"] = 2
     return values, composition or None

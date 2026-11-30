@@ -12,8 +12,8 @@ robouse-rsi methods run my_method --dry-run
 
 | 文件 | 修改时机 |
 | --- | --- |
-| `method.yaml` | 修改展示名称或简介 |
-| `settings.yaml` | 选择工作流、组件、职责绑定、任务和预算 |
+| [settings.yaml](spotter/settings.yaml) | 方法入口。设置名称、任务和工作流，选择 Runner，将职责绑定到命名组件 |
+| [components.yaml](spotter/components.yaml) | 定义 Agent、Context、Execution、Evaluation 和 Learning 的具体实现、提示词和算法参数 |
 | `runtime.yaml` | 配置所用执行后端、服务、连接和资源 |
 | `prompts/*.md` | 修改角色指令、可见信息的表达或输出要求 |
 | 可选 Python 文件 | 通过工厂接入自定义历史选择、策略、工作流或装配逻辑 |
@@ -40,6 +40,7 @@ robouse-rsi methods run --config zero_shot.yaml --dry-run
 ## 配置规则
 
 - `extends` 继承实验，`defaults` 依次加载公共片段，当前文件最后覆盖。映射递归合并，列表整体替换。省略字段会继承原值，`null` 删除继承项，`false` 显式关闭开关。
+- `components_file: components.yaml` 引入本方法的组件定义。工作流专用组件在 `settings.yaml` 中声明，两个文件中的组件名须唯一。
 - `components` 定义有名称的实现，`roles` 将职责绑定到组件。一个组件可承担多项职责，工作流决定调用顺序和次数。删除组件时须同时更新职责引用。
 - `implementation` 表示程序或模型实现。`protocol` 声明交互方式，可选 `direct`、`tool_call`、`action_chunk`、`delegation`、`events`。实际可用组合取决于 Runner 支持的协议。
 - `agent.role` 选择模型服务绑定，`allowed_tools` 限定 Agent 可调用的工具。工具执行器负责校验参数和预算。`--dry-run` 用于检查配置，真实运行才能验证外部服务和方法效果。

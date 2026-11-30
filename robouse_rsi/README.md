@@ -13,7 +13,7 @@ Workflow ↔ Runner ↔ Components ↔ Services and Adapters
 | Components | 组装上下文、作出决策、执行动作、验证结果、提炼知识 | [方法与扩展接口](methods/README.md) |
 | Services and Adapters | 管理服务连接及资源生命周期，将组件请求转换为模型、策略和环境的协议 | [共享运行设施](runtime/README.md) · [外部接入](integrations/README.md) |
 
-**启动时**，装配层解析 `settings.yaml` 的组件和职责绑定，加载所选 Runner 的 `runtime.yaml`，准备对应的执行环境。**运行时**，工作流根据组件返回的实际结果继续推进。模型和环境 I/O 由相应组件发起，实验记录、资源创建和清理由运行设施负责。[方法启动入口](runtime/launch/method.py) · [记录格式](runtime/RECORDING.md)
+**启动时**，装配层按 `settings.yaml` 的工作流与职责绑定装配 `components.yaml` 中的组件，加载所选 Runner 的 `runtime.yaml`，准备对应的执行环境。**运行时**，工作流根据组件返回的实际结果继续推进。模型和环境 I/O 由相应组件发起，实验记录、资源创建和清理由运行设施负责。[方法启动入口](runtime/launch/method.py) · [记录格式](runtime/RECORDING.md)
 
 ## 组件边界
 

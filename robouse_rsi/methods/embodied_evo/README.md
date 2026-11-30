@@ -6,7 +6,7 @@
 
 ## 准备与运行
 
-默认 [settings.yaml](settings.yaml) 是 LIBERO spatial task 0 的短 Playground 配置，需要对应仿真资产与视觉语言模型服务。在 [runtime.yaml](runtime.yaml) 设置服务，在 settings 中选择新的知识目录与预算。
+默认 [settings.yaml](settings.yaml) 是 LIBERO spatial task 0 的短 Playground 配置，需要对应仿真资产与视觉语言模型服务。在 [runtime.yaml](runtime.yaml) 设置服务，在 [components.yaml](components.yaml) 中选择知识目录与预算。
 
 ```bash
 robouse-rsi methods run embodied_evo --dry-run
@@ -17,7 +17,7 @@ robouse-rsi methods run embodied_evo
 
 ## 修改配置
 
-| 内容 | settings.yaml 中的位置 |
+| 内容 | [components.yaml](components.yaml) 中的位置（另注除外） |
 | --- | --- |
 | Agent 指令 | `components.controller.agent.instructions_file` → [controller.md](prompts/controller.md) |
 | 允许的执行与知识工具 | `components.controller.agent.allowed_tools` |

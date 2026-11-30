@@ -22,9 +22,9 @@ robouse-rsi methods run hexa_shell
 
 ## 配置入口
 
-| 内容 | [settings.yaml](settings.yaml) 中的位置 |
+| 内容 | [components.yaml](components.yaml) 中的位置（另注除外） |
 | --- | --- |
-| 工作流 | `components.loop.workflow` |
+| 工作流 | [settings.yaml](settings.yaml) 中的 `components.loop.workflow` |
 | 角色与工具使用指导 | `components.coder.execution.system_prompt_files` |
 | 启用的 API | `components.code_policy.execution.robot_api` |
 | 图片窗口 | `components.images.execution.images_max/images_low` |

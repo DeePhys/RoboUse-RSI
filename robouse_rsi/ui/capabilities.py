@@ -12,6 +12,7 @@ import os
 import re
 from pathlib import Path
 
+from robouse_rsi.config.composition import with_component_file
 from robouse_rsi.core.recording import CATEGORIES, SCHEMA_VERSION
 from robouse_rsi.core.recording_format import is_interaction_layout, unpack_interaction
 from robouse_rsi.evaluation.records.live import read_json
@@ -237,6 +238,7 @@ def _configuration(root, manifest, errors):
         package = Path(__file__).parents[1] / "methods" / preset
         try:
             declaration = _document(package, "settings.yaml") or {}
+            declaration = with_component_file(declaration, package)
             composition = _composition(declaration)
             source = {
                 "kind": "method_preset",

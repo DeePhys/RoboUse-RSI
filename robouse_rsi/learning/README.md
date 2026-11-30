@@ -13,7 +13,7 @@ Learning 接收执行证据，输出知识草稿或可复用计划。Orchestrati
 
 程序学习器使用 `factory(services=..., **settings)`，提供 `extract` 接口。模型学习器通过角色绑定注入生成服务。二者的结果在探索运行器中经过相同校验，全部验证后才写入草稿区；代码学习器不会获得绕过发布或冻结规则的权限。
 
-HarnessVLA 的 `components.exploration.learning.distiller` 可以选择 `{role: distiller}` 或 `{factory: ..., settings: ...}`。它与 `learning.factory` 不同：后者是构造探索/测试 campaign 的配置钩子。两个开关默认关闭，可在 [HarnessVLA 配置](../methods/harness_vla/settings.yaml) 中分别启用。
+HarnessVLA 的 `components.exploration.learning.distiller` 可以选择 `{role: distiller}` 或 `{factory: ..., settings: ...}`。它与 `learning.factory` 不同：后者是构造探索/测试 campaign 的配置钩子。两个开关默认关闭，可在 [HarnessVLA 配置](../methods/harness_vla/components.yaml) 中分别启用。
 
 当前 Learning 不提供优化器或模型参数训练后端。grounded plan 的程序生成和模型经验提炼都是实际实现，知识效果需要另外验证，不能把结构校验当作效果验证。
 
