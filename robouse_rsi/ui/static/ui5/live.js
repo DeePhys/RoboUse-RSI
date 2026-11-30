@@ -17,15 +17,15 @@ function verdict(result) {
   const task = result?.task || {};
   if (task.success === true) return {
     tone: "ok",
-    label: "成功"
+    label: "Success"
   };
   if (task.success === false) return {
     tone: "bad",
-    label: "失败"
+    label: "Failed"
   };
   return {
     tone: "unknown",
-    label: "未评分"
+    label: "Unscored"
   };
 }
 
@@ -170,7 +170,7 @@ export function connectViewer(ui) {
       selected = null;
       if (store.key !== null) store.clearSelection();
       ui.wait(null);
-      ui.message(store.listErrors.map(e => e.error).join(" · ") || "当前目录下暂无实验记录。");
+      ui.message(store.listErrors.map(e => e.error).join(" · ") || "No experiment records in this directory.");
     } else select(wanted || choices[0]);
   });
   store.addEventListener("change", () => {
@@ -217,7 +217,7 @@ export function connectViewer(ui) {
         sessions: store.sessions
       });
     } else ui.wait(selected);
-    ui.message([...new Set(warnings)].join(" · ") || (store.more ? "正在加载历史事件…" : !events.length ? "等待本回合的第一条事件。" : ""));
+    ui.message([...new Set(warnings)].join(" · ") || (store.more ? "Loading earlier events…" : !events.length ? "Waiting for the first event in this episode." : ""));
   });
   store.start();
   window.addEventListener("pagehide", () => store.stop(), {

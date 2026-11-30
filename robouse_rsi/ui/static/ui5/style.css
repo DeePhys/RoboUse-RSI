@@ -511,6 +511,7 @@ select {
   background: var(--surface);
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
   transition: all 0.16s ease;
 }
 
@@ -590,10 +591,12 @@ select {
 
 .traj-meta-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px 6px;
   margin-top: 6px;
+  min-width: 0;
 }
 
 .status-pill {
@@ -627,6 +630,7 @@ select {
 .traj-dur {
   font-size: 11.5px;
   color: var(--text-3);
+  white-space: nowrap;
 }
 
 .empty-state {
@@ -2381,7 +2385,7 @@ dialog::backdrop {
 /* Responsive layout for embedded iframe & smaller viewports */
 @media (max-width: 1280px) {
   .shell {
-    grid-template-columns: 220px minmax(0, 1fr) 320px;
+    grid-template-columns: 236px minmax(0, 1fr) 308px;
     gap: 10px;
     padding: 10px 12px;
   }
@@ -2389,6 +2393,30 @@ dialog::backdrop {
   .topbar-sep,
   .topbar-subtitle {
     display: none;
+  }
+
+  .traj-card {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 8px;
+    padding: 7px;
+  }
+
+  .traj-thumb {
+    width: 64px;
+    height: 54px;
+  }
+
+  .traj-meta-row {
+    gap: 4px;
+  }
+
+  .traj-meta-row .status-pill {
+    padding: 2px 6px;
+    font-size: 11px;
+  }
+
+  .traj-dur {
+    font-size: 11px;
   }
 }
 

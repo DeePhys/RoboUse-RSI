@@ -126,9 +126,9 @@ def test_default_viewer_displays_real_records_and_polls(browser):
     )
     client.evaluate("document.querySelector('#btn-open-detail').click()")
     client.wait("document.querySelector('#detail-body').textContent.includes('grasp bowl')")
-    assert "未评分" in client.evaluate("document.getElementById('meta-result').textContent")
+    assert "Unscored" in client.evaluate("document.getElementById('meta-result').textContent")
     episode.finish("completed", verdict={"success": False})
-    client.wait("document.getElementById('meta-result').textContent.includes('失败')")
+    client.wait("document.getElementById('meta-result').textContent.includes('Failed')")
 
 
 def test_viewer_scopes_deep_link_and_switches_episodes(browser):

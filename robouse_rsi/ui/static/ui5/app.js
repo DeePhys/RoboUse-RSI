@@ -169,15 +169,15 @@
     };
 
     const benches = unique(runs.map((r) => r.benchmark));
-    benchmarkFilter = fill($("filter-benchmark"), benches, "全部 Benchmark", benchmarkFilter);
+    benchmarkFilter = fill($("filter-benchmark"), benches, "All Benchmarks", benchmarkFilter);
 
     const benchRuns = runs.filter((r) => benchmarkFilter === "all" || r.benchmark === benchmarkFilter);
     const methods = unique(benchRuns.map((r) => r.method));
-    methodFilter = fill($("filter-method"), methods, "全部方法", methodFilter);
+    methodFilter = fill($("filter-method"), methods, "All Methods", methodFilter);
 
     const methodRuns = benchRuns.filter((r) => methodFilter === "all" || r.method === methodFilter);
     const tasks = unique(methodRuns.map((r) => r._taskName));
-    taskFilter = fill($("filter-task"), tasks, "全部任务", taskFilter);
+    taskFilter = fill($("filter-task"), tasks, "All Tasks", taskFilter);
   }
 
   function renderTrajList() {
@@ -202,7 +202,7 @@
     $("traj-count").textContent = String(filtered.length);
 
     if (!filtered.length) {
-      $("traj-list").innerHTML = '<div class="empty-state">未找到匹配的轨迹数据</div>';
+      $("traj-list").innerHTML = '<div class="empty-state">No matching trajectories found</div>';
       return;
     }
 
@@ -243,9 +243,9 @@
                   <div class="traj-meta-row">
                     <span class="status-pill ${esc(r.outcome.tone)}">
                       ${unknown ? "" : ok ? ICONS.check : ICONS.cross}
-                      ${unknown ? "未评分" : ok ? "成功" : "失败"}
+                      ${unknown ? "Unscored" : ok ? "Success" : "Failed"}
                     </span>
-                    <span class="traj-dur mono">${r._displaySteps} 步</span>
+                    <span class="traj-dur mono">${r._displaySteps} steps</span>
                   </div>
                 </div>
               </button>
@@ -437,10 +437,16 @@
       if (isCur) activeLi = li;
     });
     if (activeLi) {
-      activeLi.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth"
-      });
+      const container = activeLi.closest(".ev-list") || activeLi.parentElement;
+      if (container && container.scrollHeight > container.clientHeight) {
+        const itemTop = activeLi.offsetTop;
+        const itemBottom = itemTop + activeLi.offsetHeight;
+        if (itemTop < container.scrollTop) {
+          container.scrollTop = itemTop;
+        } else if (itemBottom > container.scrollTop + container.clientHeight) {
+          container.scrollTop = itemBottom - container.clientHeight;
+        }
+      }
     }
 
     // 7. Full LLM / Policy / Execution Payload Inspector
@@ -628,7 +634,7 @@
       (llmSoFar.reduce((acc, e) => acc + (e.duration || 0), 0) / llmSoFar.length).toFixed(1) :
       "0.0";
     $("kpi-llm").textContent = `${llmSoFar.length} / ${currentRun._llmCount}`;
-    $("kpi-llm-sub").textContent = `均耗时 ${avgDur}s`;
+    $("kpi-llm-sub").textContent = `Avg ${avgDur}s`;
 
     // Update dedicated Token Consumption card
     $("tok-total").textContent = fmtTok(curTotal);
@@ -648,24 +654,24 @@
 
     const avgTok = llmSoFar.length ? Math.round(curTotal / llmSoFar.length) : 0;
     const cacheRate = tokCur.input > 0 ? ((tokCur.cached / tokCur.input) * 100).toFixed(1) : "0.0";
-    $("tok-avg").textContent = llmSoFar.length ? `单轮均值 ${fmtTok(avgTok)}` : "单轮均值 —";
-    $("tok-cache-rate").textContent = `缓存命中 ${cacheRate}%`;
+    $("tok-avg").textContent = llmSoFar.length ? `Avg/Turn ${fmtTok(avgTok)}` : "Avg/Turn —";
+    $("tok-cache-rate").textContent = `Cache Hit ${cacheRate}%`;
 
     const fourthEl = $("kpi-fourth");
     fourthEl.className = "kpi-val mono";
 
     const step = Number.isInteger(ev.step) ? ev.step : "—";
     $("kpi-step").textContent = `${step} / ${currentRun._displaySteps}`;
-    $("kpi-third-label").textContent = "策略调用";
+    $("kpi-third-label").textContent = "Policy calls";
     $("kpi-third").textContent = `${slice.filter(e => e.lane === "policy" && e.counted).length} / ${currentRun._policyCount}`;
-    $("kpi-third-sub").textContent = "已返回的策略调用";
-    $("kpi-fourth-label").textContent = "回合状态";
+    $("kpi-third-sub").textContent = "Completed policy calls";
+    $("kpi-fourth-label").textContent = "Episode status";
     fourthEl.textContent = currentRun.status;
     $("kpi-fourth-sub").textContent = currentRun.outcome.label;
     if (!llmSoFar.some(e => e.tokens)) {
       for (const id of ["tok-total", "tok-in", "tok-cache", "tok-out", "tok-reason", "tok-avg", "tok-cache-rate"]) $(id).textContent = "—";
     }
-    if (!allLlm.some(e => e.tokens)) $("tok-run-total").textContent = "未记录逐次用量";
+    if (!allLlm.some(e => e.tokens)) $("tok-run-total").textContent = "No per-call usage recorded";
     renderLatencyChart(slice);
 
     // Module call distribution
@@ -692,7 +698,7 @@
   function renderLatencyChart(slice) {
     const allLlm = currentRun.events.filter((e) => e.lane === "llm" && e.counted);
     const curCount = slice.filter((e) => e.lane === "llm" && e.counted).length;
-    $("chart-title").textContent = "LLM 决策耗时分布 (s)";
+    $("chart-title").textContent = "LLM Decision Latency (s)";
     $("chart-meta").textContent = `${curCount} / ${allLlm.length} rounds`;
 
     const W = 320,
@@ -731,7 +737,7 @@
     usage.querySelector("div").replaceChildren(...sessions.map(s => {
       const line = document.createElement("p");
       const u = s.usage;
-      line.textContent = `${s.session_id} · 输入 ${u.input_tokens ?? "—"} · 缓存 ${u.cached_input_tokens ?? "—"} · 输出 ${u.output_tokens ?? "—"}`;
+      line.textContent = `${s.session_id} · Input ${u.input_tokens ?? "—"} · Cached ${u.cached_input_tokens ?? "—"} · Output ${u.output_tokens ?? "—"}`;
       return line;
     }));
     cursor = Math.max(0, run.events.findIndex(e => e.id === previous));
@@ -748,7 +754,7 @@
     // Right sidebar metadata
     $("meta-task").textContent = run._shortName;
     $("meta-env").textContent = `${run.benchmark} · ${run.method}`;
-    $("meta-duration").textContent = `${run.maxStep} 步 · ${fmtDur(run._totalSec)}`;
+    $("meta-duration").textContent = `${run.maxStep} steps · ${fmtDur(run._totalSec)}`;
 
     const ok = run.outcome.tone === "ok";
     $("meta-result").innerHTML = `
@@ -762,7 +768,7 @@
     $("status-traj").textContent = run._shortName;
 
     // Preload video metadata
-    $("video-dialog-title").textContent = `${run._shortName} · 三视角原始录像`;
+    $("video-dialog-title").textContent = `${run._shortName} · Triple-View Raw Video`;
     $("video-dialog-note").textContent = run.videoNote || "";
     $("open-video-btn").disabled = !run.video;
     if (run.video) $("modal-video").src = run.video;
@@ -1178,10 +1184,10 @@
 
   const shell = document.querySelector(".shell");
   shell.classList.add("waiting");
-  document.querySelector(".status-right").textContent = "RoboUse-RSI 轨迹回放";
-  document.querySelector(".status-sync").textContent = "读取本地记录";
-  $("stage-empty").textContent = "截至此事件尚无相机画面。";
-  showMessage("正在读取实验目录…");
+  document.querySelector(".status-right").textContent = "RoboUse-RSI Trajectory Replay";
+  document.querySelector(".status-sync").textContent = "Reading local records";
+  $("stage-empty").textContent = "No camera frame recorded by this event.";
+  showMessage("Reading experiment directory…");
   import("./live.js").then(({
     connectViewer
   }) => {
@@ -1199,13 +1205,13 @@
         $("detail-body").replaceChildren();
         selectedId = choice?.id;
         shell.classList.add("waiting");
-        $("status-traj").textContent = choice?._shortName || "实验目录";
+        $("status-traj").textContent = choice?._shortName || "Experiment directory";
         $("crumb-env").textContent = choice?.benchmark || "—";
         $("crumb-method").textContent = choice?.method || "—";
-        $("crumb-title").textContent = choice?._shortName || "等待轨迹";
+        $("crumb-title").textContent = choice?._shortName || "Waiting for trajectory";
         if ($("detail-dialog").open) $("detail-dialog").close();
         renderTrajList();
-        showMessage(choice ? "正在读取回合记录…" : "暂无实验记录。");
+        showMessage(choice ? "Loading episode records…" : "No experiments recorded.");
       },
       display(run) {
         shell.classList.remove("waiting");
@@ -1213,5 +1219,5 @@
         selectRun(run, true);
       }
     });
-  }).catch(err => showMessage("加载实验界面失败：" + err.message));
+  }).catch(err => showMessage("Could not load experiment viewer: " + err.message));
 })();
