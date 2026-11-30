@@ -12,7 +12,7 @@ fi
 # re-resolve IsaacLab's livestream dependencies during installation.
 env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy \
   UV_HTTP_TIMEOUT=600 uv pip install --python "$benchmark_venv/bin/python" \
-  --no-deps -r environment/robodojo-cloth-resolved.txt \
+  --no-deps -r environment/benchmarks/robodojo-cloth-resolved.txt \
   --extra-index-url https://pypi.nvidia.com --index-strategy unsafe-best-match
 "$benchmark_venv/bin/python" - <<'PY'
 from pathlib import Path

@@ -11,14 +11,14 @@ if [[ ! -x "$python" ]]; then
   "$uv_bin" venv --python 3.10 --managed-python --seed ".venvs/$benchmark"
 fi
 "$python" -c 'import sys; assert sys.version_info[:2] == (3, 10), sys.version'
-if [[ -f "environment/$benchmark-resolved.txt" ]]; then
-  "$uv_bin" pip install --python "$python" --no-deps -r "environment/$benchmark-resolved.txt"
+if [[ -f "environment/benchmarks/$benchmark-resolved.txt" ]]; then
+  "$uv_bin" pip install --python "$python" --no-deps -r "environment/benchmarks/$benchmark-resolved.txt"
 else
-  "$uv_bin" pip install --python "$python" -r "environment/$benchmark-requirements.in"
+  "$uv_bin" pip install --python "$python" -r "environment/benchmarks/$benchmark-requirements.in"
 fi
 "$uv_bin" pip install --python "$python" --no-deps -e .
 if [[ "$benchmark" == robotwin ]]; then
-  "$python" environment/apply-robotwin-compat.py
+  "$python" environment/benchmarks/apply-robotwin-compat.py
   export CUDA_HOME="${CUDA_HOME:-$PWD/.tools/cuda-12.1}"
   export PATH="$CUDA_HOME/bin:$PWD/.venvs/robotwin/bin:$PATH"
   export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-8.9}"

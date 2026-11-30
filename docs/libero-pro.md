@@ -4,15 +4,15 @@
 
 ## 准备依赖与资产
 
-LIBERO-PRO 使用独立的 Python 3.11、MuJoCo 3.3.0 和 robosuite 1.5.2 环境。源码位置与固定提交见 [LIBERO 源码清单](../environment/libero-reference-sources.json) 和 [模型源码清单](../environment/model-sources.json)。先按清单检出源码，再安装包含本地路径的依赖。
+LIBERO-PRO 使用独立的 Python 3.11、MuJoCo 3.3.0 和 robosuite 1.5.2 环境。源码位置与固定提交见 [LIBERO 源码清单](../environment/sources/libero-reference-sources.json) 和 [模型源码清单](../environment/sources/model-sources.json)。先按清单检出源码，再安装包含本地路径的依赖。
 
 ```bash
 uv venv --python 3.11 .venvs/libero-pro
 uv venv --python 3.11 .venvs/libero-policy
 uv venv --python 3.11 .venvs/planner
-uv pip install --python .venvs/libero-pro/bin/python --no-deps -r environment/libero-pro-resolved.txt
-uv pip install --python .venvs/libero-policy/bin/python --no-deps -r environment/libero-policy-resolved.txt
-uv pip install --python .venvs/planner/bin/python -r environment/native-planner-requirements.in
+uv pip install --python .venvs/libero-pro/bin/python --no-deps -r environment/benchmarks/libero-pro-resolved.txt
+uv pip install --python .venvs/libero-policy/bin/python --no-deps -r environment/policies/libero-policy-resolved.txt
+uv pip install --python .venvs/planner/bin/python -r environment/controller/native-planner-requirements.in
 python -m robouse_rsi assets download --manifest robouse_rsi/config/assets/libero_pi05.json --destination . --receipt runs/libero-policy-assets.json
 python -m robouse_rsi assets download --manifest robouse_rsi/config/assets/libero_perception_tokenizer.json --destination . --receipt runs/libero-perception-assets.json
 ```

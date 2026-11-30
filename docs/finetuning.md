@@ -8,8 +8,8 @@ RoboUse-RSI 导出的标准 ShareGPT 样本可以直接交给 LLaMA-Factory。�
 
 - 源码：`third_party/LLaMA-Factory`，官方源码未修改。
 - 独立环境：`.venvs/llamafactory`，不修改仿真或主项目环境。
-- 源码、模型版本与下载地址：[finetuning-sources.json](../environment/finetuning-sources.json)。模型从 `hf-mirror.com` 无代理下载，并核对权重 SHA-256。
-- 依赖输入：[llamafactory-requirements.in](../environment/llamafactory-requirements.in)；锁定版本：[llamafactory-resolved.txt](../environment/llamafactory-resolved.txt)。
+- 源码、模型版本与下载地址：[finetuning-sources.json](../environment/sources/finetuning-sources.json)。模型从 `hf-mirror.com` 无代理下载，并核对权重 SHA-256。
+- 依赖输入：[llamafactory-requirements.in](../environment/training/llamafactory-requirements.in)；锁定版本：[llamafactory-resolved.txt](../environment/training/llamafactory-resolved.txt)。
 
 在项目根目录安装：
 
@@ -18,7 +18,7 @@ git clone https://github.com/hiyouga/LLaMA-Factory.git third_party/LLaMA-Factory
 git -C third_party/LLaMA-Factory checkout a3e7f60ae68a9a836fd878a9745a28b62ad33881
 uv venv .venvs/llamafactory --python 3.12
 uv pip install --python .venvs/llamafactory/bin/python \
-  --no-deps -r environment/llamafactory-resolved.txt \
+  --no-deps -r environment/training/llamafactory-resolved.txt \
   --extra-index-url https://download.pytorch.org/whl/cu128 \
   --index-strategy unsafe-best-match
 uv pip check --python .venvs/llamafactory/bin/python
@@ -58,7 +58,7 @@ mkdir -p "$training_run_dir"
 
 # 调用真实 LLaMA-Factory 转换器，检查样本数、目标标签与截断。
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 \
-  .venvs/llamafactory/bin/python environment/check-finetuning.py \
+  .venvs/llamafactory/bin/python environment/training/check-finetuning.py \
   runs/finetuning.yaml \
   --output "$training_run_dir" > "$training_run_dir/preflight.log" 2>&1
 
@@ -70,7 +70,7 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_DATASETS_OFFLINE=1 \
 
 # 训练成功后，校验非零 LoRA 更新并重新加载做一次图文推理。
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
-  .venvs/llamafactory/bin/python environment/check-lora-adapter.py \
+  .venvs/llamafactory/bin/python environment/training/check-lora-adapter.py \
   runs/finetuning.yaml "$training_run_dir" \
   > "$training_run_dir/adapter-check.log" 2>&1
 ```

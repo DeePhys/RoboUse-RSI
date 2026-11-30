@@ -1,4 +1,4 @@
-# Python 3.11. Sources pinned in libero-reference-sources.json.
+# Python 3.11. Sources pinned in environment/sources/libero-reference-sources.json.
 -e third_party/libero-reference
 -e third_party/liberopro-reference
 -e third_party/rlinf-reference

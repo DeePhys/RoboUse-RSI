@@ -10,8 +10,8 @@ if [[ ! -x .venv/bin/python ]]; then
 fi
 .venv/bin/python -c 'import sys; assert sys.version_info[:2] == (3, 12), sys.version'
 uv pip install --python .venv/bin/python --no-deps \
-  --override environment/unified-overrides.txt \
-  -r environment/unified-resolved.txt \
+  --override environment/controller/unified-overrides.txt \
+  -r environment/controller/unified-resolved.txt \
   --extra-index-url https://pypi.nvidia.com \
   --extra-index-url https://download.pytorch.org/whl/cu128 \
   --find-links "$HOME/.cache/robouse-rsi-wheels/ready" \
@@ -25,7 +25,7 @@ if not p.exists():
 PYTHON
 .venv/bin/python environment/setup-benchmarks.py
 .venv/bin/python -m pytest -q tests
-.venv/bin/python environment/smoke-unified.py models
+.venv/bin/python environment/controller/smoke-unified.py models
 
 # The controller/model snapshot is not the RoboDojo simulation environment.
 printf '%s\n' 'RoboDojo: install its supported runtime with bash environment/install-robodojo.sh'

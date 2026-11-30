@@ -8,7 +8,7 @@ Spotter 的 short/full context、1-shot 和无 screener 条件见 [实验配置]
 
 以下命令均在项目根目录执行。需要已安装 RoboDojo 仿真依赖并准备任务资产，见 [环境说明](../../../environment/README.md)。本地还需要 Pi0.5 权重、PaliGemma tokenizer、模型环境，以及已登录且可联网的 Codex CLI。
 
-若尚未准备 Pi0.5 独立环境，先按 `environment/model-sources.json` 准备 FlashVLA，再运行 `bash environment/install-pi05.sh`。该脚本安装依赖，不下载权重。模型配置里的 checkpoint 必须匹配 RoboDojo 和 ARX X5。
+若尚未准备 Pi0.5 独立环境，先按 `environment/sources/model-sources.json` 准备 FlashVLA，再运行 `bash environment/install-pi05.sh`。该脚本安装依赖，不下载权重。模型配置里的 checkpoint 必须匹配 RoboDojo 和 ARX X5。
 
 ### 1. 启动策略服务
 

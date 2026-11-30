@@ -11,7 +11,7 @@
 
 需要 RoboDojo、匹配的 Isaac Sim 环境、独立的代码策略解释器、SAM3 权重，以及支持图像与工具调用的模型服务。默认直控不需要 VLA 权重。
 
-先按[环境指南](../../../environment/README.md)准备仿真。策略解释器需要 `runtime,pyrualean` 可选依赖及匹配的 PyTorch / SAM3；固定模型源码见[模型清单](../../../environment/model-sources.json)。
+先按[环境指南](../../../environment/README.md)准备仿真。策略解释器需要 `runtime,pyrualean` 可选依赖及匹配的 PyTorch / SAM3；固定模型源码见[模型清单](../../../environment/sources/model-sources.json)。
 
 ```bash
 robouse-rsi methods run pyrua_lean --dry-run

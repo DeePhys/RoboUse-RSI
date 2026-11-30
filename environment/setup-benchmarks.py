@@ -26,7 +26,8 @@ def main(argv=None):
             check=True,
         )
         subprocess.run(
-            [sys.executable, str(ROOT / "environment/restore-benchmark-sources.py")], check=True
+            [sys.executable, str(ROOT / "environment/migrations/restore-benchmark-sources.py")],
+            check=True,
         )
     print(json.dumps(verify_submodules(), indent=2))
     return 0

@@ -1,5 +1,5 @@
 # Unified diff context lines must retain their leading space.
-environment/patches/*.patch whitespace=-blank-at-eol
+environment/migrations/*.patch whitespace=-blank-at-eol
 robouse_rsi/reproduction/data/*.patch text eol=lf whitespace=-blank-at-eol
 robouse_rsi/reproduction/data/*.json text eol=lf
 robouse_rsi/reproduction/data/overlay/*.txt text eol=lf

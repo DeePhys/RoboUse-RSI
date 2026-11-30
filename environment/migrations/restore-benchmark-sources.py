@@ -4,7 +4,7 @@ import argparse
 import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 RETIRED = [
     ("third_party/RoboDojo", "migrations/robodojo-openrsi-services.patch"),
     ("third_party/RoboDojo/third_party/IsaacLab", "migrations/isaaclab-disable-hang-dialog.patch"),

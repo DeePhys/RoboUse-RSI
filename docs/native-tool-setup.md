@@ -6,7 +6,7 @@
 
 需要 Linux、NVIDIA GPU、本机 Codex 登录，以及已配置好的 RoboDojo / Isaac Sim 5.1 环境。仿真准备见 [环境指南](../environment/README.md)。仿真、Pi0.5 和 SAM3 会共同占用显存，应为三个进程预留资源。
 
-源码固定版本见 [model-sources.json](../environment/model-sources.json) 和 [benchmark-sources.json](../environment/benchmark-sources.json)。将源码检出到清单中的目录，分别准备 Python 3.11 环境。以下命令从项目根目录运行：
+源码固定版本见 [model-sources.json](../environment/sources/model-sources.json) 和 [benchmark-sources.json](../environment/sources/benchmark-sources.json)。将源码检出到清单中的目录，分别准备 Python 3.11 环境。以下命令从项目根目录运行：
 
 ```bash
 uv venv --python 3.11 .venvs/planner
@@ -14,11 +14,11 @@ uv venv --python 3.11 .venvs/reference-policy
 # env -u 仅影响当前命令，不改系统代理设置。
 env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy \
   uv pip install --python .venvs/planner/bin/python \
-  --index-url https://pypi.org/simple -r environment/native-planner-requirements.in
+  --index-url https://pypi.org/simple -r environment/controller/native-planner-requirements.in
 env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy \
   uv pip install --python .venvs/reference-policy/bin/python \
   --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
-  -r environment/reference-policy-requirements.in
+  -r environment/policies/reference-policy-requirements.in
 # 在已有仿真环境中安装参考 benchmark 包；不重新解析其大体积依赖。
 uv pip install --python .venvs/robodojo-cloth/bin/python --no-deps \
   -e third_party/robodojo-runtime

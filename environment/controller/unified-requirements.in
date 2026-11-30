@@ -9,7 +9,7 @@ lerobot[pi]==0.6.1
 -e third_party/RoboDojo/third_party/IsaacLab/source/isaaclab_tasks
 -e third_party/RoboDojo/third_party/curobo[cu12]
 -e third_party/RoboDojo/XPolicyLab
--r ../third_party/RoboDojo/scripts/requirements.txt
+-r ../../third_party/RoboDojo/scripts/requirements.txt
 pytest
 cmake
 ninja

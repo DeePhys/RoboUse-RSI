@@ -45,7 +45,7 @@ jsonschema==4.25.1
 jsonschema-specifications==2025.9.1
 kiwisolver==1.5.1
 liger-kernel==0.8.5
--e file:///home/gaozt/Documents/code/OpenRSI/third_party/LLaMA-Factory
+-e ./third_party/LLaMA-Factory
 markdown-it-py==4.2.0
 markupsafe==3.0.4
 matplotlib==3.11.2

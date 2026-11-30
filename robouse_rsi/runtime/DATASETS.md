@@ -215,7 +215,7 @@ LeRobot 的依赖与仿真环境分开安装：
 
 ```bash
 uv venv .venvs/datasets --python 3.12
-uv pip install --python .venvs/datasets/bin/python -r environment/datasets-requirements.in
+uv pip install --python .venvs/datasets/bin/python -r environment/training/datasets-requirements.in
 export ROBOUSE_RSI_DATASET_PYTHON="$PWD/.venvs/datasets/bin/python"
 ```
 

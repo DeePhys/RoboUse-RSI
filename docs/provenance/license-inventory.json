@@ -352,7 +352,7 @@
       "repository": "https://github.com/RoboTwin-Platform/RoboTwin",
       "revision": "ea8b21121ebb3cd201ff5b3fe361944ac94eda3f",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/benchmark-sources.json",
+      "manifest": "environment/sources/benchmark-sources.json",
       "note": "Code license; task assets and datasets may have additional terms."
     },
     {
@@ -371,7 +371,7 @@
       "repository": "https://github.com/robocasa/robocasa",
       "revision": "756598a5be52e052339bb2d957426e39015c2afb",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/benchmark-sources.json",
+      "manifest": "environment/sources/benchmark-sources.json",
       "note": "Code license; task assets and datasets may have additional terms."
     },
     {
@@ -390,7 +390,7 @@
       "repository": "https://github.com/ARISE-Initiative/robosuite",
       "revision": "a071383d53568ab798eb315c0e95357911be922d",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/benchmark-sources.json",
+      "manifest": "environment/sources/benchmark-sources.json",
       "note": "Code license; task assets and datasets may have additional terms."
     },
     {
@@ -409,7 +409,7 @@
       "repository": "https://github.com/NVlabs/curobo",
       "revision": "d64c4b005459db10c5dd867d8b30a87d5bda9bdb",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/benchmark-sources.json",
+      "manifest": "environment/sources/benchmark-sources.json",
       "note": "RoboTwin pinned cuRobo LICENSE is NVIDIA License; do not substitute newer Apache releases."
     },
     {
@@ -428,7 +428,7 @@
       "repository": "https://github.com/RLinf/RoboDojo",
       "revision": "6d76a0c4a49a7a47bf5ee3924de2ccd7ecb8a8b7",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/benchmark-sources.json",
+      "manifest": "environment/sources/benchmark-sources.json",
       "note": "Code license; task assets and datasets may have additional terms."
     },
     {
@@ -447,7 +447,7 @@
       "repository": "https://github.com/RLinf/LIBERO",
       "revision": "a8323074d93a09e32bd898630a70531b1f51bc77",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/libero-reference-sources.json"
+      "manifest": "environment/sources/libero-reference-sources.json"
     },
     {
       "id": "libero-pro",
@@ -465,7 +465,7 @@
       "repository": "https://github.com/RLinf/LIBERO-PRO",
       "revision": "d1e11fb181b8544487d27742c0caa3a4d46452ad",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/libero-reference-sources.json"
+      "manifest": "environment/sources/libero-reference-sources.json"
     },
     {
       "id": "rlinf",
@@ -483,7 +483,7 @@
       "repository": "https://github.com/RLinf/RLinf",
       "revision": "2348ece3df113874671478be1360ae3115b346e3",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/libero-reference-sources.json"
+      "manifest": "environment/sources/libero-reference-sources.json"
     },
     {
       "id": "flashvla",
@@ -501,7 +501,7 @@
       "repository": "https://github.com/z-lab/flashvla",
       "revision": "8539f1cdfcf878e3a93c39f3d6c885c19ede6af8",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/model-sources.json",
+      "manifest": "environment/sources/model-sources.json",
       "note": "Model implementation license; weight license checked separately."
     },
     {
@@ -520,7 +520,7 @@
       "repository": "https://github.com/littleZ05/RLinf",
       "revision": "91e0c6e361eff9371e2423a4183602481ae95ee5",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/model-sources.json",
+      "manifest": "environment/sources/model-sources.json",
       "note": "Model implementation license; weight license checked separately."
     },
     {
@@ -544,7 +544,7 @@
       "repository": "https://github.com/RLinf/openpi",
       "revision": "a560f4dd8205b8423ecd4c8a0fabb5f54140b8a0",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/model-sources.json",
+      "manifest": "environment/sources/model-sources.json",
       "note": "Gemma components follow LICENSE_GEMMA.txt; code license does not cover arbitrary checkpoints."
     },
     {
@@ -566,8 +566,8 @@
       "repository": "https://github.com/facebookresearch/sam3",
       "revision": "c1f6b1e83967c912f675d8975d437ccdc41e17d8",
       "distribution": "Separately installed; not included in RoboUse-RSI wheel/sdist; retain upstream license files",
-      "manifest": "environment/model-sources.json",
-      "note": "SAM License covers code and weights. Local SOURCE.json records RLinf/sam3 blobs, whereas environment/model-sources.json names facebookresearch/sam3. License text checked locally; repository/revision association requires confirmation."
+      "manifest": "environment/sources/model-sources.json",
+      "note": "SAM License covers code and weights. Local SOURCE.json records RLinf/sam3 blobs, whereas environment/sources/model-sources.json names facebookresearch/sam3. License text checked locally; repository/revision association requires confirmation."
     },
     {
       "id": "robodojo",

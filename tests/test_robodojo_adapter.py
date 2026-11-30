@@ -146,7 +146,7 @@ def test_hang_detector_cli_respects_user_setting():
 def test_patch_migration_is_idempotent_and_conflicts_are_preflighted(tmp_path):
     root = Path(__file__).resolve().parents[1]
     spec = importlib.util.spec_from_file_location(
-        "restore_sources", root / "environment/restore-benchmark-sources.py"
+        "restore_sources", root / "environment/migrations/restore-benchmark-sources.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

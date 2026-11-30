@@ -3,7 +3,7 @@ set -euo pipefail
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$project_dir"
 [[ -f third_party/FlashVLA/flashvla/policies/pi05/modeling_pi05.py ]] || {
-  echo 'Prepare the pinned FlashVLA checkout from environment/model-sources.json first.' >&2
+  echo 'Prepare the pinned FlashVLA checkout from environment/sources/model-sources.json first.' >&2
   exit 1
 }
 .venv/bin/python -m venv .venvs/pi05
