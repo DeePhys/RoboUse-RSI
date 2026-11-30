@@ -24,7 +24,7 @@ def make_dataset(directory, *, videos, episodes=1):
         features={
             "observation.state": {"dtype": "float32", "shape": (2,), "names": ["x", "y"]},
             "action": {"dtype": "float32", "shape": (1,), "names": ["x"]},
-            "openrsi.control_step": {"dtype": "int64", "shape": (1,), "names": ["step"]},
+            "robouse_rsi.control_step": {"dtype": "int64", "shape": (1,), "names": ["step"]},
             "observation.images.front": {
                 "dtype": "video" if videos else "image",
                 "shape": (8, 8, 3),
@@ -39,7 +39,7 @@ def make_dataset(directory, *, videos, episodes=1):
                     {
                         "observation.state": np.array([episode, i], dtype=np.float32),
                         "action": np.array([i / 10], dtype=np.float32),
-                        "openrsi.control_step": np.array([25 + i], dtype=np.int64),
+                        "robouse_rsi.control_step": np.array([25 + i], dtype=np.int64),
                         "observation.images.front": np.full(
                             (8, 8, 3), 20 + episode * 100 + i * 30, dtype=np.uint8
                         ),

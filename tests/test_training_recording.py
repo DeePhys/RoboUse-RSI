@@ -338,7 +338,7 @@ def test_dual_default_preserves_json_attachments_and_one_ui_event_stream(tmp_pat
         assert (
             dataset_cell(
                 run.root,
-                {"robot_ref": segment["path"], "frame": 0, "feature": "openrsi.control_step"},
+                {"robot_ref": segment["path"], "frame": 0, "feature": "robouse_rsi.control_step"},
             )
             == i
         )
@@ -424,7 +424,7 @@ def test_harness_holds_stay_in_raw_logs_but_not_training_controls(tmp_path):
         assert (
             dataset_cell(
                 run.root,
-                {"robot_ref": segment["path"], "frame": 0, "feature": "openrsi.control_step"},
+                {"robot_ref": segment["path"], "frame": 0, "feature": "robouse_rsi.control_step"},
             )
             == segment["control_start"]
         )

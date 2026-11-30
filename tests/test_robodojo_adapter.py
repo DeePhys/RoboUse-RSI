@@ -169,17 +169,54 @@ def test_patch_migration_is_idempotent_and_conflicts_are_preflighted(tmp_path):
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(content)
     # Fresh upstream checkouts require no mutation.
+    dojo = tmp_path / "third_party/RoboDojo"
+    for filename, (upstream, _) in module.SERVICE_FILES.items():
+        data = subprocess.check_output(
+            ["git", "-C", str(root / "third_party/RoboDojo"), "show", "HEAD:" + filename]
+        )
+        path = dojo / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        assert module.hashlib.sha256(data).hexdigest() == upstream
+    subprocess.run(["git", "init", "--quiet", str(dojo / "third_party/IsaacLab")], check=True)
+    subprocess.run(["git", "init", "--quiet", str(dojo)], check=True)
+    subprocess.run(["git", "-C", str(dojo), "add", "--", *module.SERVICE_FILES], check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(dojo),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "commit",
+            "-qm",
+            "Base",
+        ],
+        check=True,
+    )
     assert module.plan(tmp_path) == []
     # Recreate a historical install, applying Sim 6 patches before integration.
-    for relative, name in module.RETIRED[2:] + module.RETIRED[:2]:
+    for relative, name in module.RETIRED[1:] + module.RETIRED[:1]:
         subprocess.run(
             ["git", "-C", str(tmp_path / relative), "apply", str(tmp_path / "environment" / name)],
             check=True,
         )
-    upgrade = module.plan(tmp_path)
-    assert len(upgrade) == 4
+    # A known historical blob is eligible for exact, worktree-only restoration.
+    name = next(iter(module.SERVICE_FILES))
+    (dojo / name).write_bytes(b"known historical adapter")
+    upstream, _ = module.SERVICE_FILES[name]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(
+            module.SERVICE_FILES,
+            name,
+            (upstream, module.hashlib.sha256((dojo / name).read_bytes()).hexdigest()),
+        )
+        upgrade = module.plan(tmp_path)
+    assert len(upgrade) == len(module.RETIRED) + 1
     for _, command in upgrade:
-        assert "--reverse" in command
+        assert "--reverse" in command or "--worktree" in command
         subprocess.run(command, check=True)
     assert module.plan(tmp_path) == []
     target = tmp_path / "third_party/RoboDojo/env/environment/base_env.py"

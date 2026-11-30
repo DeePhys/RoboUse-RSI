@@ -131,11 +131,11 @@ def eval_one_episode(
     output = (
         directory
         or settings.get("ROBOUSE_RSI_MOTION_OUTPUT")
-        or getattr(TASK_ENV, "_openrsi_motion_directory", None)
+        or getattr(TASK_ENV, "_robouse_rsi_motion_directory", None)
     )
     identity = getattr(
         TASK_ENV,
-        "_openrsi_experiment",
+        "_robouse_rsi_experiment",
         {
             "benchmark": "robodojo",
             "task": getattr(TASK_ENV, "task_name", "unknown"),
@@ -198,7 +198,7 @@ def eval_one_episode(
         reason = "interrupted" if isinstance(error, KeyboardInterrupt) else "infrastructure_error"
         # The host checks this marker after the native evaluator; an SDK outage
         # must not be silently reported as a scored task failure.
-        TASK_ENV._openrsi_motion_error = error
+        TASK_ENV._robouse_rsi_motion_error = error
         raise
     finally:
         if context is not None:

@@ -13,7 +13,7 @@ from robouse_rsi.runtime.launch.processes import run_process
 from robouse_rsi.utils.paths import external_assets
 
 DATA = external_assets() / "robouse_rsi/reproduction/data"
-RECEIPT = ".openrsi-reproduction.json"
+RECEIPT = ".robouse-rsi-reproduction.json"
 
 
 def digest(path: Path) -> str:
@@ -105,7 +105,9 @@ def prepare(root: Path, *, robodojo: bool = False, robocasa: bool = False) -> di
         raise FileExistsError(f"Use a new directory for the reference runtime: {root}")
     root.parent.mkdir(parents=True, exist_ok=True)
     spec = manifest()
-    with tempfile.TemporaryDirectory(prefix=".openrsi-reference-", dir=root.parent) as temporary:
+    with tempfile.TemporaryDirectory(
+        prefix=".robouse-rsi-reference-", dir=root.parent
+    ) as temporary:
         staging = Path(temporary) / "runtime"
         runtime = spec["runtime"]
         checkout(staging, runtime["repository"], runtime["commit"])
@@ -238,17 +240,25 @@ def launch(
     checked = verify(root, method=method, robot=robot)
     root = Path(checked["root"])
     environment = {**os.environ, "PYTHONPATH": str(root), "PYTHONNOUSERSITE": "1"}
-    # The pinned checkout reads the original environment variable names.
+    entries = [
+        Path(name).parent.name
+        for name in file_manifest(manifest()["runtime"])
+        if Path(name).parts[1:] == ("__main__.py",) and Path(name).parent.name.isidentifier()
+    ]
+    if len(entries) != 1:
+        raise ValueError("Expected one verified package entry point in the reference release")
+    package = entries[0]
+    # Pass settings under the verified release's own environment prefix.
     for key, value in os.environ.items():
         if key.startswith("ROBOUSE_RSI_"):
-            environment["OPENRSI_" + key[len("ROBOUSE_RSI_") :]] = value
+            environment[package.upper() + "_" + key[len("ROBOUSE_RSI_") :]] = value
     environment.pop("PYTHONHOME", None)
     environment.pop("PYTHONSTARTUP", None)
     arguments = absolute_arguments(arguments)
     interpreter = python or sys.executable
     if os.path.sep in interpreter:
         interpreter = str(Path(interpreter).expanduser().absolute())
-    command = [interpreter, "-m", "openrsi", method, *arguments]
+    command = [interpreter, "-m", package, method, *arguments]
     preview = "--dry-run" in arguments or "--check" in arguments
     if preview or output is None:
         return run_process(command, cwd=root, env=environment)

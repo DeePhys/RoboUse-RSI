@@ -290,7 +290,7 @@ def build(
         "reference_setting_id": reference_setting_id,
         "train_image_count": chunks * 2,
         "endpoint_alignment": {
-            "schema": "openrsi.train_selection.v1",
+            "schema": "robouse_rsi.train_selection.v1",
             "chunks_per_episode": chunks,
             "terminal_observation_is_last_chunk_result": True,
         },

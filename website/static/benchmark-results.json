@@ -5,42 +5,42 @@
     {
       "id": "robo_probe",
       "name": "RoboProbe",
-      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/robouse_rsi/methods/robo_probe"
+      "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/robo_probe"
     },
     {
       "id": "robo_icl",
       "name": "RoboICL",
-      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/robouse_rsi/methods/robo_icl"
+      "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/robo_icl"
     },
     {
       "id": "pyrua_lean",
       "name": "PyRUA-Lean",
-      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/robouse_rsi/methods/pyrua_lean"
+      "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/pyrua_lean"
     },
     {
       "id": "hexa_shell",
       "name": "HexaShell",
-      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/robouse_rsi/methods/hexa_shell"
+      "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/hexa_shell"
     },
     {
       "id": "harness_vla",
       "name": "HarnessVLA",
-      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/robouse_rsi/methods/harness_vla"
+      "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/harness_vla"
     },
     {
       "id": "emerge_policy",
       "name": "EMERGE-Policy",
-      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/robouse_rsi/methods/emerge_policy"
+      "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/emerge_policy"
     },
     {
       "id": "spotter",
       "name": "Spotter",
-      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/robouse_rsi/methods/spotter"
+      "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/spotter"
     },
     {
       "id": "embodied_evo",
       "name": "EmbodiedEVO",
-      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/robouse_rsi/methods/embodied_evo"
+      "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/embodied_evo"
     }
   ],
   "benchmarks": [

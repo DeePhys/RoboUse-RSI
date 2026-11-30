@@ -10,7 +10,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-LEGACY_MOTION = "openrsi.components.actions.shell_motion"
+PACK_MOTION = "components.actions.shell_motion"
 CURRENT_MOTION = "robouse_rsi.robotics.motion.shell_motion"
 
 
@@ -24,9 +24,14 @@ def rewrite_imports(source):
     for node in ast.walk(tree):
         if not isinstance(node, ast.ImportFrom) or not node.module:
             continue
-        if node.module != LEGACY_MOTION and not node.module.startswith(LEGACY_MOTION + "."):
+        package, _, module_path = node.module.partition(".")
+        if (
+            node.level
+            or not package
+            or (module_path != PACK_MOTION and not module_path.startswith(PACK_MOTION + "."))
+        ):
             continue
-        module = CURRENT_MOTION + node.module[len(LEGACY_MOTION) :]
+        module = CURRENT_MOTION + module_path[len(PACK_MOTION) :]
         names = ", ".join(a.name + (" as " + a.asname if a.asname else "") for a in node.names)
         start = offsets[node.lineno - 1] + node.col_offset
         end = offsets[node.end_lineno - 1] + node.end_col_offset
@@ -59,7 +64,7 @@ class TaskPackImports:
     def provenance(self):
         return {
             "name": "shell-subsystem-imports-v1",
-            "from": LEGACY_MOTION,
+            "from": PACK_MOTION,
             "to": CURRENT_MOTION,
             "files": sorted(self.changed),
             "source_modified": False,

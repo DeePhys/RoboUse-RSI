@@ -685,7 +685,7 @@ numpy==2.3.1
     #   open3d
     #   opencv-python
     #   opencv-python-headless
-    #   openrsi
+    #   robouse_rsi
     #   openwam
     #   osqp
     #   pandas
@@ -821,7 +821,7 @@ pillow==12.2.0
     #   isaacsim-kernel
     #   lerobot
     #   matplotlib
-    #   openrsi
+    #   robouse_rsi
     #   openwam
     #   tensorboard
     #   torchvision
@@ -953,7 +953,7 @@ pyyaml==6.0.3
     #   isaacsim-core
     #   nvidia-curobo
     #   omegaconf
-    #   openrsi
+    #   robouse_rsi
     #   openwam
     #   pre-commit
     #   timm
@@ -986,7 +986,7 @@ requests==2.32.3
     #   modelscope
     #   modelscope-hub
     #   msal
-    #   openrsi
+    #   robouse_rsi
     #   requests-oauthlib
     #   viser
     #   wandb
@@ -1026,7 +1026,7 @@ scipy==1.17.0
     #   lerobot
     #   numpy-quaternion
     #   nvidia-curobo
-    #   openrsi
+    #   robouse_rsi
     #   openwam
     #   osqp
     #   pytransform3d

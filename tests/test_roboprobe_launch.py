@@ -14,7 +14,7 @@ def test_native_batch_preserves_explicit_layout_ids(tmp_path):
     manifest.write_text(
         json.dumps(
             {
-                "schema_version": "openrsi-roboprobe/v1",
+                "schema_version": "robouse-rsi-roboprobe/v1",
                 "tasks": [{"name": "general_pickup", "dimension": "Open", "layouts": [2, 55]}],
             }
         )
@@ -51,7 +51,7 @@ def test_manifest_rejects_ambiguous_layouts(layouts, tmp_path):
     path.write_text(
         json.dumps(
             {
-                "schema_version": "openrsi-roboprobe/v1",
+                "schema_version": "robouse-rsi-roboprobe/v1",
                 "tasks": [
                     {"name": "general_pickup", "dimension": "Open", "layouts": layouts},
                 ],

@@ -26,8 +26,14 @@ def _extract(archive, destination, spec):
                 raise ValueError(f"Invalid task archive entry: {member.name}")
             target = None
             for prefix, mapped in exports.items():
-                if path == PurePosixPath(prefix) or PurePosixPath(prefix) in path.parents:
-                    suffix = path.relative_to(prefix)
+                # Archived revisions may use a different top-level Python package.
+                source_path = (
+                    PurePosixPath(path.parts[0], prefix[2:])
+                    if prefix.startswith("*/")
+                    else PurePosixPath(prefix)
+                )
+                if path == source_path or source_path in path.parents:
+                    suffix = path.relative_to(source_path)
                     target = PurePosixPath(mapped) / suffix
                     break
             if target is None:
@@ -71,6 +77,19 @@ def _archive(spec, target, source_repo, allow_proxy):
             # The source is this repository, including private-repository access when required.
             # gh handles credentials directly; no token is read or written by RoboUse-RSI.
             auth = ["-c", "credential.helper=!gh auth git-credential"] if shutil.which("gh") else []
+            repository = spec["repository"]
+            # The numeric GitHub API endpoint survives repository transfers and renames.
+            if repository.startswith("https://api.github.com/repositories/"):
+                if shutil.which("gh"):
+                    repository = subprocess.check_output(
+                        ["gh", "api", repository, "--jq", ".clone_url"], text=True, env=env
+                    ).strip()
+                else:
+                    from urllib.request import ProxyHandler, build_opener
+
+                    opener = build_opener() if allow_proxy else build_opener(ProxyHandler({}))
+                    with opener.open(repository, timeout=30) as response:
+                        repository = json.load(response)["clone_url"]
             subprocess.run(
                 [
                     *git,
@@ -81,7 +100,7 @@ def _archive(spec, target, source_repo, allow_proxy):
                     "--quiet",
                     "--depth=1",
                     "--no-tags",
-                    spec["repository"],
+                    repository,
                     revision,
                 ],
                 check=True,
@@ -97,7 +116,7 @@ def _archive(spec, target, source_repo, allow_proxy):
                 "--output",
                 str(target),
                 revision,
-                *spec["exports"],
+                *(name + "/*" if name.startswith("*/") else name for name in spec["exports"]),
             ],
             check=True,
             env=env,

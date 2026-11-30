@@ -181,7 +181,7 @@ def _signal_owned(owned, sig):
 def _stop(process):
     # Native policy and Codex children create their own sessions. Snapshot exact
     # descendants before terminating the host, and guard every PID by start time.
-    owned = {**getattr(process, "_openrsi_descendants", {}), **_descendants(process.pid)}
+    owned = {**getattr(process, "_robouse_rsi_descendants", {}), **_descendants(process.pid)}
     try:
         os.killpg(process.pid, signal.SIGTERM)
     except ProcessLookupError:
@@ -222,12 +222,12 @@ def _process(command, log_path, *, env, cwd=PROJECT_ROOT):
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
-        process._openrsi_descendants = {}
+        process._robouse_rsi_descendants = {}
         tracking_stopped = threading.Event()
 
         def track():
             while not tracking_stopped.is_set():
-                process._openrsi_descendants.update(_descendants(process.pid))
+                process._robouse_rsi_descendants.update(_descendants(process.pid))
                 if process.poll() is not None:
                     return
                 tracking_stopped.wait(0.5)
@@ -752,7 +752,7 @@ def report(output):
             }
         )
     result = {
-        "schema_version": "openrsi-acceleration/v1",
+        "schema_version": "robouse-rsi-acceleration/v1",
         "updated_at": _now(),
         "acceleration": config.get("acceleration", "compare"),
         "requested_modes": list(requested_modes),

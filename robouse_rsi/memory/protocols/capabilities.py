@@ -16,7 +16,7 @@ from robouse_rsi.memory.protocols.tool_calls import ToolCallProtocol
 
 
 class CapabilityProtocol:
-    name = "openrsi.capability.v1"
+    name = "robouse_rsi.capability.v1"
 
     def decode_interaction(self, interaction, *, episode_id, unit_id):
         if not isinstance(interaction, ToolResult):

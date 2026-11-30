@@ -1,5 +1,5 @@
 {
-  "schema": "openrsi.icl.adaptive_horizons.v1",
+  "schema": "robouse_rsi.icl.adaptive_horizons.v1",
   "source": "experiment-configs",
   "task_horizons": {
     "align_blocks": 5,

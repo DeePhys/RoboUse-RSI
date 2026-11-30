@@ -177,7 +177,7 @@ def test_every_control_before_and_after_code_error_has_video_and_action(tmp_path
     )
     for index, expected in enumerate([0.1, 0.2, 0.3]):
         row = dataset[index]
-        assert row["openrsi.control_step"].item() == index
+        assert row["robouse_rsi.control_step"].item() == index
         np.testing.assert_allclose(row["action"][0], expected)
         np.testing.assert_allclose(
             row["next.observation.state"] - row["observation.state"],

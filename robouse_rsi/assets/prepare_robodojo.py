@@ -225,7 +225,7 @@ def prepare(task="align_blocks", seed=0, layout=0):
         rows = [r for r in rows if r["path"] != relative]
         rows.append({"path": relative, "size": output.stat().st_size, "sha256": digest(output)})
     manifest = {
-        "schema": "openrsi.assets.install.v1",
+        "schema": "robouse_rsi.assets.install.v1",
         "repo_id": "RoboDojo-Benchmark/RoboDojo",
         "revision": REV,
         "scope": "explicit-files",

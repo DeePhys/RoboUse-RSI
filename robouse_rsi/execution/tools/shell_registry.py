@@ -34,7 +34,7 @@ class Registry:
         ]
         for resources in profile(execution_root, task):
             directory = resources
-            module_name = f"_openrsi_tool_{base_task(task)}_{directory.name}"
+            module_name = f"_robouse_rsi_tool_{base_task(task)}_{directory.name}"
             spec = importlib.util.spec_from_file_location(module_name, directory / "tool.py")
             module = importlib.util.module_from_spec(spec)
             sys.modules[module_name] = module

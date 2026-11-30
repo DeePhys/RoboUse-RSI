@@ -118,7 +118,7 @@ Harness-VLA / RPent 的策略技能（例如 `pi0_pick(prompt=...)`）也会记�
 
 没有显式传指令、回退到 benchmark 原任务文本的技能调用，仅生成普通 `robot`；Spotter 的自主 policy 控制和直接动作原语也不会被误标为模型委托。监督中的 policy 动作与干预动作均在 benchmark 控制边界保存标准前后观测、实际动作和频率，供普通 LeRobot 与 UI 拼接视频共用。
 
-每一次指令委托单独分段，即使两次指令文字相同也不会合并；动作接口改变或过滤步骤造成缺口时继续分段。训练时应按 LeRobot episode 边界采样动作窗口，避免把下一条指令的动作作为当前指令的目标。每段保留原始 `openrsi.control_step`；视频时间从片段起点重新计算。
+每一次指令委托单独分段，即使两次指令文字相同也不会合并；动作接口改变或过滤步骤造成缺口时继续分段。训练时应按 LeRobot episode 边界采样动作窗口，避免把下一条指令的动作作为当前指令的目标。每段保留原始 `robouse_rsi.control_step`；视频时间从片段起点重新计算。
 
 例如在同一条折衣服轨迹里：
 
@@ -163,7 +163,7 @@ Robot 的过滤依据是显式 `action_source: harness_safety_hold`，或能够�
 | `action` | 下发给环境控制接口的动作向量 |
 | `next.observation.state` | 执行后的实测状态 |
 | `timestamp` | 本片段的控制时间 `frame_index / fps`，不含 LLM 等待时间 |
-| `openrsi.control_step` | 原实验控制步号；历史单步服务记录使用已确认执行序列索引 |
+| `robouse_rsi.control_step` | 原实验控制步号；历史单步服务记录使用已确认执行序列索引 |
 | `episode_index / frame_index / index / task_index` | LeRobot 的轨迹、帧和任务索引 |
 
 动作字段顺序、形状由实际接口确定。关节命令与末端位姿命令不会填零混成同一种动作：发生表示切换时生成独立 segment，保留所属轨迹与控制步偏移。`manifest.datasets` 保存动作接口说明；不会把测得的关节位置冒充 IK 后实际下发的关节目标。

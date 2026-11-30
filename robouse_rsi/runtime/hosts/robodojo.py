@@ -320,8 +320,8 @@ def run_from_options(args) -> int:
         if roboprobe:
             from robouse_rsi.runtime.hosts.motion.host import bind_rollout
 
-            env._openrsi_motion_directory = experiment_output
-            env._openrsi_experiment = experiment_spec
+            env._robouse_rsi_motion_directory = experiment_output
+            env._robouse_rsi_experiment = experiment_spec
             bind_rollout(env, args.rollout)
         if args.rollout == "supervised":
             from robouse_rsi.orchestration.recovery.execution.robodojo_supervision import (
@@ -351,7 +351,7 @@ def run_from_options(args) -> int:
                 raise ValueError("max_steps must be positive")
             env.step_lim = min(env.step_lim, args.max_steps)
             if roboprobe:
-                env._openrsi_step_limit = int(args.max_steps)
+                env._robouse_rsi_step_limit = int(args.max_steps)
         if args.rollout == "agent":
             from robouse_rsi.runtime.hosts.robodojo_agent import run
 
@@ -366,8 +366,8 @@ def run_from_options(args) -> int:
             return 0
         stage = "run evaluation"
         env.run_eval()
-        if getattr(env, "_openrsi_motion_error", None) is not None:
-            raise env._openrsi_motion_error
+        if getattr(env, "_robouse_rsi_motion_error", None) is not None:
+            raise env._robouse_rsi_motion_error
         if args.rollout == "supervised":
             from robouse_rsi.runtime.recording import ExperimentRecorder, collect_native_video
 

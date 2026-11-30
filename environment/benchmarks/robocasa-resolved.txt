@@ -1,4 +1,4 @@
-# Verified installation snapshot; OpenRSI and RoboTwin cuRobo are installed separately.
+# Verified installation snapshot; RoboUse-RSI and RoboTwin cuRobo are installed separately.
 absl-py==2.5.1
 certifi==2026.10.23
 charset-normalizer==3.5.2

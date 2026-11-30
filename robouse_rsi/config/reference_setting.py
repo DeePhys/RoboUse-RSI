@@ -17,8 +17,8 @@ def load_reference_setting(path: str | Path) -> dict:
     value = json.loads(manifest_path.read_text(encoding="utf-8"))
     schema = value.get("schema")
     if schema not in (
-        "openrsi.reference_setting.v1",
-        "openrsi.reference_setting.custom.v1",
+        "robouse_rsi.reference_setting.v1",
+        "robouse_rsi.reference_setting.custom.v1",
     ):
         raise ValueError(f"Unsupported reference-setting schema: {manifest_path}")
     zero = value.get("zero_shot_tasks")
@@ -28,13 +28,13 @@ def load_reference_setting(path: str | Path) -> dict:
     zero_names = [row["task"] for row in zero]
     ref_names = [row["task"] for row in refs]
     names = zero_names + ref_names
-    if schema == "openrsi.reference_setting.v1" and (
+    if schema == "robouse_rsi.reference_setting.v1" and (
         len(zero_names) != 8 or len(ref_names) != 22 or len(set(names)) != 30
     ):
         raise ValueError(
             "Paper setting must contain 8 unique zero-shot and 22 unique one-shot tasks"
         )
-    if schema == "openrsi.reference_setting.custom.v1" and (
+    if schema == "robouse_rsi.reference_setting.custom.v1" and (
         not ref_names
         or any(not isinstance(name, str) or not name.strip() for name in names)
         or len(set(names)) != len(names)

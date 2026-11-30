@@ -53,7 +53,7 @@ def check_products(
                     assert record[key].ndim == 3
             for i in range(len(dataset)):
                 row = dataset.hf_dataset[i]
-                step = int(row["openrsi.control_step"].item())
+                step = int(row["robouse_rsi.control_step"].item())
                 if product == "robot":
                     original[step] = row["action"]
                 else:

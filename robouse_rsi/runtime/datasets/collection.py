@@ -19,7 +19,7 @@ from robouse_rsi.runtime.datasets.eligibility import (
 )
 from robouse_rsi.runtime.recording.names import label
 
-FORMAT = "openrsi-dataset-collection-v1"
+FORMAT = "robouse-rsi-dataset-collection-v1"
 
 
 def _read(path):

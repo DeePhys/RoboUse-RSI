@@ -64,7 +64,7 @@ HexaShell 可配置 `codex_bin` 和只读的 `agent_python_packages` 科学计�
 
 运行时需在复现目录对应解释器中安装依赖；启动前可使用 `--check` 核对导入。
 路径参数相对于调用命令时的目录解析，`--python` 可指定复现 CLI 的解释器。
-该入口在子进程中设置独立 `PYTHONPATH`，不在合并版进程中混用当前 `robouse_rsi` 包与固定版本的 `openrsi` 包。
+该入口在子进程中设置独立 `PYTHONPATH`，不在合并版进程中混用当前 `robouse_rsi` 包与固定版本的参考实现。
 
 ## PyRUA-Lean / RoboDojo
 

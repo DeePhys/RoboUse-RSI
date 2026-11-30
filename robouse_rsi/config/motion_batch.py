@@ -22,8 +22,8 @@ class TaskSpec:
 def load_manifest(path):
     """Require explicit layout IDs; official selections may contain gaps."""
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
-    if not isinstance(payload, dict) or payload.get("schema_version") != "openrsi-roboprobe/v1":
-        raise ValueError("manifest schema_version must be openrsi-roboprobe/v1")
+    if not isinstance(payload, dict) or payload.get("schema_version") != "robouse-rsi-roboprobe/v1":
+        raise ValueError("manifest schema_version must be robouse-rsi-roboprobe/v1")
     rows = payload.get("tasks")
     if not isinstance(rows, list) or not rows:
         raise ValueError("manifest tasks must be a non-empty list")

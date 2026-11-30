@@ -1,4 +1,4 @@
-# Verified installation snapshot; OpenRSI and RoboTwin cuRobo are installed separately.
+# Verified installation snapshot; RoboUse-RSI and RoboTwin cuRobo are installed separately.
 addict==2.4.0
 annotated-types==0.8.0
 anyio==4.15.1

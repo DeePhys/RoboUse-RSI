@@ -228,7 +228,7 @@ def write_robot(root, episode_id, frames, *, control_offset=0, product="robot"):
             "shape": (len(state_names),),
             "names": state_names,
         },
-        "openrsi.control_step": {"dtype": "int64", "shape": (1,), "names": ["control_step"]},
+        "robouse_rsi.control_step": {"dtype": "int64", "shape": (1,), "names": ["control_step"]},
     }
     for key, image in images.items():
         image = np.asarray(image)
@@ -284,7 +284,7 @@ def write_robot(root, episode_id, frames, *, control_offset=0, product="robot"):
                     "observation.state": np.asarray(state, dtype=np.float32),
                     "action": np.asarray(action, dtype=np.float32),
                     "next.observation.state": np.asarray(next_state, dtype=np.float32),
-                    "openrsi.control_step": np.asarray(
+                    "robouse_rsi.control_step": np.asarray(
                         [
                             frame.get(
                                 "control_step",

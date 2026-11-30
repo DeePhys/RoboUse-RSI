@@ -188,8 +188,6 @@ class SkillsLoader:
             data = json.loads(raw)
         except (json.JSONDecodeError, TypeError) as exc:
             raise ValueError("Skill metadata must be JSON with a robouse_rsi object") from exc
-        if isinstance(data, dict) and set(data) == {"openrsi"}:
-            data = {"robouse_rsi": data["openrsi"]}
         if not isinstance(data, dict) or set(data) - {"robouse_rsi"}:
             raise ValueError("Skill metadata requires the robouse_rsi namespace")
         metadata = data.get("robouse_rsi", {})

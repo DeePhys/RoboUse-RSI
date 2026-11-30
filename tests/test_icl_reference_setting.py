@@ -12,7 +12,7 @@ from robouse_rsi.config.reference_setting import load_reference_setting
 class ReferenceSettingTest(unittest.TestCase):
     def custom_setting(self):
         setting = load_reference_setting("references/one_shot_j12_b12.json")
-        setting["schema"] = "openrsi.reference_setting.custom.v1"
+        setting["schema"] = "robouse_rsi.reference_setting.custom.v1"
         setting["id"] = "local-reference-test"
         setting["zero_shot_tasks"] = []
         setting["one_shot_references"] = [
@@ -28,12 +28,12 @@ class ReferenceSettingTest(unittest.TestCase):
 
     def test_explicit_custom_setting_accepts_one_locked_reference(self):
         setting = self.load_temporary_setting(self.custom_setting())
-        self.assertEqual(setting["schema"], "openrsi.reference_setting.custom.v1")
+        self.assertEqual(setting["schema"], "robouse_rsi.reference_setting.custom.v1")
         self.assertEqual(len(setting["one_shot_references"]), 1)
 
     def test_custom_partition_cannot_be_presented_as_paper_setting(self):
         setting = self.custom_setting()
-        setting["schema"] = "openrsi.reference_setting.v1"
+        setting["schema"] = "robouse_rsi.reference_setting.v1"
         with self.assertRaisesRegex(ValueError, "Paper setting"):
             self.load_temporary_setting(setting)
 

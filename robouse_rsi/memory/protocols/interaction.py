@@ -44,7 +44,7 @@ def restore_observation(resource):
 
 
 class RoboUseRSIInteractionProtocol:
-    name = "openrsi.interaction.v1"
+    name = "robouse_rsi.interaction.v1"
 
     def observation(self, observation):
         return observation_resource(observation)
@@ -59,19 +59,21 @@ class RoboUseRSIInteractionProtocol:
         events = (
             MemoryEvent(
                 "proposal",
-                TypedContent("openrsi.action_chunk/v1", asdict(interaction.proposed_action)),
+                TypedContent("robouse_rsi.action_chunk/v1", asdict(interaction.proposed_action)),
                 unit_id,
             ),
             MemoryEvent(
-                "feedback", TypedContent("openrsi.execution_receipt/v1", asdict(receipt)), unit_id
+                "feedback",
+                TypedContent("robouse_rsi.execution_receipt/v1", asdict(receipt)),
+                unit_id,
             ),
         )
         events += tuple(
             MemoryEvent("annotation", TypedContent(schema, asdict(event)), unit_id)
             for schema, values in (
-                ("openrsi.monitor_event/v1", interaction.monitor_events),
+                ("robouse_rsi.monitor_event/v1", interaction.monitor_events),
                 (
-                    "openrsi.orchestration.recovery.planning_event/v1",
+                    "robouse_rsi.orchestration.recovery.planning_event/v1",
                     interaction.intervention_events,
                 ),
             )
@@ -132,23 +134,23 @@ class RoboUseRSIInteractionProtocol:
 class StructuredContextProtocol:
     """RoboUse-RSI ModelContext representation; not a provider API message format."""
 
-    name = "openrsi.memory.context.v1"
+    name = "robouse_rsi.memory.context.v1"
 
     def encode_unit(self, unit):
         items = []
         for event in unit.events:
             data = deepcopy(dict(event.content.data))
-            if event.content.schema == "openrsi.action_chunk/v1":
+            if event.content.schema == "robouse_rsi.action_chunk/v1":
                 data["actions"] = tuple(Action(**x) for x in data["actions"])
                 items.append({"action": ActionChunk(**data)})
-            elif event.content.schema == "openrsi.execution_receipt/v1":
+            elif event.content.schema == "robouse_rsi.execution_receipt/v1":
                 data["controller_events"] = tuple(
                     ControllerEvent(**x) for x in data["controller_events"]
                 )
                 items.append({"receipt": ExecutionReceipt(**data)})
-            elif event.content.schema == "openrsi.monitor_event/v1":
+            elif event.content.schema == "robouse_rsi.monitor_event/v1":
                 items.append({"monitor_event": MonitorResult(**data)})
-            elif event.content.schema == "openrsi.orchestration.recovery.planning_event/v1":
+            elif event.content.schema == "robouse_rsi.orchestration.recovery.planning_event/v1":
                 items.append({"intervention_event": InterventionEvent(**data)})
             else:
                 raise UnsupportedMemoryFormat(f"{self.name} cannot encode {event.content.schema}")

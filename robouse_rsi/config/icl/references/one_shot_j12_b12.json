@@ -1,5 +1,5 @@
 {
-  "schema": "openrsi.reference_setting.v1",
+  "schema": "robouse_rsi.reference_setting.v1",
   "id": "one_shot_j12_b12_paper_2026-09-29",
   "paper_protocol": "RoboICL arXiv:2609.34261, 30-task RoboDojo comparison",
   "train": {

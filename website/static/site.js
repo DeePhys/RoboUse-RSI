@@ -34,7 +34,7 @@ const QUICKSTART_SNIPPETS = {
   install: {
     label: "Terminal · Setup",
     code: [
-      "git clone https://github.com/MichaelGaoZT/OpenRSI.git RoboUse-RSI",
+      "git clone https://github.com/DeePhys/RoboUse-RSI.git RoboUse-RSI",
       "cd RoboUse-RSI",
       "python3 -m venv .venv",
       "source .venv/bin/activate",

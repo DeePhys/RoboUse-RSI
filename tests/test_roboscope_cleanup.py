@@ -86,7 +86,7 @@ def test_cleanup_reaps_detached_child_and_grandchild(tmp_path, parent_exits):
             if parent_exits:
                 assert process.wait(timeout=5) == 0
                 assert all(_alive(pid) for pid in descendants.values())
-                assert set(descendants.values()) <= set(process._openrsi_descendants)
+                assert set(descendants.values()) <= set(process._robouse_rsi_descendants)
         assert process.poll() is not None
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline and any(_alive(pid) for pid in descendants.values()):

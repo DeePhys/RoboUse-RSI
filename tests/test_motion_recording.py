@@ -106,7 +106,7 @@ def test_provider_failure_is_unknown_outcome_and_is_raised(tmp_path, monkeypatch
             options={},
             policy_factory=lambda **kwargs: FakePolicy(error=failure),
         )
-    assert env._openrsi_motion_error is failure
+    assert env._robouse_rsi_motion_error is failure
     result = json.loads((tmp_path / "run/result.json").read_text())
     assert result["task"]["success"] is None
     assert result["execution"]["status"] == "error"
