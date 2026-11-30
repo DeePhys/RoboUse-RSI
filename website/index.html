@@ -6,9 +6,9 @@
   <meta name="description" content="RoboUse-RSI is an open-source, composable infrastructure for embodied recursive self-improvement by DeePhys. Decouple workflows from functional components to reuse mechanisms and compare performance and cost under identical tasks and budgets.">
   <meta name="theme-color" content="#fcfdff">
   <title>RoboUse-RSI · Composable Infrastructure for Embodied Recursive Self-Improvement</title>
-  <link rel="stylesheet" href="./styles.css?v=31">
+  <link rel="stylesheet" href="./styles.css?v=32">
   <script src="./site.js?v=18" defer></script>
-  <script src="./benchmark-results.js?v=17" defer></script>
+  <script src="./benchmark-results.js?v=18" defer></script>
 </head>
 <body id="top">
   <div class="reading-progress" aria-hidden="true"></div>
@@ -245,9 +245,9 @@
           <div class="section-head">
             <div>
               <h2 id="results-title">Evaluation Results</h2>
-              <p class="section-lead">Unified evaluation across five simulation benchmarks under shared adapters, consistent step budgets, and native task success verdicts.</p>
+              <p class="section-lead">Unified evaluation of task success rates and per-episode token, LLM call, and runtime consumption across five simulation benchmarks under shared adapters and consistent budgets.</p>
             </div>
-            <span class="meta-pill" id="benchmark-updated">Updated 2026.11.29</span>
+            <span class="meta-pill" id="benchmark-updated">Updated 2026.11.30</span>
           </div>
           <div id="benchmark-tabs" class="benchmark-tabs" role="tablist" aria-label="Select benchmark">
             <button type="button" role="tab" id="benchmark-tab-robodojo" aria-controls="benchmark-panel" aria-selected="true" tabindex="0" data-benchmark="robodojo">RoboDojo</button>
@@ -273,15 +273,20 @@
                     <th scope="col" class="col-rank">#</th>
                     <th scope="col" class="col-method">Method</th>
                     <th scope="col" class="col-sr">Task Avg. SR</th>
+                    <th scope="col" class="col-metric">Input / Ep</th>
+                    <th scope="col" class="col-metric">Output / Ep</th>
+                    <th scope="col" class="col-metric">LLM Calls</th>
+                    <th scope="col" class="col-metric">Time / Ep</th>
                   </tr>
                 </thead>
                 <tbody id="benchmark-results"></tbody>
               </table>
             </div>
-            <p class="benchmark-note" id="benchmark-note">Values report task-averaged success rates (%) under the RoboUse-RSI protocol.</p>
+            <p class="benchmark-note" id="benchmark-note">Values report task-averaged success rates (%) and per-episode consumption under the RoboUse-RSI protocol.</p>
             <details id="benchmark-tasks-box" class="benchmark-tasks" hidden>
               <summary id="benchmark-tasks-summary">Per-Task Breakdown</summary>
-              <div class="benchmark-tasks-scroll" role="region" aria-label="Per-task success rates" tabindex="0">
+              <div id="benchmark-tasks-toolbar" class="benchmark-tasks-toolbar" hidden></div>
+              <div class="benchmark-tasks-scroll" role="region" aria-label="Per-task breakdown" tabindex="0">
                 <table id="benchmark-tasks-table" class="tasks-table"></table>
               </div>
             </details>

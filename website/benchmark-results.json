@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 5,
-  "updatedAt": "2026.11.29",
+  "schemaVersion": 6,
+  "updatedAt": "2026.11.30",
   "methods": [
     {
       "id": "robo_probe",
@@ -58,43 +58,152 @@
           "id": "subset",
           "label": "Subset",
           "options": [
-            { "id": "generalization", "label": "Generalization", "tasks": 12 },
-            { "id": "precision", "label": "Precision", "tasks": 8 },
-            { "id": "long_horizon", "label": "Long-Horizon", "tasks": 8 },
-            { "id": "memory", "label": "Memory", "tasks": 6 },
-            { "id": "open", "label": "Open", "tasks": 8 }
+            {
+              "id": "generalization",
+              "label": "Generalization",
+              "tasks": 12
+            },
+            {
+              "id": "precision",
+              "label": "Precision",
+              "tasks": 8
+            },
+            {
+              "id": "long_horizon",
+              "label": "Long-Horizon",
+              "tasks": 8
+            },
+            {
+              "id": "memory",
+              "label": "Memory",
+              "tasks": 6
+            },
+            {
+              "id": "open",
+              "label": "Open",
+              "tasks": 8
+            }
           ]
         },
         {
           "id": "variant",
           "label": "Variant",
-          "when": { "subset": "generalization" },
+          "when": {
+            "subset": "generalization"
+          },
           "options": [
-            { "id": "random", "label": "Random" },
-            { "id": "std", "label": "Standard" }
+            {
+              "id": "random",
+              "label": "Random"
+            },
+            {
+              "id": "std",
+              "label": "Standard"
+            }
           ]
         }
       ],
       "slices": {
         "generalization|random": {
-          "note": "Task-averaged success rates (%) across 12 RoboDojo Generalization (Random) tasks under the unified RoboUse-RSI protocol.",
+          "note": "Task-averaged success rates (%) and per-episode consumption across 12 RoboDojo Generalization (Random) tasks under the unified RoboUse-RSI protocol. Partial task coverage for token/time averages is noted inline (e.g., 7/12 tasks).",
           "results": [
-            { "methodId": "harness_vla", "successRate": 0.391 },
-            { "methodId": "pyrua_lean", "successRate": 0.370 },
-            { "methodId": "spotter", "successRate": 0.306 },
-            { "methodId": "hexa_shell", "successRate": 0.260 },
-            { "methodId": "robo_probe", "successRate": 0.207 }
+            {
+              "methodId": "harness_vla",
+              "successRate": 0.391,
+              "inputTokensK": 2643.4,
+              "outputTokensK": 7.31,
+              "llmCalls": 45.4,
+              "durationSec": 1065.7,
+              "telemetryTasks": 12,
+              "totalTasks": 12,
+              "cachedInputK": 2556.5,
+              "cacheHitRate": 0.967
+            },
+            {
+              "methodId": "pyrua_lean",
+              "successRate": 0.37,
+              "inputTokensK": 546.6,
+              "outputTokensK": 5.35,
+              "llmCalls": 20.0,
+              "durationSec": 685.6,
+              "telemetryTasks": 7,
+              "totalTasks": 12,
+              "cachedInputK": 490.2,
+              "cacheHitRate": 0.897,
+              "apiCostUsd": 1.32
+            },
+            {
+              "methodId": "spotter",
+              "successRate": 0.306,
+              "inputTokensK": 2845.0,
+              "outputTokensK": 33.64,
+              "llmCalls": 65.7,
+              "durationSec": 3006.1,
+              "telemetryTasks": 11,
+              "totalTasks": 12,
+              "cachedInputK": 1272.6,
+              "cacheHitRate": 0.447,
+              "apiCostUsd": 3.94
+            },
+            {
+              "methodId": "hexa_shell",
+              "successRate": 0.26,
+              "inputTokensK": 679.9,
+              "outputTokensK": 2.78,
+              "llmCalls": 21.8,
+              "durationSec": 207.0,
+              "telemetryTasks": 7,
+              "totalTasks": 12,
+              "cachedInputK": 638.0,
+              "cacheHitRate": 0.938,
+              "apiCostUsd": 1.2
+            },
+            {
+              "methodId": "robo_probe",
+              "successRate": 0.207
+            }
           ],
           "tasks": [
             {
               "id": "T051",
               "name": "stack_bowls_random",
               "values": {
-                "robo_probe": 0.60,
+                "robo_probe": 0.6,
                 "pyrua_lean": 0.56,
                 "hexa_shell": 0.88,
                 "harness_vla": 0.88,
-                "spotter": 0.80
+                "spotter": 0.8
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 740.47,
+                  "outputTokensK": 5.27,
+                  "llmCalls": 26.4,
+                  "durationSec": 901.9,
+                  "cachedInputK": 661.27,
+                  "apiCostUsd": 1.7168
+                },
+                "hexa_shell": {
+                  "inputTokensK": 319.3,
+                  "outputTokensK": 1.89,
+                  "llmCalls": 14.72,
+                  "durationSec": 132.5,
+                  "cachedInputK": 289.63,
+                  "apiCostUsd": 0.6808
+                },
+                "harness_vla": {
+                  "inputTokensK": 947.34,
+                  "outputTokensK": 4.04,
+                  "llmCalls": 24.72,
+                  "durationSec": 569.6,
+                  "cachedInputK": 889.23
+                },
+                "spotter": {
+                  "inputTokensK": 2138.37,
+                  "outputTokensK": 50.07,
+                  "llmCalls": 39.12,
+                  "durationSec": 2615.2
+                }
               }
             },
             {
@@ -105,39 +214,146 @@
                 "pyrua_lean": 0.56,
                 "hexa_shell": 0.88,
                 "harness_vla": 0.68,
-                "spotter": 0.00
+                "spotter": 0.0
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 427.28,
+                  "outputTokensK": 5.33,
+                  "llmCalls": 18.08,
+                  "durationSec": 598.5,
+                  "cachedInputK": 381.37,
+                  "apiCostUsd": 1.1068
+                },
+                "hexa_shell": {
+                  "inputTokensK": 353.69,
+                  "outputTokensK": 1.42,
+                  "llmCalls": 15.04,
+                  "durationSec": 100.3,
+                  "cachedInputK": 317.54,
+                  "apiCostUsd": 0.7502
+                },
+                "harness_vla": {
+                  "inputTokensK": 2197.67,
+                  "outputTokensK": 6.17,
+                  "llmCalls": 35.56,
+                  "durationSec": 614.6,
+                  "cachedInputK": 2091.99
+                },
+                "spotter": {
+                  "inputTokensK": 973.03,
+                  "outputTokensK": 19.42,
+                  "llmCalls": 33.0,
+                  "durationSec": 1980.2,
+                  "cachedInputK": 626.67
+                }
               }
             },
             {
               "id": "T053",
               "name": "pack_objects_into_box_random",
               "values": {
-                "robo_probe": 0.00,
+                "robo_probe": 0.0,
                 "pyrua_lean": 0.12,
-                "hexa_shell": 0.00,
-                "harness_vla": 0.00
+                "hexa_shell": 0.0,
+                "harness_vla": 0.0
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 953.69,
+                  "outputTokensK": 8.45,
+                  "llmCalls": 30.76,
+                  "durationSec": 1091.3,
+                  "cachedInputK": 883.72,
+                  "apiCostUsd": 2.006
+                },
+                "hexa_shell": {
+                  "inputTokensK": 1547.52,
+                  "outputTokensK": 4.48,
+                  "llmCalls": 36.8,
+                  "durationSec": 350.1,
+                  "cachedInputK": 1489.99,
+                  "apiCostUsd": 2.2893
+                },
+                "harness_vla": {
+                  "inputTokensK": 4217.31,
+                  "outputTokensK": 10.83,
+                  "llmCalls": 65.0,
+                  "durationSec": 1659.7,
+                  "cachedInputK": 4104.1
+                }
               }
             },
             {
               "id": "T054",
               "name": "fold_clothes_random",
               "values": {
-                "robo_probe": 0.40,
-                "pyrua_lean": 0.60,
+                "robo_probe": 0.4,
+                "pyrua_lean": 0.6,
                 "hexa_shell": 0.28,
                 "harness_vla": 0.64,
                 "spotter": 0.64
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 212.64,
+                  "outputTokensK": 2.86,
+                  "llmCalls": 10.48,
+                  "durationSec": 366.4,
+                  "cachedInputK": 179.64,
+                  "apiCostUsd": 0.6525
+                },
+                "hexa_shell": {
+                  "inputTokensK": 354.91,
+                  "outputTokensK": 1.13,
+                  "llmCalls": 15.96,
+                  "durationSec": 110.9,
+                  "cachedInputK": 325.38,
+                  "apiCostUsd": 0.6774
+                },
+                "harness_vla": {
+                  "inputTokensK": 1127.08,
+                  "outputTokensK": 3.55,
+                  "llmCalls": 31.68,
+                  "durationSec": 1211.0,
+                  "cachedInputK": 1059.95
+                },
+                "spotter": {
+                  "inputTokensK": 335.39,
+                  "outputTokensK": 2.23,
+                  "llmCalls": 13.84,
+                  "durationSec": 699.2,
+                  "cachedInputK": 207.49,
+                  "apiCostUsd": 0.2723
+                }
               }
             },
             {
               "id": "T055",
               "name": "hang_mugs_random",
               "values": {
-                "robo_probe": 0.00,
-                "pyrua_lean": 0.20,
+                "robo_probe": 0.0,
+                "pyrua_lean": 0.2,
                 "hexa_shell": 0.04,
-                "harness_vla": 0.00,
+                "harness_vla": 0.0,
                 "spotter": 0.08
+              },
+              "telemetry": {
+                "harness_vla": {
+                  "inputTokensK": 2041.01,
+                  "outputTokensK": 6.58,
+                  "llmCalls": 41.38,
+                  "durationSec": 947.1,
+                  "cachedInputK": 1957.14
+                },
+                "spotter": {
+                  "inputTokensK": 3462.76,
+                  "outputTokensK": 33.58,
+                  "llmCalls": 76.72,
+                  "durationSec": 3224.8,
+                  "cachedInputK": 2972.98,
+                  "apiCostUsd": 1.5122
+                }
               }
             },
             {
@@ -149,39 +365,123 @@
                 "hexa_shell": 0.08,
                 "harness_vla": 0.0625,
                 "spotter": 0.36
+              },
+              "telemetry": {
+                "harness_vla": {
+                  "inputTokensK": 2773.46,
+                  "outputTokensK": 8.46,
+                  "llmCalls": 50.81,
+                  "durationSec": 1331.9,
+                  "cachedInputK": 2680.4
+                },
+                "spotter": {
+                  "inputTokensK": 3801.08,
+                  "outputTokensK": 34.99,
+                  "llmCalls": 89.44,
+                  "durationSec": 3956.2,
+                  "cachedInputK": 2096.29,
+                  "apiCostUsd": 3.8274
+                }
               }
             },
             {
               "id": "T057",
               "name": "pour_liquid_into_cup_random",
               "values": {
-                "robo_probe": 0.00,
+                "robo_probe": 0.0,
                 "pyrua_lean": 0.04,
-                "hexa_shell": 0.00,
+                "hexa_shell": 0.0,
                 "harness_vla": 0.48,
                 "spotter": 0.52
+              },
+              "telemetry": {
+                "harness_vla": {
+                  "inputTokensK": 713.67,
+                  "outputTokensK": 3.74,
+                  "llmCalls": 21.88,
+                  "durationSec": 451.9,
+                  "cachedInputK": 751.3
+                },
+                "spotter": {
+                  "inputTokensK": 903.46,
+                  "outputTokensK": 13.82,
+                  "llmCalls": 23.4,
+                  "durationSec": 1307.2,
+                  "cachedInputK": 229.24,
+                  "apiCostUsd": 1.4763
+                }
               }
             },
             {
               "id": "T058",
               "name": "make_toast_random",
               "values": {
-                "robo_probe": 0.00,
+                "robo_probe": 0.0,
                 "pyrua_lean": 0.12,
-                "hexa_shell": 0.00,
+                "hexa_shell": 0.0,
                 "harness_vla": 0.32,
                 "spotter": 0.32
+              },
+              "telemetry": {
+                "harness_vla": {
+                  "inputTokensK": 4249.47,
+                  "outputTokensK": 11.22,
+                  "llmCalls": 63.0,
+                  "durationSec": 1679.5,
+                  "cachedInputK": 4128.58
+                },
+                "spotter": {
+                  "inputTokensK": 4421.92,
+                  "outputTokensK": 31.53,
+                  "llmCalls": 112.4,
+                  "durationSec": 4274.2,
+                  "cachedInputK": 599.45,
+                  "apiCostUsd": 7.8132
+                }
               }
             },
             {
               "id": "T059",
               "name": "arrange_largest_number_random",
               "values": {
-                "robo_probe": 0.60,
+                "robo_probe": 0.6,
                 "pyrua_lean": 0.56,
                 "hexa_shell": 0.12,
                 "harness_vla": 0.48,
                 "spotter": 0.04
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 516.91,
+                  "outputTokensK": 4.59,
+                  "llmCalls": 18.56,
+                  "durationSec": 605.7,
+                  "cachedInputK": 458.82,
+                  "apiCostUsd": 1.2695
+                },
+                "hexa_shell": {
+                  "inputTokensK": 1001.97,
+                  "outputTokensK": 3.97,
+                  "llmCalls": 28.84,
+                  "durationSec": 319.6,
+                  "cachedInputK": 945.17,
+                  "apiCostUsd": 1.7117
+                },
+                "harness_vla": {
+                  "inputTokensK": 5768.04,
+                  "outputTokensK": 11.06,
+                  "llmCalls": 76.24,
+                  "durationSec": 1531.6,
+                  "cachedInputK": 5635.37
+                },
+                "spotter": {
+                  "inputTokensK": 4566.87,
+                  "outputTokensK": 64.43,
+                  "llmCalls": 98.52,
+                  "durationSec": 4812.2,
+                  "cachedInputK": 2315.86,
+                  "apiCostUsd": 5.2409
+                }
               }
             },
             {
@@ -189,21 +489,71 @@
               "name": "sort_nesting_dolls_by_size_random",
               "values": {
                 "robo_probe": 0.08,
-                "pyrua_lean": 0.60,
+                "pyrua_lean": 0.6,
                 "hexa_shell": 0.04,
                 "harness_vla": 0.071,
                 "spotter": 0.08
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 809.2,
+                  "outputTokensK": 8.73,
+                  "llmCalls": 26.68,
+                  "durationSec": 955.3,
+                  "cachedInputK": 733.65,
+                  "apiCostUsd": 1.9256
+                },
+                "hexa_shell": {
+                  "inputTokensK": 727.73,
+                  "outputTokensK": 4.61,
+                  "llmCalls": 23.16,
+                  "durationSec": 298.7,
+                  "cachedInputK": 680.6,
+                  "apiCostUsd": 1.3825
+                },
+                "harness_vla": {
+                  "inputTokensK": 3736.29,
+                  "outputTokensK": 10.24,
+                  "llmCalls": 59.21,
+                  "durationSec": 1286.0,
+                  "cachedInputK": 3620.61
+                },
+                "spotter": {
+                  "inputTokensK": 5065.63,
+                  "outputTokensK": 59.81,
+                  "llmCalls": 112.72,
+                  "durationSec": 4836.4,
+                  "cachedInputK": 1151.88,
+                  "apiCostUsd": 8.3836
+                }
               }
             },
             {
               "id": "T061",
               "name": "store_laptop_and_headphones_random",
               "values": {
-                "robo_probe": 0.00,
-                "pyrua_lean": 0.00,
-                "hexa_shell": 0.00,
+                "robo_probe": 0.0,
+                "pyrua_lean": 0.0,
+                "hexa_shell": 0.0,
                 "harness_vla": 0.16,
                 "spotter": 0.19
+              },
+              "telemetry": {
+                "harness_vla": {
+                  "inputTokensK": 2019.95,
+                  "outputTokensK": 7.09,
+                  "llmCalls": 41.48,
+                  "durationSec": 848.1,
+                  "cachedInputK": 1930.88
+                },
+                "spotter": {
+                  "inputTokensK": 3276.45,
+                  "outputTokensK": 35.95,
+                  "llmCalls": 77.6,
+                  "durationSec": 3023.8,
+                  "cachedInputK": 1386.11,
+                  "apiCostUsd": 4.1648
+                }
               }
             },
             {
@@ -211,10 +561,43 @@
               "name": "stack_blocks_random",
               "values": {
                 "robo_probe": 0.48,
-                "pyrua_lean": 1.00,
-                "hexa_shell": 0.80,
+                "pyrua_lean": 1.0,
+                "hexa_shell": 0.8,
                 "harness_vla": 0.92,
                 "spotter": 0.333
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 166.23,
+                  "outputTokensK": 2.2,
+                  "llmCalls": 9.2,
+                  "durationSec": 280.1,
+                  "cachedInputK": 133.06,
+                  "apiCostUsd": 0.5747
+                },
+                "hexa_shell": {
+                  "inputTokensK": 453.97,
+                  "outputTokensK": 1.95,
+                  "llmCalls": 18.04,
+                  "durationSec": 137.2,
+                  "cachedInputK": 417.73,
+                  "apiCostUsd": 0.8776
+                },
+                "harness_vla": {
+                  "inputTokensK": 1930.07,
+                  "outputTokensK": 4.7,
+                  "llmCalls": 33.52,
+                  "durationSec": 657.8,
+                  "cachedInputK": 1828.3
+                },
+                "spotter": {
+                  "inputTokensK": 2349.92,
+                  "outputTokensK": 24.25,
+                  "llmCalls": 46.32,
+                  "durationSec": 2337.8,
+                  "cachedInputK": 1140.18,
+                  "apiCostUsd": 2.7418
+                }
               }
             }
           ]
@@ -234,30 +617,100 @@
           "id": "subset",
           "label": "Subset",
           "options": [
-            { "id": "composite_seen", "label": "Composite-Seen", "tasks": 16 },
-            { "id": "atomic_seen", "label": "Atomic-Seen", "tasks": 18 },
-            { "id": "composite_unseen", "label": "Composite-Unseen", "tasks": 16 }
+            {
+              "id": "composite_seen",
+              "label": "Composite-Seen",
+              "tasks": 16
+            },
+            {
+              "id": "atomic_seen",
+              "label": "Atomic-Seen",
+              "tasks": 18
+            },
+            {
+              "id": "composite_unseen",
+              "label": "Composite-Unseen",
+              "tasks": 16
+            }
           ]
         }
       ],
       "slices": {
         "composite_seen": {
-          "note": "Task-averaged success rates (%) across 16 RoboCasa365 Composite-Seen kitchen tasks under the unified RoboUse-RSI protocol.",
+          "note": "Task-averaged success rates (%) and per-episode consumption across 16 RoboCasa365 Composite-Seen kitchen tasks under the unified RoboUse-RSI protocol. Partial task coverage for token/time averages is noted inline (e.g., 10/16 tasks).",
           "results": [
-            { "methodId": "hexa_shell", "successRate": 0.850 },
-            { "methodId": "spotter", "successRate": 0.451 },
-            { "methodId": "pyrua_lean", "successRate": 0.413 },
-            { "methodId": "harness_vla", "successRate": 0.318 }
+            {
+              "methodId": "hexa_shell",
+              "successRate": 0.85
+            },
+            {
+              "methodId": "spotter",
+              "successRate": 0.451,
+              "inputTokensK": 1543.6,
+              "outputTokensK": 17.31,
+              "llmCalls": 58.9,
+              "durationSec": 6028.3,
+              "telemetryTasks": 10,
+              "totalTasks": 16
+            },
+            {
+              "methodId": "pyrua_lean",
+              "successRate": 0.413,
+              "inputTokensK": 369.4,
+              "outputTokensK": 2.4,
+              "llmCalls": 19.6,
+              "durationSec": 1038.2,
+              "telemetryTasks": 16,
+              "totalTasks": 16,
+              "cachedInputK": 338.7,
+              "cacheHitRate": 0.917,
+              "apiCostUsd": 0.77
+            },
+            {
+              "methodId": "harness_vla",
+              "successRate": 0.318,
+              "inputTokensK": 339.8,
+              "outputTokensK": 3.4,
+              "llmCalls": 18.3,
+              "durationSec": 988.1,
+              "telemetryTasks": 16,
+              "totalTasks": 16,
+              "cachedInputK": 273.6,
+              "cacheHitRate": 0.805
+            }
           ],
           "tasks": [
             {
               "id": "T057",
               "name": "DeliverStraw",
               "values": {
-                "pyrua_lean": 0.00,
+                "pyrua_lean": 0.0,
                 "hexa_shell": 0.933,
-                "harness_vla": 0.20,
+                "harness_vla": 0.2,
                 "spotter": 0.16
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 404.09,
+                  "outputTokensK": 3.0,
+                  "llmCalls": 22.23,
+                  "durationSec": 1215.4,
+                  "cachedInputK": 378.0,
+                  "apiCostUsd": 0.7888
+                },
+                "harness_vla": {
+                  "inputTokensK": 288.55,
+                  "outputTokensK": 3.39,
+                  "llmCalls": 18.04,
+                  "durationSec": 1143.5,
+                  "cachedInputK": 231.28
+                },
+                "spotter": {
+                  "inputTokensK": 2958.49,
+                  "outputTokensK": 36.39,
+                  "llmCalls": 100.56,
+                  "durationSec": 19682.9
+                }
               }
             },
             {
@@ -266,8 +719,25 @@
               "values": {
                 "pyrua_lean": 0.385,
                 "hexa_shell": 0.833,
-                "harness_vla": 0.00,
-                "spotter": 0.00
+                "harness_vla": 0.0,
+                "spotter": 0.0
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 493.22,
+                  "outputTokensK": 3.61,
+                  "llmCalls": 24.23,
+                  "durationSec": 1153.2,
+                  "cachedInputK": 454.63,
+                  "apiCostUsd": 1.0208
+                },
+                "harness_vla": {
+                  "inputTokensK": 609.24,
+                  "outputTokensK": 5.47,
+                  "llmCalls": 28.44,
+                  "durationSec": 1486.8,
+                  "cachedInputK": 499.51
+                }
               }
             },
             {
@@ -278,6 +748,29 @@
                 "hexa_shell": 0.933,
                 "harness_vla": 0.36,
                 "spotter": 0.24
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 368.37,
+                  "outputTokensK": 2.23,
+                  "llmCalls": 24.23,
+                  "durationSec": 833.3,
+                  "cachedInputK": 331.55,
+                  "apiCostUsd": 0.8113
+                },
+                "harness_vla": {
+                  "inputTokensK": 199.69,
+                  "outputTokensK": 2.69,
+                  "llmCalls": 14.24,
+                  "durationSec": 557.3,
+                  "cachedInputK": 148.93
+                },
+                "spotter": {
+                  "inputTokensK": 1499.87,
+                  "outputTokensK": 20.78,
+                  "llmCalls": 55.0,
+                  "durationSec": 3765.2
+                }
               }
             },
             {
@@ -285,9 +778,32 @@
               "name": "LoadDishwasher",
               "values": {
                 "pyrua_lean": 0.385,
-                "hexa_shell": 0.90,
-                "harness_vla": 0.80,
-                "spotter": 0.80
+                "hexa_shell": 0.9,
+                "harness_vla": 0.8,
+                "spotter": 0.8
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 268.88,
+                  "outputTokensK": 1.88,
+                  "llmCalls": 15.92,
+                  "durationSec": 883.4,
+                  "cachedInputK": 237.63,
+                  "apiCostUsd": 0.644
+                },
+                "harness_vla": {
+                  "inputTokensK": 93.29,
+                  "outputTokensK": 1.11,
+                  "llmCalls": 9.12,
+                  "durationSec": 493.4,
+                  "cachedInputK": 61.57
+                },
+                "spotter": {
+                  "inputTokensK": 1094.15,
+                  "outputTokensK": 12.36,
+                  "llmCalls": 37.84,
+                  "durationSec": 2427.5
+                }
               }
             },
             {
@@ -298,6 +814,23 @@
                 "hexa_shell": 0.433,
                 "harness_vla": 0.28,
                 "spotter": 0.32
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 755.12,
+                  "outputTokensK": 4.7,
+                  "llmCalls": 35.58,
+                  "durationSec": 1644.8,
+                  "cachedInputK": 709.07,
+                  "apiCostUsd": 1.4046
+                },
+                "harness_vla": {
+                  "inputTokensK": 582.06,
+                  "outputTokensK": 5.09,
+                  "llmCalls": 28.76,
+                  "durationSec": 1697.9,
+                  "cachedInputK": 474.71
+                }
               }
             },
             {
@@ -305,18 +838,58 @@
               "name": "PreSoakPan",
               "values": {
                 "pyrua_lean": 0.692,
-                "hexa_shell": 1.00,
+                "hexa_shell": 1.0,
                 "harness_vla": 0.64,
                 "spotter": 0.76
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 354.86,
+                  "outputTokensK": 1.74,
+                  "llmCalls": 15.62,
+                  "durationSec": 941.8,
+                  "cachedInputK": 327.99,
+                  "apiCostUsd": 0.6839
+                },
+                "harness_vla": {
+                  "inputTokensK": 261.29,
+                  "outputTokensK": 2.76,
+                  "llmCalls": 17.04,
+                  "durationSec": 828.4,
+                  "cachedInputK": 197.25
+                },
+                "spotter": {
+                  "inputTokensK": 990.77,
+                  "outputTokensK": 7.79,
+                  "llmCalls": 45.68,
+                  "durationSec": 1113.2
+                }
               }
             },
             {
               "id": "T063",
               "name": "PrepareCoffee",
               "values": {
-                "pyrua_lean": 0.00,
-                "hexa_shell": 0.80,
+                "pyrua_lean": 0.0,
+                "hexa_shell": 0.8,
                 "harness_vla": 0.24
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 514.44,
+                  "outputTokensK": 3.27,
+                  "llmCalls": 25.15,
+                  "durationSec": 1183.6,
+                  "cachedInputK": 476.32,
+                  "apiCostUsd": 1.0212
+                },
+                "harness_vla": {
+                  "inputTokensK": 296.35,
+                  "outputTokensK": 3.69,
+                  "llmCalls": 16.76,
+                  "durationSec": 798.7,
+                  "cachedInputK": 237.49
+                }
               }
             },
             {
@@ -326,7 +899,30 @@
                 "pyrua_lean": 0.692,
                 "hexa_shell": 0.867,
                 "harness_vla": 0.56,
-                "spotter": 0.60
+                "spotter": 0.6
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 207.17,
+                  "outputTokensK": 1.14,
+                  "llmCalls": 11.08,
+                  "durationSec": 561.0,
+                  "cachedInputK": 185.66,
+                  "apiCostUsd": 0.4579
+                },
+                "harness_vla": {
+                  "inputTokensK": 122.07,
+                  "outputTokensK": 1.72,
+                  "llmCalls": 10.76,
+                  "durationSec": 422.3,
+                  "cachedInputK": 88.87
+                },
+                "spotter": {
+                  "inputTokensK": 532.01,
+                  "outputTokensK": 5.99,
+                  "llmCalls": 33.24,
+                  "durationSec": 1076.1
+                }
               }
             },
             {
@@ -334,9 +930,26 @@
               "name": "ScrubCuttingBoard",
               "values": {
                 "pyrua_lean": 0.923,
-                "hexa_shell": 1.00,
-                "harness_vla": 0.20,
+                "hexa_shell": 1.0,
+                "harness_vla": 0.2,
                 "spotter": 0.64
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 240.22,
+                  "outputTokensK": 1.35,
+                  "llmCalls": 11.0,
+                  "durationSec": 495.5,
+                  "cachedInputK": 218.98,
+                  "apiCostUsd": 0.4991
+                },
+                "harness_vla": {
+                  "inputTokensK": 73.42,
+                  "outputTokensK": 1.12,
+                  "llmCalls": 8.12,
+                  "durationSec": 483.5,
+                  "cachedInputK": 51.53
+                }
               }
             },
             {
@@ -345,7 +958,24 @@
               "values": {
                 "pyrua_lean": 0.083,
                 "hexa_shell": 0.933,
-                "harness_vla": 0.00
+                "harness_vla": 0.0
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 428.78,
+                  "outputTokensK": 3.02,
+                  "llmCalls": 23.67,
+                  "durationSec": 1265.5,
+                  "cachedInputK": 395.77,
+                  "apiCostUsd": 0.877
+                },
+                "harness_vla": {
+                  "inputTokensK": 1390.15,
+                  "outputTokensK": 9.92,
+                  "llmCalls": 40.44,
+                  "durationSec": 2483.5,
+                  "cachedInputK": 1229.4
+                }
               }
             },
             {
@@ -356,6 +986,29 @@
                 "hexa_shell": 0.833,
                 "harness_vla": 0.36,
                 "spotter": 0.56
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 353.65,
+                  "outputTokensK": 2.3,
+                  "llmCalls": 18.42,
+                  "durationSec": 1124.9,
+                  "cachedInputK": 323.72,
+                  "apiCostUsd": 0.7381
+                },
+                "harness_vla": {
+                  "inputTokensK": 310.48,
+                  "outputTokensK": 3.45,
+                  "llmCalls": 19.48,
+                  "durationSec": 979.8,
+                  "cachedInputK": 241.59
+                },
+                "spotter": {
+                  "inputTokensK": 1751.33,
+                  "outputTokensK": 15.37,
+                  "llmCalls": 64.96,
+                  "durationSec": 4636.4
+                }
               }
             },
             {
@@ -366,6 +1019,29 @@
                 "hexa_shell": 0.933,
                 "harness_vla": 0.52,
                 "spotter": 0.56
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 153.0,
+                  "outputTokensK": 0.71,
+                  "llmCalls": 9.5,
+                  "durationSec": 497.8,
+                  "cachedInputK": 135.98,
+                  "apiCostUsd": 0.3416
+                },
+                "harness_vla": {
+                  "inputTokensK": 236.65,
+                  "outputTokensK": 2.42,
+                  "llmCalls": 14.76,
+                  "durationSec": 702.3,
+                  "cachedInputK": 178.64
+                },
+                "spotter": {
+                  "inputTokensK": 1641.43,
+                  "outputTokensK": 17.3,
+                  "llmCalls": 55.36,
+                  "durationSec": 7770.8
+                }
               }
             },
             {
@@ -376,6 +1052,29 @@
                 "hexa_shell": 0.567,
                 "harness_vla": 0.36,
                 "spotter": 0.64
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 339.45,
+                  "outputTokensK": 2.17,
+                  "llmCalls": 18.75,
+                  "durationSec": 1036.2,
+                  "cachedInputK": 306.31,
+                  "apiCostUsd": 0.746
+                },
+                "harness_vla": {
+                  "inputTokensK": 242.19,
+                  "outputTokensK": 2.78,
+                  "llmCalls": 16.32,
+                  "durationSec": 797.7,
+                  "cachedInputK": 178.49
+                },
+                "spotter": {
+                  "inputTokensK": 1662.53,
+                  "outputTokensK": 18.77,
+                  "llmCalls": 60.0,
+                  "durationSec": 5567.8
+                }
               }
             },
             {
@@ -386,6 +1085,29 @@
                 "hexa_shell": 0.933,
                 "harness_vla": 0.04,
                 "spotter": 0.12
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 412.97,
+                  "outputTokensK": 2.78,
+                  "llmCalls": 22.58,
+                  "durationSec": 1345.2,
+                  "cachedInputK": 383.18,
+                  "apiCostUsd": 0.8199
+                },
+                "harness_vla": {
+                  "inputTokensK": 271.81,
+                  "outputTokensK": 3.37,
+                  "llmCalls": 18.24,
+                  "durationSec": 1072.6,
+                  "cachedInputK": 212.41
+                },
+                "spotter": {
+                  "inputTokensK": 2139.42,
+                  "outputTokensK": 27.51,
+                  "llmCalls": 88.76,
+                  "durationSec": 12107.7
+                }
               }
             },
             {
@@ -396,6 +1118,23 @@
                 "hexa_shell": 0.833,
                 "harness_vla": 0.08,
                 "spotter": 0.32
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 362.99,
+                  "outputTokensK": 2.58,
+                  "llmCalls": 19.5,
+                  "durationSec": 1324.8,
+                  "cachedInputK": 326.39,
+                  "apiCostUsd": 0.8215
+                },
+                "harness_vla": {
+                  "inputTokensK": 295.79,
+                  "outputTokensK": 3.08,
+                  "llmCalls": 18.0,
+                  "durationSec": 1241.2,
+                  "cachedInputK": 230.72
+                }
               }
             },
             {
@@ -405,7 +1144,30 @@
                 "pyrua_lean": 0.667,
                 "hexa_shell": 0.867,
                 "harness_vla": 0.44,
-                "spotter": 0.60
+                "spotter": 0.6
+              },
+              "telemetry": {
+                "pyrua_lean": {
+                  "inputTokensK": 253.72,
+                  "outputTokensK": 1.94,
+                  "llmCalls": 16.17,
+                  "durationSec": 1104.3,
+                  "cachedInputK": 227.66,
+                  "apiCostUsd": 0.5851
+                },
+                "harness_vla": {
+                  "inputTokensK": 163.11,
+                  "outputTokensK": 2.29,
+                  "llmCalls": 13.6,
+                  "durationSec": 620.5,
+                  "cachedInputK": 114.63
+                },
+                "spotter": {
+                  "inputTokensK": 1166.06,
+                  "outputTokensK": 10.85,
+                  "llmCalls": 47.44,
+                  "durationSec": 2135.7
+                }
               }
             }
           ]
@@ -425,8 +1187,16 @@
           "id": "subset",
           "label": "Subset",
           "options": [
-            { "id": "hard", "label": "Hard", "tasks": 12 },
-            { "id": "easy", "label": "Easy", "tasks": 12 }
+            {
+              "id": "hard",
+              "label": "Hard",
+              "tasks": 12
+            },
+            {
+              "id": "easy",
+              "label": "Easy",
+              "tasks": 12
+            }
           ]
         }
       ],
@@ -445,10 +1215,26 @@
           "id": "suite",
           "label": "Suite",
           "options": [
-            { "id": "libero_spatial", "label": "LIBERO-Spatial", "tasks": 10 },
-            { "id": "libero_object", "label": "LIBERO-Object", "tasks": 10 },
-            { "id": "libero_goal", "label": "LIBERO-Goal", "tasks": 10 },
-            { "id": "libero_10", "label": "LIBERO-10", "tasks": 10 }
+            {
+              "id": "libero_spatial",
+              "label": "LIBERO-Spatial",
+              "tasks": 10
+            },
+            {
+              "id": "libero_object",
+              "label": "LIBERO-Object",
+              "tasks": 10
+            },
+            {
+              "id": "libero_goal",
+              "label": "LIBERO-Goal",
+              "tasks": 10
+            },
+            {
+              "id": "libero_10",
+              "label": "LIBERO-10",
+              "tasks": 10
+            }
           ]
         }
       ],
@@ -468,21 +1254,52 @@
           "id": "suite",
           "label": "Suite",
           "options": [
-            { "id": "libero_spatial", "label": "LIBERO-Spatial", "tasks": 10 },
-            { "id": "libero_object", "label": "LIBERO-Object", "tasks": 10 },
-            { "id": "libero_goal", "label": "LIBERO-Goal", "tasks": 10 },
-            { "id": "libero_10", "label": "LIBERO-10", "tasks": 10 }
+            {
+              "id": "libero_spatial",
+              "label": "LIBERO-Spatial",
+              "tasks": 10
+            },
+            {
+              "id": "libero_object",
+              "label": "LIBERO-Object",
+              "tasks": 10
+            },
+            {
+              "id": "libero_goal",
+              "label": "LIBERO-Goal",
+              "tasks": 10
+            },
+            {
+              "id": "libero_10",
+              "label": "LIBERO-10",
+              "tasks": 10
+            }
           ]
         },
         {
           "id": "perturbation",
           "label": "Perturbation",
           "options": [
-            { "id": "swap", "label": "Swap" },
-            { "id": "object", "label": "Object" },
-            { "id": "semantic", "label": "Semantic" },
-            { "id": "task", "label": "Task" },
-            { "id": "environment", "label": "Environment" }
+            {
+              "id": "swap",
+              "label": "Swap"
+            },
+            {
+              "id": "object",
+              "label": "Object"
+            },
+            {
+              "id": "semantic",
+              "label": "Semantic"
+            },
+            {
+              "id": "task",
+              "label": "Task"
+            },
+            {
+              "id": "environment",
+              "label": "Environment"
+            }
           ]
         }
       ],
