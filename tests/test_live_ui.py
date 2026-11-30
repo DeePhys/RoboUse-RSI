@@ -406,6 +406,29 @@ def test_live_robot_transition_shows_only_post_action_observation(recording):
     assert view["observations"][0]["images"][0]["reference"] == before
 
 
+def test_memory_events_keep_their_recorded_observation_phases(recording):
+    from openrsi.ui.presentation import EventPresentation
+
+    episode = recording.episode()
+    before = {"step": 9, "images": {"head": recording.bytes(b"before", ".png")}}
+    after = {"step": 10, "images": {"head": recording.bytes(b"after", ".png")}}
+    episode.event("runtime", "memory.selected", data={"observation": before})
+    episode.event(
+        "runtime", "memory.appended", data={"interaction": {"before": before, "after": after}}
+    )
+    presenter = EventPresentation(recording.root)
+    events = LiveExperiments(recording.root).snapshot(".")["events"]
+    frames = {
+        row["event"]: [(f["phase"], f["step"]) for f in presenter.describe(row)["observations"]]
+        for row in events
+        if row["event"] in {"memory.selected", "memory.appended"}
+    }
+    assert frames == {
+        "memory.selected": [("current", 9)],
+        "memory.appended": [("before", 9), ("after", 10)],
+    }
+
+
 def test_cell_projection_preserves_exception_and_unknown_image_count(recording):
     from openrsi.ui.presentation import EventPresentation
 

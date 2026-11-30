@@ -328,16 +328,28 @@ class EventPresentation:
             and bool(images)
         )
         extra = {}
+        scene_records = ()
         if category == "benchmark" and event == "robot.transition":
+            scene_records = (("before", d.get("observation")), ("after", d.get("next_observation")))
+        elif category == "runtime" and event == "memory.selected":
+            scene_records = (("current", d.get("observation")),)
+        elif category == "runtime" and event == "memory.appended":
+            interaction = self.value(d.get("interaction"))
+            if isinstance(interaction, dict):
+                scene_records = (
+                    ("before", interaction.get("before")),
+                    ("after", interaction.get("after")),
+                )
+        if scene_records:
             extra["observations"] = []
-            for key in ("observation", "next_observation"):
-                record = self.value(d.get(key))
+            for phase, ref in scene_records:
+                record = self.value(ref)
                 if isinstance(record, dict) and record.get("step") is not None:
                     extra["observations"].append(
                         {
                             "step": record["step"],
                             "images": self.images(record),
-                            "phase": "before" if key == "observation" else "after",
+                            "phase": phase,
                         }
                     )
         if event == "code_policy.cell":
