@@ -1,5 +1,8 @@
 # PyRUA-Lean：持久 Python 控制
 
+已测原版 PyRUA-Lean 的 RoboDojo 与 RoboCasa365 复现入口见
+[固定版本基线](../../../docs/reference-baselines.md)。本页介绍合并版的公共组件实现。
+
 `pyrua_lean` 使用 next-cell loop：模型提交一段 Python，执行器返回输出、异常和显式请求的图片，模型再决定下一段代码。Python 变量与函数跨 cell 保留；观察、控制、检查和局部重试可以在一个 cell 内完成。
 
 ## 准备与运行

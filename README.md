@@ -52,6 +52,10 @@
 
 ## 参考方法
 
+已完成的 PyRUA-Lean（RoboDojo/RoboCasa365）与 HexaShell（RoboDojo）基线使用
+[`openrsi reproduce` 固定版本入口](docs/reference-baselines.md)，保留实际执行代码、
+兼容补丁、源码哈希和实验协议。
+
 八个方法目录展示如何使用共享组件表达不同机制。点击方法名称可查看配置、Prompt 和扩展代码。
 
 | 方法 | 可以从中学习的组合方式 |

@@ -1,0 +1,120 @@
+"""Isolate upstream's persistent Codex/MCP session using the existing CLI login."""
+
+import json
+import os
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
+
+from openrsi.integrations.hexashell.session import isolated_command
+from openrsi.utils.paths import PROJECT_ROOT
+
+
+def check_installation(config):
+    from openrsi.integrations.hexashell.session import check_installation as check_cli
+
+    return check_cli(SimpleNamespace(codex_bin=config.codex_bin, agent_python_packages=None))
+
+
+def prepare_launcher(config, output):
+    """Pass a launcher through upstream's codex_bin extension point, without patching it."""
+    binary = Path(config.codex_bin or shutil.which("codex") or "codex").resolve()
+    launcher = Path(output) / "codex-launch"
+    trace_usage = os.environ.get("OPENRSI_PYRUALEAN_TRACE_USAGE") == "1"
+    launcher.write_text(
+        f"#!{config.policy_python}\n"
+        "import sys\n"
+        f"sys.path.insert(0, {str(PROJECT_ROOT)!r})\n"
+        "from openrsi.integrations.pyrualean.codex import launch\n"
+        f"launch(sys.argv[1:], {str(binary)!r}, tool_timeout={config.max_wall_seconds!r}, "
+        f"trace_usage={trace_usage!r})\n"
+    )
+    launcher.chmod(0o700)
+    return launcher
+
+
+def isolated_upstream_command(arguments, binary, *, tool_timeout=5400):
+    """Preserve upstream model, prompt, images, MCP endpoint and direct tool calling."""
+    if not arguments or arguments[0] != "exec" or arguments[-1] != "-":
+        raise ValueError("Expected upstream codex exec with a stdin prompt")
+    workspace = Path(arguments[arguments.index("-C") + 1]).resolve()
+    binary = Path(binary).resolve()
+    (workspace / "bin").mkdir(exist_ok=True)
+    helper = workspace / "bin/codex-linux-sandbox"
+    if not helper.exists():
+        helper.symlink_to(binary)
+    permissions = {":minimal": "read", str(binary.parent): "read", str(workspace): "write"}
+    forwarded, catalog = [], None
+    index = 1
+    while index < len(arguments) - 1:
+        value = arguments[index]
+        if value == "-s":
+            index += 2  # replaced by the explicit current-CLI filesystem profile below
+            continue
+        if value == "-i":
+            permissions[str(Path(arguments[index + 1]).resolve())] = "read"
+        if value == "-c" and arguments[index + 1].startswith("model_catalog_json="):
+            catalog = Path(json.loads(arguments[index + 1].split("=", 1)[1])).resolve()
+        forwarded.append(value)
+        index += 1
+    filesystem = (
+        "{" + ",".join(json.dumps(k) + "=" + json.dumps(v) for k, v in permissions.items()) + "}"
+    )
+    settings = {
+        "mcp_servers.pyrualean.tool_timeout_sec": json.dumps(tool_timeout),
+        "approval_policy": '"never"',
+        "default_permissions": '"pyrualean"',
+        "permissions.pyrualean.filesystem": filesystem,
+        "permissions.pyrualean.network.enabled": "false",
+        "skills.max_context_tokens": "1",
+        "web_search": '"disabled"',
+        "features.respect_system_proxy": "true",
+        "shell_environment_policy.inherit": '"none"',
+        "shell_environment_policy.set": '{PATH="/usr/local/bin:/usr/bin:/bin"}',
+        "shell_environment_policy.experimental_use_profile": "false",
+    }
+    for feature in (
+        "multi_agent",
+        "apps",
+        "plugins",
+        "hooks",
+        "browser_use",
+        "computer_use",
+        "image_generation",
+        "memories",
+        "goals",
+        "code_mode",
+        "code_mode_host",
+    ):
+        settings[f"features.{feature}"] = "false"
+    command = [
+        str(binary),
+        "--no-daemon",
+        "exec",
+        "--ignore-user-config",
+        "--ignore-rules",
+        "--ephemeral",
+        *forwarded,
+    ]
+    for key, value in settings.items():
+        command += ["-c", f"{key}={value}"]
+    command += ["-"]
+    # The parent directory contains only this policy's public images/logs. The CLI
+    # needs to write its final message there; model filesystem tools only get the
+    # workspace and initial images. Credentials remain mounted at their native path.
+    wrapped = isolated_command(command, workspace.parent)
+    position = wrapped.index("--chdir")
+    mounts = ["--ro-bind", str(workspace / "bin"), "/usr/local/bin"]
+    if catalog:
+        mounts += ["--ro-bind", str(catalog), str(catalog)]
+    wrapped[position:position] = mounts
+    return wrapped
+
+
+def launch(arguments, binary, *, tool_timeout=5400, trace_usage=False):
+    if trace_usage:
+        os.environ["RUST_LOG"] = "error,codex_otel.trace_safe=info"
+    command = isolated_upstream_command(arguments, binary, tool_timeout=tool_timeout)
+    workspace = Path(arguments[arguments.index("-C") + 1]).resolve()
+    (workspace.parent / "codex-command.json").write_text(json.dumps(command, indent=2))
+    os.execv(command[0], command)

@@ -1,0 +1,73 @@
+"""Save API replies before handing them to the upstream HTTP agent."""
+
+import hashlib
+import json
+from datetime import datetime, timezone
+
+import httpx
+
+
+class ResponseArchiveError(BaseException):
+    """Stop the episode when the reply cannot be saved.
+
+    The upstream loop treats ordinary exceptions as transient transport errors.
+    An archive failure must not cause a second paid request for the same reply.
+    """
+
+
+def archive_responses(client, directory):
+    directory.mkdir(mode=0o700)
+    request_index = 0
+
+    def record(metadata, body=None):
+        stem = f"{request_index:06d}"
+        try:
+            if body is not None:
+                target = directory / f"{stem}.body"
+                temporary = target.with_suffix(".body.tmp")
+                temporary.write_bytes(body)
+                temporary.replace(target)
+                metadata.update(
+                    body_file=target.name,
+                    body_bytes=len(body),
+                    body_sha256=hashlib.sha256(body).hexdigest(),
+                )
+            target = directory / f"{stem}.json"
+            temporary = target.with_suffix(".json.tmp")
+            temporary.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
+            temporary.replace(target)
+        except OSError as exc:
+            raise ResponseArchiveError(f"Cannot save API response {stem}: {exc}") from exc
+
+    def post(url, payload, timeout):
+        nonlocal request_index
+        request_index += 1
+        metadata = {"request_index": request_index}
+        try:
+            response = client.post(url, json=payload, timeout=timeout)
+        except httpx.RequestError as exc:
+            metadata.update(
+                timestamp_utc=datetime.now(timezone.utc).isoformat(),
+                transport_error=type(exc).__name__,
+            )
+            record(metadata)
+            raise
+
+        metadata.update(
+            timestamp_utc=datetime.now(timezone.utc).isoformat(),
+            status_code=response.status_code,
+            http_version=response.http_version,
+            response_headers={
+                name: response.headers[name]
+                for name in ("content-type", "request-id", "x-request-id")
+                if name in response.headers
+            },
+        )
+        record(metadata, response.content)
+        try:
+            reply = response.json()
+        except ValueError:
+            reply = response.text
+        return response.status_code, reply
+
+    return post

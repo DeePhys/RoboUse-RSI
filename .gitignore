@@ -10,6 +10,8 @@ __pycache__/
 !.env.example
 config/local*.json
 data/
+!openrsi/reproduction/data/
+!openrsi/reproduction/data/**
 runs/
 
 # Historical source checkout; never imported by the runtime

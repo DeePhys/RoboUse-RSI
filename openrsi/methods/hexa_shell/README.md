@@ -1,5 +1,8 @@
 # HexaShell：机器人 API 与持久 cells
 
+已测冻结 shell 工具及 `f565248` 修复后 RoboDojo 复测入口见
+[固定版本基线](../../../docs/reference-baselines.md)。本页介绍合并版的公共组件实现。
+
 `hexa_shell` 让模型通过明确的机器人 API 编写 Python 控制程序。执行器保留跨 cell 状态，返回感知、运动回执和请求图片；上下文组件控制保留哪些图像。默认不加载已有任务 skill，也不自动生成并发布新 skill。
 
 ## 准备与运行

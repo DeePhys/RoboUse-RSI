@@ -1,0 +1,238 @@
+{
+  "schema_version": 1,
+  "merged_base": {
+    "repository": "https://github.com/DeePhys/OpenRSI.git",
+    "commit": "3555cd7f760894368dd850d26cf8e34dd57d10ee"
+  },
+  "runtime": {
+    "repository": "https://github.com/DeePhys/OpenRSI.git",
+    "commit": "f565248491b13ded54c66b4995e338241e4b8e22",
+    "files": "runtime-files.json",
+    "files_sha256": "cc3c74ac40535f7b3c438daeecdcb23a2212e374f3feb383d9cdb3481e85eb43",
+    "file_count": 621,
+    "overlay": {
+      "openrsi/integrations/pyrualean/codex.py": "overlay/openrsi__integrations__pyrualean__codex.py.txt",
+      "openrsi/integrations/pyrualean/worker.py": "overlay/openrsi__integrations__pyrualean__worker.py.txt",
+      "openrsi/integrations/pyrualean/api_responses.py": "overlay/openrsi__integrations__pyrualean__api_responses.py.txt",
+      "openrsi/integrations/hexashell/accounting.py": "overlay/openrsi__integrations__hexashell__accounting.py.txt",
+      "openrsi/integrations/hexashell/session.py": "overlay/openrsi__integrations__hexashell__session.py.txt",
+      "openrsi/config/pyrualean.py": "overlay/openrsi__config__pyrualean.py.txt",
+      "openrsi/cli/pyrualean_commands.py": "overlay/openrsi__cli__pyrualean_commands.py.txt",
+      "openrsi/runtime/pyrualean.py": "overlay/openrsi__runtime__pyrualean.py.txt",
+      "openrsi/runtime/launch/pyrualean_robocasa.py": "overlay/openrsi__runtime__launch__pyrualean_robocasa.py.txt"
+    }
+  },
+  "sources": {
+    "pyrualean": {
+      "path": "third_party/PyRUA-Lean",
+      "repository": "https://github.com/DAGroup-PKU/PyRUA-Lean.git",
+      "commit": "a8ed9fab9084c971d684136faf6d21e1afabd5b0"
+    },
+    "hexashell": {
+      "path": "third_party/HexaShell",
+      "repository": "https://github.com/HexaFuture/HexaShell.git",
+      "commit": "d1a2a24dc4c528a652b359fd689398530ef941d8"
+    },
+    "rpent": {
+      "path": "third_party/RPent",
+      "repository": "https://github.com/RLinf/RPent.git",
+      "commit": "886b3b274d3dd30bbc15615ea512d65ae90bc8b3"
+    }
+  },
+  "compatibility": {
+    "robodojo": {
+      "path": "third_party/RoboDojo",
+      "commit": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
+      "patch": "robodojo-compatibility.patch",
+      "patch_sha256": "90b85862b7b6902dfb4ee0daff8abd01aa27075dbe3ae261df978711f0db6dcb",
+      "files": {
+        "env/environment/base_env.py": "27778689cd7bba73072bdd44c2e213f0dea8436119211d23a10c68617b0755c5",
+        "env/global_configs.py": "e99a4784100339892fd105d7d9f1b49ee1d5c13b48fd87f71dc2b1b2a0158516",
+        "src/eval_client/eval_env.py": "a3fcb6c1e32d00fe96bd23373ba7bad927c9860be96387db5905e0fcde8cafef"
+      }
+    },
+    "isaaclab": {
+      "path": "third_party/RoboDojo/third_party/IsaacLab",
+      "commit": "afca7b09d60d8beb9c1cb28b43066499940b969b",
+      "patch": "isaaclab-compatibility.patch",
+      "patch_sha256": "a2ca9b279eaf7b5a5f52ecfda649e864eea5b56c2338eb173f67d12eb6a1dd8f",
+      "files": {
+        "source/isaaclab/isaaclab/app/app_launcher.py": "c8eb2e1eeaec02c677c81f3b5605b28d3042eaedacca62e35fa0a6e0624c59c1",
+        "source/isaaclab/isaaclab/assets/articulation/articulation.py": "d052c6def352e1ad15e8655f70cce73ea5ee9f2c49f62c9527b1844aaa86fa78",
+        "source/isaaclab/isaaclab/assets/articulation/articulation_data.py": "fdfd3478f0788eabcd90bd64e0a504e33b2a9aafd8b1fa67c451074b0443c9f1",
+        "source/isaaclab/isaaclab/assets/deformable_object/deformable_object.py": "bec9f04fc1f4f5a9dac7f3ea39dfee192ab3b067303af0462b84213649cc75ab",
+        "source/isaaclab/isaaclab/assets/deformable_object/deformable_object_data.py": "51657afb7923f8fd5d8dd88b62041bcf2773c24bca4b2a35c3ea994e227c3aa3",
+        "source/isaaclab/isaaclab/assets/rigid_object/rigid_object.py": "7209a523dff8cd5b866aacaf9702d41e9b9565f5d47b43cd3f0717519252f982",
+        "source/isaaclab/isaaclab/assets/rigid_object/rigid_object_data.py": "20a9c3d7125a0bd144c4ab610deec2d2b9ee40449c525e2a62c43ae4796302cb",
+        "source/isaaclab/isaaclab/assets/rigid_object_collection/rigid_object_collection.py": "b6bd9d98b58d81160a483864a7e02e1413f2a1cbe5691af4328133562d538a84",
+        "source/isaaclab/isaaclab/assets/rigid_object_collection/rigid_object_collection_data.py": "f8693dccb4c2759af4a3f1808a9d08f9407ae079fad67b8dcc14688c921f42c4",
+        "source/isaaclab/isaaclab/envs/mdp/events.py": "f346e45af7d995eb0dd673eac5ba0a9044e82f9a405e04e78efb4f16f93393d8",
+        "source/isaaclab/isaaclab/sensors/contact_sensor/contact_sensor.py": "df0f6613429973ef36c4e4fb5300efeb3431a6bb86cc10d64d2aa99e4a931c3b",
+        "source/isaaclab/isaaclab/sensors/ray_caster/multi_mesh_ray_caster.py": "8315beda4824f0ed38b46765b6ea6ee38db35ac345a26326dbb3cf05e641a741",
+        "source/isaaclab/isaaclab/sensors/ray_caster/ray_cast_utils.py": "be39dd6ce4fb5b77c961c5bffce5129a71e1523df2a487ee7b3a952ed89fb956",
+        "source/isaaclab/isaaclab/sim/simulation_context.py": "bafdc7836fe21c48706708b762eb6714c8e1d087eaedba980514d39eff2ce708",
+        "source/isaaclab/isaaclab/sim/utils/prims.py": "c2845445992182018c9df31f604f354d92d59e9b4a571526d24d361c0446ffd8"
+      }
+    }
+  },
+  "experiments": {
+    "pyrualean_robodojo": {
+      "source_commit": "a8ed9fab9084c971d684136faf6d21e1afabd5b0",
+      "task_order": [
+        "stack_bowls",
+        "push_T",
+        "stack_blocks",
+        "fold_clothes",
+        "sort_nesting_dolls_by_size",
+        "arrange_largest_number",
+        "pack_objects_into_box"
+      ],
+      "variants": [
+        "random"
+      ],
+      "seed": 0,
+      "layouts": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "runtime": "openai",
+      "model": "gpt-6-astra",
+      "requested_reasoning_effort": "high",
+      "settings": {
+        "max_turns": 100,
+        "max_wall_seconds": 5400,
+        "max_tokens": 8192,
+        "nudges": 20
+      },
+      "raw_response_archive": "Enabled for all resumed API episodes. Full response bytes, SHA256, HTTP status, selected response headers and transport errors are saved before upstream parsing. Earlier stack_bowls layouts 5-17 predate archival."
+    },
+    "pyrualean_robocasa": {
+      "planner": {
+        "model": "gpt-6-astra",
+        "runtime": "openai",
+        "reasoning_effort": "high"
+      },
+      "memory": "tracked empty corpus; no cross-episode or task-specific memory",
+      "primitives": "full (official RLDX-1 included)",
+      "budget_s": 7200,
+      "scope": "Composite-Seen only; user Feishu benchmark table, 16 tasks x 25 episodes",
+      "split": "composite_seen",
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "rpent_revision": "886b3b274d3dd30bbc15615ea512d65ae90bc8b3",
+      "checkpoint_revision": "587e9ecdcc5e7184fcc17f58713908edff5af041",
+      "source_manifest_sha256": "cc3c74ac40535f7b3c438daeecdcb23a2212e374f3feb383d9cdb3481e85eb43",
+      "max_turns": 100,
+      "tasks": [
+        "KettleBoiling",
+        "DeliverStraw",
+        "GetToastedBread",
+        "LoadDishwasher",
+        "PackIdenticalLunches",
+        "PreSoakPan",
+        "PrepareCoffee",
+        "RinseSinkBasin",
+        "ScrubCuttingBoard",
+        "SearingMeat",
+        "SetUpCuttingStation",
+        "StackBowlsCabinet",
+        "SteamInMicrowave",
+        "StirVegetables",
+        "StoreLeftoversInBowl",
+        "WashLettuce"
+      ]
+    },
+    "hexashell_robodojo": {
+      "branch": "user/zhanxch/v0.5_fixed_robodojo_hexashell_sort-nest",
+      "commit": "f565248491b13ded54c66b4995e338241e4b8e22",
+      "tasks": [
+        "sort_nesting_dolls_by_size",
+        "arrange_largest_number",
+        "pack_objects_into_box"
+      ],
+      "variants": [
+        "standard",
+        "random"
+      ],
+      "seed": 0,
+      "layouts": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "reasoning_effort": "medium",
+      "model": "gpt-6-astra",
+      "execution": "Checked-out fix files verified against the pushed commit. Existing local telemetry and RoboDojo compatibility changes were used for evaluation."
+    }
+  }
+}

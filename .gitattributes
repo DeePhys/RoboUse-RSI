@@ -1,4 +1,7 @@
 # Unified diff context lines must retain their leading space.
 environment/patches/*.patch whitespace=-blank-at-eol
+openrsi/reproduction/data/*.patch text eol=lf whitespace=-blank-at-eol
+openrsi/reproduction/data/*.json text eol=lf
+openrsi/reproduction/data/overlay/*.txt text eol=lf
 # Preserve upstream license texts verbatim.
 licenses/*.txt whitespace=-blank-at-eof

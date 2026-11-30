@@ -1,0 +1,255 @@
+"""OpenRSI entry point for the unchanged official PyRUA-Lean RPent RoboCasa host."""
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from contextlib import ExitStack
+from pathlib import Path
+
+from openrsi.config.pyrualean import PyRUALeanConfig
+from openrsi.integrations.pyrualean.source import activate, verify_source
+from openrsi.utils.paths import PROJECT_ROOT
+
+
+def parser():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--robot", choices=("robocasa",), default="robocasa")
+    cli.add_argument("--config", type=Path, required=True)
+    cli.add_argument("--task", default="OpenDrawer")
+    cli.add_argument("--suite", choices=("target", "pretrain", "all"), default="target")
+    cli.add_argument("--seed", type=int, default=1)
+    cli.add_argument("--gpu", type=int, default=5)
+    cli.add_argument("--rpent-root", type=Path, required=True)
+    cli.add_argument("--robocasa-assets-path", type=Path, required=True)
+    cli.add_argument("--vla-model-path", type=Path)
+    cli.add_argument("--vla-endpoint")
+    cli.add_argument("--primitives", choices=("full", "no-vla"), default="full")
+    cli.add_argument("--output", type=Path, required=True)
+    cli.add_argument("--max-turns", type=int, default=40)
+    cli.add_argument("--budget-s", type=float, default=7200)
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--check", action="store_true")
+    mode.add_argument("--capture-only", action="store_true")
+    cli.add_argument("--worker-mode", action="store_true", help=argparse.SUPPRESS)
+    return cli
+
+
+def validate(args, config):
+    if args.seed < 1:
+        raise ValueError("RoboCasa seeds must be explicit positive scene seeds; Target50 uses 1-5")
+    if args.gpu < 0 or args.max_turns < 1 or not 0 < args.budget_s <= 7200:
+        raise ValueError("Invalid GPU, turn budget or wall budget")
+    if not args.task.isidentifier() or not args.task[0].isalpha():
+        raise ValueError("Expected a RoboCasa task class name")
+    if config.runtime != "openai":
+        raise ValueError("This RoboCasa reproduction uses runtime=openai (API)")
+    if (
+        not args.check
+        and not args.capture_only
+        and not args.vla_endpoint
+        and not args.vla_model_path
+    ):
+        raise ValueError("Provide --vla-model-path or --vla-endpoint for the official RPent host")
+
+
+def invocation(args, config):
+    return {
+        "method": "pyrualean",
+        "robot": "robocasa",
+        "runtime": "openai",
+        "source": verify_source(config.source_root),
+        "config": config.to_dict(),
+        "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
+        "task": args.task,
+        "suite": args.suite,
+        "seed": args.seed,
+        "gpu": args.gpu,
+        "rpent_root": str(args.rpent_root),
+        "primitives": args.primitives,
+        "max_turns": args.max_turns,
+        "budget_s": args.budget_s,
+        "observation": "official RPent three RGB views, depth/world maps, robot state and task predicate",
+        "execution": "not_started",
+        "scored": False,
+    }
+
+
+def run_worker(args, config, description):
+    activate(config.source_root)
+    os.environ["RPENT_REPO_ROOT"] = str(args.rpent_root.resolve())
+    from pyrualean.hosts import rpent_robocasa as host
+    from pyrualean.hosts.common import resolve_rpent_root, stop_all
+
+    resolve_rpent_root(str(args.rpent_root))
+    if args.check:
+        import importlib.metadata
+        import importlib.util
+
+        packages = {}
+        for name in (
+            "torch",
+            "mujoco",
+            "transformers",
+            "robosuite",
+            "rpent-robocasa365",
+            "rlinf-rldx",
+        ):
+            try:
+                packages[name] = importlib.metadata.version(name)
+            except importlib.metadata.PackageNotFoundError:
+                packages[name] = None
+        required = ("robots.robocasa.robot_spec", "robocasa", "torch", "rldx")
+        modules = {name: importlib.util.find_spec(name) is not None for name in required}
+        return {
+            **description,
+            "completed": all(modules.values()),
+            "execution": "imports_only",
+            "python": sys.version,
+            "packages": packages,
+            "modules": modules,
+        }
+
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    (output / "invocation.json").write_text(json.dumps(description, indent=2) + "\n")
+    cell = host.Cell(suite=args.suite, task=args.task, seed=args.seed, cuda_device=args.gpu)
+    boot = {"robocasa_assets_path": str(args.robocasa_assets_path)}
+    if args.vla_model_path:
+        boot["vla_model_path"] = str(args.vla_model_path)
+    if args.vla_endpoint:
+        boot["vla_endpoint"] = args.vla_endpoint
+    if args.capture_only:
+        toolkit, daemons = host.boot(
+            cell, output, env_only=True, rpent_root=str(args.rpent_root), **boot
+        )
+        try:
+            host.dump_card(toolkit, cell, output)
+            result = {**description, "completed": True, "execution": "capture_only"}
+        finally:
+            stop_all(toolkit, daemons)
+    else:
+        from pyrualean.play import play_episode
+
+        options = {
+            "max_tokens": config.max_tokens,
+            "nudges": config.nudges,
+            "request_timeout_s": config.request_timeout_seconds,
+            "extra_body": {"reasoning_effort": config.reasoning_effort},
+        }
+        with ExitStack() as stack:
+            if config.archive_api_responses:
+                import httpx
+
+                from openrsi.integrations.pyrualean.api_responses import archive_responses
+
+                client = stack.enter_context(
+                    httpx.Client(
+                        headers={
+                            "Content-Type": "application/json",
+                            "Authorization": "Bearer " + os.environ[config.api_key_env],
+                        },
+                        timeout=None,
+                    )
+                )
+                options["transport"] = archive_responses(client, output / "api-responses")
+            upstream = play_episode(
+                cell,
+                output,
+                arm="cells",
+                robot="robocasa",
+                runtime="openai",
+                model=config.model,
+                reasoning_effort=config.reasoning_effort,
+                max_turns=args.max_turns,
+                budget_s=args.budget_s,
+                images="on-demand",
+                feedback="pure",
+                guides=False,
+                primitives=args.primitives,
+                max_attempts=1,
+                base_url=config.endpoint(),
+                api_key_env=config.api_key_env,
+                rpent_root=str(args.rpent_root),
+                boot_options=boot,
+                openai_options=options,
+            )
+        (output / "upstream-result.json").write_text(json.dumps(upstream, indent=2) + "\n")
+        scored = (
+            isinstance(upstream.get("environment_success"), bool)
+            and upstream.get("status") not in ("planner_error", "worker_error", "startup_error")
+            and upstream.get("error") is None
+        )
+        result = {
+            **upstream,
+            "method": "pyrualean",
+            "completed": scored,
+            "scored": scored,
+            "success": upstream.get("environment_success") if scored else None,
+            "success_source": "RPent toolkit.solved(): RoboCasa native _check_success()",
+            "source": description["source"],
+        }
+    (output / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    return result
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    args = parser().parse_args(argv)
+    args.config = args.config.expanduser().resolve()
+    config = PyRUALeanConfig.load(args.config)
+    validate(args, config)
+    description = invocation(args, config)
+    if args.dry_run:
+        print(json.dumps(description, ensure_ascii=False, indent=2))
+        return 0
+    if args.worker_mode:
+        result = run_worker(args, config, description)
+        print(
+            json.dumps(
+                {
+                    k: result.get(k)
+                    for k in (
+                        "method",
+                        "robot",
+                        "completed",
+                        "scored",
+                        "success",
+                        "status",
+                        "packages",
+                        "modules",
+                    )
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0 if result.get("completed") else 1
+    if not args.check and not args.capture_only and not os.environ.get(config.api_key_env):
+        raise ValueError(f"Set {config.api_key_env} for the model API")
+    command = [str(config.policy_python), "-m", "openrsi", "pyrualean", *argv, "--worker-mode"]
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(PROJECT_ROOT),
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "MUJOCO_GL": "egl",
+        "PYOPENGL_PLATFORM": "egl",
+        "ROBOT_PLATFORM": "ROBOCASA",
+        "NO_ALBUMENTATIONS_UPDATE": "1",
+        "PYTHONHASHSEED": "0",
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "RLDX_MAX_CHUNKS": "40",
+        "RLDX_SETTLE_PATIENCE": "999",
+        "RLDX_ACTION_STEPS_PER_CHUNK": "8",
+    }
+    for name in ("CUDA_VISIBLE_DEVICES", "RLDX_RESET_SEED", "RLDX_ALLOW_RESET"):
+        env.pop(name, None)
+    return subprocess.run(command, env=env, cwd=PROJECT_ROOT).returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

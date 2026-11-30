@@ -1,0 +1,47 @@
+{
+  "rpent_commit": "886b3b274d3dd30bbc15615ea512d65ae90bc8b3",
+  "checkpoint_revision": "587e9ecdcc5e7184fcc17f58713908edff5af041",
+  "packages": {
+    "torch": "2.7.1+cu128",
+    "torchvision": "0.22.1+cu128",
+    "mujoco": "3.3.1",
+    "numpy": "1.26.4",
+    "pydantic": "2.13.5",
+    "pydantic-ai-slim": "2.1.0",
+    "rlinf-rldx": "1.0.1.post10",
+    "rpent-robocasa365": "1.0.1",
+    "robosuite": "1.5.2",
+    "transformers": "4.57.6",
+    "pyrualean": "0.2.0"
+  },
+  "archives": {
+    "robocasa": {
+      "name": "robocasa",
+      "repository": "RLinf/robocasa",
+      "commit": "2692d8fc5fd86708a1b2028dcbce892ec418a9e7",
+      "archive": "robocasa.tar.gz",
+      "url": "https://codeload.github.com/RLinf/robocasa/tar.gz/2692d8fc5fd86708a1b2028dcbce892ec418a9e7",
+      "bytes": 41524080,
+      "sha256": "922c62e8194009666fb6740a18a3e57bab536e5ab4db7d9ceee43d85f07dfe87"
+    },
+    "RLDX-1": {
+      "name": "RLDX-1",
+      "repository": "RLinf/RLDX-1",
+      "commit": "ebcfd13df5177e4b3e574bdf5a3b427c7c4a1e8a",
+      "archive": "RLDX-1.tar.gz",
+      "url": "https://codeload.github.com/RLinf/RLDX-1/tar.gz/ebcfd13df5177e4b3e574bdf5a3b427c7c4a1e8a",
+      "bytes": 258337823,
+      "sha256": "bf50c7beb33a767ab54b11e0146e191a6360b6d0b329a3667302744ebf098f41"
+    },
+    "robosuite": {
+      "name": "robosuite",
+      "repository": "RLinf/robosuite",
+      "commit": "97cfbde4b68d8ec43dad20cf4747297866a6ca2e",
+      "archive": "robosuite.tar.gz",
+      "url": "https://codeload.github.com/RLinf/robosuite/tar.gz/97cfbde4b68d8ec43dad20cf4747297866a6ca2e",
+      "bytes": 260655428,
+      "sha256": "5291c18bb52bd9587123303e26a7078600d349380570a305c4d8a534d1b02d01"
+    }
+  },
+  "counter_determinism_patch_applied": true
+}
