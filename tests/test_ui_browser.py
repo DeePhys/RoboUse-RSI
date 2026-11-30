@@ -6,6 +6,7 @@ Uses an installed Chromium and websockets; no model or simulator calls.
 import json
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from urllib.request import urlopen
@@ -154,3 +155,46 @@ def test_viewer_scopes_deep_link_and_switches_episodes(browser):
             client.wait(
                 "location.search.includes('episode_000') && document.querySelectorAll('.ev-item').length >= 2"
             )
+
+
+def test_packaged_recording_opens_in_viewer_and_website(browser):
+    from robouse_rsi.website import STATIC_ROOT
+
+    client, _ = browser
+    episode = json.loads((STATIC_ROOT / "ui/recordings/fold_clothes/episode.json").read_bytes())
+    client.evaluate("document.querySelector('.demo-link').click()")
+    client.wait("document.getElementById('cam-img-1')?.naturalWidth > 0")
+    assert client.evaluate("document.querySelectorAll('.ev-item').length") == len(episode["events"])
+    assert "Failed" in client.evaluate("document.getElementById('meta-result').textContent")
+    client.evaluate("document.querySelector('.ev-item:last-child').click()")
+    client.wait("document.getElementById('cam-img-1').src.includes('059-head.jpg')")
+
+    with subprocess.Popen(
+        [sys.executable, "-m", "robouse_rsi", "website", "--port", "0"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    ) as website:
+        try:
+            url = website.stdout.readline().strip().split()[-1]
+            client.evaluate(f"location.href = {json.dumps(url)}")
+            client.wait("document.querySelector('#benchmark-results tr') !== null")
+            client.evaluate("document.getElementById('benchmark-tab-robocasa').click()")
+            client.wait(
+                "document.getElementById('benchmark-name').textContent.includes('RoboCasa')"
+            )
+            client.evaluate("document.querySelector('#interface iframe').scrollIntoView()")
+            client.wait(
+                "document.querySelector('#interface iframe').contentDocument"
+                "?.getElementById('cam-img-1')?.naturalWidth > 0"
+            )
+            client.evaluate(
+                "document.querySelector('#interface iframe').contentDocument"
+                ".querySelector('.ev-item:last-child').click()"
+            )
+            client.wait(
+                "document.querySelector('#interface iframe').contentDocument"
+                ".getElementById('cam-img-1').src.includes('059-head.jpg')"
+            )
+        finally:
+            website.terminate()

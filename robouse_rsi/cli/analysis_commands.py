@@ -108,6 +108,24 @@ def report(argv=None):
     return module.run(batch)
 
 
+def website(argv=None):
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    from robouse_rsi.website import STATIC_ROOT
+
+    parser = argparse.ArgumentParser(description="Serve the bundled RoboUse-RSI project website.")
+    parser.add_argument("--port", type=int, default=8092)
+    args = parser.parse_args(argv)
+    handler = partial(SimpleHTTPRequestHandler, directory=STATIC_ROOT)
+    with ThreadingHTTPServer(("127.0.0.1", args.port), handler) as server:
+        print(f"RoboUse-RSI website: http://127.0.0.1:{server.server_port}/", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
 def ui(argv=None):
     """Observe experiments; optionally enable a configured finite job launcher."""
     from robouse_rsi.config.paths import results_root

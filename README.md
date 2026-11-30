@@ -14,7 +14,7 @@ robouse-rsi methods list
 robouse-rsi methods run robo_icl --dry-run
 ```
 
-实际运行前，按所选方法准备模型服务、仿真环境和任务资产。例如，RoboICL 默认在 `align_blocks` 上使用一条专家轨迹，需提供与该任务匹配的示范。数据、权重、示例和测试资源放在仓库外。可用 `ROBOUSE_RSI_ASSETS` 指定资源根目录，源码安装也会查找与仓库并列的 `RoboUse-RSI-assets/`。[环境准备](environment/README.md) · [RoboICL 设置](robouse_rsi/methods/robo_icl/README.md)
+实际运行前，按所选方法准备模型服务、仿真环境和任务资产。例如，RoboICL 默认在 `align_blocks` 上使用一条专家轨迹，需提供与该任务匹配的示范。实验数据、模型权重和测试资源放在仓库外。可用 `ROBOUSE_RSI_ASSETS` 指定资源根目录，源码安装也会查找与仓库并列的 `RoboUse-RSI-assets/`。[环境准备](environment/README.md) · [RoboICL 设置](robouse_rsi/methods/robo_icl/README.md)
 
 ```bash
 robouse-rsi methods run robo_icl
@@ -22,6 +22,8 @@ robouse-rsi ui
 ```
 
 打开 `http://127.0.0.1:8765`，选择回合后即可沿时间线对照相机观测、模型输入、动作回执和环境评分。查看已有实验时，也可以直接将运行目录传给 `robouse-rsi ui`。[轨迹查看器](robouse_rsi/ui/README.md)
+
+运行 `robouse-rsi website` 可在 `http://127.0.0.1:8092/` 查看项目主页、评测榜单和内置折衣服回放。轨迹查看器右上角的 **Demo replay** 也能打开同一条记录。[网站与展示数据](website/README.md)
 
 ## 参考方法
 

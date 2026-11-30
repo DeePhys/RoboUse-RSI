@@ -24,6 +24,7 @@ COMMANDS = {
     "tools": "tools_commands:model",
     "harness": "tools_commands:harness",
     "analysis": "analysis_commands:report",
+    "website": "analysis_commands:website",
     "ui": "analysis_commands:ui",
     "organize-records": "analysis_commands:organize_records",
     "organize-artifacts": "analysis_commands:organize_artifacts",

@@ -2577,3 +2577,14 @@ dialog::backdrop {
 #experiment-launch {
   padding: .5rem;
 }
+
+.demo-link {
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.demo-link:hover,
+.demo-link:focus-visible {
+  text-decoration: underline;
+}

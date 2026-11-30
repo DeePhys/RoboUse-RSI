@@ -3,3 +3,4 @@ prune data
 prune runs
 prune tests/fixtures
 exclude robouse_rsi/config/env.sh
+graft robouse_rsi/website/static

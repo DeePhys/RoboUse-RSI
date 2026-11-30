@@ -1,0 +1,492 @@
+{
+  "schemaVersion": 5,
+  "updatedAt": "2026.11.29",
+  "methods": [
+    {
+      "id": "robo_probe",
+      "name": "RoboProbe",
+      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/openrsi/methods/robo_probe"
+    },
+    {
+      "id": "robo_icl",
+      "name": "RoboICL",
+      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/openrsi/methods/robo_icl"
+    },
+    {
+      "id": "pyrua_lean",
+      "name": "PyRUA-Lean",
+      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/openrsi/methods/pyrua_lean"
+    },
+    {
+      "id": "hexa_shell",
+      "name": "HexaShell",
+      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/openrsi/methods/hexa_shell"
+    },
+    {
+      "id": "harness_vla",
+      "name": "HarnessVLA",
+      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/openrsi/methods/harness_vla"
+    },
+    {
+      "id": "emerge_policy",
+      "name": "EMERGE-Policy",
+      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/openrsi/methods/emerge_policy"
+    },
+    {
+      "id": "spotter",
+      "name": "Spotter",
+      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/openrsi/methods/spotter"
+    },
+    {
+      "id": "embodied_evo",
+      "name": "EmbodiedEVO",
+      "url": "https://github.com/MichaelGaoZT/OpenRSI/tree/main/openrsi/methods/embodied_evo"
+    }
+  ],
+  "benchmarks": [
+    {
+      "id": "robodojo",
+      "name": "RoboDojo",
+      "overviewSubLabel": "Generalization · Random",
+      "runsPerTask": 25,
+      "defaultFilters": {
+        "subset": "generalization",
+        "variant": "random"
+      },
+      "filters": [
+        {
+          "id": "subset",
+          "label": "Subset",
+          "options": [
+            { "id": "generalization", "label": "Generalization", "tasks": 12 },
+            { "id": "precision", "label": "Precision", "tasks": 8 },
+            { "id": "long_horizon", "label": "Long-Horizon", "tasks": 8 },
+            { "id": "memory", "label": "Memory", "tasks": 6 },
+            { "id": "open", "label": "Open", "tasks": 8 }
+          ]
+        },
+        {
+          "id": "variant",
+          "label": "Variant",
+          "when": { "subset": "generalization" },
+          "options": [
+            { "id": "random", "label": "Random" },
+            { "id": "std", "label": "Standard" }
+          ]
+        }
+      ],
+      "slices": {
+        "generalization|random": {
+          "note": "Task-averaged success rates (%) across 12 RoboDojo Generalization (Random) tasks under the unified RoboUse-RSI protocol.",
+          "results": [
+            { "methodId": "harness_vla", "successRate": 0.391 },
+            { "methodId": "pyrua_lean", "successRate": 0.370 },
+            { "methodId": "spotter", "successRate": 0.306 },
+            { "methodId": "hexa_shell", "successRate": 0.260 },
+            { "methodId": "robo_probe", "successRate": 0.207 }
+          ],
+          "tasks": [
+            {
+              "id": "T051",
+              "name": "stack_bowls_random",
+              "values": {
+                "robo_probe": 0.60,
+                "pyrua_lean": 0.56,
+                "hexa_shell": 0.88,
+                "harness_vla": 0.88,
+                "spotter": 0.80
+              }
+            },
+            {
+              "id": "T052",
+              "name": "push_T_random",
+              "values": {
+                "robo_probe": 0.28,
+                "pyrua_lean": 0.56,
+                "hexa_shell": 0.88,
+                "harness_vla": 0.68,
+                "spotter": 0.00
+              }
+            },
+            {
+              "id": "T053",
+              "name": "pack_objects_into_box_random",
+              "values": {
+                "robo_probe": 0.00,
+                "pyrua_lean": 0.12,
+                "hexa_shell": 0.00,
+                "harness_vla": 0.00
+              }
+            },
+            {
+              "id": "T054",
+              "name": "fold_clothes_random",
+              "values": {
+                "robo_probe": 0.40,
+                "pyrua_lean": 0.60,
+                "hexa_shell": 0.28,
+                "harness_vla": 0.64,
+                "spotter": 0.64
+              }
+            },
+            {
+              "id": "T055",
+              "name": "hang_mugs_random",
+              "values": {
+                "robo_probe": 0.00,
+                "pyrua_lean": 0.20,
+                "hexa_shell": 0.04,
+                "harness_vla": 0.00,
+                "spotter": 0.08
+              }
+            },
+            {
+              "id": "T056",
+              "name": "sweep_blocks_random",
+              "values": {
+                "robo_probe": 0.04,
+                "pyrua_lean": 0.08,
+                "hexa_shell": 0.08,
+                "harness_vla": 0.0625,
+                "spotter": 0.36
+              }
+            },
+            {
+              "id": "T057",
+              "name": "pour_liquid_into_cup_random",
+              "values": {
+                "robo_probe": 0.00,
+                "pyrua_lean": 0.04,
+                "hexa_shell": 0.00,
+                "harness_vla": 0.48,
+                "spotter": 0.52
+              }
+            },
+            {
+              "id": "T058",
+              "name": "make_toast_random",
+              "values": {
+                "robo_probe": 0.00,
+                "pyrua_lean": 0.12,
+                "hexa_shell": 0.00,
+                "harness_vla": 0.32,
+                "spotter": 0.32
+              }
+            },
+            {
+              "id": "T059",
+              "name": "arrange_largest_number_random",
+              "values": {
+                "robo_probe": 0.60,
+                "pyrua_lean": 0.56,
+                "hexa_shell": 0.12,
+                "harness_vla": 0.48,
+                "spotter": 0.04
+              }
+            },
+            {
+              "id": "T060",
+              "name": "sort_nesting_dolls_by_size_random",
+              "values": {
+                "robo_probe": 0.08,
+                "pyrua_lean": 0.60,
+                "hexa_shell": 0.04,
+                "harness_vla": 0.071,
+                "spotter": 0.08
+              }
+            },
+            {
+              "id": "T061",
+              "name": "store_laptop_and_headphones_random",
+              "values": {
+                "robo_probe": 0.00,
+                "pyrua_lean": 0.00,
+                "hexa_shell": 0.00,
+                "harness_vla": 0.16,
+                "spotter": 0.19
+              }
+            },
+            {
+              "id": "T062",
+              "name": "stack_blocks_random",
+              "values": {
+                "robo_probe": 0.48,
+                "pyrua_lean": 1.00,
+                "hexa_shell": 0.80,
+                "harness_vla": 0.92,
+                "spotter": 0.333
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "robocasa",
+      "name": "RoboCasa365",
+      "overviewSubLabel": "Composite-Seen",
+      "runsPerTask": 25,
+      "defaultFilters": {
+        "subset": "composite_seen"
+      },
+      "filters": [
+        {
+          "id": "subset",
+          "label": "Subset",
+          "options": [
+            { "id": "composite_seen", "label": "Composite-Seen", "tasks": 16 },
+            { "id": "atomic_seen", "label": "Atomic-Seen", "tasks": 18 },
+            { "id": "composite_unseen", "label": "Composite-Unseen", "tasks": 16 }
+          ]
+        }
+      ],
+      "slices": {
+        "composite_seen": {
+          "note": "Task-averaged success rates (%) across 16 RoboCasa365 Composite-Seen kitchen tasks under the unified RoboUse-RSI protocol.",
+          "results": [
+            { "methodId": "hexa_shell", "successRate": 0.850 },
+            { "methodId": "spotter", "successRate": 0.451 },
+            { "methodId": "pyrua_lean", "successRate": 0.413 },
+            { "methodId": "harness_vla", "successRate": 0.318 }
+          ],
+          "tasks": [
+            {
+              "id": "T057",
+              "name": "DeliverStraw",
+              "values": {
+                "pyrua_lean": 0.00,
+                "hexa_shell": 0.933,
+                "harness_vla": 0.20,
+                "spotter": 0.16
+              }
+            },
+            {
+              "id": "T058",
+              "name": "GetToastedBread",
+              "values": {
+                "pyrua_lean": 0.385,
+                "hexa_shell": 0.833,
+                "harness_vla": 0.00,
+                "spotter": 0.00
+              }
+            },
+            {
+              "id": "T059",
+              "name": "KettleBoiling",
+              "values": {
+                "pyrua_lean": 0.538,
+                "hexa_shell": 0.933,
+                "harness_vla": 0.36,
+                "spotter": 0.24
+              }
+            },
+            {
+              "id": "T060",
+              "name": "LoadDishwasher",
+              "values": {
+                "pyrua_lean": 0.385,
+                "hexa_shell": 0.90,
+                "harness_vla": 0.80,
+                "spotter": 0.80
+              }
+            },
+            {
+              "id": "T061",
+              "name": "PackIdenticalLunches",
+              "values": {
+                "pyrua_lean": 0.083,
+                "hexa_shell": 0.433,
+                "harness_vla": 0.28,
+                "spotter": 0.32
+              }
+            },
+            {
+              "id": "T062",
+              "name": "PreSoakPan",
+              "values": {
+                "pyrua_lean": 0.692,
+                "hexa_shell": 1.00,
+                "harness_vla": 0.64,
+                "spotter": 0.76
+              }
+            },
+            {
+              "id": "T063",
+              "name": "PrepareCoffee",
+              "values": {
+                "pyrua_lean": 0.00,
+                "hexa_shell": 0.80,
+                "harness_vla": 0.24
+              }
+            },
+            {
+              "id": "T064",
+              "name": "RinseSinkBasin",
+              "values": {
+                "pyrua_lean": 0.692,
+                "hexa_shell": 0.867,
+                "harness_vla": 0.56,
+                "spotter": 0.60
+              }
+            },
+            {
+              "id": "T065",
+              "name": "ScrubCuttingBoard",
+              "values": {
+                "pyrua_lean": 0.923,
+                "hexa_shell": 1.00,
+                "harness_vla": 0.20,
+                "spotter": 0.64
+              }
+            },
+            {
+              "id": "T066",
+              "name": "SearingMeat",
+              "values": {
+                "pyrua_lean": 0.083,
+                "hexa_shell": 0.933,
+                "harness_vla": 0.00
+              }
+            },
+            {
+              "id": "T067",
+              "name": "SetUpCuttingStation",
+              "values": {
+                "pyrua_lean": 0.333,
+                "hexa_shell": 0.833,
+                "harness_vla": 0.36,
+                "spotter": 0.56
+              }
+            },
+            {
+              "id": "T068",
+              "name": "StackBowlsCabinet",
+              "values": {
+                "pyrua_lean": 0.833,
+                "hexa_shell": 0.933,
+                "harness_vla": 0.52,
+                "spotter": 0.56
+              }
+            },
+            {
+              "id": "T069",
+              "name": "SteamInMicrowave",
+              "values": {
+                "pyrua_lean": 0.333,
+                "hexa_shell": 0.567,
+                "harness_vla": 0.36,
+                "spotter": 0.64
+              }
+            },
+            {
+              "id": "T070",
+              "name": "StirVegetables",
+              "values": {
+                "pyrua_lean": 0.333,
+                "hexa_shell": 0.933,
+                "harness_vla": 0.04,
+                "spotter": 0.12
+              }
+            },
+            {
+              "id": "T071",
+              "name": "StoreLeftoversInBowl",
+              "values": {
+                "pyrua_lean": 0.333,
+                "hexa_shell": 0.833,
+                "harness_vla": 0.08,
+                "spotter": 0.32
+              }
+            },
+            {
+              "id": "T072",
+              "name": "WashLettuce",
+              "values": {
+                "pyrua_lean": 0.667,
+                "hexa_shell": 0.867,
+                "harness_vla": 0.44,
+                "spotter": 0.60
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "robotwin",
+      "name": "RoboTwin 2.0",
+      "overviewSubLabel": "Hard",
+      "runsPerTask": 25,
+      "defaultFilters": {
+        "subset": "hard"
+      },
+      "filters": [
+        {
+          "id": "subset",
+          "label": "Subset",
+          "options": [
+            { "id": "hard", "label": "Hard", "tasks": 12 },
+            { "id": "easy", "label": "Easy", "tasks": 12 }
+          ]
+        }
+      ],
+      "slices": {}
+    },
+    {
+      "id": "libero",
+      "name": "LIBERO",
+      "overviewSubLabel": "LIBERO-10",
+      "runsPerTask": 25,
+      "defaultFilters": {
+        "suite": "libero_10"
+      },
+      "filters": [
+        {
+          "id": "suite",
+          "label": "Suite",
+          "options": [
+            { "id": "libero_spatial", "label": "LIBERO-Spatial", "tasks": 10 },
+            { "id": "libero_object", "label": "LIBERO-Object", "tasks": 10 },
+            { "id": "libero_goal", "label": "LIBERO-Goal", "tasks": 10 },
+            { "id": "libero_10", "label": "LIBERO-10", "tasks": 10 }
+          ]
+        }
+      ],
+      "slices": {}
+    },
+    {
+      "id": "libero_pro",
+      "name": "LIBERO-PRO",
+      "overviewSubLabel": "LIBERO-10 · Swap",
+      "runsPerTask": 25,
+      "defaultFilters": {
+        "suite": "libero_10",
+        "perturbation": "swap"
+      },
+      "filters": [
+        {
+          "id": "suite",
+          "label": "Suite",
+          "options": [
+            { "id": "libero_spatial", "label": "LIBERO-Spatial", "tasks": 10 },
+            { "id": "libero_object", "label": "LIBERO-Object", "tasks": 10 },
+            { "id": "libero_goal", "label": "LIBERO-Goal", "tasks": 10 },
+            { "id": "libero_10", "label": "LIBERO-10", "tasks": 10 }
+          ]
+        },
+        {
+          "id": "perturbation",
+          "label": "Perturbation",
+          "options": [
+            { "id": "swap", "label": "Swap" },
+            { "id": "object", "label": "Object" },
+            { "id": "semantic", "label": "Semantic" },
+            { "id": "task", "label": "Task" },
+            { "id": "environment", "label": "Environment" }
+          ]
+        }
+      ],
+      "slices": {}
+    }
+  ]
+}
