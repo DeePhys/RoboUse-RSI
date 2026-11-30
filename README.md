@@ -23,7 +23,7 @@ robouse-rsi ui
 
 打开 `http://127.0.0.1:8765`，选择回合后即可沿时间线对照相机观测、模型输入、动作回执和环境评分。查看已有实验时，也可以直接将运行目录传给 `robouse-rsi ui`。[轨迹查看器](robouse_rsi/ui/README.md)
 
-运行 `robouse-rsi website` 可在 `http://127.0.0.1:8092/` 查看项目主页、评测榜单和内置折衣服回放。轨迹查看器右上角的 **Demo replay** 也能打开同一条记录。[网站与展示数据](website/README.md)
+运行 `robouse-rsi website` 可在 `http://127.0.0.1:8092/` 查看项目主页、评测榜单和三条内置轨迹。轨迹查看器右上角的 **Demo replay** 也能打开同一组回放。[网站与展示数据](website/README.md)
 
 ## 参考方法
 

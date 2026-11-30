@@ -17,6 +17,11 @@
   },
   "maxStep": 59,
   "reportedSteps": 60,
+  "cameras": [
+    {"key": "left", "label": "Left wrist"},
+    {"key": "head", "label": "Head"},
+    {"key": "right", "label": "Right wrist"}
+  ],
   "frameDir": "frames",
   "frameExt": "jpg",
   "frameSteps": [

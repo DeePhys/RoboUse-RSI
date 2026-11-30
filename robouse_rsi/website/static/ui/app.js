@@ -1,17 +1,24 @@
-async function startReplay() {
-  const manifest = new URL(document.body.dataset.recording, document.baseURI);
+async function loadEpisode(manifest) {
   const response = await fetch(manifest);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const episode = await response.json();
   episode.video = new URL(episode.video, manifest).href;
   episode.frames = episode.frameSteps.map(step => ({
     step,
-    files: ["left", "head", "right"].map(camera => {
-      const filename = String(step).padStart(3, "0") + "-" + camera + "." + episode.frameExt;
+    files: episode.cameras.map(camera => {
+      const filename = String(step).padStart(3, "0") + "-" + camera.key + "." + episode.frameExt;
       return new URL(episode.frameDir + "/" + filename, manifest).href;
     }),
   }));
-  const runs = [episode];
+  return episode;
+}
+
+async function startReplay() {
+  const catalog = new URL(document.body.dataset.catalog, document.baseURI);
+  const response = await fetch(catalog);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const paths = await response.json();
+  const runs = await Promise.all(paths.map(path => loadEpisode(new URL(path, catalog))));
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"]/g, (c) => ({
@@ -416,7 +423,7 @@ async function startReplay() {
     const pct = total > 1 ? (cursor / (total - 1)) * 100 : 0;
     scrubber.style.setProperty("--pct", `${pct}%`);
 
-    $("time-readout").textContent = `${ev._relLabel} / ${fmtRel(currentRun._totalSec)}`;
+    $("time-readout").textContent = `${ev._relLabel} / ${fmtRel(currentRun._totalSec)}${currentRun.timeBase === "simulation" ? " sim" : ""}`;
     $("subline-phase").textContent = ev.stage ? `${roleLabel} · ${ev.stage}` : roleLabel;
     $("pos-current").textContent = String(cursor + 1);
     $("pos-total").textContent = String(total);
@@ -664,7 +671,7 @@ async function startReplay() {
       (llmSoFar.reduce((acc, e) => acc + (e.duration || 0), 0) / llmSoFar.length).toFixed(1) :
       "0.0";
     $("kpi-llm").textContent = `${llmSoFar.length} / ${currentRun._llmCount}`;
-    $("kpi-llm-sub").textContent = `Avg ${avgDur}s`;
+    $("kpi-llm-sub").textContent = llmSoFar.some(call => call.duration != null) ? `Avg ${avgDur}s` : "—";
 
     // Update dedicated Token Consumption card
     $("tok-total").textContent = fmtTok(curTotal);
@@ -709,25 +716,21 @@ async function startReplay() {
 
       renderRiskChart(slice);
     } else {
-      const execSoFar = slice.filter((e) => e.op === "execute_batch").length;
-      const execTotal = currentRun.events.filter((e) => e.op === "execute_batch").length;
-      $("kpi-third-label").textContent = "Exec Batches";
-      $("kpi-third").textContent = `${execSoFar} / ${execTotal}`;
-      $("kpi-third-sub").textContent = "10 steps/batch";
-
-      const resultEv = slice.find((e) => e.op === "result");
-      const getActSoFar = slice.filter((e) => e.op === "get_action").length;
-      $("kpi-fourth-label").textContent = resultEv ? "Eval Score" : "Policy Calls";
-      if (resultEv) {
-        const ok = currentRun.outcome.tone === "ok";
-        fourthEl.textContent = ok ? "Success" : "Score 0.0";
-        fourthEl.classList.add(ok ? "ok" : "warn");
-        $("kpi-fourth-sub").textContent = "Native eval";
-      } else {
-        fourthEl.textContent = `${getActSoFar} / ${currentRun._llmCount}`;
-        fourthEl.classList.add("ok");
-        $("kpi-fourth-sub").textContent = "get_action turns";
-      }
+      const operations = [
+        ["execute_batch", "Execution Batches"],
+        ["cell", "Code Cells"],
+        ["tool_call", "Tool Requests"],
+      ];
+      const operation = operations.find(([op]) => currentRun.events.some(event => event.op === op));
+      const count = events => events.filter(event => event.op === operation?.[0]).length;
+      $("kpi-third-label").textContent = operation?.[1] || "Execution Events";
+      $("kpi-third").textContent = `${count(slice)} / ${count(currentRun.events)}`;
+      $("kpi-third-sub").textContent = "Recorded in timeline";
+      $("kpi-fourth-label").textContent = "Benchmark Verdict";
+      const scored = slice.some(event => event.op === "result");
+      fourthEl.textContent = scored ? currentRun.outcome.label : "—";
+      if (scored) fourthEl.classList.add(currentRun.outcome.tone === "ok" ? "ok" : "warn");
+      $("kpi-fourth-sub").textContent = scored ? "Final evaluation" : "At episode end";
 
       renderLatencyChart(slice);
     }
@@ -828,6 +831,24 @@ async function startReplay() {
     currentRun = run;
     cursor = 0;
 
+    const url = new URL(location.href);
+    url.searchParams.set("recording", run.id);
+    history.replaceState(null, "", url);
+    run.cameras.forEach((camera, i) => {
+      const image = $("cam-img-" + i);
+      image.alt = camera.label;
+      image.nextElementSibling.textContent = camera.label;
+    });
+    $("stage-main-img").alt = run.cameras[1].label;
+    eventFilter = "all";
+    document.querySelectorAll("[data-ev-filter]").forEach(button => {
+      button.classList.toggle("active", button.dataset.evFilter === "all");
+    });
+    document.querySelector(".token-card").hidden = !run.events.some(event => event.tokens);
+    document.querySelector(".chart-card").hidden = !run.events.some(event =>
+      event.op === "screen" || (event.lane === "llm" && event.duration != null)
+    );
+
     // Header breadcrumbs & viewer info
     $("crumb-env").textContent = run.benchmark;
     $("crumb-method").textContent = run.method;
@@ -840,7 +861,7 @@ async function startReplay() {
     // Right sidebar metadata
     $("meta-task").textContent = run._shortName;
     $("meta-env").textContent = `${run.benchmark} · ${run.method}`;
-    $("meta-duration").textContent = `${run.maxStep} steps · ${fmtDur(run._totalSec)}`;
+    $("meta-duration").textContent = `${run._displaySteps} steps · ${fmtDur(run._totalSec)}${run.timeBase === "simulation" ? " sim" : ""}`;
 
     const ok = run.outcome.tone === "ok";
     $("meta-result").innerHTML = `
@@ -854,7 +875,7 @@ async function startReplay() {
     $("status-traj").textContent = run._shortName;
 
     // Preload video metadata
-    $("video-dialog-title").textContent = `${run._shortName} · Triple-View Raw Video`;
+    $("video-dialog-title").textContent = `${run._shortName} · Three-Camera Video`;
     $("video-dialog-note").textContent = run.videoNote || "";
     $("modal-video").src = run.video;
 
@@ -1181,7 +1202,7 @@ async function startReplay() {
   }
 
   $("stage-single").addEventListener("click", () => {
-    openImageModal($("stage-main-img").src, `${currentRun._shortName} · Head · Step ${pad3(currentRun.events[cursor].step)}`);
+    openImageModal($("stage-main-img").src, `${currentRun._shortName} · ${currentRun.cameras[1].label} · Frame ${pad3(frameFor(currentRun, currentRun.events[cursor].step).step)}`);
   });
 
   $("stage-triple").addEventListener("click", (e) => {
@@ -1189,11 +1210,11 @@ async function startReplay() {
     if (!tile) return;
     const img = tile.querySelector("img");
     const cap = tile.querySelector("figcaption")?.textContent || "Camera";
-    openImageModal(img.src, `${currentRun._shortName} · ${cap} · Step ${pad3(currentRun.events[cursor].step)}`);
+    openImageModal(img.src, `${currentRun._shortName} · ${cap} · Frame ${pad3(frameFor(currentRun, currentRun.events[cursor].step).step)}`);
   });
 
   $("btn-expand").addEventListener("click", () => {
-    openImageModal($("stage-main-img").src, `${currentRun._shortName} · Head · Step ${pad3(currentRun.events[cursor].step)}`);
+    openImageModal($("stage-main-img").src, `${currentRun._shortName} · ${currentRun.cameras[1].label} · Frame ${pad3(frameFor(currentRun, currentRun.events[cursor].step).step)}`);
   });
 
   $("open-video-btn").addEventListener("click", () => {
@@ -1274,7 +1295,8 @@ async function startReplay() {
 
   if (runs.length) {
     populateFacetSelects();
-    selectRun(runs[0]);
+    const requested = new URLSearchParams(location.search).get("recording");
+    selectRun(runs.find(run => run.id === requested) || runs[0]);
   }
 }
 

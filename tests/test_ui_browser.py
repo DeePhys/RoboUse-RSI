@@ -169,6 +169,25 @@ def test_packaged_recording_opens_in_viewer_and_website(browser):
     client.evaluate("document.querySelector('.ev-item:last-child').click()")
     client.wait("document.getElementById('cam-img-1').src.includes('059-head.jpg')")
 
+    assert client.evaluate("document.querySelectorAll('.traj-card').length") == 3
+    for run_id, camera, last_frame in [
+        ("scissors_pickup", "Overview", "043-overview"),
+        ("prepare_coffee", "Agent view", "924-agentview"),
+    ]:
+        client.evaluate(f"document.querySelector('[data-run-id={run_id}]').click()")
+        assert client.evaluate("document.getElementById('cam-img-1').alt") == camera
+        client.evaluate("document.querySelector('.ev-item:last-child').click()")
+        client.wait(
+            f"document.getElementById('cam-img-1').src.includes('{last_frame}')"
+            " && document.getElementById('cam-img-1').naturalWidth > 0"
+        )
+        assert "Success" in client.evaluate("document.getElementById('meta-result').textContent")
+        client.evaluate("document.getElementById('open-video-btn').click()")
+        client.wait("document.getElementById('modal-video').readyState >= 1")
+        client.evaluate("document.getElementById('video-dialog').close()")
+    assert client.evaluate("document.querySelector('.token-card').hidden")
+    assert "sim" in client.evaluate("document.getElementById('time-readout').textContent")
+
     with subprocess.Popen(
         [sys.executable, "-m", "robouse_rsi", "website", "--port", "0"],
         stdout=subprocess.PIPE,

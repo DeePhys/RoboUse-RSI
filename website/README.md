@@ -6,8 +6,18 @@
 | --- | --- | --- |
 | 公开评测结果 | [benchmark-results.json](../robouse_rsi/website/static/benchmark-results.json) | 按已有结构填写方法、基准、子集和统计结果，同时更新数据日期 |
 | 主页媒体 | [assets/](../robouse_rsi/website/static/assets/) | 架构图、预览图和视频按用途命名，本地字体附带许可证 |
-| 演示回合 | [ui/recordings/fold_clothes/](../robouse_rsi/website/static/ui/recordings/fold_clothes/) | 一个回合一个目录，包含事件与评分 `episode.json`、三路相机帧 `frames/` 和同步视频 |
+| 演示回合 | [ui/recordings/](../robouse_rsi/website/static/ui/recordings/) | 一个回合一个目录，包含事件与评分 `episode.json`、三路相机帧 `frames/` 和同步视频 |
 
-折衣服记录来自 RoboICL 在 RoboDojo 的一次运行，含 60 个控制步、36 个阶段事件和 180 张相机图，环境评分为 0。网站的 `/ui/` 和本地轨迹查看器的 `/demo/` 共用这份只读材料。自己的实验从 `robouse-rsi ui /path/to/runs` 打开。
+回放选用三个完整回合，原生判定随回合展示。
 
-新增演示时，将媒体路径写成相对于回合 JSON 的路径，核对帧号、相机顺序和原始评分。提交前检查展示内容的授权范围，并移除凭据、私有服务地址与机器路径。模型权重、训练集和测试 fixtures 使用项目的外部资源目录。
+| 方法与任务 | 基准 | 控制步 | 结果 | 可查看的记录 |
+| --- | --- | ---: | --- | --- |
+| RoboICL · Fold Clothes | RoboDojo | 60 | 失败 | 模型生成动作块、环境回执与三视角观测 |
+| HexaShell · Pick Up Scissors | RoboDojo | 44 | 成功 | 四次代码生成与执行、工具输出和模型用量 |
+| HarnessVLA · Prepare Coffee | RoboCasa365 Seen | 925 | 成功 | 读取任务经验、视觉定位和三次 OpenWAM 技能请求 |
+
+剪刀与咖啡回合的图像按关键步抽样，视频覆盖完整回合。咖啡回放按仿真时间定位，模型用量与请求耗时未随源数据导出。两个回合的 `sourceRunId` 对应归档中的原始运行。
+
+网站的 `/ui/` 和本地轨迹查看器的 `/demo/` 共用这份只读材料。自己的实验从 `robouse-rsi ui /path/to/runs` 打开。
+
+新增演示时，在 [回放清单](../robouse_rsi/website/static/ui/recordings/index.json) 注册回合。将媒体路径写成相对于回合 JSON 的路径，核对帧号、相机顺序和原始评分。提交前检查展示内容的授权范围，并移除凭据、私有服务地址与机器路径。模型权重、训练集和测试 fixtures 使用项目的外部资源目录。
