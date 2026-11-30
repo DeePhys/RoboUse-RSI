@@ -912,7 +912,7 @@
       "status": "manifest-verified",
       "evidence": [
         {
-          "path": "robouse_rsi/assets/manifests/task-packs.json"
+          "path": "assets/manifests/task-packs.json"
         }
       ],
       "distribution": "Explicit opt-in download; manifest exports license and NOTICE along with content",

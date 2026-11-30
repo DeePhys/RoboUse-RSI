@@ -26,7 +26,7 @@ python -m robouse_rsi supervise pi05 OpenSingleDoor:500:0 --preset qwen-short --
 
 所有预设固定同步监督、禁止 rewind、步数倍率1.8、关闭学习；Qwen 修复思考设为0。full context 的 KEEP/COMPACT 为 RoboCasa 20/110000、RoboTwin 10/40000；TEL 为 Cosmos 40、π0.5 10、RoboTwin 10。short context 同时改变上下文、确认和干预预算，不能仅改历史长度就称为原条件。
 
-预设拒绝冲突的显式 CLI 参数和算法环境变量，且检查 `config/env.sh` 是否覆盖了这些值。机器路径、服务地址、凭据和示范库路径仍由现有服务配置负责。自定义实验可不传 `--preset`，保留原入口的行为。未指定 run 名时，各预设使用不同名称；重复运行仍应指定新的 `--experiment-name`。
+预设拒绝冲突的显式 CLI 参数和算法环境变量，且检查 `environment/env.sh` 是否覆盖了这些值。机器路径、服务地址、凭据和示范库路径仍由现有服务配置负责。自定义实验可不传 `--preset`，保留原入口的行为。未指定 run 名时，各预设使用不同名称；重复运行仍应指定新的 `--experiment-name`。
 
 GPT 预设走原 `api` 通道，凭据由 `OPENAI_RESPONSES_URL` / `OPENAI_API_TOKEN_FILE` 等现有 provider 设置提供。使用本机 Codex 可以做自定义 `--engine codex --model gpt-6-astra --execution sync` 实验，但它的调用协议与 API 预设不同。
 

@@ -13,7 +13,7 @@
 
 ```bash
 python -m pip install -e '.[runtime,hexashell]'
-robouse-rsi assets download --manifest robouse_rsi/assets/manifests/robodojo_robot_geometry.json --destination data/robot_models/robodojo-x5 --receipt data/robot_models/robodojo-x5/download.json
+robouse-rsi assets download --manifest assets/manifests/robodojo_robot_geometry.json --destination data/robot_models/robodojo-x5 --receipt data/robot_models/robodojo-x5/download.json
 robouse-rsi methods run hexa_shell --dry-run
 robouse-rsi methods run hexa_shell
 ```

@@ -1,6 +1,6 @@
 """Dependency-free configuration for the runtime supervisor.
 
-Machine-specific runtime paths remain environment variables in ``robouse_rsi/config/env.sh``.
+Machine-specific runtime paths remain environment variables in ``environment/env.sh``.
 Reading Settings never executes that file, imports a simulator, or creates files.
 """
 

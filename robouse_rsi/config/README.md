@@ -6,7 +6,7 @@
 | 某个实验的模型、任务、预算或监督条件 | [recipes/experiments/](../recipes/experiments/) | 对应的 Agent、策略或监督入口 |
 | 一条可重复执行的 CLI 命令 | [recipes/launch/](../recipes/launch/README.md) | `launch --config` 展开命令与参数 |
 | 离线训练的超参数 | [recipes/training/](../recipes/training/) | [微调流程](../../docs/finetuning.md) |
-| 资源下载地址、固定版本或校验信息 | [assets/manifests/](../assets/manifests/) | 下载器和资产检查工具 |
+| 资源下载地址、固定版本或校验信息 | [assets/manifests/](../../assets/manifests/) | 下载器和资产检查工具 |
 | 多种方法共用的默认值和配置规则 | 本目录 | 配置加载器与校验代码 |
 
 `config/defaults/` 保存 CLI、上下文、记忆等功能的默认值，`config/presets/` 保存方法可通过 `defaults` 引用的组件片段。基准任务参数、通用提示词和参考设置分别位于 `icl/`、`prompts/` 和 `references/`。新增方法专用的提示词放在该方法自己的 `prompts/`。

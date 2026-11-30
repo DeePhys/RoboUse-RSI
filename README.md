@@ -42,6 +42,15 @@ robouse-rsi ui
 
 在可编辑安装的源码中运行 `robouse-rsi methods create my_method --from robo_icl`。在新方法的 `settings.yaml` 中选择组件、绑定职责并设置预算，在 `prompts/` 中修改指令，在 `runtime.yaml` 中配置执行后端及其依赖。也可以继承现有方法，仅覆盖一个实验变量。[方法开发](robouse_rsi/methods/README.md) · [配置目录](robouse_rsi/config/README.md) · [代码架构](robouse_rsi/README.md)
 
+## 仓库目录
+
+| 目录 | 维护内容 |
+| --- | --- |
+| [robouse_rsi/](robouse_rsi/README.md) | 方法、运行框架、服务适配和真实实验的轨迹查看器 |
+| [website/](website/README.md) | 可独立部署的项目主页、榜单、展示媒体和演示回放 |
+| [assets/manifests/](assets/manifests/) | 下载模型和任务资产所需的来源、版本与校验清单 |
+| [environment/](environment/README.md) | 安装脚本、环境依赖、仿真版本和本机服务配置 |
+
 ## 文档与许可
 
 [文档索引](docs/README.md) · [运行记录](robouse_rsi/runtime/RECORDING.md) · [训练数据](robouse_rsi/runtime/DATASETS.md) · [贡献指南](CONTRIBUTING.md)

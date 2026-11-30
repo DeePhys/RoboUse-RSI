@@ -37,7 +37,7 @@ export QWEN_PORTS=8301
 
 `pi05`、`cosmos` 对应 RoboCasa；`robotwin` 对应 RoboTwin。RoboDojo 监督使用 `serve robodojo --rollout supervised`；本页的 `supervise` 宿主不接收 RoboDojo family，不能直接混用。
 
-服务启动沿用 `robouse-rsi policy <family>`、`robouse-rsi judge` 或自备已兼容的服务。模型路径、Python 环境、API 凭据仍配置在原服务层或本机 `robouse_rsi/config/env.sh` 中；新入口不安装模型、不下载权重，也不在预检时请求模型。`--preflight` 仅验证本地资源，服务在线和真实仿真需实际运行验证。
+服务启动沿用 `robouse-rsi policy <family>`、`robouse-rsi judge` 或自备已兼容的服务。模型路径、Python 环境、API 凭据仍配置在原服务层或本机 `environment/env.sh` 中；新入口不安装模型、不下载权重，也不在预检时请求模型。`--preflight` 仅验证本地资源，服务在线和真实仿真需实际运行验证。
 
 ## 运行步骤及归属
 

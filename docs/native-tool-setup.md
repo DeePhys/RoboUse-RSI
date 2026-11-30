@@ -28,7 +28,7 @@ Pi0.5 使用 RoboDojo 官方 `59999` checkpoint，SAM3 使用 `facebook/sam3`。
 
 ```bash
 python -m robouse_rsi assets download \
-  --manifest robouse_rsi/assets/manifests/robodojo_pi05_sam3.json \
+  --manifest assets/manifests/robodojo_pi05_sam3.json \
   --destination . --receipt runs/reference-assets.json
 ```
 

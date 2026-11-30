@@ -1,0 +1,8 @@
+{
+  "robodojo": {
+    "python": [3, 11],
+    "distributions": {"isaacsim": [5, 1]},
+    "interpreters": [".venvs/robodojo/bin/python", ".venvs/robodojo-cloth/bin/python"],
+    "install": "bash environment/install-robodojo.sh"
+  }
+}

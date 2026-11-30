@@ -13,8 +13,8 @@ uv venv --python 3.11 .venvs/planner
 uv pip install --python .venvs/libero-pro/bin/python --no-deps -r environment/benchmarks/libero-pro-resolved.txt
 uv pip install --python .venvs/libero-policy/bin/python --no-deps -r environment/policies/libero-policy-resolved.txt
 uv pip install --python .venvs/planner/bin/python -r environment/controller/native-planner-requirements.in
-python -m robouse_rsi assets download --manifest robouse_rsi/assets/manifests/libero_pi05.json --destination . --receipt runs/libero-policy-assets.json
-python -m robouse_rsi assets download --manifest robouse_rsi/assets/manifests/libero_perception_tokenizer.json --destination . --receipt runs/libero-perception-assets.json
+python -m robouse_rsi assets download --manifest assets/manifests/libero_pi05.json --destination . --receipt runs/libero-policy-assets.json
+python -m robouse_rsi assets download --manifest assets/manifests/libero_perception_tokenizer.json --destination . --receipt runs/libero-perception-assets.json
 ```
 
 下载器默认不读取环境代理，已有且校验一致的文件会复用。LIBERO-PRO 的场景资产来自对应源码版本。模型配置选择 Codex 原生会话时，还需要在运行用户下完成登录；服务接口见 [原生工具会话](native-tool-setup.md)。
@@ -33,7 +33,7 @@ MUJOCO_GL=egl PYOPENGL_PLATFORM=egl .venvs/libero-pro/bin/python -m robouse_rsi 
 如需使用公开参考经验，显式下载并修改 `experience.root`：
 
 ```bash
-python -m robouse_rsi assets download --manifest robouse_rsi/assets/manifests/libero_reference_memory.json --destination . --receipt runs/libero-memory-assets.json
+python -m robouse_rsi assets download --manifest assets/manifests/libero_reference_memory.json --destination . --receipt runs/libero-memory-assets.json
 ```
 
 有经验与无经验运行应分别记录来源。参考库中出现过的任务或 seed 不能作为未见任务的证据；只读评测前后应核对知识快照。

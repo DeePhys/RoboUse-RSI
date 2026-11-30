@@ -30,7 +30,17 @@ done
 # Remember the requested condition before machine configuration can alter it.
 requested_spotter_preset="${ROBOUSE_RSI_SPOTTER_PRESET:-}"
 requested_spotter_family="${FAMILY_OVERRIDE:-}"
-if [ "$PREVIEW" = 0 ] && [ -f robouse_rsi/config/env.sh ]; then set +u; source robouse_rsi/config/env.sh; set -u; fi
+if [ "$PREVIEW" = 0 ]; then
+  machine_config=environment/env.sh
+  if [[ ! -f "$machine_config" ]]; then
+    machine_config=robouse_rsi/config/env.sh
+  fi
+  if [[ -f "$machine_config" ]]; then
+    set +u
+    source "$machine_config"
+    set -u
+  fi
+fi
 if [ -n "$requested_spotter_preset" ]; then
   python3 - "$requested_spotter_preset" "$requested_spotter_family" <<'PY'
 import os
@@ -67,7 +77,7 @@ cmd_judge() {
     done
     return 0
   fi
-  [ -n "${QWEN_MODEL:-}" ] || die "set QWEN_MODEL in robouse_rsi/config/env.sh (path or HF id of Qwen3.8-27B-FP8)"
+  [ -n "${QWEN_MODEL:-}" ] || die "set QWEN_MODEL in environment/env.sh (path or HF id of Qwen3.8-27B-FP8)"
   local vllm="${VLLM_VENV:+$VLLM_VENV/bin/}vllm" port=8300 ports="" g
   mkdir -p logs
   local -a judge_pids=()
@@ -123,7 +133,7 @@ cmd_policy() {
     # It must run from the RoboTwin tree (pi_model.py uses relative checkpoint paths), see README "RoboTwin 2.0".
     local rt_root=${ROBOTWIN_ROOT:-$REPO/third_party/RoboTwin}
     [ -f "${rt_root:-}/envs/_base_task.py" ] || die "initialize third_party/RoboTwin or set ROBOTWIN_ROOT"
-    [ -x "${ROBOTWIN_POLICY_PYTHON:-}" ] || die "ROBOTWIN_POLICY_PYTHON is not an executable python (the venv with RoboTwin's policy/pi05 + openpi); set it in config/env.sh"
+    [ -x "${ROBOTWIN_POLICY_PYTHON:-}" ] || die "ROBOTWIN_POLICY_PYTHON is not an executable python (the venv with RoboTwin's policy/pi05 + openpi); set it in environment/env.sh"
     echo "serving $fam on GPU $gpu, port $port (check: curl http://127.0.0.1:$port/healthz)"
     cd "$rt_root"
     export XLA_PYTHON_CLIENT_PREALLOCATE=false XLA_PYTHON_CLIENT_MEM_FRACTION=${ROBOTWIN_XLA_MEM_FRACTION:-0.05} PYTHONUNBUFFERED=1
@@ -135,10 +145,10 @@ cmd_policy() {
   fi
   echo "serving $fam on GPU $gpu, port $port (check: curl http://127.0.0.1:$port/health)"
   if [ "$fam" = pi05 ]; then
-    [ -x "${PI05_PYTHON:-}" ] || die "PI05_PYTHON is not an executable python; set it in config/env.sh"
+    [ -x "${PI05_PYTHON:-}" ] || die "PI05_PYTHON is not an executable python; set it in environment/env.sh"
     exec "$PI05_PYTHON" -m robouse_rsi.cli.main serve pi05 --host 0.0.0.0 --port "$port" --checkpoint "${PI05_CHECKPOINT:?set PI05_CHECKPOINT}"
   else
-    [ -d "${COSMOS_POLICY_ROOT:-}" ] || die "COSMOS_POLICY_ROOT is not a directory; set it in config/env.sh"
+    [ -d "${COSMOS_POLICY_ROOT:-}" ] || die "COSMOS_POLICY_ROOT is not a directory; set it in environment/env.sh"
     # the Cosmos policy server ships with the upstream Cosmos Policy repository
     source "${COSMOS_COMMON_ENV:-$COSMOS_POLICY_ROOT/scripts/common_env.sh}" >/dev/null 2>&1 || true
     export PYTHONPATH="$COSMOS_POLICY_ROOT:${COSMOS_POLICY_SRC:-}:${ROBOCASA_SRC:-}" HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1

@@ -2,5 +2,9 @@ prune third_party
 prune data
 prune runs
 prune tests/fixtures
-exclude robouse_rsi/config/env.sh
+exclude robouse_rsi/config/env.sh environment/env.sh
+include website/README.md
+recursive-include assets/manifests *.json
+include environment/benchmarks/benchmark-runtimes.json environment/sources/benchmark-dependencies.json
+graft website/static
 graft robouse_rsi/website/static

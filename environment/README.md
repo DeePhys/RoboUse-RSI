@@ -39,6 +39,8 @@ python3 environment/setup-benchmarks.py
 | [sources/](sources/) | 模型、基准和微调框架的上游来源及固定版本 |
 | [migrations/](migrations/) | 旧版 RoboDojo 和 IsaacLab 补丁与恢复工具 |
 
+仿真器的解释器和软件版本在 [benchmark-runtimes.json](benchmarks/benchmark-runtimes.json) 中设置，上游源码校验使用 [benchmark-dependencies.json](sources/benchmark-dependencies.json)。监督启动脚本从本机的 `environment/env.sh` 加载服务环境变量，该文件由使用者维护并排除在版本控制和分发包之外。
+
 维护依赖时，修改对应的 `*-requirements.in`。提供 `*-overrides.txt` 的环境应带上该约束重新生成 `*-resolved.txt`，安装脚本使用解析后的快照恢复环境。
 
 首次准备 RoboDojo 源码或升级旧 checkout 时，运行 `python3 environment/setup-benchmarks.py --prepare`。它会初始化子模块、反向移除已知历史补丁，遇到冲突时停止。省略 `--prepare` 即可只读检查。

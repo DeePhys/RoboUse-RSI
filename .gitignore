@@ -50,3 +50,4 @@ runs/
 
 # Local service credentials and machine paths
 /robouse_rsi/config/env.sh
+/environment/env.sh
