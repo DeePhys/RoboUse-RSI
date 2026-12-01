@@ -670,22 +670,6 @@
       "note": "Subcomponents/assets retain their own licenses; see additional evidence files."
     },
     {
-      "id": "rpent-submodule",
-      "name": "RPent submodule",
-      "category": "external-code",
-      "license": "Apache-2.0",
-      "status": "verified",
-      "repository": "https://github.com/RLinf/RPent",
-      "revision": "a744bd5f128ebef3cb8c6736cf7cd98adff681f1",
-      "evidence": [
-        {
-          "url": "https://raw.githubusercontent.com/RLinf/RPent/a744bd5f128ebef3cb8c6736cf7cd98adff681f1/LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
-        }
-      ],
-      "distribution": "Optional uninitialized submodule; not included in wheel/sdist"
-    },
-    {
       "id": "roboscope-kit",
       "name": "RoboScope-Kit",
       "category": "external-code",

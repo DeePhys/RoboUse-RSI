@@ -1,27 +1,13 @@
-# Third-party components
+# 外部依赖
 
-当前通过 Git submodule 登记：
+`third_party/` 放置模型、仿真与评测环境、数据处理和模型训练工具的第三方源码。八种参考方法的实现与配置位于 [robouse_rsi/methods](../robouse_rsi/methods/README.md)。需要与原作者实现对照时，请在仓库外准备[独立复现环境](../docs/reference-baselines.md)。
 
-- [RoboDojo](https://github.com/robodojo-benchmark/RoboDojo)
-- [RoboTwin](https://github.com/RoboTwin-Platform/RoboTwin)
-- [OpenWAM](https://github.com/OpenWAM-Official/OpenWAM)
-- [RPent](https://github.com/RLinf/RPent)
+| 用途 | 依赖 |
+| --- | --- |
+| 仿真与评测 | RoboDojo、RoboTwin、RoboCasa、robosuite、LIBERO、LIBERO-PRO，以及对应的物理、规划和环境适配库 |
+| 模型与推理 | OpenWAM、π0.5（FlashVLA、OpenPI 和 RLinf 推理接口）、SAM3 |
+| 模型微调 | LLaMA-Factory |
 
-普通 clone 不会下载其内容。使用 `git submodule update --init <path>` 按需初始化。
+RoboDojo、RoboTwin 和 OpenWAM 通过 Git 子模块管理，可以单独初始化。例如，运行 `git submodule update --init --depth 1 --filter=blob:none third_party/RoboTwin` 安装 RoboTwin 源码。其他依赖按需安装，版本见[环境配置](../environment/README.md)；模型权重和数据由[资产清单](../assets/manifests/)管理。
 
-历史实验项目不作为框架级依赖保存；需要的通用实现按职责归入 RoboUse-RSI 对应模块。
-
-官方 benchmark 应放在本目录并使用各自独立环境：
-
-- `RoboDojo/`：`ROBODOJO_PYTHON`
-- `RoboTwin/`：`ROBOTWIN_PYTHON`
-
-仿真环境主体由外部项目提供；RoboUse-RSI 中少量观测与控制适配片段的来源另列于许可清单。
-
-按需初始化 RoboTwin：
-
-```bash
-git submodule update --init --depth 1 --filter=blob:none third_party/RoboTwin
-```
-
-HexaShell 和 PyRUA-Lean 的公开方法已按职责迁入 RoboUse-RSI，不需要初始化这两个项目的子模块。来源、许可证及修改说明见 [许可清单](../THIRD_PARTY_NOTICES.md)和[来源映射](../docs/provenance/integration-sources.json)；用法见 [shell 工具流程](../robouse_rsi/methods/hexa_shell/README.md) 和 [Python cells 流程](../robouse_rsi/methods/pyrua_lean/README.md)。SAM3 仍作为外部模型依赖，RoboDojo 仍作为外部 benchmark 调用。
+集成方法的原作者、版本、许可证与适配范围见[第三方许可说明](../THIRD_PARTY_NOTICES.md)。

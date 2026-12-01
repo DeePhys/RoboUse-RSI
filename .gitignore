@@ -14,9 +14,6 @@ data/
 /runs
 runs/
 
-# Historical source checkout; never imported by the runtime
-/third_party/RoboICL/
-
 # Independent benchmark and simulation dependencies (benchmark-dependencies.json)
 /third_party/*-eval/
 
