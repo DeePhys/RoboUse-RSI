@@ -6,16 +6,16 @@ from types import SimpleNamespace
 import pytest
 from external_assets import asset_file
 
+from robouse_rsi.context.memory.storage.corpus import CorpusAccess, ExperienceCorpus
+from robouse_rsi.context.memory.tool_memory import ToolMemory
+from robouse_rsi.context.protocols.layered_files import render_document
+from robouse_rsi.context.selection.recent import RecentInteractionView
 from robouse_rsi.core.decisions import ToolCall, ToolExecutionContext, ToolOutcome, ToolResult
 from robouse_rsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
 from robouse_rsi.evaluation.detection.grasp_stop import LiftGraspStop
 from robouse_rsi.execution.actions.capabilities import PolicyBinding, RobotCapabilities
 from robouse_rsi.execution.skills.policy import register_policy_skill
 from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
-from robouse_rsi.memory.protocols.layered_files import render_document
-from robouse_rsi.memory.selection.recent import RecentInteractionView
-from robouse_rsi.memory.storage.corpus import CorpusAccess, ExperienceCorpus
-from robouse_rsi.memory.tool_memory import ToolMemory
 from robouse_rsi.orchestration.workflows.exploration import ExplorationWorkflow
 
 
@@ -526,8 +526,8 @@ def test_reference_memory_and_projection_golden_values():
 
     import numpy as np
 
+    from robouse_rsi.context.protocols.layered_files import LayeredFileProtocol
     from robouse_rsi.integrations.benchmarks.control.dual_arm_primitives import back_project
-    from robouse_rsi.memory.protocols.layered_files import LayeredFileProtocol
 
     fixture = json.loads((asset_file("tests/fixtures/rpent_reference.json")).read_text())
     for item in fixture["merges"]:
@@ -543,7 +543,7 @@ def test_evidence_attaches_images_once_and_preserves_camera_references():
 
     import numpy as np
 
-    from robouse_rsi.memory.context.evidence import encode_evidence
+    from robouse_rsi.context.assembly.evidence import encode_evidence
 
     frame = np.zeros((4, 4, 3), dtype=np.uint8)
     observation = {

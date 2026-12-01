@@ -9,8 +9,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from robouse_rsi.memory.context.examples import examples_payload
-from robouse_rsi.memory.supervision_examples import load_supervision_examples
+from robouse_rsi.context.assembly.examples import examples_payload
+from robouse_rsi.context.selection.supervision_examples import load_supervision_examples
 
 ROOT = Path(__file__).resolve().parents[1]
 

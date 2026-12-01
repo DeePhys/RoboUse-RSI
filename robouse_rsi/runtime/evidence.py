@@ -5,12 +5,12 @@ import os
 from pathlib import Path
 
 from robouse_rsi.config.context import TelemetryPresentation
+from robouse_rsi.context.assembly.robocasa_telemetry import telemetry_lines as robocasa_lines
+from robouse_rsi.context.assembly.telemetry import telemetry_lines as dual_arm_lines
 from robouse_rsi.evaluation.detection.telemetry import (
     cartesian_telemetry_findings,
     telemetry_findings,
 )
-from robouse_rsi.memory.context.robocasa_telemetry import telemetry_lines as robocasa_lines
-from robouse_rsi.memory.context.telemetry import telemetry_lines as dual_arm_lines
 from robouse_rsi.utils.image.montage import write_montage
 from robouse_rsi.utils.image.png import write_png
 

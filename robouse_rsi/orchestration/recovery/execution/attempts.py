@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from robouse_rsi.memory.context.attempts import attempts_text
+from robouse_rsi.context.assembly.attempts import attempts_text
 
 
 def _load(path: str):

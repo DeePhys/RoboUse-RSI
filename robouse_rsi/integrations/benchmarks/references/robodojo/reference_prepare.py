@@ -7,6 +7,7 @@ import json
 from copy import deepcopy
 
 from robouse_rsi.config.robots.robodojo_observation import STATE_KEYS
+from robouse_rsi.context.protocols.tool_calls import omitted_interval
 from robouse_rsi.evaluation.detection.action_tracking import tracking_receipt
 from robouse_rsi.integrations.benchmarks.references.robodojo.reference_checks import (
     verify_training_manifest,
@@ -14,7 +15,6 @@ from robouse_rsi.integrations.benchmarks.references.robodojo.reference_checks im
 from robouse_rsi.integrations.benchmarks.references.robodojo.reference_observations import (
     result_observations,
 )
-from robouse_rsi.memory.protocols.tool_calls import omitted_interval
 from robouse_rsi.utils.serialization import plain
 
 

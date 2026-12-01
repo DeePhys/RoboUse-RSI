@@ -187,7 +187,7 @@ def validate_control_runtime(config, settings):
         raise ValueError("Plan control does not bind imagination")
     if settings["context"]:
         from robouse_rsi.config.memory_selection import build_selector
-        from robouse_rsi.memory.selection.trajectory import FullTrajectoryView
+        from robouse_rsi.context.selection.trajectory import FullTrajectoryView
 
         if config["agent"].get("kind") == "native_tools":
             raise ValueError("Native sessions own history; omit control.context")

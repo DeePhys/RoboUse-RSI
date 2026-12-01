@@ -38,7 +38,7 @@ def test_native_workspaces_and_exchange_do_not_follow_simulator_cwd(tmp_path):
 def test_knowledge_overwrites_preserve_executable_versions(tmp_path):
     import json
 
-    from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
+    from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
 
     store = WorkspaceKnowledge(
         tmp_path / "knowledge", access="write", frozen_root=tmp_path / "frozen"
@@ -141,7 +141,7 @@ def test_wall_limit_survives_reset_and_closes_worker(tmp_path):
 
 
 def test_test_phase_cannot_invoke_supplied_reset(tmp_path):
-    from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
+    from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
 
     WorkspaceKnowledge(
         tmp_path / "knowledge", access="write", frozen_root=tmp_path / "frozen"

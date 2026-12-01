@@ -7,6 +7,9 @@ from dataclasses import asdict, replace
 from threading import get_ident
 from typing import Any
 
+from robouse_rsi.context.assembly.strategies import ContextStrategy
+from robouse_rsi.context.assembly.types import ContextRequest, Demonstration, ModelContext
+from robouse_rsi.context.memory.episode import EpisodeInteractionMemory, InteractionMemory
 from robouse_rsi.core.ports import ActionPolicy, EnvironmentCodec
 from robouse_rsi.core.types import (
     ActionChunk,
@@ -17,9 +20,6 @@ from robouse_rsi.core.types import (
 )
 from robouse_rsi.evaluation.detection.pipeline import MonitorInput, MonitorPipeline
 from robouse_rsi.execution.actions.environment import EnvironmentExecution
-from robouse_rsi.memory.context.strategies import ContextStrategy
-from robouse_rsi.memory.context.types import ContextRequest, Demonstration, ModelContext
-from robouse_rsi.memory.episode import EpisodeInteractionMemory, InteractionMemory
 from robouse_rsi.orchestration.recovery.planning.pipeline import (
     InterventionPipeline,
     InterventionRequest,

@@ -5,8 +5,8 @@
   "train": {
     "shots": 1,
     "blocks_per_demonstration": 12,
-    "selector": "The starts below are authoritative. For new settings, use the deterministic selector implemented in robouse_rsi.memory.ingestion.reference_build.select_starts.",
-    "implementation": "robouse_rsi.memory.ingestion.reference_build.select_starts"
+    "selector": "The starts below are authoritative. For new settings, use the deterministic selector implemented in robouse_rsi.integrations.benchmarks.references.robodojo.reference_build.select_starts.",
+    "implementation": "robouse_rsi.integrations.benchmarks.references.robodojo.reference_build.select_starts"
   },
   "live": {
     "retained_blocks": 12,

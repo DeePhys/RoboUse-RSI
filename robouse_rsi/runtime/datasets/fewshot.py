@@ -27,7 +27,7 @@ import os
 import re
 import shutil
 
-from robouse_rsi.memory.context.examples import pass_example_text, repair_example_text
+from robouse_rsi.context.assembly.examples import pass_example_text, repair_example_text
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 GOOD_STOPS = {

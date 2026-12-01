@@ -7,7 +7,7 @@ RoboUse-RSI adaptation: synchronous verified feedback and bounded local recovery
 
 from pathlib import Path
 
-from robouse_rsi.memory.context.decision import decision_payload
+from robouse_rsi.context.assembly.decision import decision_payload
 from robouse_rsi.utils.validation.schema import validate_json_result
 
 

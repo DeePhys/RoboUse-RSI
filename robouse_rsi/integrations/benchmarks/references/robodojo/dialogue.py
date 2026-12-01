@@ -10,12 +10,12 @@ from pathlib import Path
 
 from robouse_rsi.config.image_profiles import image_encoding
 from robouse_rsi.config.robots.robodojo_observation import CAMERAS
+from robouse_rsi.context.assembly.observation_images import image_layout_content
+from robouse_rsi.context.assembly.reference_messages import tool_reference_messages
+from robouse_rsi.context.protocols.tool_calls import omitted_interval
 from robouse_rsi.integrations.benchmarks.references.robodojo.reference_prepare import (
     prepare_tool_reference,
 )
-from robouse_rsi.memory.context.observation_images import image_layout_content
-from robouse_rsi.memory.context.reference_messages import tool_reference_messages
-from robouse_rsi.memory.protocols.tool_calls import omitted_interval
 from robouse_rsi.utils.image.processing import image_size, prompt_image
 
 
@@ -174,7 +174,7 @@ def build_reference_context(
                 raise ValueError("TRAIN head calibration image differs from prompt head image")
     live_calibration = None
     if config.include_head_calibration:
-        from robouse_rsi.memory.context.camera_prompt import (
+        from robouse_rsi.context.assembly.camera_prompt import (
             calibration_content,
             calibration_conventions,
         )

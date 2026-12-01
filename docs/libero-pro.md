@@ -49,6 +49,6 @@ LIBERO-PRO 适配器提供图像、状态、标定反投影与 OSC 原语。模�
 | 生命周期与任务选择 | [libero.py](../robouse_rsi/integrations/benchmarks/libero.py) |
 | 公共环境协议 | [Benchmark 指南](../robouse_rsi/integrations/benchmarks/README.md) |
 | 模型和原语服务 | [服务指南](../robouse_rsi/runtime/services/README.md) |
-| 经验选择与冻结 | [Memory](../robouse_rsi/memory/README.md) |
+| 经验选择与冻结 | [Memory](../robouse_rsi/context/README.md) |
 
 `libero_pro` 与标准 `libero` 分开注册。它们的依赖、任务集和策略权重不能仅通过改名互换；标准 LIBERO 方法入口见 [EMERGE-Policy](../robouse_rsi/methods/emerge_policy/README.md) 和 [EmbodiedEVO](../robouse_rsi/methods/embodied_evo/README.md)。

@@ -8,12 +8,12 @@ import pytest
 
 from robouse_rsi.cli.dispatch import run
 from robouse_rsi.config.pipeline import PipelineConfig
+from robouse_rsi.context.assembly.strategies import ICLContextStrategy
+from robouse_rsi.context.assembly.types import ContextRequest
+from robouse_rsi.context.memory.definition.unit import GapView, UnitView
+from robouse_rsi.context.memory.episode import InteractionMemory
+from robouse_rsi.context.memory.trajectory import TrajectoryMemory
 from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
-from robouse_rsi.memory.context.strategies import ICLContextStrategy
-from robouse_rsi.memory.context.types import ContextRequest
-from robouse_rsi.memory.definition.unit import GapView, UnitView
-from robouse_rsi.memory.episode import InteractionMemory
-from robouse_rsi.memory.trajectory import TrajectoryMemory
 from robouse_rsi.methods.robo_icl.memory import AnchoredInteractionMemory
 from robouse_rsi.orchestration.assembly.pipeline import build_memory
 

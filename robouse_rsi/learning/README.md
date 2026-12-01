@@ -19,7 +19,7 @@ HarnessVLA 的 `components.exploration.learning.distiller` 可以选择 `{role: 
 
 ## 主 Agent 内完成学习
 
-Learning 的功能还可以由正在执行任务的 Agent 承担：读取交互经历，生成或修订 Skill/Lesson，再调用 knowledge.write。这条路径使用 memory/knowledge 的权限、版本和冻结机制，不强制调用独立 ExperienceLearner，也不经过其特定的草稿 frontmatter 校验。knowledge.write 本身仅保存内容；生成与修订内容的决策才是 Learning。
+Learning 的功能还可以由正在执行任务的 Agent 承担：读取交互经历，生成或修订 Skill/Lesson，再调用 knowledge.write。这条路径使用 [context/knowledge/](../context/knowledge/) 的权限、版本和冻结机制，不强制调用独立 ExperienceLearner，也不经过其特定的草稿 frontmatter 校验。knowledge.write 本身仅保存内容；生成与修订内容的决策才是 Learning。
 
 例如 EmbodiedEVO 使用这条路径。配置入口见 [EmbodiedEVO](../methods/embodied_evo/README.md)。程序和模型都可以调用相同操作，不要求五个功能各自拥有独立 Agent。
 

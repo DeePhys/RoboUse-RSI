@@ -6,6 +6,8 @@ import pytest
 from external_assets import asset_file
 
 from robouse_rsi.config.services import parse_services
+from robouse_rsi.context.assembly.strategies import ICLContextStrategy
+from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.core.types import (
     Action,
@@ -18,8 +20,6 @@ from robouse_rsi.core.types import (
 from robouse_rsi.execution.actions.episode import EpisodeRunner
 from robouse_rsi.integrations.models.http import LocalPi05Adapter
 from robouse_rsi.integrations.providers.judge_contracts import SessionInput
-from robouse_rsi.memory.context.strategies import ICLContextStrategy
-from robouse_rsi.memory.episode import InteractionMemory
 from robouse_rsi.runtime.services import (
     AdapterRegistry,
     RoleBinding,
@@ -318,8 +318,8 @@ def test_episode_runner_through_services_keeps_memory_and_monitor():
 
 
 def test_vlm_uses_service_and_retains_json_retry():
+    from robouse_rsi.context.assembly.diagnosis import VlmDiagnosisInput
     from robouse_rsi.evaluation.detection.vlm import call_vlm
-    from robouse_rsi.memory.context.diagnosis import VlmDiagnosisInput
 
     def response(text):
         return {"choices": [{"message": {"content": text}}]}

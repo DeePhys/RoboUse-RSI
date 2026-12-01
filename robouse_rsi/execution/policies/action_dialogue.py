@@ -16,15 +16,15 @@ from uuid import uuid4
 import numpy as np
 
 from robouse_rsi.config.image_profiles import image_encoding
+from robouse_rsi.context.assembly.cache import history_breakpoints, observation_end
+from robouse_rsi.context.assembly.observation_images import camera_input_parts
+from robouse_rsi.context.memory.trajectory import TrajectoryMemory
 from robouse_rsi.execution.policies.model_session import ModelSession
 from robouse_rsi.execution.policies.requests import BudgetExceeded
 from robouse_rsi.integrations.providers.responses_protocol import (
     canonical_tool_history,
     without_reasoning_replay,
 )
-from robouse_rsi.memory.context.cache import history_breakpoints, observation_end
-from robouse_rsi.memory.context.observation_images import camera_input_parts
-from robouse_rsi.memory.trajectory import TrajectoryMemory
 from robouse_rsi.utils.image.processing import prompt_image
 from robouse_rsi.utils.serialization import plain
 

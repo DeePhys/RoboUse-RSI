@@ -1,10 +1,10 @@
 """Resolve a memory selector; old strategy names remain configuration aliases."""
 
-from robouse_rsi.utils.plugins import load_factory
+from robouse_rsi.utils.plugins import canonical_factory_path, load_factory
 
 SELECTORS = {
-    "full": "robouse_rsi.memory.selection.trajectory:FullTrajectoryView",
-    "recent": "robouse_rsi.memory.selection.recent:RecentInteractionView",
+    "full": "robouse_rsi.context.selection.trajectory:FullTrajectoryView",
+    "recent": "robouse_rsi.context.selection.recent:RecentInteractionView",
     "anchored": "robouse_rsi.methods.robo_icl.memory:AnchoredTrajectoryView",
 }
 
@@ -32,7 +32,7 @@ def selector_spec(settings):
         raise ValueError("Memory selector requires factory and optional settings")
     if not isinstance(spec.get("factory"), str) or not isinstance(spec.get("settings", {}), dict):
         raise ValueError("Memory selector requires a factory path and settings object")
-    return spec
+    return {**spec, "factory": canonical_factory_path(spec["factory"])}
 
 
 def build_selector(settings):

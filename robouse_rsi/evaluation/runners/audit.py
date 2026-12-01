@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from robouse_rsi.config.services import parse_services
-from robouse_rsi.memory.context.posthoc import audit_payload
+from robouse_rsi.context.assembly.posthoc import audit_payload
 from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 from robouse_rsi.runtime.services.generation import generate_structured
 

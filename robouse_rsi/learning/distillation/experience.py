@@ -2,8 +2,8 @@
 
 import json
 
+from robouse_rsi.context.protocols.layered_files import LayeredFileProtocol, safe_name
 from robouse_rsi.learning.validation import draft_schema, validate_drafts
-from robouse_rsi.memory.protocols.layered_files import LayeredFileProtocol, safe_name
 
 
 class ExperienceDistiller:

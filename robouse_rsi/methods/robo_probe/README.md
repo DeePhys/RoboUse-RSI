@@ -54,7 +54,7 @@ robouse-rsi ui
 
 在阶段事件中展开模型调用查看目标，再对照规划结果、实际运动和环境反馈。任务成功以原生评分为准；一次目标到达不等于整个任务完成。
 
-[来源与修改说明](../../../THIRD_PARTY_NOTICES.md#roboprobe) · [Memory](../../memory/README.md) · [方法扩展](../README.md)
+[来源与修改说明](../../../THIRD_PARTY_NOTICES.md#roboprobe) · [Memory](../../context/README.md) · [方法扩展](../README.md)
 
 ## 来源与实现范围
 

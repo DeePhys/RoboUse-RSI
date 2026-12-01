@@ -6,6 +6,8 @@ from pathlib import Path
 
 from robouse_rsi.config.agent import validate_config
 from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.context.memory.storage.corpus import CorpusAccess, ExperienceCorpus
+from robouse_rsi.context.memory.tool_memory import ToolMemory
 from robouse_rsi.core.decisions import Capability, ToolOutcome
 from robouse_rsi.execution.actions.capabilities import RobotCapabilities, register_primitive
 from robouse_rsi.execution.policies.bindings import bind_policy
@@ -13,8 +15,6 @@ from robouse_rsi.execution.skills.policy import register_policy_skill
 from robouse_rsi.execution.tools import ModelAPI
 from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
 from robouse_rsi.execution.tools.experience import register_experience_tools
-from robouse_rsi.memory.storage.corpus import CorpusAccess, ExperienceCorpus
-from robouse_rsi.memory.tool_memory import ToolMemory
 from robouse_rsi.orchestration.agents import ModelAgent
 from robouse_rsi.orchestration.assembly.components import AgentComponents
 from robouse_rsi.orchestration.assembly.decision import agent_policy
@@ -123,7 +123,7 @@ def build_agent(config, services, tools):
 
 def build_context(config, services, memory):
     from robouse_rsi.config.extensions import build_extension
-    from robouse_rsi.memory.context.builder import MemoryContext
+    from robouse_rsi.context.assembly.builder import MemoryContext
 
     spec = config.get("context_builder")
     if spec is None:
@@ -257,8 +257,8 @@ def build_memory(config, tools, directory):
         ),
     )
     if "knowledge" in config and "code_session" not in config:
+        from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
         from robouse_rsi.execution.tools.knowledge import register_knowledge_tools
-        from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 
         knowledge = dict(config["knowledge"])
         publication = knowledge.pop("publication", "agent")
@@ -292,8 +292,8 @@ def _configure_verification(config, services, workflow):
     verification_key = "emerge" if "emerge" in config else "verification"
     if verification_key not in config:
         return None, None
+    from robouse_rsi.context.knowledge.documents import SkillsLoader
     from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
-    from robouse_rsi.memory.knowledge.documents import SkillsLoader
 
     settings = dict(config[verification_key])
     orchestration = settings.pop("orchestration", None)
@@ -322,10 +322,10 @@ def attach_code_session(config, agent, tools, robot, environment, directory):
     if "code_session" not in config:
         return agent
     from robouse_rsi.config.knowledge import knowledge_settings
+    from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
     from robouse_rsi.execution.code.configuration import code_session_options
     from robouse_rsi.execution.code.session import PersistentCodeSession, SessionAgent
     from robouse_rsi.execution.tools.knowledge import register_knowledge_tools
-    from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 
     environment_service = config["bindings"][config.get("environment_role", "environment")][
         "service"

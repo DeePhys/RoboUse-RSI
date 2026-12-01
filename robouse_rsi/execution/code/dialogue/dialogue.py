@@ -23,12 +23,12 @@ from types import SimpleNamespace
 from typing import Any
 from uuid import uuid4
 
+from robouse_rsi.context.memory.conversation import ConversationMemory
 from robouse_rsi.core.recording import current_sink, recording_scope
 from robouse_rsi.execution.code.dialogue.model import DialogueModel
 from robouse_rsi.execution.code.dialogue.toolkit import ArmToolkit
 from robouse_rsi.execution.code.primitives.cells import ArmResult
 from robouse_rsi.integrations.providers.code_protocol import _resize_png, image_part, openai_tools
-from robouse_rsi.memory.conversation import ConversationMemory
 from robouse_rsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
 
 #: Retries of one chat request on transport / 5xx / 429 errors.

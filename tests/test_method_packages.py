@@ -12,10 +12,10 @@ from test_agent_capabilities import Script, World, build
 from robouse_rsi.config.agent import validate_config
 from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.config.method import load_method, prepare_method
+from robouse_rsi.context.memory.tool_memory import ToolMemory
+from robouse_rsi.context.selection.recent import RecentInteractionView
 from robouse_rsi.core.decisions import Decision, ToolCall
 from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
-from robouse_rsi.memory.selection.recent import RecentInteractionView
-from robouse_rsi.memory.tool_memory import ToolMemory
 from robouse_rsi.methods.catalog import METHOD_ALIASES, METHODS_ROOT, available, create, describe
 from robouse_rsi.orchestration.agents.policies import DecisionPolicy
 from robouse_rsi.orchestration.registry import builtin_methods

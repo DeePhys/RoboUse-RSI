@@ -66,8 +66,8 @@ def test_clone_roboicl_can_override_anchor_without_touching_core(tmp_path, monke
     from test_trajectory_memory import interaction
 
     import robouse_rsi.methods
-    from robouse_rsi.memory.definition.unit import UnitView
-    from robouse_rsi.memory.episode import InteractionMemory
+    from robouse_rsi.context.memory.definition.unit import UnitView
+    from robouse_rsi.context.memory.episode import InteractionMemory
 
     directory = create("my_anchors", source="robo_icl", root=tmp_path)
     (
@@ -111,7 +111,7 @@ def test_icl_rejects_selector_missing_replay_hooks(tmp_path):
     recipe["extends"] = str(METHODS_ROOT / "template.yaml")
     recipe["runtime"]["config_file"] = str(METHODS_ROOT / "robo_icl/runtime.yaml")
     recipe["components"]["memory"] = {
-        "factory": "robouse_rsi.memory.selection.recent:RecentInteractionView",
+        "factory": "robouse_rsi.context.selection.recent:RecentInteractionView",
         "settings": {"count": 2},
     }
     with pytest.raises(ValueError, match="Trajectory selector"):

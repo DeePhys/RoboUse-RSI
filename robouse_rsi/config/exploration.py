@@ -3,7 +3,7 @@
 from copy import deepcopy
 
 from robouse_rsi.config.agent import validate_config
-from robouse_rsi.memory.protocols.layered_files import safe_name
+from robouse_rsi.context.protocols.layered_files import safe_name
 
 
 def validate_exploration(config):

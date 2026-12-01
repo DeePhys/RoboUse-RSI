@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from robouse_rsi.context.assembly.evidence import encode_evidence
 from robouse_rsi.core.types import Action, ActionChunk
 from robouse_rsi.integrations.benchmarks.codecs.libero import LiberoCodec
 from robouse_rsi.integrations.benchmarks.control.libero_bridge import (
@@ -13,7 +14,6 @@ from robouse_rsi.integrations.benchmarks.control.libero_bridge import (
 )
 from robouse_rsi.integrations.models.observation import policy_observation
 from robouse_rsi.integrations.models.pi05_libero import decode_actions, encode_observation
-from robouse_rsi.memory.context.evidence import encode_evidence
 
 
 def environment():

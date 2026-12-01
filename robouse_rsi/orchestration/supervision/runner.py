@@ -16,11 +16,11 @@ from threading import get_ident
 
 from robouse_rsi.config.context import ReviewHistory, ReviewPresentation
 from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.context.memory.episode import InteractionMemory
+from robouse_rsi.context.selection.reviews import review_history
 from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, MonitorResult
 from robouse_rsi.execution.policies.supervised import SupervisedPolicy
 from robouse_rsi.execution.tools import ModelAPI
-from robouse_rsi.memory.episode import InteractionMemory
-from robouse_rsi.memory.selection.reviews import review_history
 from robouse_rsi.orchestration.agents import StructuredAgent
 from robouse_rsi.orchestration.recovery.planning.pipeline import (
     InterventionPipeline,
@@ -562,8 +562,8 @@ def run_episode(
         raise ValueError("one_shot and bounded must be booleans")
     examples = None
     if one_shot:
-        from robouse_rsi.memory.context.examples import examples_payload
-        from robouse_rsi.memory.supervision_examples import load_supervision_examples
+        from robouse_rsi.context.assembly.examples import examples_payload
+        from robouse_rsi.context.selection.supervision_examples import load_supervision_examples
 
         if not task or not supervision.get("fewshot_bank"):
             raise ValueError("one_shot requires task and fewshot_bank")

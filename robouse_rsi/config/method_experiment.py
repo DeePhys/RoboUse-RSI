@@ -41,8 +41,8 @@ COMPONENT_NAMES = {
         "window_supervision": "robouse_rsi.orchestration.workflows.window_supervision:WindowSupervisionWorkflow",
     },
     "memory": {
-        "full": "robouse_rsi.memory.selection.trajectory:FullTrajectoryView",
-        "recent": "robouse_rsi.memory.selection.recent:RecentInteractionView",
+        "full": "robouse_rsi.context.selection.trajectory:FullTrajectoryView",
+        "recent": "robouse_rsi.context.selection.recent:RecentInteractionView",
     },
 }
 

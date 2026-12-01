@@ -24,9 +24,9 @@
 
 """RoboICL anchor selection; override schedule() to choose different anchor steps."""
 
-from robouse_rsi.memory.episode import InteractionMemory
-from robouse_rsi.memory.selection.sparse import SparseTrajectoryView
-from robouse_rsi.memory.trajectory import TrajectoryMemory
+from robouse_rsi.context.memory.episode import InteractionMemory
+from robouse_rsi.context.memory.trajectory import TrajectoryMemory
+from robouse_rsi.context.selection.sparse import SparseTrajectoryView
 
 
 class AnchoredTrajectoryView(SparseTrajectoryView):

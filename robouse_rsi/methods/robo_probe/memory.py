@@ -1,6 +1,6 @@
 """RoboProbe history selection. Override select_indices() to change retained turns."""
 
-from robouse_rsi.memory.selection.indices import IndexSelection
+from robouse_rsi.context.selection.indices import IndexSelection
 
 
 class HistorySelection(IndexSelection):

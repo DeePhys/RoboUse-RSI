@@ -7,6 +7,9 @@ import os
 from copy import deepcopy
 
 from robouse_rsi.config.icl import load_config
+from robouse_rsi.context.assembly.cache import anchored_breakpoints
+from robouse_rsi.context.assembly.image_budget import assert_image_budget, reference_image_count
+from robouse_rsi.context.memory.trajectory import TrajectoryMemory
 from robouse_rsi.execution.policies.action_dialogue import ActionDialogue
 from robouse_rsi.integrations.benchmarks.observations.action_dialogue import RoboDojoObservations
 from robouse_rsi.integrations.benchmarks.references.robodojo.dialogue import (
@@ -14,9 +17,6 @@ from robouse_rsi.integrations.benchmarks.references.robodojo.dialogue import (
     load_reference,
     restore_reference_checks,
 )
-from robouse_rsi.memory.context.cache import anchored_breakpoints
-from robouse_rsi.memory.context.image_budget import assert_image_budget, reference_image_count
-from robouse_rsi.memory.trajectory import TrajectoryMemory
 from robouse_rsi.methods.robo_icl.memory import AnchoredTrajectoryMemory
 from robouse_rsi.methods.robo_icl.prompt_rendering import control_prompt
 from robouse_rsi.robotics.representations.conversion import convert_action_tensor, validate_actions

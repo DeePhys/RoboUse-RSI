@@ -9,16 +9,16 @@ import pytest
 
 from robouse_rsi.config.context import ReviewPresentation
 from robouse_rsi.config.image_profiles import image_encoding
-from robouse_rsi.integrations.benchmarks.references.robodojo.reference_prepare import (
-    prepare_tool_reference,
-)
-from robouse_rsi.integrations.providers.responses_protocol import to_wire_payload
-from robouse_rsi.memory.context.cache import (
+from robouse_rsi.context.assembly.cache import (
     anchored_breakpoints,
     history_breakpoints,
     observation_end,
 )
-from robouse_rsi.memory.context.reference_messages import tool_reference_messages
+from robouse_rsi.context.assembly.reference_messages import tool_reference_messages
+from robouse_rsi.integrations.benchmarks.references.robodojo.reference_prepare import (
+    prepare_tool_reference,
+)
+from robouse_rsi.integrations.providers.responses_protocol import to_wire_payload
 from robouse_rsi.orchestration.supervision.context import review_payload
 from robouse_rsi.utils.image.processing import encode_camera_rgb, image_size
 
@@ -187,7 +187,7 @@ def test_image_layout_preserves_native_dimensions_and_order():
     from PIL import Image
 
     from robouse_rsi.config.image_profiles import TRIPTYCH_CAMERA_ORDER
-    from robouse_rsi.memory.context.observation_images import camera_input_parts
+    from robouse_rsi.context.assembly.observation_images import camera_input_parts
 
     colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255)]
     images = {

@@ -3,7 +3,7 @@
 from copy import copy
 from dataclasses import replace
 
-from robouse_rsi.memory.context.evidence import encode_evidence
+from robouse_rsi.context.assembly.evidence import encode_evidence
 from robouse_rsi.orchestration.agents.native_tools import NativeToolAgent
 
 

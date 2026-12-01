@@ -7,8 +7,8 @@ from pathlib import Path
 from threading import Event
 
 from robouse_rsi.config.campaign import validate_campaign
+from robouse_rsi.context.knowledge.publication import CampaignKnowledge
 from robouse_rsi.core.campaign import TrialResult
-from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
 from robouse_rsi.orchestration.registry import builtin_methods
 from robouse_rsi.utils.io.json import atomic_json
 

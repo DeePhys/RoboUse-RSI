@@ -3,6 +3,9 @@ import unittest
 from pathlib import Path
 
 from robouse_rsi.config.pipeline import PipelineConfig
+from robouse_rsi.context.assembly.strategies import ICLContextStrategy
+from robouse_rsi.context.memory.episode import EpisodeInteractionMemory
+from robouse_rsi.context.selection.interaction import UniformInteractionSelector
 from robouse_rsi.core.types import (
     Action,
     ActionChunk,
@@ -15,9 +18,6 @@ from robouse_rsi.core.types import (
 from robouse_rsi.evaluation.detection.pipeline import MonitorInput, MonitorPipeline
 from robouse_rsi.execution.actions.episode import EpisodeRunner
 from robouse_rsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
-from robouse_rsi.memory.context.strategies import ICLContextStrategy
-from robouse_rsi.memory.episode import EpisodeInteractionMemory
-from robouse_rsi.memory.selection.interaction import UniformInteractionSelector
 from robouse_rsi.orchestration.assembly.pipeline import build_context, build_memory
 
 

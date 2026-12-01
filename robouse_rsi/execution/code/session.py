@@ -67,7 +67,7 @@ class PersistentCodeSession:
         self.last_observation = None
         if knowledge is None:
             # Compatibility for direct callers; normal assembly injects the store.
-            from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
+            from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
 
             knowledge = WorkspaceKnowledge(
                 knowledge_root, access=knowledge_access, frozen_root=frozen_root

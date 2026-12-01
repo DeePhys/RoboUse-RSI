@@ -46,12 +46,12 @@ export QWEN_PORTS=8301
 | 创建回合、同场景 control/treatment、队列与 lane | `orchestration/supervision/driver.sh`、`orchestration/supervision/supervisor.py` |
 | 模型加载与策略推理 | `integrations/models/`、`integrations/models/servers/`、`integrations/transport/inference/` |
 | 环境生命周期、动作与观测 | `runtime/hosts/` 组合 `integrations/benchmarks/` |
-| 历史相机帧、动作遥测和 montage | `memory/context/telemetry.py`、`utils/image/montage.py`、`cli/tools_commands.py` |
+| 历史相机帧、动作遥测和 montage | `context/assembly/telemetry.py`、`utils/image/montage.py`、`cli/tools_commands.py` |
 | 风险评分、遥测规则与模型异常处理 | `evaluation/detection/screener.py`；`evaluation/runners/screening.py` 负责文件 I/O 和 GPU lease |
 | VLM 判定、计划与上下文续接 | `integrations/providers/`、`config/prompts/`，由 driver 编排 |
 | 动作能力与参数验证 | `execution.tools.ModelAPI`；原生执行在 `integrations/benchmarks/control/` |
-| 经验检索、示范、修复记录 | `memory/selection/`；用户数据在 `data/memory/` |
-| 示例构建、待审经验草稿 | `memory/ingestion/`、`memory/storage/` |
+| 经验检索、示范、修复记录 | `context/selection/`；用户数据在 `data/memory/` |
+| 示例构建、待审经验草稿 | `context/memory/ingestion/`、`context/memory/storage/` |
 
 模型只拿相机图像、关节/末端/夹爪状态、已执行动作与反馈。任务成功信号和物体真值由 harness 用于结束回合与统计，不注入模型提示。
 

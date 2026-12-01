@@ -8,12 +8,12 @@ from threading import Event
 from uuid import uuid4
 
 from robouse_rsi.config.exploration import validate_exploration
+from robouse_rsi.context.assembly.evidence import encode_evidence
+from robouse_rsi.context.memory.storage.corpus import ExperienceCorpus
 from robouse_rsi.core.exploration import AttemptResult
 from robouse_rsi.core.types import EpisodeResult
 from robouse_rsi.learning.assembly import build_learner
 from robouse_rsi.learning.validation import validate_drafts
-from robouse_rsi.memory.context.evidence import encode_evidence
-from robouse_rsi.memory.storage.corpus import ExperienceCorpus
 from robouse_rsi.orchestration.assembly.agent import (
     assemble,
     save_agent_artifacts,

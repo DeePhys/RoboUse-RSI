@@ -33,12 +33,12 @@ from robouse_rsi.config.paths import CODE, CONFIG
 from robouse_rsi.config.paths import data_root as get_data_root
 from robouse_rsi.config.paths import results_root as get_results_root
 from robouse_rsi.config.reference_setting import load_reference_setting, reference_record
+from robouse_rsi.context.assembly.image_budget import anchored_image_budget, reference_image_count
 from robouse_rsi.integrations.benchmarks.dependencies import source_lock, verify_submodules
 from robouse_rsi.integrations.providers.responses_protocol import (
     validate_api_mode,
     validate_endpoint,
 )
-from robouse_rsi.memory.context.image_budget import anchored_image_budget, reference_image_count
 from robouse_rsi.runtime.hosts.robodojo_imports import python_paths
 from robouse_rsi.utils.hashing import file_sha256 as sha
 from robouse_rsi.utils.redaction import redact
@@ -558,7 +558,7 @@ def run_from_options(args):
         "arguments": redact(vars(args)),
         "memory_strategy": args.memory_strategy,
         "memory_backend": (
-            "robouse_rsi.memory.trajectory.TrajectoryMemory"
+            "robouse_rsi.context.memory.trajectory.TrajectoryMemory"
             if selector or args.memory_strategy == "full"
             else "robouse_rsi.methods.robo_icl.memory.AnchoredTrajectoryMemory"
         ),

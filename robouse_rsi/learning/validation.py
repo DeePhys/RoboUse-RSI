@@ -2,7 +2,7 @@
 
 import jsonschema
 
-from robouse_rsi.memory.protocols.layered_files import LayeredFileProtocol, safe_name
+from robouse_rsi.context.protocols.layered_files import LayeredFileProtocol, safe_name
 from robouse_rsi.utils.validation.schema import object_schema
 
 

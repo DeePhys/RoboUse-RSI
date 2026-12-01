@@ -86,10 +86,10 @@ def fewshot(argv=None):
     import os
 
     from robouse_rsi.config.memory import defaults, fewshot_root
-    from robouse_rsi.memory.context.examples import examples_text
-    from robouse_rsi.memory.ingestion.examples import load_examples
-    from robouse_rsi.memory.selection.fewshot_select import pick
-    from robouse_rsi.memory.supervision_examples import load_supervision_examples
+    from robouse_rsi.context.assembly.examples import examples_text
+    from robouse_rsi.context.memory.ingestion.examples import load_examples
+    from robouse_rsi.context.selection.fewshot_select import pick
+    from robouse_rsi.context.selection.supervision_examples import load_supervision_examples
 
     bank = fewshot_root(os.environ)
     examples = load_examples(bank)
@@ -247,10 +247,10 @@ def select(argv=None):
     import os
 
     from robouse_rsi.config.memory import bank_root
-    from robouse_rsi.memory.context.experience import experience_text
-    from robouse_rsi.memory.definition.query import MemoryQuery, MemoryScope
-    from robouse_rsi.memory.ingestion.experience import load_experiences
-    from robouse_rsi.memory.retrieval.experience import retrieve, visible_entries
+    from robouse_rsi.context.assembly.experience import experience_text
+    from robouse_rsi.context.memory.definition.query import MemoryQuery, MemoryScope
+    from robouse_rsi.context.memory.ingestion.experience import load_experiences
+    from robouse_rsi.context.retrieval.experience import retrieve, visible_entries
 
     scopes = [MemoryScope()]
     if options.task:
@@ -288,8 +288,8 @@ def corpus(argv=None):
     parser.add_argument("--root", required=True, type=Path)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
-    from robouse_rsi.memory.knowledge.corpus import import_corpus
-    from robouse_rsi.memory.storage.corpus import ExperienceCorpus
+    from robouse_rsi.context.knowledge.corpus import import_corpus
+    from robouse_rsi.context.memory.storage.corpus import ExperienceCorpus
 
     if args.operation == "import":
         if args.output is None:

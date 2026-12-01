@@ -1,8 +1,8 @@
 """Independent verification of prerequisites, execution and goal completion."""
 
+from robouse_rsi.context.assembly.decision import evidence_payload
 from robouse_rsi.core.decisions import DecisionInput
 from robouse_rsi.evaluation.verification.prompts import VERIFICATION
-from robouse_rsi.memory.context.decision import evidence_payload
 from robouse_rsi.utils.validation.schema import validate_json_result
 
 

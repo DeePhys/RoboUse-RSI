@@ -4,6 +4,8 @@ from collections.abc import Mapping
 from copy import deepcopy
 from threading import Event, get_ident
 
+from robouse_rsi.context.assembly.builder import MemoryContext
+from robouse_rsi.context.interfaces import ContextBuilder, InteractionMemory
 from robouse_rsi.core.decisions import (
     Decision,
     DecisionInput,
@@ -13,8 +15,6 @@ from robouse_rsi.core.decisions import (
 )
 from robouse_rsi.core.workflows import AgentRunResult
 from robouse_rsi.execution.interfaces import ToolAccess
-from robouse_rsi.memory.context.builder import MemoryContext
-from robouse_rsi.memory.interfaces import ContextBuilder, InteractionMemory
 from robouse_rsi.orchestration.interfaces import Agent, Workflow
 
 
@@ -47,7 +47,7 @@ class AgentRunner:
             episode_done,
         )
         if memory is None:
-            from robouse_rsi.memory.tool_memory import ToolMemory
+            from robouse_rsi.context.memory.tool_memory import ToolMemory
 
             memory = ToolMemory()
         self.memory = memory

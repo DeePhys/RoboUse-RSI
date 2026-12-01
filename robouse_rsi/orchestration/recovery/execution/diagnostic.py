@@ -45,6 +45,7 @@ from typing import Any
 
 import numpy as np
 
+from robouse_rsi.context.assembly.diagnosis import VlmDiagnosisInput
 from robouse_rsi.evaluation.detection.vlm import call_vlm
 from robouse_rsi.evaluation.runners.branching import (
     RethinkEvalConfig,
@@ -60,7 +61,6 @@ from robouse_rsi.evaluation.runners.robocasa import (
 from robouse_rsi.integrations.benchmarks.observations.robocasa import prepare_observation
 from robouse_rsi.integrations.benchmarks.rendering.cameras import render_camera_512
 from robouse_rsi.integrations.benchmarks.state.robocasa import load_snapshot
-from robouse_rsi.memory.context.diagnosis import VlmDiagnosisInput
 from robouse_rsi.orchestration.recovery.execution.replay import build_env_and_cfg, restore_anchor
 
 

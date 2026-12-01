@@ -13,8 +13,8 @@ def dump(path, value):
 
 
 def test_telemetry_separates_missing_measurements_from_measured_discrepancy():
+    from robouse_rsi.context.assembly.telemetry import telemetry_lines
     from robouse_rsi.evaluation.detection.telemetry import telemetry_findings
-    from robouse_rsi.memory.context.telemetry import telemetry_lines
 
     assert telemetry_findings([{}]) == []
     assert telemetry_findings([{"moved_cm": [None, 0]}]) == []

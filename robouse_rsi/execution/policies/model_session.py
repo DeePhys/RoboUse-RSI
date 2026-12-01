@@ -12,6 +12,7 @@ import time
 from copy import deepcopy
 from pathlib import Path
 
+from robouse_rsi.context.assembly.observation_images import validate_prompt_image
 from robouse_rsi.execution.policies.requests import BudgetExceeded
 from robouse_rsi.integrations.providers.responses_http import RequestTransportError
 from robouse_rsi.integrations.providers.responses_protocol import (
@@ -21,7 +22,6 @@ from robouse_rsi.integrations.providers.responses_protocol import (
     validate_endpoint,
     without_reasoning_replay,
 )
-from robouse_rsi.memory.context.observation_images import validate_prompt_image
 from robouse_rsi.runtime.recording.policy import PolicyRecording
 
 

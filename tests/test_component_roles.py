@@ -232,7 +232,7 @@ def test_motion_rejects_invalid_limits(setting):
     "metadata", ['{"Emerge":{"requires":{"bins":["missing"]}}}', '{"robouse_rsi": []}', "invalid"]
 )
 def test_skill_metadata_cannot_silently_drop_requirements(tmp_path, metadata):
-    from robouse_rsi.memory.knowledge.documents import SkillsLoader
+    from robouse_rsi.context.knowledge.documents import SkillsLoader
 
     path = tmp_path / "skills/checked/SKILL.md"
     path.parent.mkdir(parents=True)

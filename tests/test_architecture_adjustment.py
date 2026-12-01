@@ -160,7 +160,7 @@ def test_shutdown_timeout_preserves_active_resource_then_closes_on_owner_thread(
 
 def test_generic_agent_can_use_workspace_knowledge(tmp_path):
     from robouse_rsi.config.agent import validate_config
-    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.context.knowledge.publication import CampaignKnowledge
 
     config = json.loads(asset_file("robouse_rsi/config/embodied_evo.example.json").read_text())
     config["method"] = {"name": "agent"}
@@ -277,7 +277,7 @@ def test_unsupported_training_archive_is_rejected_without_rewriting(tmp_path, mo
 
 
 def test_campaign_knowledge_provider_is_injected_without_new_content_store(tmp_path):
-    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.context.knowledge.publication import CampaignKnowledge
 
     events = []
 

@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 
 from robouse_rsi.config.method import prepare_method
-from robouse_rsi.memory.conversation import ConversationMemory
-from robouse_rsi.memory.definition.protocol import UnsupportedMemoryFormat
-from robouse_rsi.memory.definition.unit import MemoryEvent, TypedContent
-from robouse_rsi.memory.selection.indices import IndexedTrajectoryView, IndexSelection
-from robouse_rsi.memory.trajectory import TrajectoryMemory
+from robouse_rsi.context.memory.conversation import ConversationMemory
+from robouse_rsi.context.memory.definition.protocol import UnsupportedMemoryFormat
+from robouse_rsi.context.memory.definition.unit import MemoryEvent, TypedContent
+from robouse_rsi.context.memory.trajectory import TrajectoryMemory
+from robouse_rsi.context.selection.indices import IndexedTrajectoryView, IndexSelection
 from robouse_rsi.methods.catalog import METHODS_ROOT
 
 
@@ -91,8 +91,8 @@ def test_roboprobe_memory_config_changes_actual_client_history():
 
 
 def test_code_history_preserves_output_and_images_after_window_trim(tmp_path):
+    from robouse_rsi.context.assembly.image_window import Conversation
     from robouse_rsi.execution.code.dialogue.dialogue import _Transcript
-    from robouse_rsi.memory.context.image_window import Conversation
 
     transcript = _Transcript(tmp_path)
     call = {
@@ -162,3 +162,19 @@ def test_spotter_method_prompt_file_reaches_review_input(tmp_path):
     assert "CUSTOM SCREEN threshold=7" in payload["prompt"]
     with pytest.raises(ValueError, match="Review prompt"):
         review_templates({"invented_role": str(source)})
+
+
+@pytest.mark.parametrize(
+    ("previous", "current"),
+    [
+        ("context.working:WorkingContext", "working:WorkingContext"),
+        ("context.model:ModelContext", "selection.model:ModelContext"),
+        ("selection.trajectory:FullTrajectoryView", "selection.trajectory:FullTrajectoryView"),
+    ],
+)
+def test_saved_context_factories_resolve_to_current_implementations(previous, current):
+    from robouse_rsi.utils.plugins import load_factory
+
+    assert load_factory("robouse_rsi.memory." + previous) is load_factory(
+        "robouse_rsi.context." + current
+    )

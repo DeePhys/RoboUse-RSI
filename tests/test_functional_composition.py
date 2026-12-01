@@ -11,12 +11,12 @@ from test_agent_capabilities import Script, World, build
 from test_layered_exploration import note
 
 from robouse_rsi.config.method import prepare_method
+from robouse_rsi.context.selection.model import ModelContext
 from robouse_rsi.core.decisions import Decision, ToolCall
 from robouse_rsi.execution.actions.capabilities import RobotCapabilities
 from robouse_rsi.execution.tools.delegation import register_delegates
 from robouse_rsi.learning.assembly import build_learner
 from robouse_rsi.learning.validation import validate_drafts
-from robouse_rsi.memory.context.model import ModelContext
 from robouse_rsi.methods.catalog import METHODS_ROOT
 from robouse_rsi.orchestration.agents.runner import AgentRunner
 from robouse_rsi.orchestration.assembly.agent import bind_workflow, build_agent, build_context
@@ -138,7 +138,7 @@ def test_model_context_selects_existing_history_without_changing_storage():
     context = build_context(
         {
             "context_builder": {
-                "factory": "robouse_rsi.memory.context.model:ModelContext",
+                "factory": "robouse_rsi.context.selection.model:ModelContext",
                 "settings": {"role": "memory", "maximum": 2},
             }
         },
@@ -427,7 +427,7 @@ def test_extension_examples_validate_before_starting_services(name):
 
 
 def test_alias_sections_cannot_configure_the_same_runtime_context_builder(tmp_path):
-    factory = "robouse_rsi.memory.context.model:ModelContext"
+    factory = "robouse_rsi.context.selection.model:ModelContext"
     with pytest.raises(ValueError, match="both configure"):
         prepare_method(
             child(

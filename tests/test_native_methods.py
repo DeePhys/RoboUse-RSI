@@ -7,6 +7,7 @@ import pytest
 from external_assets import asset_file
 
 from robouse_rsi.config.agent import validate_config
+from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
 from robouse_rsi.core.decisions import (
     Capability,
     DecisionInput,
@@ -18,7 +19,6 @@ from robouse_rsi.core.decisions import (
 from robouse_rsi.core.types import Observation
 from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
 from robouse_rsi.execution.code.session import PersistentCodeSession
-from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 from robouse_rsi.orchestration.agents.model_agent import ModelAgent
 from robouse_rsi.orchestration.agents.policies import DecisionPolicy
 from robouse_rsi.orchestration.registry import builtin_methods
@@ -231,7 +231,7 @@ def test_knowledge_rejects_nontransferable_paths(name, tmp_path):
 
 def test_emerge_builtin_skills_are_loaded():
     from robouse_rsi.config.execution_features import EMERGE_PROMPTS
-    from robouse_rsi.memory.knowledge.documents import SkillsLoader
+    from robouse_rsi.context.knowledge.documents import SkillsLoader
 
     loader = SkillsLoader(None, EMERGE_PROMPTS)
     text = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
@@ -259,7 +259,7 @@ def test_native_numerical_snippets_and_import_boundary(tmp_path):
 
 def test_skill_overrides_are_explicit_and_requirements_filter(tmp_path):
     from robouse_rsi.config.execution_features import EMERGE_PROMPTS
-    from robouse_rsi.memory.knowledge.documents import SkillsLoader
+    from robouse_rsi.context.knowledge.documents import SkillsLoader
 
     path = tmp_path / "skills/planning/SKILL.md"
     path.parent.mkdir(parents=True)

@@ -9,12 +9,12 @@ from pathlib import Path
 
 from robouse_rsi.config.robot_cells import source_record
 from robouse_rsi.config.robot_geometry import check_robot_geometry
+from robouse_rsi.context.assembly.image_window import Conversation
 from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.execution.code.cells.host import RobotHost
 from robouse_rsi.execution.code.cells.model import CellDecisionModel
 from robouse_rsi.execution.code.kernel.host import Kernel
 from robouse_rsi.execution.tools.robot_cell_schema import NUDGE
-from robouse_rsi.memory.context.image_window import Conversation
 from robouse_rsi.robotics.perception.robot_state import parse_obs
 
 

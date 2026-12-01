@@ -3,8 +3,8 @@
 import json
 from dataclasses import asdict
 
+from robouse_rsi.context.assembly.evidence import encode_evidence
 from robouse_rsi.core.decisions import Decision, ToolCall
-from robouse_rsi.memory.context.evidence import encode_evidence
 
 
 class NativeToolAgent:

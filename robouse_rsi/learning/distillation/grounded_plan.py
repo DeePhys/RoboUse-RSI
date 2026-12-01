@@ -4,8 +4,8 @@
 # 0e406bb96d670d0c18a4cea9a6ea047119661d19.
 """Derive relative plans only from explicit fresh perception/action evidence."""
 
-from robouse_rsi.memory.knowledge.grounded_plan import validate_plan, vector
-from robouse_rsi.memory.protocols.layered_files import safe_name
+from robouse_rsi.context.knowledge.grounded_plan import validate_plan, vector
+from robouse_rsi.context.protocols.layered_files import safe_name
 from robouse_rsi.robotics.perception.mask_anchor import ANCHOR_METHOD, centroid_pixel
 
 ACTIONS = {"move_to", "set_gripper", "pi0_pick"}

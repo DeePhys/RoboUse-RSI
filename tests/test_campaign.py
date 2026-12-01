@@ -26,7 +26,7 @@ class FixtureExecutor:
         pass
 
     def run(self, config, directory, *, reset, cancel):
-        from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
+        from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
 
         directory.mkdir(parents=True)
         spec = config["code_session"]
@@ -138,7 +138,7 @@ def test_test_mutation_is_detected(tmp_path):
 
 
 def test_experience_protocol_preserves_published_files_only(tmp_path):
-    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.context.knowledge.publication import CampaignKnowledge
 
     store = CampaignKnowledge(tmp_path, {"memory": "experience_corpus"})
     root = store.root("memory") / "working"
@@ -244,7 +244,7 @@ def test_campaign_uses_actual_agent_runtime_and_dialogue_recorder(tmp_path, monk
 
 
 def test_exploration_cells_are_unique_across_stages(tmp_path):
-    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.context.knowledge.publication import CampaignKnowledge
 
     store = CampaignKnowledge(tmp_path / "knowledge", {"memory": "experience_corpus"})
     cells = []
@@ -274,7 +274,7 @@ def test_registered_trial_executor_loads_only_selected_plugin(tmp_path, monkeypa
 
 
 def test_index_alone_is_not_transferable_experience(tmp_path):
-    from robouse_rsi.memory.knowledge.publication import CampaignKnowledge
+    from robouse_rsi.context.knowledge.publication import CampaignKnowledge
 
     store = CampaignKnowledge(tmp_path, {"memory": "experience_corpus"})
     root = store.root("memory") / "working"

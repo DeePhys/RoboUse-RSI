@@ -31,7 +31,7 @@ def resolved_imports(node, relative):
 def test_dependency_direction_and_cli_ownership():
     subsystems = {
         "orchestration",
-        "memory",
+        "context",
         "learning",
         "execution",
         "evaluation",
@@ -60,7 +60,7 @@ def test_dependency_direction_and_cli_ownership():
                 "cli",
                 "ui",
             },
-            "memory": {
+            "context": {
                 "learning",
                 "orchestration",
                 "execution",
@@ -83,7 +83,7 @@ def test_dependency_direction_and_cli_ownership():
             "config": {"methods", "runtime", "cli", "ui"},
             "ui": {
                 "orchestration",
-                "memory",
+                "context",
                 "execution",
                 "methods",
                 "runtime",
@@ -98,7 +98,7 @@ def test_dependency_direction_and_cli_ownership():
     # No empty placeholder subsystem or old horizontal package may pass the scan.
     for layer in subsystems:
         assert list((PACKAGE / layer).rglob("*.py")), layer
-    for retired in ("components", "analysis", "assets"):
+    for retired in ("components", "analysis", "assets", "memory"):
         assert not list((PACKAGE / retired).rglob("*.py")), retired
     violations = []
     for path in PACKAGE.rglob("*.py"):

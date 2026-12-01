@@ -9,6 +9,8 @@ from unittest.mock import Mock
 import pytest
 
 from robouse_rsi.config.intervention import PlanRules
+from robouse_rsi.context.assembly.strategies import ICLContextStrategy
+from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
 from robouse_rsi.evaluation.detection.pipeline import (
     DetectorMonitor,
@@ -19,8 +21,6 @@ from robouse_rsi.evaluation.detection.pipeline import (
 from robouse_rsi.evaluation.detection.types import DetectionInput, DetectionOutput
 from robouse_rsi.evaluation.detection.vlm import detect as diagnose
 from robouse_rsi.execution.actions.episode import EpisodeRunner
-from robouse_rsi.memory.context.strategies import ICLContextStrategy
-from robouse_rsi.memory.episode import InteractionMemory
 from robouse_rsi.orchestration.recovery.execution.robodojo import RoboDojoExecutionMixin
 from robouse_rsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin
 from robouse_rsi.orchestration.recovery.planning.pipeline import (
@@ -246,8 +246,8 @@ def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
         "robouse_rsi.integrations.benchmarks",
         "robouse_rsi.integrations",
         "robouse_rsi.methods",
-        "robouse_rsi.memory.storage",
-        "robouse_rsi.memory.knowledge",
+        "robouse_rsi.context.memory.storage",
+        "robouse_rsi.context.knowledge",
     )
     for package in (
         "evaluation/detection",

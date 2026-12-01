@@ -3,16 +3,16 @@
 from collections.abc import Mapping
 
 from robouse_rsi.config.memory_selection import build_selector
-from robouse_rsi.evaluation.detection.pipeline import MonitorPipeline, MonitorStrategy
-from robouse_rsi.memory.context.strategies import DirectContextStrategy, ICLContextStrategy
-from robouse_rsi.memory.episode import (
+from robouse_rsi.context.assembly.strategies import DirectContextStrategy, ICLContextStrategy
+from robouse_rsi.context.memory.episode import (
     EpisodeInteractionMemory,
     InteractionMemory,
 )
-from robouse_rsi.memory.selection.interaction import (
+from robouse_rsi.context.selection.interaction import (
     RecentInteractionSelector,
     UniformInteractionSelector,
 )
+from robouse_rsi.evaluation.detection.pipeline import MonitorPipeline, MonitorStrategy
 from robouse_rsi.orchestration.recovery.planning.pipeline import (
     InterventionPipeline,
     InterventionStrategy,

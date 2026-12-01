@@ -9,13 +9,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from robouse_rsi.context.assembly.builder import MemoryContext
+from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
 from robouse_rsi.core.decisions import Decision, ToolCall, ToolExecutionContext
 from robouse_rsi.core.types import Observation
 from robouse_rsi.execution.tools.access import ToolView
 from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
 from robouse_rsi.execution.tools.knowledge import register_knowledge_tools
-from robouse_rsi.memory.context.builder import MemoryContext
-from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 
 
 def invoke(tools, name, arguments=None):
@@ -128,7 +128,7 @@ def test_copied_python_recipe_runs_with_local_prompt_and_context(tmp_path, monke
         + """
 
 from dataclasses import replace
-from robouse_rsi.memory.context.builder import MemoryContext
+from robouse_rsi.context.assembly.builder import MemoryContext
 
 class CurrentOnly(MemoryContext):
     def build(self, **values):

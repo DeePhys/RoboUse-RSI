@@ -1,6 +1,6 @@
 """Run-owned experience configuration, independent of filesystem mutation."""
 
-from robouse_rsi.memory.protocols.layered_files import safe_name
+from robouse_rsi.context.protocols.layered_files import safe_name
 
 
 def validate_experience(settings):

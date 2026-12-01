@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 from external_assets import asset_file
 
+from robouse_rsi.context.memory.tool_memory import ToolMemory
 from robouse_rsi.core.decisions import Capability, ToolOutcome
 from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Observation
 from robouse_rsi.execution.actions.capabilities import (
@@ -14,7 +15,6 @@ from robouse_rsi.execution.actions.capabilities import (
     register_primitive,
 )
 from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
-from robouse_rsi.memory.tool_memory import ToolMemory
 from robouse_rsi.methods.robo_icl.memory import AnchoredTrajectoryView
 from robouse_rsi.orchestration.agents import (
     Decision,
@@ -484,8 +484,8 @@ def test_bad_receipt_is_recorded_then_stops_execution():
 def test_model_images_are_attachments_and_environment_truth_is_omitted():
     import numpy as np
 
+    from robouse_rsi.context.assembly.decision import decision_payload
     from robouse_rsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
-    from robouse_rsi.memory.context.decision import decision_payload
 
     obs = RoboCasaCodec().observation(
         {

@@ -9,9 +9,9 @@ from test_agent_capabilities import Script, World, build
 
 from robouse_rsi.config.agent import validate_config
 from robouse_rsi.config.method import prepare_method
+from robouse_rsi.context.working import WorkingContext
 from robouse_rsi.core.decisions import Decision, ToolCall, ToolExecutionContext
 from robouse_rsi.execution.tools.context import register_context_tools
-from robouse_rsi.memory.context.working import WorkingContext
 from robouse_rsi.methods.catalog import METHODS_ROOT
 from robouse_rsi.orchestration.assembly.agent import assemble
 from robouse_rsi.runtime.launch.method import run_method
@@ -334,6 +334,6 @@ def test_context_revision_and_selected_input_are_saved_in_existing_records(tmp_p
 
 def test_editable_context_rejects_a_second_workflow_history_owner():
     config = prepare_method(METHODS_ROOT / "emerge_policy/settings.yaml").config
-    config["context_builder"] = {"factory": "robouse_rsi.memory.context.working:WorkingContext"}
+    config["context_builder"] = {"factory": "robouse_rsi.context.working:WorkingContext"}
     with pytest.raises(ValueError, match="omit workflow control.context"):
         validate_config(config)

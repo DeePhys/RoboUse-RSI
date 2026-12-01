@@ -63,7 +63,7 @@ def validate_config(config):
             if set(settings) - {"max_chars"} or type(maximum) is not int or maximum < 1:
                 raise ValueError("Editable context accepts only a positive max_chars budget")
             if selector_spec(config.get("memory", {}))["factory"] != (
-                "robouse_rsi.memory.selection.trajectory:FullTrajectoryView"
+                "robouse_rsi.context.selection.trajectory:FullTrajectoryView"
             ):
                 raise ValueError("Editable context owns history selection; use full archive memory")
         if agent_kind == "native_tools":
@@ -110,12 +110,12 @@ def validate_config(config):
     memory = config.get("memory", {})
     selection = build_selector(memory)
     if "orchestration" in config.get("emerge", {}):
-        from robouse_rsi.memory.selection.trajectory import FullTrajectoryView
+        from robouse_rsi.context.selection.trajectory import FullTrajectoryView
 
         if not isinstance(selection, FullTrajectoryView):
             raise ValueError("EMERGE context consolidation requires full memory input")
     if agent_kind == "native_tools" and selector_spec(memory)["factory"] != (
-        "robouse_rsi.memory.selection.trajectory:FullTrajectoryView"
+        "robouse_rsi.context.selection.trajectory:FullTrajectoryView"
     ):
         raise ValueError("Native sessions own context; configure provider compaction instead")
     _validate_capability_names(config, bindings)

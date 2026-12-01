@@ -45,7 +45,7 @@ def test_historical_text_requires_explicit_opt_in(tmp_path):
 
 def test_empty_bank_reads_without_creating_seed_memories(tmp_path, monkeypatch):
     from robouse_rsi.cli.memory_commands import select
-    from robouse_rsi.memory.ingestion.experience import load_experiences
+    from robouse_rsi.context.memory.ingestion.experience import load_experiences
 
     root = tmp_path / "bank"
     monkeypatch.setenv("MEMORY_BANK", str(root))

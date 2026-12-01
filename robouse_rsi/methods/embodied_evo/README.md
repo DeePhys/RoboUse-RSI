@@ -60,7 +60,7 @@ robouse-rsi campaign --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/embodied
 
 公开历史导出不包含隐藏仿真真值或模型系统消息。执行过的控制代码与推测性教训可以保存，但必须如实说明验证程度。知识冻结证明版本固定，效果提升需独立场景和对照结果支持。
 
-代码执行复用 `execution/code/session.py`，知识权限与版本在 `memory/knowledge/`，阶段调度在 `orchestration/campaign/`。不提供原项目 Docker 编排、非刚体 reset 或自动大规模迁移评测。来源范围见[集成说明](../../../docs/provenance/integration-sources.json)。
+代码执行复用 `execution/code/session.py`，知识权限与版本在 `context/knowledge/`，阶段调度在 `orchestration/campaign/`。不提供原项目 Docker 编排、非刚体 reset 或自动大规模迁移评测。来源范围见[集成说明](../../../docs/provenance/integration-sources.json)。
 
 ## 来源与实现范围
 

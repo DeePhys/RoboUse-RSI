@@ -29,6 +29,20 @@ from robouse_rsi.config.motion_prompts import (
     _tool_schemas,
     use_task_recipe,
 )
+from robouse_rsi.context.assembly.motion_images import (
+    camera_is_masked,
+    encode_jpeg_data_uri,
+    masked_camera_names,
+    vision_model_view_array,
+)
+from robouse_rsi.context.memory.conversation import ConversationMemory
+from robouse_rsi.context.memory.ingestion.motion_demonstrations import (
+    _DEFAULT_ICL_TEXT_FIELD,
+    _icl_message,
+    _icl_mode,
+    _icl_text_root,
+)
+from robouse_rsi.context.selection.recent_images import recent_image_messages
 from robouse_rsi.core.motion import (
     Action,
     ActionSpec,
@@ -38,20 +52,6 @@ from robouse_rsi.core.motion import (
     MotionPlan,
     Observation,
 )
-from robouse_rsi.memory.context.motion_images import (
-    camera_is_masked,
-    encode_jpeg_data_uri,
-    masked_camera_names,
-    vision_model_view_array,
-)
-from robouse_rsi.memory.conversation import ConversationMemory
-from robouse_rsi.memory.ingestion.motion_demonstrations import (
-    _DEFAULT_ICL_TEXT_FIELD,
-    _icl_message,
-    _icl_mode,
-    _icl_text_root,
-)
-from robouse_rsi.memory.selection.recent_images import recent_image_messages
 from robouse_rsi.methods.robo_probe.memory import HistorySelection
 from robouse_rsi.methods.robo_probe.prompt_rendering import joint_system, task_goal
 from robouse_rsi.robotics.motion.joint_targets import (

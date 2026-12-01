@@ -7,9 +7,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from robouse_rsi.config.memory import defaults, fewshot_root
+from robouse_rsi.context.assembly.annotation import annotation_prompt
+from robouse_rsi.context.memory.ingestion.annotations import prepare_annotation
 from robouse_rsi.integrations.providers.judge_contracts import SessionInput
-from robouse_rsi.memory.context.annotation import annotation_prompt
-from robouse_rsi.memory.ingestion.annotations import prepare_annotation
 from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 
 

@@ -5,8 +5,8 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
+from robouse_rsi.context.assembly.diagnosis import build_messages
 from robouse_rsi.evaluation.detection.types import DetectionInput, DetectionOutput
-from robouse_rsi.memory.context.diagnosis import build_messages
 
 VALID_FAILURE_TYPES = ("missed", "slipped", "dropped", "misaligned", "other")
 
@@ -95,7 +95,7 @@ def call_vlm(vlm_input, *, service, temperature=0.0, max_tokens=800):
 
 def detect(request: DetectionInput, *, service) -> DetectionOutput:
     """Diagnosis requires an explicit upstream failure finding; parsing is not detection."""
-    from robouse_rsi.memory.context.diagnosis import VlmDiagnosisInput
+    from robouse_rsi.context.assembly.diagnosis import VlmDiagnosisInput
 
     if request.metadata.get("failure_confirmed") is not True:
         return DetectionOutput(

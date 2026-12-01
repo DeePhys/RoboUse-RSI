@@ -9,11 +9,11 @@ import numpy as np
 import pytest
 
 from robouse_rsi.config.robot_cells import RobotCellsConfig
+from robouse_rsi.context.assembly.image_window import Conversation
 from robouse_rsi.core.execution import POLICY_WAIT
 from robouse_rsi.execution.code.cells.episode import play
 from robouse_rsi.execution.code.native.bridge import Bridge
 from robouse_rsi.integrations.models.sam3_multi import candidates
-from robouse_rsi.memory.context.image_window import Conversation
 
 from .fakes import FakeTable
 from .test_vision import OutlinesByColour, on_table

@@ -15,6 +15,7 @@ from PIL import Image
 
 from robouse_rsi.config.motion_planning import client_config_from_env
 from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.context.assembly.motion_images import encode_jpeg_data_uri
 from robouse_rsi.core.motion import (
     ActionSpace,
     ActionSpec,
@@ -24,7 +25,6 @@ from robouse_rsi.core.motion import (
     Observation,
     Policy,
 )
-from robouse_rsi.memory.context.motion_images import encode_jpeg_data_uri
 from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1"
@@ -380,7 +380,7 @@ def test_keep_all_images_is_the_default_and_does_not_rewrite_history():
     policy.act(_observation(0))
     policy.act(_observation(1))
 
-    from robouse_rsi.memory.selection.recent_images import recent_image_messages
+    from robouse_rsi.context.selection.recent_images import recent_image_messages
 
     original = list(policy._messages)
     observation_messages = [
@@ -404,7 +404,7 @@ def test_image_horizon_stubs_older_camera_images_when_keep_all_images_is_off():
     policy.act(_observation(0))
     policy.act(_observation(1))
 
-    from robouse_rsi.memory.selection.recent_images import recent_image_messages
+    from robouse_rsi.context.selection.recent_images import recent_image_messages
 
     original = list(policy._messages)
     observation_messages = [

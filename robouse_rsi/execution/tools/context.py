@@ -1,7 +1,7 @@
 """Expose working-context operations without deciding when or how to edit."""
 
+from robouse_rsi.context.working import TOOL_NAMES, WorkingContext
 from robouse_rsi.core.decisions import Capability, ToolOutcome
-from robouse_rsi.memory.context.working import TOOL_NAMES, WorkingContext
 from robouse_rsi.utils.validation.schema import object_schema
 
 

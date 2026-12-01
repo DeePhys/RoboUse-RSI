@@ -120,7 +120,7 @@ def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=Fal
     provenance = {
         "memory_strategy": config.memory_strategy,
         "memory_backend": (
-            "robouse_rsi.memory.trajectory.TrajectoryMemory"
+            "robouse_rsi.context.memory.trajectory.TrajectoryMemory"
             if config.memory_strategy == "full"
             else "robouse_rsi.methods.robo_icl.memory.AnchoredTrajectoryMemory"
         ),

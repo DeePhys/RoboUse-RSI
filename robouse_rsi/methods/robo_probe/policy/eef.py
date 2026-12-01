@@ -12,6 +12,10 @@ import numpy as np
 
 from robouse_rsi.config.motion_planning import _optional_bool, _optional_float
 from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.context.memory.ingestion.motion_demonstrations import (
+    _icl_message,
+    _icl_text_message,
+)
 from robouse_rsi.core.motion import (
     Action,
     ActionSpace,
@@ -22,7 +26,6 @@ from robouse_rsi.core.motion import (
     Observation,
 )
 from robouse_rsi.integrations.benchmarks.motion.trace import named_state
-from robouse_rsi.memory.ingestion.motion_demonstrations import _icl_message, _icl_text_message
 from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
 from robouse_rsi.methods.robo_probe.prompt_rendering import eef_system
 from robouse_rsi.robotics.motion import cartesian as pose

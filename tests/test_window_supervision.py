@@ -221,7 +221,7 @@ def test_short_and_full_use_canonical_judge_history_and_keep_first_images(tmp_pa
     loop.workflow = WindowSupervisionWorkflow(screening=False, judge_without_screen=True)
     loop.history_config = ReviewHistory(telemetry_chunks=3, keep_recent_turns=3)
     loop.run()
-    from robouse_rsi.memory.selection.reviews import review_history
+    from robouse_rsi.context.selection.reviews import review_history
 
     records = loop.memory.records()
     short_tel, short = review_history(records, telemetry_chunks=3, keep_recent_turns=3)

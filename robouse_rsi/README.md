@@ -20,12 +20,12 @@ Workflow ↔ Runner ↔ Components ↔ Services and Adapters
 | 研究者要改变什么 | 修改位置 | 边界 |
 | --- | --- | --- |
 | 决策循环、计划恢复、监督接管、探索和测试 | [Orchestration](orchestration/README.md) | 验证组件给出判断，工作流决定下一步 |
-| 本轮可见的历史、示范和知识 | [Memory / Context](memory/README.md) | 历史选择和上下文组装保留原始记录 |
+| 本轮可见的历史、示范和知识 | [Context](context/README.md) | 历史选择和上下文组装保留原始记录 |
 | 动作块、代码会话、Skill 或策略调用 | [Execution](execution/README.md) | 执行回执记录实际动作和错误，任务成功由基准评分 |
 | 风险检测、目标验证和对照指标 | [Evaluation](evaluation/README.md) | 区分在线判断与离线实验统计 |
-| 从经历中提炼、修订知识 | [Learning](learning/README.md) | Learning 生成内容，Memory 管理保存、发布和冻结 |
+| 从经历中提炼、修订知识 | [Learning](learning/README.md) | Learning 提炼新知识，Context 管理知识的保存、发布和读取 |
 
-组件可由程序或模型实现，同一实例可以承担多个职责。例如，RoboICL 的 `policy` 同时绑定 `orchestration` 和 `execution`，一次模型调用即可产生控制动作，`history` 独立选择历史。通用 Agent、动作对话、代码会话与并行监督各有运行协议，组件的输入、返回值和资源所有权必须与所选协议相符。[RoboICL 配置](methods/robo_icl/settings.yaml) · [工作上下文](memory/context/README.md)
+组件可由程序或模型实现，同一实例可以承担多个职责。例如，RoboICL 的 `policy` 同时绑定 `orchestration` 和 `execution`，一次模型调用即可产生控制动作，`history` 独立选择历史。通用 Agent、动作对话、代码会话与并行监督各有运行协议，组件的输入、返回值和资源所有权必须与所选协议相符。[RoboICL 配置](methods/robo_icl/settings.yaml) · [工作上下文](context/assembly/README.md)
 
 ## 新能力放在哪里
 

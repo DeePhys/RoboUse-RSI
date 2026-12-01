@@ -24,7 +24,7 @@ active 模式由工作流交给恢复执行器；passive 仅记录，不改变�
 窗口监督接口使用 `screen()` 的 flag/risk/why 格式，其中 flag 表示需要复核。
 
 服务连接与副本选择在 `runtime/services/chat_client.py`，提示与证据排列在
-`memory/context/screening.py`、`memory/context/diagnosis.py`。检测器通过注入的 service 调用模型，
+`context/assembly/screening.py`、`context/assembly/diagnosis.py`。检测器通过注入的 service 调用模型，
 本地模型或远程 API 由服务配置选择，经 `integrations/providers` 接入。
 `config/defaults/detection.json` 保存默认设置和提示；runtime 可通过
 `ROBOUSE_RSI_DETECTION_CONFIG=/path/detection.yaml` 加载设置，原有 SCREENER_HOST、

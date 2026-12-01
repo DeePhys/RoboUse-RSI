@@ -301,8 +301,8 @@ CLAUDE_STREAM = _events(
 
 def test_claude_reply_and_history():
     """A streamed Messages answer comes out like a chat-completions one, and its content blocks (the
-    from robouse_rsi.memory.context.image_window import Conversationst."""
-    from robouse_rsi.memory.context.image_window import Conversation
+    from robouse_rsi.context.assembly.image_window import Conversationst."""
+    from robouse_rsi.context.assembly.image_window import Conversation
 
     fake = FakeGateway()
     events = []

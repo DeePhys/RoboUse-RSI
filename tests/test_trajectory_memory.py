@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 
 from robouse_rsi.config.pipeline import PipelineConfig
+from robouse_rsi.context.assembly.strategies import ICLContextStrategy
+from robouse_rsi.context.assembly.types import ContextRequest
+from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
-from robouse_rsi.memory.context.strategies import ICLContextStrategy
-from robouse_rsi.memory.context.types import ContextRequest
-from robouse_rsi.memory.episode import InteractionMemory
 from robouse_rsi.methods.robo_icl.memory import (
     AnchoredInteractionMemory,
     AnchoredTrajectoryMemory,
@@ -146,7 +146,7 @@ def test_invalid_receipt_does_not_mutate_archive():
 def test_management_does_not_depend_on_protocol_or_policy():
     import ast
 
-    tree = ast.parse((ROOT / "robouse_rsi/memory/storage/units.py").read_text())
+    tree = ast.parse((ROOT / "robouse_rsi/context/memory/storage/units.py").read_text())
     imports = [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
     assert all(
         not any(
@@ -171,8 +171,8 @@ def test_invalid_ingestion_or_reset_preserves_existing_history():
 def test_memory_store_rejects_overlaps_and_changed_retries():
     from dataclasses import replace
 
-    from robouse_rsi.memory.protocols.tool_calls import ToolCallProtocol
-    from robouse_rsi.memory.storage.units import MemoryStore
+    from robouse_rsi.context.memory.storage.units import MemoryStore
+    from robouse_rsi.context.protocols.tool_calls import ToolCallProtocol
 
     store = MemoryStore()
     record = ToolCallProtocol().decode(

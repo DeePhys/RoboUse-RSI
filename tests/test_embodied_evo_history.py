@@ -72,8 +72,8 @@ def test_public_history_keeps_program_images_feedback_and_checks_versions(tmp_pa
 def test_test_context_checks_hash_before_starting_kernel(tmp_path):
     from test_native_methods import Robot
 
+    from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
     from robouse_rsi.execution.code.session import PersistentCodeSession
-    from robouse_rsi.memory.knowledge.workspace import WorkspaceKnowledge
 
     source = WorkspaceKnowledge(
         tmp_path / "knowledge", access="write", frozen_root=tmp_path / "frozen"

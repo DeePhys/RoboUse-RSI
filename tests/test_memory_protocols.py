@@ -5,15 +5,20 @@ from dataclasses import replace
 import pytest
 
 from robouse_rsi.config.pipeline import PipelineConfig
-from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
-from robouse_rsi.memory.definition.protocol import UnsupportedMemoryFormat
-from robouse_rsi.memory.definition.unit import ContextView, GapView, MemoryUnit, TypedContent
-from robouse_rsi.memory.protocols.interaction import (
+from robouse_rsi.context.memory.definition.protocol import UnsupportedMemoryFormat
+from robouse_rsi.context.memory.definition.unit import (
+    ContextView,
+    GapView,
+    MemoryUnit,
+    TypedContent,
+)
+from robouse_rsi.context.protocols.interaction import (
     RoboUseRSIInteractionProtocol,
     StructuredContextProtocol,
 )
-from robouse_rsi.memory.protocols.tool_calls import ToolCallProtocol
-from robouse_rsi.memory.retrieval.units import encode_context
+from robouse_rsi.context.protocols.tool_calls import ToolCallProtocol
+from robouse_rsi.context.retrieval.units import encode_context
+from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
 from robouse_rsi.methods.robo_icl.memory import AnchoredInteractionMemory, AnchoredTrajectoryMemory
 from robouse_rsi.orchestration.assembly.pipeline import build_memory
 

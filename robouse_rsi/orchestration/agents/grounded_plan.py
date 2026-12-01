@@ -12,8 +12,8 @@ import math
 from copy import deepcopy
 from uuid import uuid4
 
+from robouse_rsi.context.knowledge.grounded_plan import validate_plan, vector
 from robouse_rsi.core.decisions import Decision, ToolCall
-from robouse_rsi.memory.knowledge.grounded_plan import validate_plan, vector
 from robouse_rsi.robotics.perception.mask_anchor import centroid_pixel
 
 

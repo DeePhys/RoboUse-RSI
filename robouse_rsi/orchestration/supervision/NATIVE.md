@@ -173,7 +173,7 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 | 职责 | 文件 |
 | --- | --- |
 | 窗口执行、异步资源、记忆与交回 | `orchestration/supervision/runner.py` |
-| 输入证据与提示组装 | `memory/context/window_review.py` |
+| 输入证据与提示组装 | `context/assembly/screening.py` |
 | 可替换的窗口流程 | `orchestration/workflows/window_supervision.py` |
 | 筛查输出与风险门控 | `evaluation/detection/window_review.py`、`orchestration/rules.py` |
 | 判定、计划校验与复核约束 | `orchestration/recovery/planning/window_review.py` |

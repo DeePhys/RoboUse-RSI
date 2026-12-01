@@ -124,7 +124,7 @@ def test_agent_environment_model_and_named_selector_reach_real_components(tmp_pa
     assert settings["name"] == "libero" and settings["settings"]["task"] == 3
     assert settings["settings"]["seed"] == 7 and settings["settings"]["max_steps"] == 100
     from robouse_rsi.config.memory_selection import build_selector
-    from robouse_rsi.memory.selection.trajectory import FullTrajectoryView
+    from robouse_rsi.context.selection.trajectory import FullTrajectoryView
 
     assert isinstance(build_selector(config["memory"]), FullTrajectoryView)
 

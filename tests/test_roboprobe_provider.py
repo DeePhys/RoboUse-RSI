@@ -14,6 +14,7 @@ from PIL import Image
 
 from robouse_rsi.config.motion_planning import client_config_from_env
 from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.context.assembly.motion_images import encode_jpeg_data_uri
 from robouse_rsi.core.motion import (
     ActionSpec,
     CapabilityFailure,
@@ -25,7 +26,6 @@ from robouse_rsi.integrations.providers.tool_client import (
     _retry_delay_seconds,
     classify_openai_error,
 )
-from robouse_rsi.memory.context.motion_images import encode_jpeg_data_uri
 from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
 from robouse_rsi.utils.redaction import redact
 

@@ -48,7 +48,7 @@ Prompt 分为 [rules](prompts/rules.md)、[world](prompts/world.md)、[api](prom
 
 ## 扩展与记录
 
-共享流程在 `orchestration/workflows/robot_cells.py`，执行装配在 `execution/code/cells/`，API 在 `execution/tools/robot_cells.py`，运动和感知在 `robotics/`，图像窗口在 `memory/context/image_window.py`。方法只配置这些能力。
+共享流程在 `orchestration/workflows/robot_cells.py`，执行装配在 `execution/code/cells/`，API 在 `execution/tools/robot_cells.py`，运动和感知在 `robotics/`，图像窗口在 `context/assembly/image_window.py`。方法只配置这些能力。
 
 `robouse-rsi ui` 展示每个 cell 的代码、输出、异常、API 调用及控制区间。请求的图片与最终提交给模型的图片分别记录。`finish` 表示停止尝试，任务成功由 benchmark 判定。
 
