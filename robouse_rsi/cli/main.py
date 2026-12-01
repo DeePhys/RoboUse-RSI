@@ -6,7 +6,6 @@ import argparse
 from importlib import import_module
 
 COMMANDS = {
-    "reproduce": "reproduction_commands:run",
     "launch": "run_commands:launch",
     "agent": "run_commands:agent",
     "run-path": "run_commands:directory",

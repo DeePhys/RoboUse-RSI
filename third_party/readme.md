@@ -1,6 +1,6 @@
 # 外部依赖
 
-`third_party/` 放置模型、仿真与评测环境、数据处理和模型训练工具的第三方源码。八种参考方法的实现与配置位于 [robouse_rsi/methods](../robouse_rsi/methods/README.md)。需要与原作者实现对照时，请在仓库外准备[独立复现环境](../docs/reference-baselines.md)。
+`third_party/` 放置模型、仿真与评测环境、数据处理和模型训练工具的第三方源码。八种参考方法的实现与配置位于 [robouse_rsi/methods](../robouse_rsi/methods/README.md)。
 
 | 用途 | 依赖 |
 | --- | --- |

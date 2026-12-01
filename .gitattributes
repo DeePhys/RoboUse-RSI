@@ -1,8 +1,5 @@
 # Unified diff context lines must retain their leading space.
 environment/migrations/*.patch whitespace=-blank-at-eol
-robouse_rsi/reproduction/data/*.patch text eol=lf whitespace=-blank-at-eol
-robouse_rsi/reproduction/data/*.json text eol=lf
-robouse_rsi/reproduction/data/overlay/*.txt text eol=lf
 # Preserve upstream license texts verbatim.
 licenses/*.txt whitespace=-blank-at-eof
 website/static/assets/fonts/*-OFL.txt -text whitespace=-trailing-space

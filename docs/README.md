@@ -13,7 +13,6 @@
 
 ## 专项实验
 
-- **复现固定基线**。准备参考版本、依赖和资产，核对所用评测协议。[复现指南](reference-baselines.md)
 - **探索与独立测试**。分配探索预算，冻结知识，在新会话中测试。[跨回合实验](research-workflows.md)
 - **连接特定环境**。配置 RoboDojo 的原生工具，或准备 LIBERO-PRO 的任务与初始状态。[RoboDojo 原生工具](native-tool-setup.md) · [LIBERO-PRO](libero-pro.md)
 - **比较推理部署**。复用模型服务，记录吞吐和延迟。[推理服务复用](inference-acceleration.md)

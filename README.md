@@ -36,7 +36,7 @@ robouse-rsi ui
 
 策略服务支持 Pi0.5、OpenWAM 等模型；适配时需核对观测、动作表示和控制频率。[模型接入](robouse_rsi/integrations/models/README.md)
 
-项目提供 RoboDojo、RoboCasa、RoboTwin、LIBERO 和 LIBERO-PRO 的适配入口。每种方法可用的任务取决于它需要的观测、动作空间、工具和外部资产。[基准接入](robouse_rsi/integrations/benchmarks/README.md) · [固定版本复现](docs/reference-baselines.md)
+项目提供 RoboDojo、RoboCasa、RoboTwin、LIBERO 和 LIBERO-PRO 的适配入口。每种方法可用的任务取决于它需要的观测、动作空间、工具和外部资产。[基准接入](robouse_rsi/integrations/benchmarks/README.md)
 
 ## 构建自己的方法
 
