@@ -4,7 +4,7 @@ import hashlib
 
 import pytest
 
-from robouse_rsi.assets.manifest import download_manifest
+from assets.preparation.manifest import download_manifest
 from robouse_rsi.integrations.transport.download import download_file
 
 

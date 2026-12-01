@@ -66,7 +66,7 @@ def policy_socket_ready(port):
 
 
 def asset_preflight(data_root, layout_path):
-    from robouse_rsi.assets.prepare_robodojo import validate_layout_visual_assets
+    from robouse_rsi.integrations.benchmarks.robodojo_materials import validate_layout_visual_assets
 
     visual_paths = validate_layout_visual_assets(data_root, json.loads(layout_path.read_text()))
     lock = json.loads((CONFIG / "data.lock.json").read_text())["assets"]

@@ -91,7 +91,7 @@ def run_from_options(args) -> int:
     )
     if not layout.is_file():
         raise FileNotFoundError(layout)
-    from robouse_rsi.assets.prepare_robodojo import validate_layout_visual_assets
+    from robouse_rsi.integrations.benchmarks.robodojo_materials import validate_layout_visual_assets
 
     validate_layout_visual_assets(data_root, json.loads(layout.read_text()))
     results_root.mkdir(parents=True, exist_ok=True)

@@ -48,7 +48,7 @@ robouse-rsi ui
 | --- | --- |
 | [robouse_rsi/](robouse_rsi/README.md) | 方法、运行框架、服务适配和真实实验的轨迹查看器 |
 | [website/](website/README.md) | 可独立部署的项目主页、榜单、展示媒体和演示回放 |
-| [assets/manifests/](assets/manifests/) | 下载模型和任务资产所需的来源、版本与校验清单 |
+| [assets/](assets/) | [准备工具](assets/preparation/)负责下载模型、准备场景和安装任务包，[资产清单](assets/manifests/)记录来源、版本与校验信息 |
 | [environment/](environment/README.md) | 安装脚本、环境依赖、仿真版本和本机服务配置 |
 
 ## 文档与许可

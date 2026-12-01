@@ -63,7 +63,7 @@ quote-style = "double"
 indent-style = "space"
 
 [tool.setuptools.packages.find]
-include = ["robouse_rsi*"]
+include = ["robouse_rsi*", "assets.preparation"]
 exclude = ["third_party*", "tests*"]
 
 [tool.pytest.ini_options]

@@ -44,7 +44,6 @@ def test_dependency_direction_and_cli_ownership():
         "cli",
         "ui",
         "utils",
-        "assets",
     }
     forbidden = {layer: {"cli", "ui"} for layer in subsystems - {"cli", "ui"}}
     forbidden.update(
@@ -99,7 +98,7 @@ def test_dependency_direction_and_cli_ownership():
     # No empty placeholder subsystem or old horizontal package may pass the scan.
     for layer in subsystems:
         assert list((PACKAGE / layer).rglob("*.py")), layer
-    for retired in ("components", "analysis"):
+    for retired in ("components", "analysis", "assets"):
         assert not list((PACKAGE / retired).rglob("*.py")), retired
     violations = []
     for path in PACKAGE.rglob("*.py"):
@@ -109,6 +108,8 @@ def test_dependency_direction_and_cli_ownership():
         for node in ast.walk(tree):
             imports = resolved_imports(node, relative)
             for name in imports:
+                if layer != "cli" and name.startswith("assets.preparation"):
+                    violations.append(f"{relative}:{node.lineno} -> {name}")
                 if name.startswith("robouse_rsi.") and name.split(".")[1] in forbidden.get(
                     layer, set()
                 ):

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from robouse_rsi.assets import task_packs as installer
+from assets.preparation import task_packs as installer
 from robouse_rsi.config import task_packs as config
 
 

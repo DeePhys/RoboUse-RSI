@@ -2,8 +2,8 @@
 
 import pytest
 
-from robouse_rsi.assets.prepare_robodojo import (
-    layout_assets,
+from assets.preparation.prepare_robodojo import layout_assets
+from robouse_rsi.integrations.benchmarks.robodojo_materials import (
     layout_visual_assets,
     validate_layout_visual_assets,
 )

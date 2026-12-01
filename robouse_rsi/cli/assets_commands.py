@@ -23,7 +23,7 @@ def build_models_parser():
 def models(argv=None):
     parser = build_models_parser()
     options = parser.parse_args(argv)
-    from robouse_rsi.assets.download_models import run_from_options
+    from assets.preparation.download_models import run_from_options
 
     return run_from_options(options)
 
@@ -36,7 +36,7 @@ def robodojo(argv=None):
     parser.add_argument("--seed", type=int, default=command_default("assets.robodojo", "seed"))
     parser.add_argument("--layout", type=int, default=command_default("assets.robodojo", "layout"))
     options = parser.parse_args(argv)
-    from robouse_rsi.assets.prepare_robodojo import prepare
+    from assets.preparation.prepare_robodojo import prepare
 
     return prepare(options.task, options.seed, options.layout)
 
@@ -54,7 +54,7 @@ def download(argv=None):
     parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--allow-proxy", action="store_true")
     args = parser.parse_args(argv)
-    from robouse_rsi.assets.manifest import download_manifest
+    from assets.preparation.manifest import download_manifest
     from robouse_rsi.utils.paths import bundled_root
 
     manifest = args.manifest
@@ -88,7 +88,7 @@ def task_pack(argv=None):
     )
     parser.add_argument("--allow-proxy", action="store_true")
     args = parser.parse_args(argv)
-    from robouse_rsi.assets.task_packs import prepare
+    from assets.preparation.task_packs import prepare
 
     print(
         json.dumps(
