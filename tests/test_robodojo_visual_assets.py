@@ -1,8 +1,10 @@
 """Regression coverage for missing visual resources in pinned layout subsets."""
 
+import subprocess
+
 import pytest
 
-from assets.preparation.prepare_robodojo import layout_assets
+from assets.preparation.prepare_robodojo import ensure_asset_tree, layout_assets
 from robouse_rsi.integrations.benchmarks.robodojo_materials import (
     layout_visual_assets,
     validate_layout_visual_assets,
@@ -101,3 +103,37 @@ def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
     manifest["files"].append(record(material))
     index.write_text(json.dumps(manifest))
     assert asset_preflight(tmp_path, layout)["scope"] == "explicit-files"
+
+
+def test_empty_asset_cache_fetches_pinned_tree_and_reuses_it_offline(tmp_path, monkeypatch):
+    upstream = tmp_path / "datasets/RoboDojo-Benchmark/RoboDojo"
+    upstream.mkdir(parents=True)
+    git = ["git", "-C", str(upstream)]
+    subprocess.run([*git, "init", "-q"], check=True)
+    (upstream / "layout.json").write_text("{}")
+    subprocess.run([*git, "add", "layout.json"], check=True)
+    subprocess.run(
+        [
+            *git,
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-qm",
+            "layout",
+        ],
+        check=True,
+    )
+    revision = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+    cache = tmp_path / "cache"
+    monkeypatch.setenv("HF_ENDPOINT", tmp_path.as_uri())
+    ensure_asset_tree(cache, revision)
+    monkeypatch.setenv("HF_ENDPOINT", (tmp_path / "missing").as_uri())
+    ensure_asset_tree(cache, revision)
+    assert (
+        subprocess.check_output(["git", "-C", str(cache), "show", f"{revision}:layout.json"])
+        == b"{}"
+    )

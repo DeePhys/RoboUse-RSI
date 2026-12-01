@@ -469,7 +469,9 @@ def run_from_options(args):
             raise ValueError("memory-capacity requires anchored memory and a positive integer")
         profile.setdefault("harness_overrides", {})["live_anchor_count"] = args.memory_capacity
     if args.memory_strategy == "full":
-        profile.setdefault("harness_overrides", {})["live_anchor_count"] = 0
+        profile.setdefault("harness_overrides", {}).update(
+            live_anchor_count=0, live_retain_latest=False
+        )
     if args.endpoint:
         profile["endpoint"] = args.endpoint
     selector = getattr(args, "memory_selector", None)

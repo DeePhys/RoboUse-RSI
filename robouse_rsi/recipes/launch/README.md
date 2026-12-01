@@ -2,6 +2,8 @@
 
 `robouse-rsi launch` 把选定的 CLI 命令、参数、解释器和工作目录保存在一个文件中。要修改方法的算法、职责绑定或提示词，请使用[方法配置](../../methods/README.md)。
 
+首次运行可使用 [RoboICL 快速开始配置](roboicl_quickstart.yaml)。它在 RoboDojo 上执行最多 10 个控制步，并将新回合保存到 `runs/quickstart`。环境准备与回放命令见[项目首页](../../../README.md#快速开始)。
+
 从仓库根目录预览已有的启动文件，检查展开后的命令。去掉 `--dry-run` 后会启动实际进程。
 
 ```bash

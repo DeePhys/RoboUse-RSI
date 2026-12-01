@@ -1,5 +1,9 @@
 """Prepare only the assets referenced by a pinned RoboDojo evaluation layout."""
 
+import os
+import subprocess
+
+from robouse_rsi.config.paths import data_root
 from robouse_rsi.integrations.benchmarks.robodojo_materials import layout_visual_assets
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
@@ -26,24 +30,48 @@ def layout_assets(scene):
     return sorted(set(prefixes + visual_prefixes)), sorted(set(exact + visual_exact))
 
 
+def ensure_asset_tree(cache, revision):
+    """Fetch layout metadata and LFS pointers without checking out the full dataset."""
+    if not (cache / ".git").exists() and not (cache / "HEAD").is_file():
+        if cache.exists() and any(cache.iterdir()):
+            raise ValueError(f"Expected an empty directory or a Git asset cache at {cache}")
+        subprocess.run(["git", "init", "--bare", str(cache)], check=True)
+    git = ["git", "-C", str(cache)]
+    commit = subprocess.run(
+        [*git, "cat-file", "-e", f"{revision}^{{commit}}"], stderr=subprocess.DEVNULL
+    )
+    if commit.returncode:
+        endpoint = os.environ.get("HF_ENDPOINT", "https://huggingface.co").rstrip("/")
+        url = f"{endpoint}/datasets/RoboDojo-Benchmark/RoboDojo"
+        subprocess.run([*git, "fetch", "--no-tags", "--depth=1", url, revision], check=True)
+
+
 def prepare(task="align_blocks", seed=0, layout=0):
+    import fcntl
+
+    if not task.isidentifier() or seed < 0 or layout < 0:
+        raise ValueError("Invalid task, seed or layout")
+    dest = data_root()
+    dest.mkdir(parents=True, exist_ok=True)
+    # Layouts share downloaded files, partial downloads and one manifest.
+    with (dest.parent / ".robodojo-prepare.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _prepare_layout(dest, task, seed, layout)
+
+
+def _prepare_layout(dest, task, seed, layout):
     import concurrent.futures
     import hashlib
     import http.client
     import json
-    import os
     import shutil
-    import subprocess
     import time
     import urllib.parse
     import urllib.request
 
-    CACHE = PROJECT_ROOT / "data/robodojo-assets-cache"
+    CACHE = dest.parent / "robodojo-assets-cache"
     OLD = PROJECT_ROOT / "third_party/RoboDojo/.cache/robodojo_assets_repo"
-    DEST = PROJECT_ROOT / "data/robodojo"
     REV = "0a709fe7863f6c869a8d141676585a883fce4270"
-    if not task.isidentifier() or seed < 0 or layout < 0:
-        raise ValueError("Invalid task, seed or layout")
     layout_path = f"Assets/Eval_Layout/RoboDojo/arx_x5/{seed}/{task}_{layout}.json"
 
     class Conn(http.client.HTTPSConnection):
@@ -62,7 +90,7 @@ def prepare(task="align_blocks", seed=0, layout=0):
 
     def get(path):
         raw = subprocess.check_output(["git", "-C", str(CACHE), "show", f"{REV}:{path}"])
-        target = DEST / path
+        target = dest / path
         target.parent.mkdir(parents=True, exist_ok=True)
         if raw.startswith(b"version https://git-lfs.github.com/spec/v1"):
             lines = raw.decode().splitlines()
@@ -141,9 +169,9 @@ def prepare(task="align_blocks", seed=0, layout=0):
             target.write_bytes(raw)
         return {"path": path, "size": target.stat().st_size, "sha256": digest(target)}
 
-    DEST.mkdir(parents=True, exist_ok=True)
+    ensure_asset_tree(CACHE, REV)
     get(layout_path)
-    scene = json.loads((DEST / layout_path).read_text())
+    scene = json.loads((dest / layout_path).read_text())
     prefixes, exact = layout_assets(scene)
     exact.append(layout_path)
     all_paths = subprocess.check_output(
@@ -168,10 +196,10 @@ def prepare(task="align_blocks", seed=0, layout=0):
     )
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
         rows = list(executor.map(get, paths))
-    for template in (DEST / "Assets/Robots").glob("*/curobo_tmp.yml"):
+    for template in (dest / "Assets/Robots").glob("*/curobo_tmp.yml"):
         output = template.with_name("curobo.yml")
-        output.write_text(template.read_text().replace("${ASSETS_PATH}", str(DEST)))
-        relative = output.relative_to(DEST).as_posix()
+        output.write_text(template.read_text().replace("${ASSETS_PATH}", str(dest)))
+        relative = output.relative_to(dest).as_posix()
         rows = [r for r in rows if r["path"] != relative]
         rows.append({"path": relative, "size": output.stat().st_size, "sha256": digest(output)})
     manifest = {
@@ -185,10 +213,10 @@ def prepare(task="align_blocks", seed=0, layout=0):
         "layout": layout,
         "note": "Official layout subset including its selected objects and clutter; not complete-tree",
     }
-    manifests = DEST / "manifests"
+    manifests = dest / "manifests"
     manifests.mkdir(exist_ok=True)
     (manifests / f"{task}-s{seed}-l{layout}.json").write_text(json.dumps(manifest, indent=2))
-    index_path = DEST / ".robouse-rsi-assets.json"
+    index_path = dest / ".robouse-rsi-assets.json"
     previous = json.loads(index_path.read_text()) if index_path.exists() else {}
     if previous and previous.get("revision") != REV:
         raise ValueError("Existing asset manifest uses a different revision")
@@ -204,4 +232,4 @@ def prepare(task="align_blocks", seed=0, layout=0):
             indent=2,
         )
     )
-    print("PREPARED", str(DEST), "bytes", sum(r["size"] for r in rows), flush=True)
+    print("PREPARED", str(dest), "bytes", sum(r["size"] for r in rows), flush=True)

@@ -360,7 +360,7 @@
           <div class="section-head">
             <div>
               <h2 id="quick-start-title">Quick Start</h2>
-              <p class="section-lead">Install the runtime, dry-run a reference method without starting a simulator, or scaffold your own method from an existing configuration. Requires Python 3.10+.</p>
+              <p class="section-lead">Replay a recorded episode with Python 3, or run RoboICL on your own GPU and inspect the resulting trajectory. Start in the repository root.</p>
             </div>
             <a class="section-action" href="https://github.com/DeePhys/RoboUse-RSI/blob/main/environment/README.md" hreflang="zh">Environment Setup ↗</a>
           </div>
@@ -369,45 +369,39 @@
               <li>
                 <span class="step-num" aria-hidden="true">1</span>
                 <div>
-                  <strong>Install &amp; Dry-Run</strong>
-                  <p>Inspect resolved components, role bindings, and launch settings without calling models or simulators.</p>
+                  <strong>Replay an Episode</strong>
+                  <p>Open the <a href="ui/">trajectory viewer</a> and choose HexaShell’s scissors task. Step through camera observations, generated code, and tool results.</p>
                 </div>
               </li>
               <li>
                 <span class="step-num" aria-hidden="true">2</span>
                 <div>
-                  <strong>Compose Your Own Method</strong>
-                  <p>Copy a method and edit its workflow in <code>settings.yaml</code>, its implementations in <code>components.yaml</code>, or its backend in <code>runtime.yaml</code>. <a href="https://github.com/DeePhys/RoboUse-RSI/blob/main/robouse_rsi/methods/README.md" hreflang="zh">Methods Guide →</a></p>
+                  <strong>Run RoboICL on RoboDojo</strong>
+                  <p>Run a zero-shot episode on <code>align_blocks</code> with a ten-step budget. Setup requires Linux, an RTX GPU with compatible drivers, uv, Git and an authenticated Codex CLI with vision model access.</p>
                 </div>
               </li>
               <li>
                 <span class="step-num" aria-hidden="true">3</span>
                 <div>
                   <strong>Inspect Runs in the Workspace</strong>
-                  <p>Launch the local viewer to replay trajectories, audit prompts, and compare token budgets across runs. <a href="https://github.com/DeePhys/RoboUse-RSI/blob/main/robouse_rsi/ui/README.md" hreflang="zh">Viewer Guide →</a></p>
+                  <p>Open the new run to inspect model calls, action receipts, and the recorded task result. <a href="https://github.com/DeePhys/RoboUse-RSI/blob/main/robouse_rsi/ui/README.md" hreflang="zh">Viewer Guide →</a></p>
                 </div>
               </li>
             </ol>
 
             <div class="code-card">
               <div class="code-tabs" role="tablist" aria-label="Quick start commands">
-                <button type="button" role="tab" aria-selected="true" data-cmd-tab="install">Install &amp; Dry-Run</button>
-                <button type="button" role="tab" aria-selected="false" data-cmd-tab="method">New Method</button>
+                <button type="button" role="tab" aria-selected="true" data-cmd-tab="install">Demo Replay</button>
+                <button type="button" role="tab" aria-selected="false" data-cmd-tab="run">Run RoboICL</button>
                 <button type="button" role="tab" aria-selected="false" data-cmd-tab="ui">Workspace UI</button>
               </div>
               <div class="code-block">
                 <div class="code-header">
-                  <span class="micro" id="setup-command-label">Terminal · Setup</span>
+                  <span class="micro" id="setup-command-label">Terminal · Demo Replay</span>
                   <button type="button" class="copy-button" data-copy="setup-command" hidden>Copy</button>
                 </div>
-                <pre tabindex="0"><code id="setup-command">git clone https://github.com/DeePhys/RoboUse-RSI.git RoboUse-RSI
-cd RoboUse-RSI
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[runtime]'
-
-robouse-rsi methods list
-robouse-rsi methods run robo_icl --dry-run</code></pre>
+                <pre tabindex="0"><code id="setup-command">python3 -m http.server 8092 --bind 127.0.0.1 --directory website/static
+# Open http://127.0.0.1:8092/ui/</code></pre>
                 <p class="sr-only" id="copy-status" role="status"></p>
               </div>
             </div>

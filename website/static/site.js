@@ -32,35 +32,32 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
 
 const QUICKSTART_SNIPPETS = {
   install: {
-    label: "Terminal · Setup",
+    label: "Terminal · Demo Replay",
     code: [
-      "git clone https://github.com/DeePhys/RoboUse-RSI.git RoboUse-RSI",
-      "cd RoboUse-RSI",
+      "python3 -m http.server 8092 --bind 127.0.0.1 --directory website/static",
+      "# Open http://127.0.0.1:8092/ui/",
+    ].join("\n"),
+  },
+  run: {
+    label: "Terminal · Run RoboICL",
+    code: [
+      "# First run on Linux with an RTX GPU",
       "python3 -m venv .venv",
       "source .venv/bin/activate",
       "python -m pip install -e '.[runtime]'",
+      "bash environment/install-robodojo.sh",
+      "robouse-rsi assets robodojo --task align_blocks",
+      "# If you accept the NVIDIA Omniverse EULA:",
+      "export OMNI_KIT_ACCEPT_EULA=YES",
       "",
-      "robouse-rsi methods list",
-      "robouse-rsi methods run robo_icl --dry-run",
-    ].join("\n"),
-  },
-  method: {
-    label: "Terminal · New Method",
-    code: [
-      "# Scaffold an editable method from a reference template",
-      "robouse-rsi methods create my_method --from robo_icl",
-      "robouse-rsi methods run my_method --dry-run",
-      "",
-      "# Or load the edited method settings directly",
-      "robouse-rsi methods run \\",
-      "  --config robouse_rsi/methods/my_method/settings.yaml --dry-run",
+      "robouse-rsi launch --config robouse_rsi/recipes/launch/roboicl_quickstart.yaml",
     ].join("\n"),
   },
   ui: {
     label: "Terminal · Workspace UI",
     code: [
       "# Launch the local experiment inspection workspace",
-      "robouse-rsi ui",
+      "robouse-rsi ui ./runs/quickstart",
       "",
       "# Open in browser to replay cameras, prompts, and telemetry",
       "# http://127.0.0.1:8765",
