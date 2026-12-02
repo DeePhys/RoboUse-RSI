@@ -14,7 +14,7 @@ Copy and modify the file in `robouse_rsi/methods/my_method/`. Use lowercase `sna
 | --- | --- |
 | [settings.yaml](spotter/settings.yaml) | Method entry point. Set the name, task, and workflow, choose a Runner, and bind responsibilities to named components. |
 | [components.yaml](spotter/components.yaml) | Define the specific implementations, prompts, and algorithm parameters for Agent, Context, Execution, Evaluation, and Learning. |
-| `runtime.yaml` | Configure the execution backend, services, connections, and resources |
+| [runtime.yaml](spotter/runtime.yaml) | Configure the execution backend, services, connections, and resources |
 | `prompts/*.md` | Modify the expression or output requirements for role instructions and visible information. |
 | `prompts/render.py` (as needed) | In RoboICL and RoboProbe, combine templates with the current task, action specification, or historical format to form model input |
 | Optional Python files | Connect to factory to access custom history selection, strategies, workflows, or assembly logic |

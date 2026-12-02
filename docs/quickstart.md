@@ -1,15 +1,5 @@
 # Quick start
 
-## Replay a recorded episode
-
-To replay a bundled trajectory, run this command from the repository root. You only need Python 3.
-
-```bash
-python3 -m http.server 8092 --bind 127.0.0.1 --directory website/static
-```
-
-Open `http://127.0.0.1:8092/ui/` and select **HexaShell → Pick Up Scissors**. Drag the timeline to see the camera image, generated code, and tool results at each step. The final frame shows the score reported by the environment.
-
 ## Run your first episode
 
 In this example, RoboICL generates actions directly for the RoboDojo `align_blocks` task. Use a Linux machine with an Isaac Sim 5.1-compatible NVIDIA RTX GPU, Python 3.10+, Git, uv, and a signed-in Codex CLI. Model calls count toward the signed-in account’s quota. [Environment setup](../environment/README.md)

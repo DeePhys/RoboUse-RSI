@@ -10,15 +10,16 @@ After installing RoboUse-RSI, run `robouse-rsi website` and open `http://127.0.0
 
 See the [benchmark results](../docs/benchmark-results.md) for scoring conventions, episode records, and commands to reproduce the published numbers.
 
-The viewer includes three complete episodes with the outcome reported by each environment.
+The [gallery catalog](static/ui/recordings/index.json) contains one episode per task. Use the benchmark and method filters to narrow the list. The final event shows the native benchmark verdict.
 
-| Method and task | Benchmark | Control steps | Outcome | What you can inspect |
-| --- | --- | ---: | --- | --- |
-| RoboICL · Fold Clothes | RoboDojo | 60 | failure | Model generation action blocks, environment feedback, and three-view observations |
-| HexaShell · Pick Up Scissors | RoboDojo | 44 | success | Four code generation and execution cycles, tool output, and model usage |
-| HarnessVLA · Prepare Coffee | RoboCasa365 Seen | 925 | success | Read task experience, visual localization, and three OpenWAM skill requests |
+| Benchmark | Tasks | Methods | Examples |
+| --- | ---: | --- | --- |
+| RoboDojo | 14 | HarnessVLA, HexaShell, RoboICL, Spotter | Push T, fold clothes, pick up scissors, and pack objects into a box |
+| RoboCasa365 | 16 | HarnessVLA | Wash lettuce, rinse the sink basin, prepare coffee, and load the dishwasher |
 
-The scissors and coffee replays show still images sampled at key steps and video of the full episode. The coffee replay uses simulation time. Its source export omits model usage and request durations. For both episodes, `sourceRunId` identifies the original archived run.
+Each replay pairs a full three-camera video with still frames and recorded events. For example, Spotter’s packing episode includes the reviewer’s risk scores and its decision on a flagged window. The HarnessVLA replays show tool requests followed by recorded feedback. The gallery includes successful and failed runs. Use the published benchmark results to compare success rates across tasks.
+
+Replays labeled with simulation time use the control step and recording frame rate. This clock measures robot motion and excludes model latency. The episode manifest includes a source run identifier when available.
 
 The `/ui/` endpoint of the website and the `/demo/` path of the local trajectory viewer share this read-only material. Your experiments are opened from `robouse-rsi ui /path/to/runs`.
 

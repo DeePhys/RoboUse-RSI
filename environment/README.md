@@ -1,8 +1,8 @@
 # Environment setup
 
-Run the installation commands from the repository root. Replaying a bundled episode requires only Python 3. To run a robot task, install the simulator and policy for your experiment. [Replay a recorded episode](../docs/quickstart.md#replay-a-recorded-episode)
+Run the installation commands from the repository root. To run a robot task, install the simulator and policy for your experiment.
 
-First, install the basic Python packages using the quick start guide, then select the components required for your experiment. For example:
+First, install the basic Python packages using the [quick start guide](../docs/quickstart.md), then select the components required for your experiment. For example:
 
 ```bash
 bash environment/install.sh --env robodojo

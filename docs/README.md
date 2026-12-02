@@ -1,10 +1,10 @@
 # RoboUse-RSI documentation
 
-RoboUse-RSI connects methods, models, and simulators through a shared runner. Each episode records observations, calls, and task outcomes. To get started, [replay a recorded episode](quickstart.md).
+RoboUse-RSI connects methods, models, and simulators through a shared runner. Each episode records observations, calls, and task outcomes.
 
 ## Getting started
 
-- [Quick start](quickstart.md) · Replay the bundled scissors pickup episode or run your first RoboDojo episode.
+- [Quick start](quickstart.md) · Run RoboICL on the RoboDojo block-alignment task and inspect the result.
 - [Environment setup](../environment/README.md) · Install the simulator for your benchmark and prepare policy weights and scene assets.
 
 ## Experiment examples

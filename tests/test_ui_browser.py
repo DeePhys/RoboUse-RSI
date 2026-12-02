@@ -161,9 +161,12 @@ def test_packaged_recording_opens_in_viewer_and_website(browser):
     from robouse_rsi.utils.paths import bundled_root
 
     client, _ = browser
-    episode = json.loads(
-        (bundled_root() / "website/static/ui/recordings/fold_clothes/episode.json").read_bytes()
-    )
+    root = bundled_root() / "website/static/ui/recordings"
+    recordings = [
+        json.loads((root / path).read_bytes())
+        for path in json.loads((root / "index.json").read_bytes())
+    ]
+    episode = recordings[0]
     client.evaluate("document.querySelector('.demo-link').click()")
     client.wait("document.getElementById('cam-img-1')?.naturalWidth > 0")
     assert client.evaluate("document.querySelectorAll('.ev-item').length") == len(episode["events"])
@@ -171,24 +174,28 @@ def test_packaged_recording_opens_in_viewer_and_website(browser):
     client.evaluate("document.querySelector('.ev-item:last-child').click()")
     client.wait("document.getElementById('cam-img-1').src.includes('059-head.jpg')")
 
-    assert client.evaluate("document.querySelectorAll('.traj-card').length") == 3
-    for run_id, camera, last_frame in [
-        ("scissors_pickup", "Overview", "043-overview"),
-        ("prepare_coffee", "Agent view", "924-agentview"),
-    ]:
+    assert client.evaluate("document.querySelectorAll('.traj-card').length") == len(recordings)
+    for replay in recordings[1:]:
+        run_id = replay["id"]
+        camera = replay["cameras"][1]
+        last_frame = f"{replay['frameSteps'][-1]:03}-{camera['key']}"
         client.evaluate(f"document.querySelector('[data-run-id={run_id}]').click()")
-        assert client.evaluate("document.getElementById('cam-img-1').alt") == camera
+        assert client.evaluate("document.getElementById('cam-img-1').alt") == camera["label"]
         client.evaluate("document.querySelector('.ev-item:last-child').click()")
         client.wait(
             f"document.getElementById('cam-img-1').src.includes('{last_frame}')"
             " && document.getElementById('cam-img-1').naturalWidth > 0"
         )
-        assert "Success" in client.evaluate("document.getElementById('meta-result').textContent")
+        assert replay["outcome"]["label"] in client.evaluate(
+            "document.getElementById('meta-result').textContent"
+        )
         client.evaluate("document.getElementById('open-video-btn').click()")
         client.wait("document.getElementById('modal-video').readyState >= 1")
         client.evaluate("document.getElementById('video-dialog').close()")
-    assert client.evaluate("document.querySelector('.token-card').hidden")
-    assert "sim" in client.evaluate("document.getElementById('time-readout').textContent")
+        if replay.get("timeBase") == "simulation":
+            assert "sim" in client.evaluate("document.getElementById('time-readout').textContent")
+        if run_id == "prepare_coffee":
+            assert client.evaluate("document.querySelector('.token-card').hidden")
 
     with subprocess.Popen(
         [sys.executable, "-m", "robouse_rsi", "website", "--port", "0"],

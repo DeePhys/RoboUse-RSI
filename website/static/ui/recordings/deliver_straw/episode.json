@@ -1,0 +1,1891 @@
+{
+  "id": "deliver_straw",
+  "title": "Deliver Straw · Seed 6",
+  "shortName": "Deliver Straw",
+  "taskName": "Deliver Straw",
+  "taskKey": "deliverstraw",
+  "method": "HarnessVLA",
+  "benchmark": "RoboCasa365",
+  "task": "Take a straw from the drawer in front and place it inside the glass cup on the dining counter.",
+  "zhTask": "Seed 6 · 1459 control steps",
+  "outcome": {
+    "label": "Success",
+    "tone": "ok"
+  },
+  "maxStep": 1459,
+  "reportedSteps": 1459,
+  "frameDir": "frames",
+  "frameExt": "jpg",
+  "frameSteps": [
+    0,
+    122,
+    128,
+    243,
+    256,
+    364,
+    384,
+    480,
+    486,
+    608,
+    729,
+    736,
+    850,
+    864,
+    972,
+    992,
+    1088,
+    1094,
+    1215,
+    1216,
+    1336,
+    1344,
+    1458
+  ],
+  "cameras": [
+    {
+      "key": "wrist",
+      "label": "Wrist"
+    },
+    {
+      "key": "agentview",
+      "label": "Agent view"
+    },
+    {
+      "key": "navview",
+      "label": "Navigation"
+    }
+  ],
+  "video": "three-cameras.mp4",
+  "videoNote": "Three synchronized views of the full episode. Times are relative to the simulation.",
+  "timeBase": "simulation",
+  "sourceRunId": "bf43dd080f004a528a9ee4dc1ea3acd0",
+  "roles": {
+    "context": {
+      "state": "active",
+      "note": "Recorded knowledge lookup."
+    },
+    "orchestration": {
+      "state": "active",
+      "note": "Recorded planner or policy request."
+    },
+    "execution": {
+      "state": "active",
+      "note": "Recorded tool feedback."
+    },
+    "evaluation": {
+      "state": "active",
+      "note": "Recorded evaluation events and native benchmark verdict."
+    },
+    "learning": {
+      "state": "disabled",
+      "note": "No separate events in this replay."
+    }
+  },
+  "events": [
+    {
+      "index": 0,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "event",
+      "op": "start",
+      "title": "Start episode",
+      "reported": true,
+      "output": {
+        "summary": "Deliver Straw",
+        "fields": {
+          "seed": 6
+        }
+      }
+    },
+    {
+      "index": 1,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request view_env_state",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested view_env_state.",
+        "fields": {
+          "tool": "view_env_state"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "view_env_state · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "view_env_state",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 3,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request read_text_file",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested read_text_file.",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "context",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "read_text_file · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "read_text_file",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 5,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request read_text_file",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested read_text_file.",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 6,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "context",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "read_text_file · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "read_text_file",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 7,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "agentview"
+        }
+      }
+    },
+    {
+      "index": 8,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 9,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 10,
+      "step": 32,
+      "time": "00:00:01.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 11,
+      "step": 32,
+      "time": "00:00:01.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 12,
+      "step": 64,
+      "time": "00:00:03.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 13,
+      "step": 64,
+      "time": "00:00:03.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "agentview"
+        }
+      }
+    },
+    {
+      "index": 14,
+      "step": 64,
+      "time": "00:00:03.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 15,
+      "step": 64,
+      "time": "00:00:03.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "max_steps": 70
+        }
+      }
+    },
+    {
+      "index": 16,
+      "step": 96,
+      "time": "00:00:04.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 17,
+      "step": 96,
+      "time": "00:00:04.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 18,
+      "step": 128,
+      "time": "00:00:06.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 19,
+      "step": 128,
+      "time": "00:00:06.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 20,
+      "step": 160,
+      "time": "00:00:08.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 21,
+      "step": 160,
+      "time": "00:00:08.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 22,
+      "step": 192,
+      "time": "00:00:09.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 23,
+      "step": 192,
+      "time": "00:00:09.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 24,
+      "step": 224,
+      "time": "00:00:11.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 25,
+      "step": 224,
+      "time": "00:00:11.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 26,
+      "step": 256,
+      "time": "00:00:12.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 27,
+      "step": 256,
+      "time": "00:00:12.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "agentview"
+        }
+      }
+    },
+    {
+      "index": 28,
+      "step": 256,
+      "time": "00:00:12.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 29,
+      "step": 256,
+      "time": "00:00:12.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 30,
+      "step": 288,
+      "time": "00:00:14.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 31,
+      "step": 288,
+      "time": "00:00:14.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 32,
+      "step": 320,
+      "time": "00:00:16.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 33,
+      "step": 320,
+      "time": "00:00:16.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 34,
+      "step": 352,
+      "time": "00:00:17.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 35,
+      "step": 352,
+      "time": "00:00:17.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 36,
+      "step": 384,
+      "time": "00:00:19.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 37,
+      "step": 384,
+      "time": "00:00:19.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 38,
+      "step": 416,
+      "time": "00:00:20.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 39,
+      "step": 416,
+      "time": "00:00:20.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 40,
+      "step": 448,
+      "time": "00:00:22.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 41,
+      "step": 448,
+      "time": "00:00:22.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 42,
+      "step": 480,
+      "time": "00:00:24.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 43,
+      "step": 480,
+      "time": "00:00:24.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 44,
+      "step": 512,
+      "time": "00:00:25.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 45,
+      "step": 512,
+      "time": "00:00:25.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 46,
+      "step": 544,
+      "time": "00:00:27.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 47,
+      "step": 544,
+      "time": "00:00:27.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 48,
+      "step": 576,
+      "time": "00:00:28.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 49,
+      "step": 576,
+      "time": "00:00:28.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 50,
+      "step": 608,
+      "time": "00:00:30.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 51,
+      "step": 608,
+      "time": "00:00:30.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 52,
+      "step": 640,
+      "time": "00:00:32.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 53,
+      "step": 640,
+      "time": "00:00:32.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 54,
+      "step": 672,
+      "time": "00:00:33.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 55,
+      "step": 672,
+      "time": "00:00:33.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 56,
+      "step": 704,
+      "time": "00:00:35.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 57,
+      "step": 704,
+      "time": "00:00:35.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 58,
+      "step": 736,
+      "time": "00:00:36.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 59,
+      "step": 736,
+      "time": "00:00:36.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 60,
+      "step": 768,
+      "time": "00:00:38.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 61,
+      "step": 768,
+      "time": "00:00:38.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 62,
+      "step": 800,
+      "time": "00:00:40.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 63,
+      "step": 800,
+      "time": "00:00:40.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 64,
+      "step": 832,
+      "time": "00:00:41.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 65,
+      "step": 832,
+      "time": "00:00:41.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 66,
+      "step": 864,
+      "time": "00:00:43.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 67,
+      "step": 864,
+      "time": "00:00:43.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 68,
+      "step": 896,
+      "time": "00:00:44.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 69,
+      "step": 896,
+      "time": "00:00:44.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 70,
+      "step": 928,
+      "time": "00:00:46.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 71,
+      "step": 928,
+      "time": "00:00:46.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "agentview"
+        }
+      }
+    },
+    {
+      "index": 72,
+      "step": 928,
+      "time": "00:00:46.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 73,
+      "step": 928,
+      "time": "00:00:46.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 74,
+      "step": 960,
+      "time": "00:00:48.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 75,
+      "step": 960,
+      "time": "00:00:48.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 76,
+      "step": 992,
+      "time": "00:00:49.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 77,
+      "step": 992,
+      "time": "00:00:49.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 78,
+      "step": 1024,
+      "time": "00:00:51.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 79,
+      "step": 1024,
+      "time": "00:00:51.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "agentview"
+        }
+      }
+    },
+    {
+      "index": 80,
+      "step": 1024,
+      "time": "00:00:51.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 81,
+      "step": 1024,
+      "time": "00:00:51.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 82,
+      "step": 1056,
+      "time": "00:00:52.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 83,
+      "step": 1056,
+      "time": "00:00:52.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 84,
+      "step": 1088,
+      "time": "00:00:54.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 85,
+      "step": 1088,
+      "time": "00:00:54.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 86,
+      "step": 1120,
+      "time": "00:00:56.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 87,
+      "step": 1120,
+      "time": "00:00:56.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 88,
+      "step": 1152,
+      "time": "00:00:57.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 89,
+      "step": 1152,
+      "time": "00:00:57.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 90,
+      "step": 1184,
+      "time": "00:00:59.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 91,
+      "step": 1184,
+      "time": "00:00:59.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 92,
+      "step": 1216,
+      "time": "00:01:00.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 93,
+      "step": 1216,
+      "time": "00:01:00.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 94,
+      "step": 1248,
+      "time": "00:01:02.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 95,
+      "step": 1248,
+      "time": "00:01:02.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 96,
+      "step": 1280,
+      "time": "00:01:04.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 97,
+      "step": 1280,
+      "time": "00:01:04.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 98,
+      "step": 1312,
+      "time": "00:01:05.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 99,
+      "step": 1312,
+      "time": "00:01:05.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 100,
+      "step": 1344,
+      "time": "00:01:07.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 101,
+      "step": 1344,
+      "time": "00:01:07.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 102,
+      "step": 1376,
+      "time": "00:01:08.800",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 103,
+      "step": 1376,
+      "time": "00:01:08.800",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 104,
+      "step": 1408,
+      "time": "00:01:10.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 105,
+      "step": 1408,
+      "time": "00:01:10.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 106,
+      "step": 1440,
+      "time": "00:01:12.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 32
+        }
+      }
+    },
+    {
+      "index": 107,
+      "step": 1440,
+      "time": "00:01:12.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 108,
+      "step": 1459,
+      "time": "00:01:12.950",
+      "role": "evaluation",
+      "lane": "event",
+      "op": "result",
+      "title": "Benchmark verdict",
+      "reported": true,
+      "output": {
+        "summary": "Success",
+        "fields": {
+          "success": true,
+          "termination": "success",
+          "source": "robocasa._check_success"
+        }
+      }
+    }
+  ]
+}

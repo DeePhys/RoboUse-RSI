@@ -1,0 +1,2072 @@
+{
+  "id": "sort_nesting_dolls_by_size",
+  "title": "Sort Nesting Dolls By Size · Seed 0 · Layout 05",
+  "shortName": "Sort Nesting Dolls By Size",
+  "taskName": "Sort Nesting Dolls By Size",
+  "taskKey": "sort_nesting_dolls_by_size_random",
+  "method": "HarnessVLA",
+  "benchmark": "RoboDojo",
+  "task": "Arrange the five nesting dolls in a row from left to right, from smallest to largest.",
+  "zhTask": "Seed 0 · Layout 05 · 939 control steps",
+  "outcome": {
+    "label": "Success",
+    "tone": "ok"
+  },
+  "maxStep": 939,
+  "reportedSteps": 939,
+  "frameDir": "frames",
+  "frameExt": "jpg",
+  "frameSteps": [
+    0,
+    78,
+    97,
+    156,
+    181,
+    234,
+    255,
+    313,
+    339,
+    391,
+    397,
+    469,
+    471,
+    547,
+    556,
+    625,
+    629,
+    704,
+    728,
+    782,
+    788,
+    860,
+    886,
+    938
+  ],
+  "cameras": [
+    {
+      "key": "left_hand",
+      "label": "Left wrist"
+    },
+    {
+      "key": "overview",
+      "label": "Overview"
+    },
+    {
+      "key": "right_hand",
+      "label": "Right wrist"
+    }
+  ],
+  "video": "three-cameras.mp4",
+  "videoNote": "Three synchronized views of the full episode. Times are relative to the simulation.",
+  "timeBase": "simulation",
+  "sourceRunId": "23e9c816c6eb4fc2b7c5be688018b483",
+  "roles": {
+    "context": {
+      "state": "active",
+      "note": "Recorded knowledge lookup."
+    },
+    "orchestration": {
+      "state": "active",
+      "note": "Recorded planner or policy request."
+    },
+    "execution": {
+      "state": "active",
+      "note": "Recorded tool feedback."
+    },
+    "evaluation": {
+      "state": "active",
+      "note": "Recorded evaluation events and native benchmark verdict."
+    },
+    "learning": {
+      "state": "disabled",
+      "note": "No separate events in this replay."
+    }
+  },
+  "events": [
+    {
+      "index": 0,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "event",
+      "op": "start",
+      "title": "Start episode",
+      "reported": true,
+      "output": {
+        "summary": "Sort Nesting Dolls By Size",
+        "fields": {
+          "seed": 0
+        }
+      }
+    },
+    {
+      "index": 1,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request view_env_state",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested view_env_state.",
+        "fields": {
+          "tool": "view_env_state"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "view_env_state · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "view_env_state"
+        }
+      }
+    },
+    {
+      "index": 3,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request read_text_file",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested read_text_file.",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "context",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "read_text_file · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 5,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request read_text_file",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested read_text_file.",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 6,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "context",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "read_text_file · response",
+      "reported": true,
+      "output": {
+        "summary": "error",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 7,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request read_text_file",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested read_text_file.",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 8,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "context",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "read_text_file · response",
+      "reported": true,
+      "output": {
+        "summary": "error",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 9,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request read_text_file",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested read_text_file.",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 10,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "context",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "read_text_file · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 11,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request read_text_file",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested read_text_file.",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 12,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "context",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "read_text_file · response",
+      "reported": true,
+      "output": {
+        "summary": "error",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 13,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 14,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 15,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Use the left hand to grasp and lift the smallest penguin doll, the tiny doll at the back left just to the right of the green patterned box. Keep the right hand at rest and preserve the other four dolls."
+        }
+      }
+    },
+    {
+      "index": 16,
+      "step": 24,
+      "time": "00:00:00.960",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 17,
+      "step": 24,
+      "time": "00:00:00.960",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Use the left hand to grasp and lift the smallest penguin doll, the tiny doll at the back left just to the right of the green patterned box. Keep the right hand at rest and preserve the other four dolls."
+        }
+      }
+    },
+    {
+      "index": 18,
+      "step": 72,
+      "time": "00:00:02.880",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 19,
+      "step": 72,
+      "time": "00:00:02.880",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 20,
+      "step": 72,
+      "time": "00:00:02.880",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 21,
+      "step": 72,
+      "time": "00:00:02.880",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "left"
+        }
+      }
+    },
+    {
+      "index": 22,
+      "step": 97,
+      "time": "00:00:03.880",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 23,
+      "step": 97,
+      "time": "00:00:03.880",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "left"
+        }
+      }
+    },
+    {
+      "index": 24,
+      "step": 122,
+      "time": "00:00:04.880",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 25,
+      "step": 122,
+      "time": "00:00:04.880",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request set_gripper",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested set_gripper.",
+        "fields": {
+          "tool": "set_gripper",
+          "arm": "left",
+          "steps": 10
+        }
+      }
+    },
+    {
+      "index": 26,
+      "step": 132,
+      "time": "00:00:05.280",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "set_gripper · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "set_gripper"
+        }
+      }
+    },
+    {
+      "index": 27,
+      "step": 132,
+      "time": "00:00:05.280",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "left"
+        }
+      }
+    },
+    {
+      "index": 28,
+      "step": 157,
+      "time": "00:00:06.280",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 29,
+      "step": 157,
+      "time": "00:00:06.280",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Use the right hand to grasp and lift the second-smallest penguin, the small upright doll at the back right between the red-and-white ball and the muffin. Keep the left hand still and preserve the other four dolls, including the smallest at the front left."
+        }
+      }
+    },
+    {
+      "index": 30,
+      "step": 181,
+      "time": "00:00:07.240",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 31,
+      "step": 181,
+      "time": "00:00:07.240",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Use the right hand to grasp and lift the second-smallest penguin directly between the open right fingers. Keep the left hand at rest and preserve all other dolls."
+        }
+      }
+    },
+    {
+      "index": 32,
+      "step": 205,
+      "time": "00:00:08.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 33,
+      "step": 205,
+      "time": "00:00:08.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 34,
+      "step": 230,
+      "time": "00:00:09.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 35,
+      "step": 230,
+      "time": "00:00:09.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 36,
+      "step": 230,
+      "time": "00:00:09.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 37,
+      "step": 230,
+      "time": "00:00:09.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 38,
+      "step": 230,
+      "time": "00:00:09.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 39,
+      "step": 230,
+      "time": "00:00:09.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 40,
+      "step": 255,
+      "time": "00:00:10.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 41,
+      "step": 255,
+      "time": "00:00:10.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 42,
+      "step": 280,
+      "time": "00:00:11.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 43,
+      "step": 280,
+      "time": "00:00:11.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request set_gripper",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested set_gripper.",
+        "fields": {
+          "tool": "set_gripper",
+          "arm": "right",
+          "steps": 10
+        }
+      }
+    },
+    {
+      "index": 44,
+      "step": 290,
+      "time": "00:00:11.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "set_gripper · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "set_gripper"
+        }
+      }
+    },
+    {
+      "index": 45,
+      "step": 290,
+      "time": "00:00:11.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 46,
+      "step": 315,
+      "time": "00:00:12.600",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 47,
+      "step": 315,
+      "time": "00:00:12.600",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Use the left hand to grasp and lift the middle-sized penguin, the upright doll on the far left in front of the green patterned box. Withdraw the empty right hand safely to rest. Preserve the two small dolls already placed in the front row and the two large dolls."
+        }
+      }
+    },
+    {
+      "index": 48,
+      "step": 339,
+      "time": "00:00:13.560",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 49,
+      "step": 339,
+      "time": "00:00:13.560",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Use the left hand to grasp and lift the middle-sized penguin, the upright doll on the far left in front of the green patterned box. Keep the right hand at rest. Preserve the two small dolls already placed in the front row and the two large dolls."
+        }
+      }
+    },
+    {
+      "index": 50,
+      "step": 363,
+      "time": "00:00:14.520",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 51,
+      "step": 363,
+      "time": "00:00:14.520",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Move the left hand toward the larger penguin at the far left, immediately in front of the green patterned tissue box and beside the magazine. Grasp and lift that doll. Do not grasp the tiny front-left penguin below the left hand; it is already sorted. Keep the right hand at rest."
+        }
+      }
+    },
+    {
+      "index": 52,
+      "step": 387,
+      "time": "00:00:15.480",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 53,
+      "step": 387,
+      "time": "00:00:15.480",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request set_gripper",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested set_gripper.",
+        "fields": {
+          "tool": "set_gripper",
+          "arm": "left",
+          "steps": 10
+        }
+      }
+    },
+    {
+      "index": 54,
+      "step": 397,
+      "time": "00:00:15.880",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "set_gripper · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "set_gripper"
+        }
+      }
+    },
+    {
+      "index": 55,
+      "step": 397,
+      "time": "00:00:15.880",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "left"
+        }
+      }
+    },
+    {
+      "index": 56,
+      "step": 422,
+      "time": "00:00:16.880",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 57,
+      "step": 422,
+      "time": "00:00:16.880",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Grasp and lift the penguin directly between the open left fingers, in front of the green patterned box. This is the middle-sized doll to move to the third position. Keep the right hand at rest and leave the two tiny dolls in the front row untouched."
+        }
+      }
+    },
+    {
+      "index": 58,
+      "step": 446,
+      "time": "00:00:17.840",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 59,
+      "step": 446,
+      "time": "00:00:17.840",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "left"
+        }
+      }
+    },
+    {
+      "index": 60,
+      "step": 471,
+      "time": "00:00:18.840",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 61,
+      "step": 471,
+      "time": "00:00:18.840",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 62,
+      "step": 471,
+      "time": "00:00:18.840",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 63,
+      "step": 471,
+      "time": "00:00:18.840",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 64,
+      "step": 471,
+      "time": "00:00:18.840",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 65,
+      "step": 471,
+      "time": "00:00:18.840",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "left"
+        }
+      }
+    },
+    {
+      "index": 66,
+      "step": 496,
+      "time": "00:00:19.840",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 67,
+      "step": 496,
+      "time": "00:00:19.840",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 68,
+      "step": 496,
+      "time": "00:00:19.840",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 69,
+      "step": 496,
+      "time": "00:00:19.840",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "left"
+        }
+      }
+    },
+    {
+      "index": 70,
+      "step": 521,
+      "time": "00:00:20.840",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 71,
+      "step": 521,
+      "time": "00:00:20.840",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request set_gripper",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested set_gripper.",
+        "fields": {
+          "tool": "set_gripper",
+          "arm": "left",
+          "steps": 10
+        }
+      }
+    },
+    {
+      "index": 72,
+      "step": 531,
+      "time": "00:00:21.240",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "set_gripper · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "set_gripper"
+        }
+      }
+    },
+    {
+      "index": 73,
+      "step": 531,
+      "time": "00:00:21.240",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "left"
+        }
+      }
+    },
+    {
+      "index": 74,
+      "step": 556,
+      "time": "00:00:22.240",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 75,
+      "step": 556,
+      "time": "00:00:22.240",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Use the right hand to grasp and lift the largest penguin, the big doll near the center-right of the table, to the LEFT of the right hand. Do not grasp the slightly smaller penguin directly in front of the right hand. Return the empty left hand to rest, preserving the three small dolls in the front row."
+        }
+      }
+    },
+    {
+      "index": 76,
+      "step": 580,
+      "time": "00:00:23.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 77,
+      "step": 580,
+      "time": "00:00:23.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 78,
+      "step": 605,
+      "time": "00:00:24.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 79,
+      "step": 605,
+      "time": "00:00:24.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Use the right hand to grasp and lift the largest penguin directly between the open right fingers. Keep the left hand at rest. Preserve the three smaller dolls in the front row and the other large doll on the right."
+        }
+      }
+    },
+    {
+      "index": 80,
+      "step": 629,
+      "time": "00:00:25.160",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 81,
+      "step": 629,
+      "time": "00:00:25.160",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Close the right fingers on the largest penguin directly between them and lift it straight up. Keep the left hand at rest and preserve the other dolls."
+        }
+      }
+    },
+    {
+      "index": 82,
+      "step": 653,
+      "time": "00:00:26.120",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 83,
+      "step": 653,
+      "time": "00:00:26.120",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 84,
+      "step": 678,
+      "time": "00:00:27.120",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 85,
+      "step": 678,
+      "time": "00:00:27.120",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 86,
+      "step": 678,
+      "time": "00:00:27.120",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 87,
+      "step": 678,
+      "time": "00:00:27.120",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 88,
+      "step": 678,
+      "time": "00:00:27.120",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 89,
+      "step": 678,
+      "time": "00:00:27.120",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 90,
+      "step": 703,
+      "time": "00:00:28.120",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 91,
+      "step": 703,
+      "time": "00:00:28.120",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 92,
+      "step": 728,
+      "time": "00:00:29.120",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 93,
+      "step": 728,
+      "time": "00:00:29.120",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request set_gripper",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested set_gripper.",
+        "fields": {
+          "tool": "set_gripper",
+          "arm": "right",
+          "steps": 10
+        }
+      }
+    },
+    {
+      "index": 94,
+      "step": 738,
+      "time": "00:00:29.520",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "set_gripper · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "set_gripper"
+        }
+      }
+    },
+    {
+      "index": 95,
+      "step": 738,
+      "time": "00:00:29.520",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 96,
+      "step": 763,
+      "time": "00:00:30.520",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 97,
+      "step": 763,
+      "time": "00:00:30.520",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 98,
+      "step": 788,
+      "time": "00:00:31.520",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 99,
+      "step": 788,
+      "time": "00:00:31.520",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Grasp and lift the second-largest penguin directly between the open right fingers, beside the brown ice cream bar. Leave the largest penguin in the front-right row untouched. Keep the left hand at rest and preserve the other three dolls."
+        }
+      }
+    },
+    {
+      "index": 100,
+      "step": 812,
+      "time": "00:00:32.480",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 101,
+      "step": 812,
+      "time": "00:00:32.480",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request vpp2_act",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested vpp2_act.",
+        "fields": {
+          "tool": "vpp2_act",
+          "instruction": "Close the right fingers on the second-largest penguin directly between them and lift it straight up. Keep the left hand at rest and preserve the four placed dolls."
+        }
+      }
+    },
+    {
+      "index": 102,
+      "step": 836,
+      "time": "00:00:33.440",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "vpp2_act · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "vpp2_act"
+        }
+      }
+    },
+    {
+      "index": 103,
+      "step": 836,
+      "time": "00:00:33.440",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 104,
+      "step": 836,
+      "time": "00:00:33.440",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 105,
+      "step": 836,
+      "time": "00:00:33.440",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request sample_world_xyz",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested sample_world_xyz.",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 106,
+      "step": 836,
+      "time": "00:00:33.440",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "sample_world_xyz · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "sample_world_xyz"
+        }
+      }
+    },
+    {
+      "index": 107,
+      "step": 836,
+      "time": "00:00:33.440",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 108,
+      "step": 861,
+      "time": "00:00:34.440",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 109,
+      "step": 861,
+      "time": "00:00:34.440",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 110,
+      "step": 886,
+      "time": "00:00:35.440",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 111,
+      "step": 886,
+      "time": "00:00:35.440",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request set_gripper",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested set_gripper.",
+        "fields": {
+          "tool": "set_gripper",
+          "arm": "right",
+          "steps": 10
+        }
+      }
+    },
+    {
+      "index": 112,
+      "step": 896,
+      "time": "00:00:35.840",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "set_gripper · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "set_gripper"
+        }
+      }
+    },
+    {
+      "index": 113,
+      "step": 896,
+      "time": "00:00:35.840",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 114,
+      "step": 921,
+      "time": "00:00:36.840",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 115,
+      "step": 921,
+      "time": "00:00:36.840",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "arm": "right"
+        }
+      }
+    },
+    {
+      "index": 116,
+      "step": 939,
+      "time": "00:00:37.560",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to"
+        }
+      }
+    },
+    {
+      "index": 117,
+      "step": 939,
+      "time": "00:00:37.560",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request write_text_file",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested write_text_file.",
+        "fields": {
+          "tool": "write_text_file"
+        }
+      }
+    },
+    {
+      "index": 118,
+      "step": 939,
+      "time": "00:00:37.560",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "write_text_file · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "write_text_file"
+        }
+      }
+    },
+    {
+      "index": 119,
+      "step": 939,
+      "time": "00:00:37.560",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request finish",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested finish.",
+        "fields": {
+          "tool": "finish"
+        }
+      }
+    },
+    {
+      "index": 120,
+      "step": 939,
+      "time": "00:00:37.560",
+      "role": "evaluation",
+      "lane": "event",
+      "op": "result",
+      "title": "Benchmark verdict",
+      "reported": true,
+      "output": {
+        "summary": "Success",
+        "fields": {
+          "success": true,
+          "termination": "success",
+          "source": "benchmark.result"
+        }
+      }
+    }
+  ]
+}

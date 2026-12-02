@@ -2,7 +2,7 @@
 
 `robouse-rsi launch` saves the selected CLI command, parameters, interpreter, and working directory into a file. To modify the algorithm, responsibility binding, or prompt, use [method configuration](../../methods/README.md).
 
-The first run can be configured using [RoboICL Quick Start Setup](roboicl_quickstart.yaml). It executes up to 10 control steps on RoboDojo and saves the new episode to `runs/quickstart`. Environment preparation and replay commands are described in [Running the First Episode](../../../docs/quickstart.md#run-your-first-episode).
+The first run can be configured using [RoboICL Quick Start Setup](roboicl_quickstart.yaml). It executes up to 10 control steps on RoboDojo and saves the new episode to `runs/quickstart`. Follow the [quick start](../../../docs/quickstart.md#run-your-first-episode) to prepare the environment, launch the task, and inspect your run.
 
 Preview existing startup files in the repository root directory, and check the commands after expansion. Removing the `--dry-run` flag will start the actual process.
 

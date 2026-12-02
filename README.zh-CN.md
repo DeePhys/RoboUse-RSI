@@ -3,7 +3,7 @@
 <p align="center">
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-8A2BE2?logo=readthedocs&amp;logoColor=white" alt="仓库文档"></a>
   <a><img src="https://img.shields.io/badge/Hugging_Face-yellow?logo=huggingface&amp;logoColor=white" alt="Hugging Face (尚未发布)" title="Hugging Face (尚未发布)"></a>
-  <a><img src="https://img.shields.io/badge/ModelScope-4D6BFE" alt="ModelScope (尚未发布)" title="ModelScope (尚未发布)"></a>
+  <a><img src="https://img.shields.io/badge/ModelScope-4D6BFE?logo=modelscope&amp;logoColor=white" alt="ModelScope (尚未发布)" title="ModelScope (尚未发布)"></a>
   <a><img src="https://img.shields.io/badge/arXiv-Coming_Soon-lightgrey?labelColor=B31B1B&amp;logo=arxiv&amp;logoColor=white" alt="arXiv（即将发布）" title="arXiv（即将发布）"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 许可证"></a>
 </p>
@@ -30,12 +30,12 @@ python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickst
 python -m robouse_rsi ui ./runs/quickstart
 ```
 
-示例最多执行 10 个控制步。打开 `http://127.0.0.1:8765` 即可查看观测、动作和环境评分。手边只有 Python 时，也可以直接[回放随库实验](docs/quickstart.md#replay-a-recorded-episode)。
+示例最多执行 10 个控制步。打开 `http://127.0.0.1:8765` 即可查看观测、动作和环境评分。
 
 ## 最新动态
 
 - **2026-12-02** · 参考方法和共享组件已分目录组织。可以从已有方法入手，修改提示词、记忆或执行策略。 [方法开发](robouse_rsi/methods/README.md)
-- **2026-12-01** · 新增首次运行教程，包含拾剪刀的完整回放和可在本机执行的 RoboICL 示例。 [运行教程](docs/quickstart.md)
+- **2026-12-01** · 新增快速开始指南，演示如何用 RoboICL 运行 RoboDojo 的方块对齐任务。 [快速开始](docs/quickstart.md)
 - **2026-11-29** · RoboDojo 榜单更新至 Generalization Random 的 12 项任务。HarnessVLA 共计分 246 个回合，按任务等权平均的成功率为 39.1%。 [逐任务成绩与回合 CSV](docs/evaluation/robodojo.md)
 
 ## 核心特性

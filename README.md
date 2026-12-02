@@ -3,7 +3,7 @@
 <p align="center">
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-8A2BE2?logo=readthedocs&amp;logoColor=white" alt="Documentation"></a>
   <a><img src="https://img.shields.io/badge/Hugging_Face-yellow?logo=huggingface&amp;logoColor=white" alt="Hugging Face (not yet available)" title="Hugging Face (not yet available)"></a>
-  <a><img src="https://img.shields.io/badge/ModelScope-4D6BFE" alt="ModelScope (not yet available)" title="ModelScope (not yet available)"></a>
+  <a><img src="https://img.shields.io/badge/ModelScope-4D6BFE?logo=modelscope&amp;logoColor=white" alt="ModelScope (not yet available)" title="ModelScope (not yet available)"></a>
   <a><img src="https://img.shields.io/badge/arXiv-Coming_Soon-lightgrey?labelColor=B31B1B&amp;logo=arxiv&amp;logoColor=white" alt="arXiv (Coming Soon)" title="arXiv (Coming Soon)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 license"></a>
 </p>
@@ -30,12 +30,12 @@ python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickst
 python -m robouse_rsi ui ./runs/quickstart
 ```
 
-The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect the observations, actions, and native task score. To explore a recorded episode with Python alone, follow the [replay walkthrough](docs/quickstart.md#replay-a-recorded-episode).
+The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect the observations, actions, and native task score.
 
 ## What's New
 
 - **2026-12-02** · Reference methods and shared components now live in separate packages. Start from an existing method to change its prompts, memory, or execution policy. [Method development](robouse_rsi/methods/README.md)
-- **2026-12-01** · The first-run guide pairs a recorded scissors-pickup episode with a live RoboICL example. [Walkthrough](docs/quickstart.md)
+- **2026-12-01** · Added a quick start for running RoboICL on RoboDojo’s block-alignment task. [Quick start](docs/quickstart.md)
 - **2026-11-29** · The RoboDojo results cover 12 Generalization Random tasks. HarnessVLA reached 39.1% task-averaged success across 246 scored episodes. [Results and episode CSV](docs/evaluation/robodojo.md)
 
 ## Key Features

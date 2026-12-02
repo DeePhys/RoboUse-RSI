@@ -1,0 +1,1011 @@
+{
+  "id": "get_toasted_bread",
+  "title": "Get Toasted Bread · Seed 7",
+  "shortName": "Get Toasted Bread",
+  "taskName": "Get Toasted Bread",
+  "taskKey": "gettoastedbread",
+  "method": "HarnessVLA",
+  "benchmark": "RoboCasa365",
+  "task": "Start the toaster. Once the lever pops up, take the bread to the plate on the dining counter.",
+  "zhTask": "Seed 7 · 3000 control steps",
+  "outcome": {
+    "label": "Failed",
+    "tone": "bad"
+  },
+  "maxStep": 3000,
+  "reportedSteps": 3000,
+  "frameDir": "frames",
+  "frameExt": "jpg",
+  "frameSteps": [
+    0,
+    250,
+    500,
+    640,
+    661,
+    750,
+    1000,
+    1250,
+    1301,
+    1325,
+    1337,
+    1500,
+    1673,
+    1749,
+    1999,
+    2001,
+    2011,
+    2039,
+    2084,
+    2249,
+    2404,
+    2499,
+    2749,
+    2999
+  ],
+  "cameras": [
+    {
+      "key": "wrist",
+      "label": "Wrist"
+    },
+    {
+      "key": "agentview",
+      "label": "Agent view"
+    },
+    {
+      "key": "navview",
+      "label": "Navigation"
+    }
+  ],
+  "video": "three-cameras.mp4",
+  "videoNote": "Three synchronized views of the full episode. Times are relative to the simulation.",
+  "timeBase": "simulation",
+  "sourceRunId": "00806d7447ca46f7a5eb0b98b7568e42",
+  "roles": {
+    "context": {
+      "state": "active",
+      "note": "Recorded knowledge lookup."
+    },
+    "orchestration": {
+      "state": "active",
+      "note": "Recorded planner or policy request."
+    },
+    "execution": {
+      "state": "active",
+      "note": "Recorded tool feedback."
+    },
+    "evaluation": {
+      "state": "active",
+      "note": "Recorded evaluation events and native benchmark verdict."
+    },
+    "learning": {
+      "state": "disabled",
+      "note": "No separate events in this replay."
+    }
+  },
+  "events": [
+    {
+      "index": 0,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "event",
+      "op": "start",
+      "title": "Start episode",
+      "reported": true,
+      "output": {
+        "summary": "Get Toasted Bread",
+        "fields": {
+          "seed": 7
+        }
+      }
+    },
+    {
+      "index": 1,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request view_env_state",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested view_env_state.",
+        "fields": {
+          "tool": "view_env_state"
+        }
+      }
+    },
+    {
+      "index": 2,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "view_env_state · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "view_env_state",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 3,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request read_text_file",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested read_text_file.",
+        "fields": {
+          "tool": "read_text_file"
+        }
+      }
+    },
+    {
+      "index": 4,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "context",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "read_text_file · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "read_text_file",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 5,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "agentview"
+        }
+      }
+    },
+    {
+      "index": 6,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 7,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 8,
+      "step": 320,
+      "time": "00:00:16.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 320
+        }
+      }
+    },
+    {
+      "index": 9,
+      "step": 320,
+      "time": "00:00:16.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 10,
+      "step": 640,
+      "time": "00:00:32.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 320
+        }
+      }
+    },
+    {
+      "index": 11,
+      "step": 640,
+      "time": "00:00:32.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "agentview"
+        }
+      }
+    },
+    {
+      "index": 12,
+      "step": 640,
+      "time": "00:00:32.000",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 13,
+      "step": 640,
+      "time": "00:00:32.000",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_delta",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_delta.",
+        "fields": {
+          "tool": "move_delta",
+          "max_steps": 60
+        }
+      }
+    },
+    {
+      "index": 14,
+      "step": 661,
+      "time": "00:00:33.050",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_delta · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_delta",
+          "executed_steps": 21
+        }
+      }
+    },
+    {
+      "index": 15,
+      "step": 661,
+      "time": "00:00:33.050",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_arm",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_arm.",
+        "fields": {
+          "tool": "openwam_arm"
+        }
+      }
+    },
+    {
+      "index": 16,
+      "step": 981,
+      "time": "00:00:49.050",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_arm · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_arm",
+          "executed_steps": 320
+        }
+      }
+    },
+    {
+      "index": 17,
+      "step": 981,
+      "time": "00:00:49.050",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_arm",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_arm.",
+        "fields": {
+          "tool": "openwam_arm"
+        }
+      }
+    },
+    {
+      "index": 18,
+      "step": 1301,
+      "time": "00:01:05.050",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_arm · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_arm",
+          "executed_steps": 320
+        }
+      }
+    },
+    {
+      "index": 19,
+      "step": 1301,
+      "time": "00:01:05.050",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "agentview"
+        }
+      }
+    },
+    {
+      "index": 20,
+      "step": 1301,
+      "time": "00:01:05.050",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 21,
+      "step": 1301,
+      "time": "00:01:05.050",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "max_steps": 50
+        }
+      }
+    },
+    {
+      "index": 22,
+      "step": 1308,
+      "time": "00:01:05.400",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to",
+          "executed_steps": 7
+        }
+      }
+    },
+    {
+      "index": 23,
+      "step": 1308,
+      "time": "00:01:05.400",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "max_steps": 45
+        }
+      }
+    },
+    {
+      "index": 24,
+      "step": 1325,
+      "time": "00:01:06.250",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to",
+          "executed_steps": 17
+        }
+      }
+    },
+    {
+      "index": 25,
+      "step": 1325,
+      "time": "00:01:06.250",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request set_gripper",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested set_gripper.",
+        "fields": {
+          "tool": "set_gripper",
+          "steps": 12
+        }
+      }
+    },
+    {
+      "index": 26,
+      "step": 1337,
+      "time": "00:01:06.850",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "set_gripper · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "set_gripper",
+          "executed_steps": 12
+        }
+      }
+    },
+    {
+      "index": 27,
+      "step": 1337,
+      "time": "00:01:06.850",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_delta",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_delta.",
+        "fields": {
+          "tool": "move_delta",
+          "max_steps": 50
+        }
+      }
+    },
+    {
+      "index": 28,
+      "step": 1353,
+      "time": "00:01:07.650",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_delta · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_delta",
+          "executed_steps": 16
+        }
+      }
+    },
+    {
+      "index": 29,
+      "step": 1353,
+      "time": "00:01:07.650",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 30,
+      "step": 1673,
+      "time": "00:01:23.650",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 320
+        }
+      }
+    },
+    {
+      "index": 31,
+      "step": 1673,
+      "time": "00:01:23.650",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 32,
+      "step": 1993,
+      "time": "00:01:39.650",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 320
+        }
+      }
+    },
+    {
+      "index": 33,
+      "step": 1993,
+      "time": "00:01:39.650",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "wrist"
+        }
+      }
+    },
+    {
+      "index": 34,
+      "step": 1993,
+      "time": "00:01:39.650",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 35,
+      "step": 1993,
+      "time": "00:01:39.650",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "max_steps": 40
+        }
+      }
+    },
+    {
+      "index": 36,
+      "step": 2001,
+      "time": "00:01:40.050",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to",
+          "executed_steps": 8
+        }
+      }
+    },
+    {
+      "index": 37,
+      "step": 2001,
+      "time": "00:01:40.050",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "max_steps": 30
+        }
+      }
+    },
+    {
+      "index": 38,
+      "step": 2011,
+      "time": "00:01:40.550",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to",
+          "executed_steps": 10
+        }
+      }
+    },
+    {
+      "index": 39,
+      "step": 2011,
+      "time": "00:01:40.550",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request set_gripper",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested set_gripper.",
+        "fields": {
+          "tool": "set_gripper",
+          "steps": 12
+        }
+      }
+    },
+    {
+      "index": 40,
+      "step": 2023,
+      "time": "00:01:41.150",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "set_gripper · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "set_gripper",
+          "executed_steps": 12
+        }
+      }
+    },
+    {
+      "index": 41,
+      "step": 2023,
+      "time": "00:01:41.150",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_delta",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_delta.",
+        "fields": {
+          "tool": "move_delta",
+          "max_steps": 40
+        }
+      }
+    },
+    {
+      "index": 42,
+      "step": 2039,
+      "time": "00:01:41.950",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_delta · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_delta",
+          "executed_steps": 16
+        }
+      }
+    },
+    {
+      "index": 43,
+      "step": 2039,
+      "time": "00:01:41.950",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request back_project_batch",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested back_project_batch.",
+        "fields": {
+          "tool": "back_project_batch",
+          "camera": "wrist"
+        }
+      }
+    },
+    {
+      "index": 44,
+      "step": 2039,
+      "time": "00:01:41.950",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "back_project_batch · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "back_project_batch",
+          "executed_steps": 0
+        }
+      }
+    },
+    {
+      "index": 45,
+      "step": 2039,
+      "time": "00:01:41.950",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request move_to",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested move_to.",
+        "fields": {
+          "tool": "move_to",
+          "max_steps": 40
+        }
+      }
+    },
+    {
+      "index": 46,
+      "step": 2059,
+      "time": "00:01:42.950",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "move_to · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "move_to",
+          "executed_steps": 20
+        }
+      }
+    },
+    {
+      "index": 47,
+      "step": 2059,
+      "time": "00:01:42.950",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request set_gripper",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested set_gripper.",
+        "fields": {
+          "tool": "set_gripper",
+          "steps": 25
+        }
+      }
+    },
+    {
+      "index": 48,
+      "step": 2084,
+      "time": "00:01:44.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "set_gripper · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "set_gripper",
+          "executed_steps": 25
+        }
+      }
+    },
+    {
+      "index": 49,
+      "step": 2084,
+      "time": "00:01:44.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 50,
+      "step": 2404,
+      "time": "00:02:00.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 320
+        }
+      }
+    },
+    {
+      "index": 51,
+      "step": 2404,
+      "time": "00:02:00.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 52,
+      "step": 2724,
+      "time": "00:02:16.200",
+      "role": "execution",
+      "lane": "event",
+      "op": "tool_result",
+      "title": "openwam_skill · response",
+      "reported": true,
+      "output": {
+        "summary": "completed",
+        "fields": {
+          "tool": "openwam_skill",
+          "executed_steps": 320
+        }
+      }
+    },
+    {
+      "index": 53,
+      "step": 2724,
+      "time": "00:02:16.200",
+      "role": "orchestration",
+      "lane": "llm",
+      "op": "tool_call",
+      "title": "Request openwam_skill",
+      "reported": true,
+      "output": {
+        "summary": "The planner requested openwam_skill.",
+        "fields": {
+          "tool": "openwam_skill"
+        }
+      }
+    },
+    {
+      "index": 54,
+      "step": 3000,
+      "time": "00:02:30.000",
+      "role": "evaluation",
+      "lane": "event",
+      "op": "result",
+      "title": "Benchmark verdict",
+      "reported": true,
+      "output": {
+        "summary": "Failed",
+        "fields": {
+          "success": false,
+          "termination": "sim_step_limit",
+          "source": "robocasa._check_success"
+        }
+      }
+    }
+  ]
+}
