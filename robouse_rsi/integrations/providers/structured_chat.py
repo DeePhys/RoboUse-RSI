@@ -1,5 +1,3 @@
-"""Structured multimodal inference via a chat-compatible model endpoint (e.g. Qwen)."""
-
 import base64
 import json
 import mimetypes

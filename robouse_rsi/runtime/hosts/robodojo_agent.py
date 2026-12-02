@@ -1,5 +1,3 @@
-"""Run a configured generic agent or exploration method in the simulator owner."""
-
 from copy import deepcopy
 
 from robouse_rsi.config.agent import validate_config

@@ -1,5 +1,3 @@
-"""Validate a prepared method and materialize its native config for the existing runner."""
-
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory

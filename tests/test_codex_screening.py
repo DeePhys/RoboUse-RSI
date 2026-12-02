@@ -1,5 +1,3 @@
-"""Check the original screener rules through the real Codex service boundary offline."""
-
 import json
 import subprocess
 from pathlib import Path

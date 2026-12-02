@@ -1,10 +1,9 @@
-"""Run an explicitly requested post-hoc model review without simulator execution."""
-
 import json
 from pathlib import Path
 
 from robouse_rsi.config.services import parse_services
 from robouse_rsi.context.assembly.posthoc import audit_payload
+from robouse_rsi.evaluation.records.experiments import events
 from robouse_rsi.runtime.services import (
     RoleBinding,
     ServiceRuntime,
@@ -27,8 +26,6 @@ def audit(batch, *, model="gpt-6-astra", reviewer_config=None, reviewer=None):
         root if (root / "manifest.json").exists() else root / "trajectory/supervision"
     )
     if (unified / "manifest.json").exists():
-        from robouse_rsi.evaluation.records.experiments import events
-
         observations = [
             r["data"]["metadata"]
             for r in events(unified, category="benchmark", resolve=True)

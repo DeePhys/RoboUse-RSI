@@ -1,5 +1,3 @@
-"""Method choices must change real inputs and actions without copying execution loops."""
-
 import json
 from copy import deepcopy
 from dataclasses import replace
@@ -90,7 +88,12 @@ def test_copied_method_criteria_and_recovery_change_real_supervision(tmp_path, m
     )
     plans = []
     execute = loop.repair_api.execute_plan
-    loop.repair_api.execute_plan = lambda plan: (plans.append(plan), execute(plan))[1]
+
+    def record_and_execute(plan):
+        plans.append(plan)
+        return execute(plan)
+
+    loop.repair_api.execute_plan = record_and_execute
     loop.run()
     assert repaired == [4]  # one screened window plus one bounded look-ahead
     assert plans[0][0]["arm"] == "left" and plans[0][0]["gripper"] == "close"

@@ -1,6 +1,3 @@
-"""Validate optional persistent planning and world-model service bindings."""
-
-
 def validate_planning(settings, bindings):
     if not isinstance(settings, dict) or set(settings) - {"max_depth", "imagination"}:
         raise ValueError("Unknown planning settings")

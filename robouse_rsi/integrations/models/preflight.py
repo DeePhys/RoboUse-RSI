@@ -1,7 +1,6 @@
-"""Host-side resource checks without importing model/GPU dependencies."""
-
 from pathlib import Path
 
+from robouse_rsi.config.paths import benchmark_root
 from robouse_rsi.config.policies import definition
 
 
@@ -16,8 +15,6 @@ def preflight_model(name, settings):
     }:
         return
     if name == "robotwin_pi05":
-        from robouse_rsi.config.paths import benchmark_root
-
         base = Path(settings.get("root") or benchmark_root("robotwin")).expanduser()
         required = [base / "policy/pi05/deploy_policy.py"]
         checkpoint = (

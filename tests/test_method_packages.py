@@ -1,5 +1,3 @@
-"""Method packages use real loaders, memory, execution and verification on CPU fixtures."""
-
 import importlib
 import json
 import sys

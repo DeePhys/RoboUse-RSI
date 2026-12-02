@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Small Responses-API boundary used by the generic ICL dialogue."""
-
 from __future__ import annotations
 
 from copy import deepcopy
@@ -32,10 +30,16 @@ def to_wire_payload(payload: dict, api_mode: str) -> dict:
     validate_api_mode(api_mode)
     result = deepcopy(payload)
     for position in result.pop("cache_boundaries", []):
-        i, j = position["input_index"], position["content_index"]
-        if type(i) is not int or type(j) is not int or i < 0 or j < 0:
+        input_index = position["input_index"]
+        content_index = position["content_index"]
+        if (
+            type(input_index) is not int
+            or type(content_index) is not int
+            or input_index < 0
+            or content_index < 0
+        ):
             raise ValueError("Cache positions must be nonnegative integers")
-        block = result["input"][i]["content"][j]
+        block = result["input"][input_index]["content"][content_index]
         if block.get("type") != "input_text":
             raise ValueError("Cache boundaries must point to text")
         block["prompt_cache_breakpoint"] = {"mode": "explicit"}
@@ -74,10 +78,7 @@ def provider_cache_usage(usage: object) -> dict:
 def canonical_tool_history(outputs):
     """Replay portable input fields, retaining opaque reasoning items untouched.
 
-    Portable continuation avoids optional response metadata. A replay passed with
-    these fields omitted, but later first-turn TLS failures ruled out a proven
-    causal diagnosis of gateway incompatibility.
-    call_id is the action/result linkage; the output item id is not that linkage.
+    Keep call_id to link actions to results; omit optional output metadata.
     Original response items remain in exchanges.jsonl for audit.
     """
     items = deepcopy(outputs)

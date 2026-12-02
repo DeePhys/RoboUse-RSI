@@ -1,10 +1,4 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""Stopping a goto early (motion/driver.py) and stopping the cell after it (robot/host.py): a move that
-stalls against something does not send the rest of its plan, and one that stalled or ends BLOCKED by
-more than RAISE_LAG_M raises Blocked; what the arm carries slipping out (except in the last 2 cm of a
-descent) stops the motion and raises Dropped.  Settling ends once the arm stands still.  contact=True
-turns all of it off.  (tests/test_r3_motion.py: the stops and halts R3 added.)"""
-
 from __future__ import annotations
 
 import types

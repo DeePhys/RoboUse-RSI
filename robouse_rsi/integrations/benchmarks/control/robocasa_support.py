@@ -1,5 +1,3 @@
-"""Native action guards and direct simulator handle."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -14,8 +12,7 @@ from robouse_rsi.config.control.robocasa import (
 
 
 def _servo_steps(dist_m: float, cap: int) -> int:
-    """a servo that cannot reach its target (blocked, unreachable pose) ran to its cap -- 600 steps for
-    one move_to, 631 for one retreat -- and ate the episode's budget. Time out at 2.5x the steps the distance needs + 40."""
+    """Bound a stalled servo by 2.5 times the estimated travel steps plus 40."""
     return int(min(cap, 40 + 2.5 * float(dist_m) / MOVE_TO_STEP_CLIP))
 
 
@@ -38,12 +35,7 @@ class EpisodeStepBudgetExhausted(RuntimeError):
 
 
 class _DirectEnvHandle:
-    """In-process adapter giving ``primitives.RecoveryPrimitives`` its env surface.
-
-    Upstream (``vendor/rpent/robocasa/primitives.py``) this was an RPC client to a
-    separate env process; here the env lives in THIS process, so the handle is a
-    thin shim that also keeps the service's observation and step counter current.
-    """
+    """Keep service observations and step counts current during primitive motion."""
 
     def __init__(self, service: Any) -> None:
         self._service = service

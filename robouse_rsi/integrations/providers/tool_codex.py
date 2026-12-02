@@ -19,6 +19,7 @@ from typing import Any
 from robouse_rsi.config.motion_planning import client_config_from_env
 from robouse_rsi.core.motion import InfrastructureFailure
 from robouse_rsi.core.services import CallContext, ServiceSpec
+from robouse_rsi.integrations.providers.codex_structured import CodexStructuredAdapter
 from robouse_rsi.integrations.providers.tool_responses import chat_messages_to_responses_input
 
 
@@ -147,8 +148,6 @@ class CodexAgentClient:
     """Chat-shaped RoboProbe client backed by CodexStructuredAdapter."""
 
     def __init__(self, *, config: Mapping[str, Any], env: Mapping[str, str]) -> None:
-        from robouse_rsi.integrations.providers.codex_structured import CodexStructuredAdapter
-
         self.model = str(config["model"])
         self.reasoning_effort = str(config["reasoning_effort"])
         if self.reasoning_effort not in {"low", "medium", "high", "xhigh"}:

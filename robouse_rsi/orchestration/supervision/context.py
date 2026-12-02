@@ -1,5 +1,3 @@
-"""Render a review of already selected, time-indexed evidence."""
-
 import json
 from copy import deepcopy
 

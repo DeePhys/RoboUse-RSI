@@ -1,5 +1,3 @@
-"""Local checkout paths and isolated ports for the real supervision entrypoints."""
-
 import importlib
 import os
 import subprocess

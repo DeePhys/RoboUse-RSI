@@ -1,8 +1,8 @@
-"""Render recorded sensor streams; never reconstruct missing actions."""
-
 from pathlib import Path
 
 import numpy as np
+
+from robouse_rsi.evaluation.records.experiments import events, resolve_artifact
 
 
 def write_episode_video(trajectory, destination, *, fps=20):
@@ -35,8 +35,6 @@ def write_episode_video(trajectory, destination, *, fps=20):
 
 def _observations(root, episode_id):
     """Prefer benchmark control evidence over method-dependent observation calls."""
-    from robouse_rsi.evaluation.records.experiments import events, resolve_artifact
-
     rows = events(root, episode_id=episode_id, category="benchmark")
     controls = [row for row in rows if row["event"] == "robot.transition"]
     if controls:
@@ -75,8 +73,11 @@ def write_recorded_video(root, episode_id, destination, *, fps=20):
     destination = Path(destination)
     temporary = destination.with_name(destination.stem + ".partial.mp4")
     writer = None
-    frames, seen_steps = [], set()
-    cameras, timebase, actual_fps = None, None, None
+    frames = []
+    seen_steps = set()
+    cameras = None
+    timebase = None
+    actual_fps = None
     completed = False
     try:
         for row, observation, frequency, source in _observations(root, episode_id):
@@ -134,17 +135,13 @@ def write_recorded_video(root, episode_id, destination, *, fps=20):
             writer.close()
         if not completed:
             temporary.unlink(missing_ok=True)
-    return (
-        {
-            "fps": actual_fps,
-            "timebase": timebase,
-            "cameras": cameras,
-            "frames": frames,
-            "layout": "horizontal",
-            "includes_terminal_observation": bool(
-                frames and timebase == "recorded_control_steps_not_wall_clock"
-            ),
-        }
-        if frames
-        else None
-    )
+    if not frames:
+        return None
+    return {
+        "fps": actual_fps,
+        "timebase": timebase,
+        "cameras": cameras,
+        "frames": frames,
+        "layout": "horizontal",
+        "includes_terminal_observation": timebase == "recorded_control_steps_not_wall_clock",
+    }

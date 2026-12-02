@@ -1,18 +1,21 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Load expert references and assemble their fixed dialogue context."""
-
 import hashlib
 import json
 import os
 from copy import deepcopy
 from pathlib import Path
 
+from robouse_rsi.config.icl_tasks import supported_task
 from robouse_rsi.config.image_profiles import image_encoding
 from robouse_rsi.config.robots.robodojo_observation import CAMERAS
 from robouse_rsi.context.assembly.observation_images import image_layout_content
 from robouse_rsi.context.assembly.reference_messages import tool_reference_messages
 from robouse_rsi.context.protocols.tool_calls import omitted_interval
+from robouse_rsi.integrations.benchmarks.references.robodojo.reference_bundle import (
+    is_reference_bundle,
+    validate_bundle,
+)
 from robouse_rsi.integrations.benchmarks.references.robodojo.reference_prepare import (
     prepare_tool_reference,
 )
@@ -21,10 +24,6 @@ from robouse_rsi.utils.image.processing import image_size, prompt_image
 
 def restore_reference_checks(demo, demo_path):
     """Read a matching audit for a portable bundle whose sources are unavailable."""
-    from robouse_rsi.integrations.benchmarks.references.robodojo.reference_bundle import (
-        is_reference_bundle,
-    )
-
     if not demo or not is_reference_bundle(demo):
         return
     data_root = Path(os.environ.get("ROBOUSE_RSI_DATA_ROOT", ".")).expanduser()
@@ -50,15 +49,8 @@ def load_reference(demo_path, config):
     demo = None
     if demo_path:
         demo = json.loads(Path(demo_path).read_text(encoding="utf-8"))
-        from robouse_rsi.config.icl_tasks import supported_task
-
         if not supported_task(demo.get("task")):
             raise ValueError("This smoke demonstration requires a supported task")
-        from robouse_rsi.integrations.benchmarks.references.robodojo.reference_bundle import (
-            is_reference_bundle,
-            validate_bundle,
-        )
-
         if is_reference_bundle(demo):
             if config is None or config.demo_message_format != "tool_calls":
                 raise ValueError(
@@ -91,11 +83,6 @@ def build_reference_context(
     convert_tensor,
 ):
     """Build a verified fixed TRAIN prefix and optional live camera calibration."""
-    from robouse_rsi.integrations.benchmarks.references.robodojo.reference_bundle import (
-        is_reference_bundle,
-        validate_bundle,
-    )
-
     bundle = bool(reference and is_reference_bundle(reference))
     if bundle:
         validate_bundle(reference)
@@ -107,8 +94,12 @@ def build_reference_context(
             checks = verify_training_manifest(reference)
         if not checks.get("passed") or checks.get("source_sha256") != reference["sha256"]:
             raise ValueError("Bundle requires verified independent TRAIN sources")
-    demos = reference["episodes"] if bundle else ([reference] if reference else [])
-    reports = checks["episodes"] if bundle else [checks]
+    if bundle:
+        demos = reference["episodes"]
+        reports = checks["episodes"]
+    else:
+        demos = [reference] if reference else []
+        reports = [checks]
     if bundle and (
         len(reports) != len(demos)
         or any(
@@ -139,19 +130,19 @@ def build_reference_context(
         or config.demo_frame0_cameras == CAMERAS
         or (config.image_profile, config.image_detail) != ("thumbnail_jpeg", "low")
     ):
-        c = config
         archive_encoding = reference.get("prompt_image_encoding")
         # Bundles store the individual native source JPEGs; the triptych is
         # composed only for presentation. Reuse those verified source bytes
         # for separate views without rewriting the immutable TRAIN bundle.
         separate_bundle_views = (
             bundle
-            and c.image_profile == "native_jpeg"
-            and c.image_layout == "separate"
-            and archive_encoding == image_encoding("native_jpeg", c.image_detail, "triptych")
+            and config.image_profile == "native_jpeg"
+            and config.image_layout == "separate"
+            and archive_encoding == image_encoding("native_jpeg", config.image_detail, "triptych")
         )
         if (
-            archive_encoding != image_encoding(c.image_profile, c.image_detail, c.image_layout)
+            archive_encoding
+            != image_encoding(config.image_profile, config.image_detail, config.image_layout)
             and not separate_bundle_views
         ):
             raise ValueError("TRAIN source images must match the requested encoding contract")

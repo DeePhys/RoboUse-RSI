@@ -183,10 +183,10 @@ class RobodojoOfficialColourRobot(RobodojoRobot):
         else:
             arm = self.state(step).arm("left" if camera == "cam_left_wrist" else "right")
             view = sight.wrist_view([*arm.eef_pos, *arm.eef_quat])
-        k = [[view.fx, 0.0, view.cx], [0.0, view.fy, view.cy], [0.0, 0.0, 1.0]]
+        intrinsics = [[view.fx, 0.0, view.cx], [0.0, view.fy, view.cy], [0.0, 0.0, 1.0]]
         return {
             "shape": [view.shape[0], view.shape[1], 3],
-            "intrinsic_matrix": k,
+            "intrinsic_matrix": intrinsics,
             "extrinsic_matrix": [[float(v) for v in row] for row in view.pose],
         }
 
@@ -217,14 +217,14 @@ class RobodojoOfficialColourRobot(RobodojoRobot):
         """
         camera = _camera(camera, self.CAMERAS)
         kwargs: dict[str, Any] = {"row": int(row), "col": int(col), "camera": camera}
-        p = self._readonly("back_project", kwargs)
-        pixel = p.get("pixel") or (int(row), int(col))
+        payload = self._readonly("back_project", kwargs)
+        pixel = payload.get("pixel") or (int(row), int(col))
         return SeenPoint(
             pixel=(int(pixel[0]), int(pixel[1])),
-            xyz=_tuple3(p.get("world_xyz")),
-            depth_m=float(p.get("depth_m", math.nan)),
-            camera=str(p.get("camera", camera)),
-            surface=str(p.get("surface") or "table"),
+            xyz=_tuple3(payload.get("world_xyz")),
+            depth_m=float(payload.get("depth_m", math.nan)),
+            camera=str(payload.get("camera", camera)),
+            surface=str(payload.get("surface") or "table"),
         )
 
     def locate(
@@ -277,16 +277,16 @@ class RobodojoOfficialColourRobot(RobodojoRobot):
             "camera": camera,
             "min_score": float(min_score),
         }
-        p = self._readonly("locate", kwargs)
-        centroid = p.get("centroid_rc") or ()
+        payload = self._readonly("locate", kwargs)
+        centroid = payload.get("centroid_rc") or ()
 
         def num(key: str) -> float | None:
-            return float(p[key]) if p.get(key) is not None else None
+            return float(payload[key]) if payload.get(key) is not None else None
 
-        center = p.get("center_xyz")
-        note = p.get("geometry_error") or p.get("height_guess")
+        center = payload.get("center_xyz")
+        note = payload.get("geometry_error") or payload.get("height_guess")
         return ObjectSight(
-            found=bool(p.get("found")),
+            found=bool(payload.get("found")),
             center_xyz=_tuple3(center) if center is not None else None,
             top_z=num("top_z"),
             height_m=num("height_m"),
@@ -296,10 +296,10 @@ class RobodojoOfficialColourRobot(RobodojoRobot):
             grasp_yaw=num("grasp_yaw"),
             score=num("score"),
             centroid=(int(centroid[0]), int(centroid[1])) if len(centroid) == 2 else None,
-            area_px=int(p.get("area_px") or 0),
-            camera=str(p.get("camera", camera)),
+            area_px=int(payload.get("area_px") or 0),
+            camera=str(payload.get("camera", camera)),
             note=str(note) if note else None,
-            views=int(p.get("views") or 1),
+            views=int(payload.get("views") or 1),
         )
 
 

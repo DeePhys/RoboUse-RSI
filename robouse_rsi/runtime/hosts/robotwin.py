@@ -102,6 +102,7 @@ import socket
 import struct
 import subprocess
 import sys
+import threading
 import time
 import zlib
 from collections.abc import Mapping
@@ -294,17 +295,6 @@ class _NotBuilt(RuntimeError):
     pass
 
 
-#  Official policy-side encoding (verbatim)
-
-
-# Copied VERBATIM from RoboTwin ``policy/pi05/deploy_policy.py::encode_obs``
-# (the file cannot be imported in the simulator venv: its module scope does
-# ``from pi_model import *``, which imports jax/openpi). The unit test compares
-# this body against that file whenever the RoboTwin tree is present.
-# Order is head, RIGHT wrist, LEFT wrist -- ``PI0.update_observation_window``
-# unpacks it as ``img_front, img_right, img_left``.
-
-
 def _split_endpoint(endpoint: str) -> tuple[str, int]:
     """``[ws://|http://]host:port`` -> ``(host, port)``."""
     rest = endpoint
@@ -408,16 +398,16 @@ def cache_entry(payload: Mapping[str, Any], task: str, episode_index: int) -> di
     entries = payload["tasks"].get(task)
     if not entries:
         raise KeyError(f"seed cache {payload.get('_path')} has no entries for task {task!r}")
-    k = int(episode_index)
-    if not 0 <= k < len(entries):
+    cache_index = int(episode_index)
+    if not 0 <= cache_index < len(entries):
         raise IndexError(
-            f"episode_index={k} is outside the {len(entries)} cached valid seeds for {task!r}"
+            f"episode_index={cache_index} is outside the {len(entries)} cached valid seeds for {task!r}"
         )
-    entry = entries[k]
+    entry = entries[cache_index]
     info = entry.get("episode_info")
     if not isinstance(info, dict):
-        raise ValueError(f"cache entry {k} for {task!r} has no episode_info dict")
-    return {"seed": int(entry["seed"]), "episode_info": dict(info), "cache_index": k}
+        raise ValueError(f"cache entry {cache_index} for {task!r} has no episode_info dict")
+    return {"seed": int(entry["seed"]), "episode_info": dict(info), "cache_index": cache_index}
 
 
 def scene_digest(env: Any) -> tuple[dict[str, Any], str]:
@@ -449,6 +439,37 @@ def scene_digest(env: Any) -> tuple[dict[str, Any], str]:
     add("bookkeeping/take_action_cnt", [int(env.take_action_cnt)])
     add("bookkeeping/eval_success", [float(bool(env.eval_success))])
     return digest, hasher.hexdigest()
+
+
+def _tracking_errors(
+    actions: np.ndarray, executed: int, state: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Compare the last executed target with measured joints and gripper openings."""
+    errors = {"track_err_rad": None, "track_err_arm_rad": None, "grip_err": None}
+    if executed <= 0:
+        return errors
+
+    target_action = np.asarray(actions[executed - 1], dtype=np.float64)
+    measured_arms = state["measured_arm_joints"] or {}
+    left_joints = measured_arms.get("left")
+    right_joints = measured_arms.get("right")
+    if left_joints and right_joints and len(left_joints) == 6 and len(right_joints) == 6:
+        measured_joints = np.asarray(left_joints + right_joints, dtype=np.float64)
+        target_joints = np.concatenate([target_action[0:6], target_action[7:13]])
+        errors["track_err_rad"] = round(float(np.max(np.abs(target_joints - measured_joints))), 3)
+        # Keep per-arm errors: a single maximum does not identify the obstructed arm.
+        errors["track_err_arm_rad"] = [
+            round(float(np.max(np.abs(target_action[0:6] - measured_joints[0:6]))), 3),
+            round(float(np.max(np.abs(target_action[7:13] - measured_joints[6:12]))), 3),
+        ]
+
+    openings = state["opening"]
+    if openings.get("left") is not None and openings.get("right") is not None:
+        errors["grip_err"] = [
+            round(float(np.clip(target_action[6], 0, 1)) - float(openings["left"]), 3),
+            round(float(np.clip(target_action[13], 0, 1)) - float(openings["right"]), 3),
+        ]
+    return errors
 
 
 #  GPU pinning (before sapien/torch are imported)
@@ -1462,59 +1483,7 @@ class RobotwinEnvService(
                     moved_cm.append(round(distance_cm, 2))
                 else:
                     moved_cm.append(None)
-            # Stall signal: last EXECUTED joint target vs simulated joints.
-            track_err = None
-            track_err_arm = None
-            grip_err = None
-            if executed > 0:
-                target_action = np.asarray(actions[executed - 1], dtype=np.float64)
-                left_joints, right_joints = (
-                    (end["measured_arm_joints"] or {}).get("left"),
-                    (end["measured_arm_joints"] or {}).get("right"),
-                )
-                if (
-                    left_joints
-                    and right_joints
-                    and len(left_joints) == 6
-                    and len(right_joints) == 6
-                ):
-                    measured_joints = np.asarray(left_joints + right_joints, dtype=np.float64)
-                    track_err = round(
-                        float(
-                            np.max(
-                                np.abs(
-                                    np.concatenate([target_action[0:6], target_action[7:13]])
-                                    - measured_joints
-                                )
-                            )
-                        ),
-                        3,
-                    )
-                    # per arm [left, right]: with two arms the single max cannot say WHICH arm is held
-                    # back (rtj12: screener blamed the left arm, judge the right, same number).
-                    track_err_arm = [
-                        round(float(np.max(np.abs(target_action[0:6] - measured_joints[0:6]))), 3),
-                        round(
-                            float(np.max(np.abs(target_action[7:13] - measured_joints[6:12]))), 3
-                        ),
-                    ]
-                measured_openings = end["opening"]
-                if (
-                    measured_openings.get("left") is not None
-                    and measured_openings.get("right") is not None
-                ):
-                    grip_err = [
-                        round(
-                            float(np.clip(target_action[6], 0, 1))
-                            - float(measured_openings["left"]),
-                            3,
-                        ),
-                        round(
-                            float(np.clip(target_action[13], 0, 1))
-                            - float(measured_openings["right"]),
-                            3,
-                        ),
-                    ]
+            tracking_errors = _tracking_errors(actions, executed, end)
             opening = end["opening"]
             grip_cmd = end["gripper"]
             oracle = self._oracle()
@@ -1535,7 +1504,7 @@ class RobotwinEnvService(
                     if grip_cmd.get("right") is not None
                     else None,
                 ],
-                "grip_err": grip_err,
+                "grip_err": tracking_errors["grip_err"],
                 # What the POLICY commanded in this chunk (judge needs the action history, not only
                 # its effect): last 14-dim joint target, per-arm range of the gripper command
                 # (0 close .. 1 open), and the measured arm joints at chunk end.
@@ -1569,13 +1538,12 @@ class RobotwinEnvService(
                     for side in ("left", "right")
                 },
                 "moved_cm": moved_cm,
-                "track_err_rad": track_err,
-                "track_err_arm_rad": track_err_arm,
+                "track_err_rad": tracking_errors["track_err_rad"],
+                "track_err_arm_rad": tracking_errors["track_err_arm_rad"],
                 "left_ee_pose": end["left_ee_pose"],
                 "right_ee_pose": end["right_ee_pose"],
-                "left_ee_start": start.get(
-                    "left_ee_pose"
-                ),  # per-chunk displacement in the judge's table
+                # Per-chunk displacement in the judge's table.
+                "left_ee_start": start.get("left_ee_pose"),
                 "right_ee_start": start.get("right_ee_pose"),
                 "task_success": bool(oracle["task_success"]),
                 "infer_s": round(infer_s, 3),
@@ -1583,13 +1551,13 @@ class RobotwinEnvService(
             }
             self._act_log.append(entry)
             for side in ("left", "right"):
-                op_side = opening.get(side)
+                measured_opening = opening.get(side)
                 pose = end.get(f"{side}_ee_pose")
                 gripper_command = grip_cmd.get(side)
-                if op_side is None or pose is None:
+                if measured_opening is None or pose is None:
                     continue
                 was_empty = self._empty_now.get(side, False)
-                now_empty = float(op_side) <= EMPTY_CLOSURE_NORM and (
+                now_empty = float(measured_opening) <= EMPTY_CLOSURE_NORM and (
                     gripper_command is None or float(gripper_command) <= GRIP_CMD_SHUT
                 )
                 self._empty_now[side] = now_empty
@@ -1599,7 +1567,7 @@ class RobotwinEnvService(
                             "t": int(committed),
                             "arm": side,
                             "eef": [round(float(v), 4) for v in pose[:3]],
-                            "opening": round(float(op_side), 3),
+                            "opening": round(float(measured_opening), 3),
                         }
                     )
                     del self._empty_closures[:-20]
@@ -1737,8 +1705,6 @@ class RobotwinEnvService(
         return {"ok": True, "app_alive": self._env is not None}
 
     def harness_quit(self) -> dict[str, Any]:
-        import threading
-
         threading.Timer(0.5, lambda: os._exit(0)).start()
         return {"ok": True, "pid": os.getpid()}
 

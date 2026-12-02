@@ -1,5 +1,4 @@
-"""Method presets must retain per-role dialogue and the common robot/UI format."""
-
+import copy
 import json
 
 import numpy as np
@@ -299,8 +298,6 @@ def test_emerge_delegates_subgoal_verifies_and_recovers_with_policy(tmp_path, mo
     )
 
     if method.startswith("harness") and method != "harness_default":
-        import copy
-
         from robouse_rsi.runtime.datasets.instructions import align_instructions
         from robouse_rsi.runtime.datasets.robot import training_frames, transitions
 

@@ -1,5 +1,3 @@
-"""Compare canonical RoboUse-RSI run outcomes without a second transcript reader."""
-
 import html
 import json
 from pathlib import Path

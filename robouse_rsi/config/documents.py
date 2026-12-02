@@ -1,5 +1,3 @@
-"""Read JSON or safe YAML configuration documents; never execute configuration text."""
-
 import json
 from pathlib import Path
 

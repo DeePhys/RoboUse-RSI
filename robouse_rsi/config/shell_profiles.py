@@ -1,5 +1,3 @@
-"""Resolve optional task profiles without coupling their code to the core package."""
-
 import hashlib
 import re
 from pathlib import Path
@@ -17,11 +15,10 @@ def base_task(task):
 
 
 def profile(root, task):
-    base_task(task)
+    task = base_task(task)
     if root is None:
         return []
     root = Path(root).resolve()
-    task = base_task(task)
     directory = root / "tasks" / task
     enabled = directory / "enabled_tools.txt"
     if not enabled.is_file():
@@ -38,9 +35,9 @@ def profile(root, task):
             raise ValueError(f"Invalid tool directory: {name}")
         local = directory / "tools" / name
         tool = local if local.is_dir() else root / "tools" / name
-        for filename in ("interface.md",):
-            if not (tool / filename).is_file():
-                raise FileNotFoundError(tool / filename)
+        interface_path = tool / "interface.md"
+        if not interface_path.is_file():
+            raise FileNotFoundError(interface_path)
         tools.append(tool)
     return tools
 

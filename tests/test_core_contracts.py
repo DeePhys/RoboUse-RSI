@@ -1,7 +1,6 @@
-"""Shared contracts exercised through native lifecycles, services and memory."""
-
 import json
 from dataclasses import asdict
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -26,7 +25,8 @@ class Casa:
     action_dim = 1
 
     def reset(self, *, seed=0):
-        self.seed, self.steps = seed, 0
+        self.seed = seed
+        self.steps = 0
         return self.raw()
 
     def raw(self):
@@ -47,7 +47,8 @@ class Twin:
     step_lim = 3
 
     def setup_demo(self, *, seed=0):
-        self.seed, self.take_action_cnt = seed, 0
+        self.seed = seed
+        self.take_action_cnt = 0
 
     def get_obs(self):
         # A native payload's stale step must not override the actual counter.
@@ -73,7 +74,9 @@ class Dojo:
     step_lim = 3
 
     def reset(self, *, seed=0):
-        self.seed, self.take_action_cnt, self.success = seed, [0], [False]
+        self.seed = seed
+        self.take_action_cnt = [0]
+        self.success = [False]
 
     def get_obs(self):
         return {
@@ -220,8 +223,6 @@ def test_terminal_reset_skips_action_policy():
 
 
 def test_native_policy_evaluation_retains_explicit_raw_input(monkeypatch):
-    from types import SimpleNamespace
-
     from robouse_rsi.evaluation.runners import policy
     from robouse_rsi.integrations.benchmarks.observations import robocasa
 

@@ -1,5 +1,3 @@
-"""Model input for a post-hoc review of saved, observable trajectory evidence."""
-
 import json
 
 from robouse_rsi.core.model_input import GenerationInput

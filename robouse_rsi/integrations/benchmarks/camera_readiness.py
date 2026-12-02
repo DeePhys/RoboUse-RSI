@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Reject blank RGB before recording or inference; render-only retries, no actions."""
-
 import json
 import os
 from pathlib import Path

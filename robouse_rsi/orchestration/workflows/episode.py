@@ -1,5 +1,3 @@
-"""Action-policy flow with configurable pre/post checks and intervention."""
-
 from dataclasses import dataclass
 
 from robouse_rsi.core.workflows import EpisodeContext

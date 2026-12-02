@@ -1,5 +1,3 @@
-"""Discover method recipes and copy their local extensions without copying the core."""
-
 import json
 import keyword
 import os

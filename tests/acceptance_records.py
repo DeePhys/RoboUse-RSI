@@ -1,5 +1,4 @@
-"""Shared acceptance assertions; only validate products emitted by a real runtime."""
-
+import io
 import json
 import threading
 from http.client import HTTPConnection
@@ -7,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import numpy as np
+from PIL import Image
 
 from robouse_rsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
 from robouse_rsi.ui.server import DashboardServer
@@ -35,7 +35,9 @@ def check_products(
             assert (collection_directory(root) / image).is_file(), image
     from lerobot.datasets.lerobot_dataset import LeRobotDataset
 
-    counts, layouts, original = {}, set(), {}
+    counts = {}
+    layouts = set()
+    original = {}
     for product, expected in (("robot", frames), ("robot_instruction", instruction_frames)):
         counts[product] = sum(s["frames"] for s in data[product])
         assert counts[product] == expected, (product, counts, data)
@@ -104,9 +106,6 @@ def check_products(
                         ),
                         False,
                     )
-                    import io
-
-                    from PIL import Image
 
                     with Image.open(io.BytesIO(raw)) as decoded:
                         decoded.verify()

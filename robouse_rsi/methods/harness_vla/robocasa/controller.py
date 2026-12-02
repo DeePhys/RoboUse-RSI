@@ -1,5 +1,3 @@
-"""Assemble the reference RoboCasa controller using the shared RoboUse-RSI agent loop."""
-
 from pathlib import Path
 from types import SimpleNamespace
 

@@ -1,5 +1,3 @@
-"""Memory data locations and retrieval/presentation defaults resolved by callers."""
-
 from functools import lru_cache
 from pathlib import Path
 

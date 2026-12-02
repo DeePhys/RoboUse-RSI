@@ -1,5 +1,4 @@
-"""Normalize approved worked examples for selection and context rendering."""
-
+import json
 import re
 from copy import deepcopy
 from pathlib import Path
@@ -32,7 +31,6 @@ def load_example(directory, notes, task, family, kind):
 
 def load_examples(bank):
     """Read the approved catalog once; retrieval never reopens files per candidate."""
-    import json
 
     entries = []
     for folder in sorted(Path(bank).glob("*/*/*")):

@@ -1,47 +1,3 @@
-"""Create and reset recoverable failure states in a simulation environment.
-
-## Why this module exists
-
-The original design was "restore a previously collected failure snapshot". Testing
-(2026-09-11) showed this does not work: rebuilding the environment in a new process with
-``robouse_rsi.evaluation.recovery.replay.build_env_and_cfg`` **reproduces layout/style exactly but not
-the object instances**. One post_failure anchor per task from recovery_phase0_test_both
-(collected 2026-09-10), eight tasks in total:
-
-    layout/style 8/8 correct, objects 0/8 correct
-    (anchor recorded 'hot dog', rebuilt 'mug'; recorded 'cheese', rebuilt 'orange' ...)
-
-Applying a sponge's physical state to a mug makes the failure state meaningless. This is
-not a stale batch of anchors: both train (2026-09-02) and test (2026-09-10) behave the
-same, so the problem is cross-process reconstruction itself.
-
-The M1 scoring pipeline never hit this because it only reads stored npz files and never
-rebuilds an environment (no simulation runs during scoring).
-
-## How this module avoids it
-
-No reconstruction, no reproduction problem. The env service builds its own env, drives it
-into a failure state, and snapshots it **in the same process**. In-process save/restore is
-reliable -- the scene objects belong to this very env, and it is the same mechanism the
-collector uses for counterfactual branches.
-
-As a side effect, three otherwise painful problems disappear: no anchor pool, no freeze
-list, and no question of touching the test set (failure states are generated on the spot).
-
-## Two ways to create a failure state
-
-``scripted``  No policy server needed: open -> move above the object with a
-              **deliberate offset** -> descend -> close (on air) -> lift (object stays
-              put). The result is a real "missed grasp": gripper closed, empty, right
-              next to the object.
-``policy``    Needs the Cosmos policy server: run the real policy and use the oracle to
-              detect a failed grasp. This is what the original spec asked for; higher
-              fidelity, at the cost of needing a policy server on a GPU host.
-
-Both call ``capture()`` at the failure point; afterwards ``restore()`` can rewind the
-environment to that moment any number of times so the explorer can retry the same failure.
-"""
-
 from __future__ import annotations
 
 import json
@@ -52,6 +8,15 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+from robouse_rsi.integrations.benchmarks.observations.robocasa import (
+    _grasped_object_names,
+    prepare_observation,
+)
+from robouse_rsi.integrations.benchmarks.state.robocasa import (
+    capture_simulator_snapshot,
+    restore_simulator_snapshot,
+)
 
 CONTROLLER_CONFIGS_ABS = (
     Path(
@@ -66,11 +31,7 @@ CONTROLLER_CONFIGS_ABS = (
     / "cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl"
 )
 
-# Default layout/style. We generate failure states ourselves and do not need to match any
-# collected anchor, so any fixed valid combination will do (fixed for reproducibility).
-# Matches the defaults of rpc/run_remote_robocasa_policy_n1.py (--layout-and-style-ids
-# defaults to TRAIN_NONTEST, --obj-instance-split defaults to B). They must match, otherwise
-# what we "reproduce" is not the episode the baseline ran -- scene and objects would differ.
+# Match the baseline's layout strategy and object split when generating a fresh episode.
 DEFAULT_LAYOUT_STYLE = "TRAIN_NONTEST"
 
 
@@ -119,12 +80,7 @@ def build_fresh_env(
     output_dir: Path | str = "/tmp/recovery_explore",
     policy_family: str = "cosmos",
 ) -> tuple[Any, Any]:
-    """Build a brand-new env. Does not depend on any anchor record.
-
-    Deliberately avoids ``robouse_rsi.evaluation.recovery.replay.build_env_and_cfg``: that function is
-    written to "rebuild an anchor's scene" and reads the anchor's env_seed/layout_id. We
-    have no anchor and nothing to match -- we just want a clean new environment.
-    """
+    """Build a fresh environment using the baseline's seeding and reset sequence."""
     from robouse_rsi.evaluation.runners.branching import RethinkEvalConfig, create_robocasa_env
     from robouse_rsi.utils.random import seed_everywhere
 
@@ -140,25 +96,11 @@ def build_fresh_env(
         controller_configs_path=CONTROLLER_CONFIGS_ABS,
         **POLICY_FAMILY_CHUNKING[policy_family],
     )
-    # Copies the construction order of rpc/run_remote_robocasa_policy_n1.py (lines 193 / 222-223):
-    #     seed_everywhere(cfg.seed)                     # base seed, once
-    #     environment_seed = (cfg.seed + episode_idx) * 256  # derived per episode
-    #     create_robocasa_env(cfg, seed=environment_seed, episode_idx=...)
-    # Note that cfg.seed and the seed passed to create_robocasa_env are **different numbers**:
-    # the former determines the layout (official_layout_style_pair uses cfg.seed + episode_idx),
-    # the latter is the robosuite environment seed. Feeding both the same value previously
-    # reproduced a different episode.
-    # Verified: the n1 record PnPStoveToCounter/seed195/ep2 has environment_seed = 50432 = (195+2)*256.
+    # cfg.seed selects the layout; the derived seed controls the simulator RNG.
     seed_everywhere(int(seed))
     environment_seed = (int(seed) + int(episode_index)) * 256
     env = create_robocasa_env(cfg, seed=environment_seed, episode_idx=episode_index)
-    # The official rollout (rpc/run_remote_robocasa_policy_n1.py line 219) explicitly calls
-    # env.reset() once more after building the env. This is not "one extra shuffle": robocasa's
-    # reset resamples object categories and placements, so without it you get the placement
-    # from env construction, which is not the episode the baseline evaluated. Verified on
-    # PnPCounterToCab/seed195/ep10: official has squash at [0.43,-2.27,0.94], we had avocado at
-    # [0.41,-0.81,0.97] -- 1.45 m apart, different object, different counter region. This alone
-    # put the harness control 24 points below the official baseline.
+    # The baseline resets after construction, resampling object categories and placement.
     env.reset()
     return env, cfg
 
@@ -169,8 +111,6 @@ def stabilize(env: Any, cfg: Any, steps: int = 10) -> Mapping[str, np.ndarray]:
     Objects in a freshly built env are still falling/bouncing; grasping before they settle
     means grasping a moving target.
     """
-    from robouse_rsi.integrations.benchmarks.observations.robocasa import prepare_observation
-
     obs = None
     for _ in range(steps):
         obs, _, _, _ = env.step(np.zeros(env.action_spec[0].shape))
@@ -189,10 +129,7 @@ def capture(
     mode: str,
     detail: dict[str, Any],
 ) -> FailureState:
-    """Snapshot the current moment. In-process only -- not written to disk, not cross-process."""
-    from robouse_rsi.integrations.benchmarks.observations.robocasa import prepare_observation
-    from robouse_rsi.integrations.benchmarks.state.robocasa import capture_simulator_snapshot
-
+    """Capture state for this environment; restoring elsewhere can mismatch object instances."""
     raw = env._get_observations(force_update=True)
     observation = prepare_observation(raw, cfg.flip_images)
     return FailureState(
@@ -207,15 +144,7 @@ def capture(
 
 
 def restore(env: Any, cfg: Any, state: FailureState) -> Mapping[str, np.ndarray]:
-    """Rewind the environment to the moment of failure.
-
-    Uses ``robouse_rsi.integrations.benchmarks.state.robocasa.restore_simulator_snapshot`` and passes in the observation
-    recorded at capture time for verification. Same process, same env, same objects, so this
-    check is **meaningful** (across processes it is skipped or trivially true; see the
-    module docstring).
-    """
-    from robouse_rsi.integrations.benchmarks.state.robocasa import restore_simulator_snapshot
-
+    """Restore in the original environment, checking the saved state and observation."""
     _raw, policy_observation, checks = restore_simulator_snapshot(
         env,
         state.snapshot,
@@ -235,12 +164,7 @@ def target_object_xyz(env: Any) -> np.ndarray | None:
 
 
 def object_display_name(env: Any) -> str | None:
-    """Human-readable object name: the cat of the ep_meta entry whose name == "obj".
-
-    An earlier implementation picked the wrong entry (got 'yogurt' while the instruction said
-    'sponge') -- that was actually cross-process reconstruction producing the wrong scene, not
-    this logic. In-process it is correct.
-    """
+    """Read the category of the episode metadata entry named ``obj``."""
     try:
         for cfg_entry in env.get_ep_meta().get("object_cfgs") or ():
             if str(cfg_entry.get("name")) == "obj":
@@ -364,8 +288,6 @@ def make_scripted_failure(
 
 
 def _grasped_names(env: Any) -> tuple[str, ...]:
-    from robouse_rsi.integrations.benchmarks.observations.robocasa import _grasped_object_names
-
     try:
         return tuple(_grasped_object_names(env))
     except Exception:

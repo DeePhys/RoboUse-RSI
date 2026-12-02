@@ -1,5 +1,3 @@
-"""Select callable robot APIs and describe their actual Python signatures."""
-
 import inspect
 
 from robouse_rsi.execution.tools.robot_cells import Robot

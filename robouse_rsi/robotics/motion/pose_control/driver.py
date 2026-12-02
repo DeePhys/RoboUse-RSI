@@ -821,26 +821,14 @@ class Driver:
         watch_slip = carry and point[2] >= pose_now[2, 3] - DESCENT_M
         watch_above = final_pose[2, 3] + DESCENT_M
         stall = None if contact else Stall(chain, self.command[arm], q_now)
-        stop, sent = "", 0
-        for q in actions:
-            self.send({arm: q})
-            sent += 1
-            # (on the last action there is nothing left to stop: the settle and _dropped tell)
-            if (
-                carry
-                and self.now.arms[arm].gripper <= DROP_READING
-                and sent < len(actions)
-                and (watch_slip or chain.grasp_pose(q)[2, 3] > watch_above)
-            ):
-                stop = "slip"
-            elif (
-                stall is not None
-                and stall.step(q, self.now.arms[arm].joints)
-                and sent < len(actions)
-            ):
-                stop = "stall"
-            if stop:
-                break
+        stop, sent = self._execute_actions(
+            arm,
+            actions,
+            carry=carry,
+            watch_slip=watch_slip,
+            watch_above=watch_above,
+            stall=stall,
+        )
         if stop:
             # hold where it is, so that it stops pushing into what holds it
             final_q = self.now.arms[arm].joints.copy()
@@ -1024,21 +1012,56 @@ class Driver:
         )
         return move
 
+    def _execute_actions(
+        self,
+        arm: str,
+        actions: list[np.ndarray],
+        *,
+        carry: bool,
+        watch_slip: bool,
+        watch_above: float,
+        stall: Stall | None,
+    ) -> tuple[str, int]:
+        """Send the plan until a slip or stall; return the stop reason and actions sent."""
+        chain = self.chains[arm]
+        sent = 0
+        for joints in actions:
+            self.send({arm: joints})
+            sent += 1
+            # After the last action, settling and _dropped judge the outcome.
+            if (
+                carry
+                and self.now.arms[arm].gripper <= DROP_READING
+                and sent < len(actions)
+                and (watch_slip or chain.grasp_pose(joints)[2, 3] > watch_above)
+            ):
+                return "slip", sent
+            if (
+                stall is not None
+                and stall.step(joints, self.now.arms[arm].joints)
+                and sent < len(actions)
+            ):
+                return "stall", sent
+        return "", sent
+
     def _resolve_move_target(self, arm, pose_now, xyz, by, pitch, yaw, roll, grip):
         """Inherit omitted angles and preserve the exact heading for an equivalent grasp."""
-        cur = self.asked[arm] if self.asked[arm] is not None else display_angles(pose_now[:3, :3])
+        current_angles = self.asked[arm]
+        if current_angles is None:
+            current_angles = display_angles(pose_now[:3, :3])
         point = pose_now[:3, 3].copy() if xyz is None else _vec3(xyz, "xyz")
         if by is not None:
             point = point + _vec3(by, "by")
         want = (
-            cur[0] if pitch is None else float(pitch),
-            cur[1] if yaw is None else float(yaw),
-            cur[2] if roll is None else float(roll),
+            current_angles[0] if pitch is None else float(pitch),
+            current_angles[1] if yaw is None else float(yaw),
+            current_angles[2] if roll is None else float(roll),
         )
         goal_grip = None if grip is None else parse_opening(grip)
         # a closed gripper whose fingers sit half a turn from the yaw an empty approach asked for keeps
         # their heading when asked for that yaw again (see ALIAS_DEG); roll=0 as well turns them there
-        alias, kept = self.alias[arm], None
+        alias = self.alias[arm]
+        kept = None
         if (
             alias is not None
             and yaw is not None
@@ -1050,7 +1073,7 @@ class Driver:
         ):
             kept = want[1]
             want = (want[0], wrap_deg(alias[1] + want[1] - alias[0]), want[2])
-        if all(abs(wrap_deg(a - b)) <= SAME_DEG for a, b in zip(want, cur)):
+        if all(abs(wrap_deg(a - b)) <= SAME_DEG for a, b in zip(want, current_angles)):
             held = self.aim[arm] if self.aim[arm] is not None else pose_now[:3, :3]
             target = homogeneous(held, point)
         else:

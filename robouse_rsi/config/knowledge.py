@@ -1,5 +1,3 @@
-"""Knowledge access settings do not require a Python execution session."""
-
 from pathlib import Path
 
 

@@ -1,5 +1,3 @@
-"""History loading stays bounded and HTTP compression preserves saved evidence."""
-
 import gzip
 import json
 from urllib.parse import urlencode

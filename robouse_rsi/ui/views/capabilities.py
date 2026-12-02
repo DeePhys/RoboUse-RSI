@@ -1,10 +1,3 @@
-"""Read-only, bounded capability views for the workspaces; never load runtime factories.
-
-Functional roles describe responsibilities, not a mandatory five-stage workflow.
-Configured capabilities and sampled execution evidence are kept distinct. In
-particular, a named method preset is not represented as a run's effective config.
-"""
-
 from __future__ import annotations
 
 import json
@@ -137,7 +130,9 @@ def _document(root, name):
 
 def _leaves(value):
     """Bound traversal, including recursive YAML aliases and unusually deep config."""
-    result, pending, seen = [], [((), value)], set()
+    result = []
+    pending = [((), value)]
+    seen = set()
     while pending and len(result) < 1200:
         path, current = pending.pop()
         if len(path) > 12:
@@ -268,7 +263,10 @@ def _evidence(root, manifest, episode, errors):
     if not isinstance(manifest.get("recording", {}), dict):
         raise ValueError("Invalid recording metadata")
     interaction_layout = is_interaction_layout(manifest)
-    rows, used, files, truncated = [], 0, 0, len(selected) < len(identifiers) and not episode
+    rows = []
+    used = 0
+    files = 0
+    truncated = len(selected) < len(identifiers) and not episode
     for identifier in reversed(selected):
         for category in sorted(CATEGORIES):
             if interaction_layout:
@@ -393,14 +391,21 @@ def _valid_rows(rows, episode, category):
 
 def _role_features(composition, source_label):
     """Index feature records by ID while retaining their display order under each role."""
-    roles, features = [], {}
+    roles = []
+    features = {}
     bindings = composition["roles"] if composition else {}
     for role_id, label, rows in ROLE_FEATURES:
         active = role_id in bindings
+        if active:
+            state = "enabled"
+        elif composition:
+            state = "disabled"
+        else:
+            state = "unknown"
         role = {
             "id": role_id,
             "label": label,
-            "state": "enabled" if active else "disabled" if composition else "unknown",
+            "state": state,
             "summary": "",
             "implementations": [],
             "features": [],

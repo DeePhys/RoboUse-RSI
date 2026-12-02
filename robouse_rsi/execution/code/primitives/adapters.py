@@ -7,12 +7,6 @@
 #
 #     https://www.apache.org/licenses/LICENSE-2.0
 
-"""Lazy metadata for the implemented robot-facing Python APIs.
-
-These descriptors describe capabilities and prompt text. Runtime resource startup
-belongs to integrations and runtime, not to a component-selected host module.
-"""
-
 from __future__ import annotations
 
 import importlib

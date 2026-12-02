@@ -1,5 +1,3 @@
-"""Experiment edits reach runtime behavior without repeating interface schemas."""
-
 import json
 
 import jsonschema

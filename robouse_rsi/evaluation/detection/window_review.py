@@ -1,5 +1,3 @@
-"""Screening result contract; repair decisions live in intervention."""
-
 SCREEN_SCHEMA = {
     "type": "object",
     "additionalProperties": False,

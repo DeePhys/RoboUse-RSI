@@ -1,5 +1,3 @@
-"""Native RoboCasa recovery control parameters and limits."""
-
 import os
 
 DEFAULT_CAMERA_KEYS = ("primary", "secondary", "wrist")

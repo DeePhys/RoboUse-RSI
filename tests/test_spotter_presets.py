@@ -1,5 +1,3 @@
-"""Named Spotter conditions reach the existing launcher without model calls."""
-
 import json
 import os
 import shlex

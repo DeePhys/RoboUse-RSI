@@ -1,5 +1,3 @@
-"""Local HTTP presentation adapter over the incremental experiment reader."""
-
 from __future__ import annotations
 
 import base64
@@ -13,8 +11,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
+from robouse_rsi.evaluation.records.method_state import method_state
+from robouse_rsi.evaluation.records.training_records import dataset_cell
+from robouse_rsi.ui.views.capabilities import capabilities
 from robouse_rsi.ui.views.conversations import conversations
 from robouse_rsi.ui.views.presentation import EventPresentation
+from robouse_rsi.ui.views.research import ResearchCampaigns
 
 STATIC = Path(__file__).with_name("static")
 VIEWER_FILES = {
@@ -165,15 +167,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif url.path == "/api/runs":
             self.json_response(store.discover())
         elif url.path == "/api/research":
-            from robouse_rsi.ui.views.research import ResearchCampaigns
-
             research = ResearchCampaigns(store.root)
             self.json_response(
                 research.detail(get("campaign")) if get("campaign") else research.discover()
             )
         elif url.path == "/api/capabilities":
-            from robouse_rsi.ui.views.capabilities import capabilities
-
             root, manifest = store.run(get("run", "."))
             self.json_response(capabilities(root, manifest, get("episode")))
         elif url.path == "/api/events":
@@ -212,8 +210,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     "images": [],
                 }
         snapshot["presentations"] = views
-        from robouse_rsi.evaluation.records.method_state import method_state
-
         snapshot["method_state"] = method_state(root, snapshot["manifest"], get("episode"))
         self.json_response(snapshot)
 
@@ -230,8 +226,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.json_response({**snapshot, **result})
 
     def send_robot_image(self, store, get):
-        from robouse_rsi.evaluation.records.training_records import dataset_cell
-
         root, _ = store.run(get("run", "."))
         feature = get("feature", "")
         if not feature.startswith("observation.images."):
@@ -286,7 +280,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def send_file(self, path):
         with path.open("rb") as stream:
             size = path.stat().st_size
-            start, end, status = 0, size - 1, 200
+            start = 0
+            end = size - 1
+            status = 200
             requested = self.headers.get("Range")
             if requested:
                 match = re.fullmatch(r"bytes=(\d*)-(\d*)", requested)

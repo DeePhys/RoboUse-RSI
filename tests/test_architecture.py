@@ -1,5 +1,3 @@
-"""Dependency boundaries and executable contracts for the reorganized package."""
-
 import ast
 import importlib
 from pathlib import Path

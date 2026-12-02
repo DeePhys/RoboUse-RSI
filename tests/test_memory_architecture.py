@@ -1,5 +1,3 @@
-"""Regression coverage for memory paths, publication and context output."""
-
 import json
 import os
 import subprocess

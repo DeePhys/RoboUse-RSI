@@ -22,8 +22,6 @@
 
 # Adapted from RoboICL 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 
-"""Convert Responses-style tool calls and receipts to/from semantic memory events."""
-
 import json
 from copy import deepcopy
 

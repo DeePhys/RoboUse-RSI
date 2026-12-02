@@ -1,5 +1,3 @@
-"""Request correlation, structured feedback and bounded failure on file transport."""
-
 import json
 from threading import Thread
 from time import sleep

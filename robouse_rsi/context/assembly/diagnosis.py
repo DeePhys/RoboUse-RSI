@@ -1,5 +1,3 @@
-"""Visual evidence layout for diagnosis after a known failure."""
-
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any

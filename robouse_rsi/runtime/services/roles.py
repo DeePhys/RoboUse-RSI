@@ -1,5 +1,3 @@
-"""Functional roles translate domain requests; adapters handle connectivity."""
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any

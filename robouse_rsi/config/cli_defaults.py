@@ -1,5 +1,3 @@
-"""Editable CLI defaults, separate from argument syntax and runtime validation."""
-
 from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
@@ -15,6 +13,11 @@ def _defaults():
 def command_default(command, parameter):
     """Copy mutable defaults so one parser/run cannot change another's configuration."""
     return deepcopy(_defaults()[command][parameter])
+
+
+def command_defaults(command: str) -> dict:
+    """Return an independent copy of the defaults for one command."""
+    return deepcopy(_defaults()[command])
 
 
 def engine_model(engine):

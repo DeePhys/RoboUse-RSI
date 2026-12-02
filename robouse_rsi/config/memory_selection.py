@@ -1,5 +1,3 @@
-"""Resolve a memory selector; old strategy names remain configuration aliases."""
-
 from inspect import signature
 
 from robouse_rsi.utils.plugins import canonical_factory_path, load_factory

@@ -1,5 +1,3 @@
-"""Settings for the frozen HexaShell shell-agent workflow."""
-
 import math
 import os
 from dataclasses import asdict, dataclass, field, fields

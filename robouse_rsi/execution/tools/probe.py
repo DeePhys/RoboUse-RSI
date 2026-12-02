@@ -1,5 +1,3 @@
-"""Observation-only tools available to the recovery agent."""
-
 from robouse_rsi.execution.tools.api import ModelAPI
 
 

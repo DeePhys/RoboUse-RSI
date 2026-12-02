@@ -1,5 +1,3 @@
-"""Launch a PyRUA-Lean attempt using the existing RoboDojo evaluation host."""
-
 import json
 import os
 import subprocess

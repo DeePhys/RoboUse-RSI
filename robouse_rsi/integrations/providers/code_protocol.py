@@ -1,6 +1,4 @@
 # Adapted from PyRUA-Lean (Apache-2.0); see THIRD_PARTY_NOTICES.md#pyrua-lean.
-"""Image and tool-schema encoding for code-tool Chat requests."""
-
 import base64
 import io
 from typing import Any

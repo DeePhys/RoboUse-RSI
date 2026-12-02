@@ -1,7 +1,5 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
 # RoboUse-RSI changes: canonical recording, shared action codec, actual execution receipts.
-"""Motion planning runtime using the same evidence and dataset path as other methods."""
-
 from __future__ import annotations
 
 import os
@@ -10,6 +8,7 @@ from pathlib import Path
 
 from robouse_rsi.config.motion_planning import validate_rgb_only_depth
 from robouse_rsi.core.motion import CapabilityFailure, InfrastructureFailure
+from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.core.types import ActionChunk
 from robouse_rsi.execution.actions.robodojo import RoboDojoExecution
 from robouse_rsi.integrations.benchmarks.robodojo.motion.adapter import _action_spec
@@ -23,15 +22,14 @@ class RecordedToolClient:
     """Record one complete request/response, retaining provider evidence in that call."""
 
     def __init__(self, client, recorder):
-        self.client, self.recorder = client, recorder
+        self.client = client
+        self.recorder = recorder
 
     def __getattr__(self, name):
         return getattr(self.client, name)
 
     def complete(self, messages, tools):
         def invoke():
-            from robouse_rsi.core.recording import record_evidence
-
             response = self.client.complete(messages, tools)
             if response.get("usage"):
                 record_evidence("llm", "usage.reported", usage=response["usage"])
@@ -49,7 +47,8 @@ class RecordedToolClient:
 
 class MotionPlanningContext:
     def __init__(self, environment, policy, recorder, *, stop_hold=False):
-        self.policy, self.recorder = policy, recorder
+        self.policy = policy
+        self.recorder = recorder
         self.execution = RoboDojoExecution(environment)
         self.stop_hold = stop_hold
         self.reason = "benchmark_terminal"
@@ -165,18 +164,18 @@ def eval_one_episode(
         action_spec = _action_spec(TASK_ENV)
         settings.setdefault("L3_INSPECT_CODEX_DIR", str(recorder.workspace / "planner"))
         client = RecordedToolClient(planner_client_from_env(settings), recorder)
-        policy = (
-            load_factory(
+        if policy_factory is None:
+            policy_class = load_factory(
                 settings.get(
                     "ROBOUSE_RSI_MOTION_POLICY_FACTORY",
                     "robouse_rsi.methods.robo_probe.policy.joint:JointAgentPolicy",
                 )
-            )(action_spec=action_spec, env=settings, client=client)
-            if policy_factory is None
-            else policy_factory(
+            )
+            policy = policy_class(action_spec=action_spec, env=settings, client=client)
+        else:
+            policy = policy_factory(
                 action_spec=action_spec, env=settings, task_env=TASK_ENV, client=client
             )
-        )
         context = MotionPlanningContext(
             TASK_ENV,
             policy,

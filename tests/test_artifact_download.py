@@ -1,5 +1,3 @@
-"""Pinned downloads must not silently use proxies or append a full response."""
-
 import hashlib
 
 import pytest

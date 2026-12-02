@@ -1,5 +1,3 @@
-"""Compose annotation instructions around already loaded example evidence."""
-
 from robouse_rsi.config.memory import defaults
 
 

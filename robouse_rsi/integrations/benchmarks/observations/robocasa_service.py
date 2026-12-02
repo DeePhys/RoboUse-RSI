@@ -24,7 +24,11 @@ from robouse_rsi.config.control.robocasa import (
     RECALL_MAX_M,
 )
 from robouse_rsi.integrations.benchmarks.observations import targets as snapshot_bridge
-from robouse_rsi.integrations.benchmarks.observations.robocasa import _camera_names
+from robouse_rsi.integrations.benchmarks.observations.robocasa import (
+    _camera_names,
+    _grasped_object_names,
+    _gripper_aperture,
+)
 
 
 class RoboCasaObservationMixin:
@@ -93,20 +97,14 @@ class RoboCasaObservationMixin:
     def _grasped_body_ids(self) -> set[int]:
         """Bodies currently held. Something held moving with the hand is intended, not a collision."""
         try:
-            from robouse_rsi.integrations.benchmarks.observations.robocasa import (
-                _grasped_object_names as _gon,
-            )
-
             env = self._require_env()
             ids = getattr(env, "obj_body_id", {}) or {}
-            return {int(ids[n]) for n in set(_gon(env)) if n in ids}
+            return {int(ids[name]) for name in set(_grasped_object_names(env)) if name in ids}
         except Exception:
             return set()
 
     def _proprio_state(self) -> dict[str, Any]:
         """Proprioception, and nothing else. Shared by both read paths."""
-        from robouse_rsi.integrations.benchmarks.observations.robocasa import _gripper_aperture
-
         self._require_env()
         assert self._policy_obs is not None
         return {
@@ -152,8 +150,6 @@ class RoboCasaObservationMixin:
         it is logged like every other call so a privileged read always leaves a
         trace in the audit trail.
         """
-        from robouse_rsi.integrations.benchmarks.observations.robocasa import _grasped_object_names
-
         env = self._require_env()
         state = self._proprio_state()
         grasped = _grasped_object_names(env)
@@ -240,8 +236,6 @@ class RoboCasaObservationMixin:
         to choose actions. Harness reads remain in the audit trail.
         """
         env = self._require_env()
-        from robouse_rsi.integrations.benchmarks.observations.robocasa import _grasped_object_names
-
         return {
             "is_grasped": bool("obj" in set(_grasped_object_names(env))),
             "task_success": bool(env._check_success()),

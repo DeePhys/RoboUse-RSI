@@ -98,18 +98,13 @@ def mechanism_progress(
             angle = _number(values.get("spout_joint"))
             if angle is None:
                 return None
-            target = (
-                1.5 * math.pi
-                if "left" in description
-                else 0.5 * math.pi
-                if "right" in description
-                else None
-            )
-            return (
-                None
-                if target is None
-                else _clip01(1.0 - _circular_distance(angle, target) / math.pi)
-            )
+            if "left" in description:
+                target = 1.5 * math.pi
+            elif "right" in description:
+                target = 0.5 * math.pi
+            else:
+                return None
+            return _clip01(1.0 - _circular_distance(angle, target) / math.pi)
         angle = _number(values.get("handle_joint"))
         if angle is None:
             return None
@@ -319,13 +314,12 @@ def evaluate_initial_failure(
     stalled = abs(p16 - p8) <= 0.02
     regressed = p8 - p16 >= 0.03
     eligible = attempted and (stalled or regressed)
-    reason = (
-        "progress_stalled_after_attempt"
-        if attempted and stalled
-        else "progress_regressed_after_attempt"
-        if eligible
-        else "no_clear_local_mechanism_failure"
-    )
+    if attempted and stalled:
+        reason = "progress_stalled_after_attempt"
+    elif eligible:
+        reason = "progress_regressed_after_attempt"
+    else:
+        reason = "no_clear_local_mechanism_failure"
     return _result(
         phase="initial",
         family=family,

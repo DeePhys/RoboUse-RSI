@@ -1,5 +1,3 @@
-"""Compatibility entry for older EMERGE deployments; recipes use AgentWorkflow."""
-
 from pathlib import Path
 
 from robouse_rsi.orchestration.workflows.agent import AgentWorkflow

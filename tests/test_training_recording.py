@@ -1,7 +1,8 @@
-"""Primary training data: observed model text, executed actions, official round trips."""
-
 import io
 import json
+import threading
+from http.client import HTTPConnection
+from urllib.parse import urlencode
 
 import numpy as np
 import pytest
@@ -181,10 +182,6 @@ def test_legacy_codex_output_is_not_silently_labelled_verbatim(tmp_path):
 
 
 def test_training_robot_image_is_served_from_video(tmp_path):
-    import threading
-    from http.client import HTTPConnection
-    from urllib.parse import urlencode
-
     from robouse_rsi.ui.server import DashboardServer
 
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "training"}})

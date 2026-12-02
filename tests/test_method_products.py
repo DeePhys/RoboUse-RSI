@@ -1,8 +1,7 @@
-"""Remaining method runtimes: real orchestration/HTTP/IPC, external test doubles only."""
-
 import json
 import sys
 from contextlib import contextmanager
+from pathlib import Path
 from types import SimpleNamespace
 
 from acceptance_records import check_products
@@ -142,7 +141,6 @@ def test_supervision_image_is_never_truncated_during_review(tmp_path, monkeypatc
 
     def during_write(image, destination, *args, **kwargs):
         # Simulate a reviewer read exactly while the writer's target is empty.
-        from pathlib import Path
 
         Path(destination).write_bytes(b"")
         with Image.open(reader_path) as concurrent:

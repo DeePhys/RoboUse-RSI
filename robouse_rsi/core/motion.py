@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Motion plans and explicit action layouts shared by robot adapters."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

@@ -1,5 +1,3 @@
-"""Native RoboDojo physical state and evaluator-state capture and restoration."""
-
 from __future__ import annotations
 
 import copy

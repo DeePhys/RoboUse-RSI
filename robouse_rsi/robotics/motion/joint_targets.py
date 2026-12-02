@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Validated RoboDojo joint targets and speed-limited interpolation."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

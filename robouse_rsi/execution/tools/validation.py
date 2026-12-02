@@ -1,5 +1,3 @@
-"""Validation conventions specific to robot tool commands."""
-
 from robouse_rsi.utils.validation.values import finite_number
 
 

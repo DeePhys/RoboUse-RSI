@@ -1,5 +1,3 @@
-"""RoboTwin observation conversion for policy requests."""
-
 from __future__ import annotations
 
 

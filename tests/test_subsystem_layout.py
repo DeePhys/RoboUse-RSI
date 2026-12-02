@@ -1,5 +1,4 @@
-"""Migration contracts: installed module names, isolation, and resource paths."""
-
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -101,8 +100,6 @@ def test_deployment_catalog_resolves_both_models_and_method_policies():
 
 
 def test_kernel_rejects_non_api_modules_after_proxy_relocation(tmp_path):
-    import pytest
-
     from robouse_rsi.execution.code.kernel.host import Kernel
 
     for proxy in (
@@ -115,8 +112,6 @@ def test_kernel_rejects_non_api_modules_after_proxy_relocation(tmp_path):
 
 
 def test_record_readers_and_metrics_cannot_import_execution_or_evaluation_runners():
-    import ast
-
     from test_architecture import resolved_imports
 
     package = ROOT / "robouse_rsi"
@@ -145,8 +140,6 @@ def test_record_readers_and_metrics_cannot_import_execution_or_evaluation_runner
 
 
 def test_external_adapters_cannot_import_running_code_sessions():
-    import ast
-
     from test_architecture import resolved_imports
 
     package = ROOT / "robouse_rsi"

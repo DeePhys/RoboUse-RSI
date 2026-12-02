@@ -1,5 +1,3 @@
-"""Explicit deployment catalog; factories are registered code, never user import paths."""
-
 from dataclasses import dataclass
 
 

@@ -1,12 +1,9 @@
-"""C01-C30 audit additions: observable contracts and explicit current limits.
-
-Tests named ``current_limit`` document a reproduced gap, not acceptance of the
-corresponding complete feature. The validation report distinguishes these.
-"""
+"""Tests named ``current_limit`` record unsupported behavior rather than feature acceptance."""
 
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import numpy as np
@@ -73,8 +70,6 @@ def test_c06_absent_and_partial_usage_are_not_fabricated():
 
 
 def test_c08_codec_camera_identity_and_rgb_do_not_depend_on_mapping_order():
-    from types import SimpleNamespace
-
     from robouse_rsi.integrations.benchmarks.codecs.libero import LiberoCodec
 
     red = np.zeros((4, 6, 3), dtype=np.uint8)
@@ -196,7 +191,7 @@ def test_c25_five_frames_three_cameras_and_zero_step_calls(tmp_path):
     from robouse_rsi.runtime.recording import ExperimentRecorder
 
     run = ExperimentRecorder(tmp_path / "run", {"recording": {"primary": "both"}})
-    ep = run.episode()
+    episode = run.episode()
     for step in range(5):
         before = {
             "step": step,
@@ -208,7 +203,7 @@ def test_c25_five_frames_three_cameras_and_zero_step_calls(tmp_path):
             },
         }
         after = {**before, "step": step + 1, "robot_state": {"joints": [step + 1, step + 2]}}
-        ep.event(
+        episode.event(
             "benchmark",
             "robot.transition",
             data={
@@ -220,8 +215,8 @@ def test_c25_five_frames_three_cameras_and_zero_step_calls(tmp_path):
             },
         )
     for _ in range(2):
-        ep.call("benchmark", "execute", lambda: {"executed": 0}, {"actions": []})
-    ep.finish("completed", verdict={"success": False})
+        episode.call("benchmark", "execute", lambda: {"executed": 0}, {"actions": []})
+    episode.finish("completed", verdict={"success": False})
     run.finish("completed")
     run.close()
     manifest = json.loads((run.root / "manifest.json").read_text())

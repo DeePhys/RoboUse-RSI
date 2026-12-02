@@ -1,10 +1,9 @@
-"""RoboTwin execution profile: budgets, policy delegation, plan execution and recovery."""
-
 from __future__ import annotations
 
 import os
 import time
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from typing import Any
 
 import numpy as np
@@ -15,6 +14,7 @@ from robouse_rsi.config.control.robotwin import (
     INTERVENE_CHARGES_STEP_LIM,
     MAX_RESETS,
 )
+from robouse_rsi.config.intervention import PlanRules
 from robouse_rsi.core.errors import PrimitiveExecutionError
 from robouse_rsi.integrations.benchmarks.control.robotwin import RoboTwinControlMixin
 from robouse_rsi.integrations.benchmarks.observations.robotwin_control import (
@@ -78,8 +78,6 @@ class RoboTwinExecutionMixin(
 
     def _init_intervention_state(self) -> None:
         """Called from the host's ``__init__`` (and at episode begin)."""
-        from robouse_rsi.config.intervention import PlanRules
-
         if not hasattr(self, "plan_rules"):
             self.plan_rules = PlanRules.from_environment(os.environ)
         self._round_budget: int | None = None
@@ -297,9 +295,9 @@ class RoboTwinExecutionMixin(
         worst per-component delta instead of just "differs"."""
         env = self._require_env()
         digest: dict[str, Any] = {}
-        ents = self._capture_entities()
+        entities = self._capture_entities()
         for kind in ("actors", "articulations"):
-            for name, fields in ents[kind].items():
+            for name, fields in entities[kind].items():
                 for field, value in fields.items():
                     if isinstance(value, bool):
                         continue
@@ -424,11 +422,13 @@ class RoboTwinExecutionMixin(
                 raise PrimitiveExecutionError("target.xyz must have 3 numbers")
             return xyz, {"from": "xyz"}
         if "bbox" in target:
-            q = self.locate_region(target["bbox"], camera=str(target.get("camera") or "primary"))
-            xyz = list(q["median_xyz"])
+            region = self.locate_region(
+                target["bbox"], camera=str(target.get("camera") or "primary")
+            )
+            xyz = list(region["median_xyz"])
             dz = float(target.get("dz") or 0.0)
             xyz[2] += dz
-            return xyz, {"from": "bbox", **q, "dz": dz}
+            return xyz, {"from": "bbox", **region, "dz": dz}
         if "pixel" not in target:
             raise PrimitiveExecutionError("target needs 'xyz', 'pixel' or 'bbox'")
         try:
@@ -494,8 +494,6 @@ class RoboTwinExecutionMixin(
         }
 
     def execute_plan(self, plan: Any, max_steps: int = 8) -> dict[str, Any]:
-        from copy import deepcopy
-
         revision = {"original": deepcopy(plan), "revised": None, "reasons": []}
         result = self._execute_plan(plan, max_steps, revision=revision)
         return {**result, "plan_revision": revision}
@@ -520,7 +518,6 @@ class RoboTwinExecutionMixin(
             raise ValueError(f"plan has {len(plan)} steps; at most {int(max_steps)} are allowed")
 
         plan, fix_notes = self._plan_fix(plan)
-        from copy import deepcopy
 
         revision.update(revised=deepcopy(plan), reasons=list(fix_notes))
         bad = self._plan_gate(plan)
@@ -645,16 +642,13 @@ class RoboTwinExecutionMixin(
                 stop_reason, stopped_at = "overshoot", i
                 break
             if op in self._CARTESIAN_OPS and not res.get("ok", True):
-                stop_reason, stopped_at = (
-                    (
-                        "move_clipped"
-                        if res.get("clipped")
-                        else "move_residual"
-                        if res.get("motion") == "path"
-                        else "servo_missed"
-                    ),
-                    i,
-                )
+                stopped_at = i
+                if res.get("clipped"):
+                    stop_reason = "move_clipped"
+                elif res.get("motion") == "path":
+                    stop_reason = "move_residual"
+                else:
+                    stop_reason = "servo_missed"
                 break
             if self._episode_over():
                 stop_reason, stopped_at = "episode_end", i
@@ -677,35 +671,35 @@ class RoboTwinExecutionMixin(
     def _plan_policy_step(self, raw: Mapping[str, Any], entry: dict[str, Any]):
         """The ``policy`` op: hand back to the frozen policy, capped per step
         and per intervention."""
-        n = max(1, min(int(raw.get("chunks", 1)), self._PLAN_POLICY_MAX_CHUNKS))
-        used = int(self._round_policy_chunks)
-        if used + n > self._PLAN_POLICY_MAX_TOTAL:
-            n = max(0, self._PLAN_POLICY_MAX_TOTAL - used)
-        if n <= 0:
+        chunks = max(1, min(int(raw.get("chunks", 1)), self._PLAN_POLICY_MAX_CHUNKS))
+        used_chunks = int(self._round_policy_chunks)
+        if used_chunks + chunks > self._PLAN_POLICY_MAX_TOTAL:
+            chunks = max(0, self._PLAN_POLICY_MAX_TOTAL - used_chunks)
+        if chunks <= 0:
             entry["error"] = (
                 f"policy hand-back allowance for this intervention "
                 f"({self._PLAN_POLICY_MAX_TOTAL} chunks) is used up; finish the repair "
                 "with your own steps or answer fixed"
             )
             return {}, "policy_cap"
-        if self._round_budget is not None and self._round_used + n > self._round_budget:
-            n = max(0, int(self._round_budget) - int(self._round_used))
-        if n <= 0:
+        if self._round_budget is not None and self._round_used + chunks > self._round_budget:
+            chunks = max(0, int(self._round_budget) - int(self._round_used))
+        if chunks <= 0:
             entry["error"] = "no budget left for a policy step"
             return {}, "budget"
-        adv = self.harness_advance(num_chunks=n)
-        self._round_used += n
-        self._round_policy_chunks = used + n
+        result = self.harness_advance(num_chunks=chunks)
+        self._round_used += chunks
+        self._round_policy_chunks = used_chunks + chunks
         self._window_handbacks += 1
         self._repaired_since_handback = False
         entry.update(
             {
-                "chunks": n,
+                "chunks": chunks,
                 "policy_chunks_left": max(
                     0, self._PLAN_POLICY_MAX_TOTAL - self._round_policy_chunks
                 ),
-                "committed_timestep": adv.get("committed_timestep"),
-                "policy_done": bool(adv.get("done")),
+                "committed_timestep": result.get("committed_timestep"),
+                "policy_done": bool(result.get("done")),
             }
         )
         return {"ok": True}, None

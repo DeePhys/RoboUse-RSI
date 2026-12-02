@@ -1,5 +1,3 @@
-"""Uniform environment lifecycle around native benchmark objects."""
-
 from __future__ import annotations
 
 import threading
@@ -24,7 +22,9 @@ class BenchmarkSession:
     def __init__(
         self, name, environment, codec: EnvironmentCodec, *, tools: BenchmarkTools | None = None
     ):
-        self.name, self.environment, self.codec = name, environment, codec
+        self.name = name
+        self.environment = environment
+        self.codec = codec
         self._tools = tools
         self._thread = threading.get_ident()
         self._closed = False

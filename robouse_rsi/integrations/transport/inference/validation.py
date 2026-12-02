@@ -1,5 +1,3 @@
-"""Validate single-sample action and future-image inference responses."""
-
 from collections.abc import Mapping
 from typing import Any
 

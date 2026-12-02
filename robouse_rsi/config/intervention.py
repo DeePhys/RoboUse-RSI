@@ -1,5 +1,3 @@
-"""Explicit intervention strategy settings, independent of model and benchmark."""
-
 from dataclasses import dataclass
 from pathlib import Path
 

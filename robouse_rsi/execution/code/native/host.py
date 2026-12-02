@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from robouse_rsi.execution.code.native.bridge import BridgeEnv
 from robouse_rsi.execution.code.native.toolkit import CAMERAS, NativeBackend, NativeToolkit
 from robouse_rsi.execution.code.presentation.policy import TaskCard
@@ -29,10 +31,8 @@ def _fmt(values):
 
 
 def _opening(values):
-    import numpy as np
-
-    a = np.asarray(values, dtype=float).reshape(-1)
-    return float(a[0]) if len(a) else 0.0
+    openings = np.asarray(values, dtype=float).reshape(-1)
+    return float(openings[0]) if len(openings) else 0.0
 
 
 def boot(cell, out_dir, *, bridge, env_only=False, **options):

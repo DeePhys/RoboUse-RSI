@@ -1,5 +1,3 @@
-"""Shared RoboDojo launch for shell-command and Python-cell policies."""
-
 import json
 import os
 import re

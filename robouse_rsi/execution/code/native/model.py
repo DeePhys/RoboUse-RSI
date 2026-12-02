@@ -1,5 +1,3 @@
-"""Record only actual provider exchanges, preserving native usage and failures."""
-
 from robouse_rsi.core.recording import current_sink, record_evidence
 from robouse_rsi.integrations.providers.code_chat import httpx_transport
 

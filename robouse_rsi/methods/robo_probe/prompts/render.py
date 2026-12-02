@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see THIRD_PARTY_NOTICES.md#roboprobe.
-"""RoboProbe joint/EEF instructions and task goal presentation."""
-
 from collections.abc import Mapping
 
 from robouse_rsi.config.prompt_sources import prompt_files, read_prompt, render_prompt

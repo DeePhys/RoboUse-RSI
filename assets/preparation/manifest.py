@@ -1,5 +1,3 @@
-"""Download a pinned model manifest without environment proxy settings by default."""
-
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 

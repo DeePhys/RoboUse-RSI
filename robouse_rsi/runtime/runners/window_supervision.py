@@ -15,8 +15,21 @@ from pathlib import Path
 from threading import get_ident
 from typing import Any
 
-from robouse_rsi.config.context import ReviewHistory, ReviewPresentation
+from robouse_rsi.config.context import (
+    ReviewHistory,
+    ReviewPresentation,
+    review_templates,
+)
 from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.recording import validate_recording
+from robouse_rsi.config.services import parse_services
+from robouse_rsi.config.window_supervision import (
+    build_criteria,
+    build_recovery,
+    example_loader,
+    reviewer_config_path,
+    validate_extensions,
+)
 from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.context.selection.reviews import review_history
 from robouse_rsi.core.types import (
@@ -120,8 +133,6 @@ class WindowSupervisor:
             if type(value) is not int or value < minimum:
                 raise ValueError(f"{name} must be an integer >= {minimum}")
         ConsecutiveRisk(risk_threshold, confirm_windows)
-        from robouse_rsi.config.window_supervision import validate_extensions
-
         validate_extensions(
             {
                 "criteria": criteria,
@@ -234,8 +245,6 @@ class WindowSupervisor:
 
     def make_gate(self):
         """Build the criteria that decide when screening warrants expert review."""
-        from robouse_rsi.config.window_supervision import build_criteria
-
         return build_criteria(
             self.criteria,
             threshold=self.risk_threshold,
@@ -377,12 +386,14 @@ class WindowSupervisor:
     def expert(self, *, trigger=None, verification: bool = False) -> bool:
         """Review fresh evidence and return True if the judge stops or repairs the episode."""
         self._check_active()
-        obs, meta = self.observe()
-        executed = [i for i in self.memory.records() if i.provenance != "judge"]
-        previous = executed[-1].observation if executed else obs
+        observation, metadata = self.observe()
+        executed = [
+            record for record in self.memory.records() if record.provenance != "judge"
+        ]
+        previous = executed[-1].observation if executed else observation
         snapshot = {
-            "metadata": meta,
-            "images": [previous.images["montage"], obs.images["montage"]],
+            "metadata": metadata,
+            "images": [previous.images["montage"], observation.images["montage"]],
         }
         client, payload, options = self.review(
             "judge", snapshot, trigger=trigger, verification=verification
@@ -390,9 +401,7 @@ class WindowSupervisor:
         result = validate_judgment(
             self._review("judge", client, payload, options), verification=verification
         )
-        self._record_judgment(obs, snapshot, result)
-        from robouse_rsi.config.window_supervision import build_recovery
-
+        self._record_judgment(observation, snapshot, result)
         strategy = build_recovery(
             self.recovery, review=lambda request: result, verification=verification
         )
@@ -403,12 +412,14 @@ class WindowSupervisor:
                     reason=(trigger or {}).get("reason", "review"),
                     recommended_action="recover",
                 ),
-                obs,
+                observation,
                 None,
             )
         )
         self.event(
-            "verification" if verification else "judgment", step=obs.step, **result
+            "verification" if verification else "judgment",
+            step=observation.step,
+            **result,
         )
         if decision.replan:
             raise ValueError(
@@ -435,9 +446,9 @@ class WindowSupervisor:
         if decision.action is None or self.executor.done():
             return False
         if self.interventions >= self.max_interventions:
-            self.event("repair_budget_exhausted", step=obs.step)
+            self.event("repair_budget_exhausted", step=observation.step)
             return False
-        self._execute_repair(obs, plan, trigger, decision.event)
+        self._execute_repair(observation, plan, trigger, decision.event)
         return True
 
     def _record_judgment(self, obs: Observation, snapshot: dict, result: dict) -> None:
@@ -528,6 +539,7 @@ class WindowSupervisor:
             self._running = False
             self._workers = self._pending = None
             verdict = None
+            report = None
             try:
                 verdict = self.bridge.result()
                 if self.reason in {"infrastructure_error", "interrupted"}:
@@ -566,7 +578,7 @@ class WindowSupervisor:
                         "interventions": self.interventions,
                         "review_calls": self.calls,
                         "supervision": report["supervision"]
-                        if "report" in locals()
+                        if report is not None
                         else {},
                     },
                 )
@@ -601,17 +613,12 @@ def run_episode(
             "judge": RoleBinding("vlm", ("generate",), {"effort": "xhigh"}),
         }
     else:
-        from robouse_rsi.config.services import parse_services
-        from robouse_rsi.config.window_supervision import reviewer_config_path
-
         reviewer_config = reviewer_config_path(reviewer_config)
         config = load_mapping(reviewer_config)
         services, bindings = parse_services(config["services"], config["bindings"])
         method_spec = config.get("method")
         recording_settings = config.get("recording", {})
         supervision = config.get("supervision", {})
-    from robouse_rsi.config.recording import validate_recording
-
     recording_mode = validate_recording(recording_settings)
     workflow = builtin_workflows().build(method_spec, context_kind="window_supervision")
     required_roles = {"judge"} | (
@@ -634,11 +641,7 @@ def run_episode(
         "recovery",
     }:
         raise ValueError("Unknown native supervision settings")
-    from robouse_rsi.config.context import review_templates
-
     prompt_templates = review_templates(supervision.get("prompt_files"))
-    from robouse_rsi.config.window_supervision import validate_extensions
-
     validate_extensions(supervision)
     history_settings = supervision.get("history", {})
     if not isinstance(history_settings, dict) or set(history_settings) - {
@@ -652,7 +655,6 @@ def run_episode(
         raise ValueError("one_shot and bounded must be booleans")
     examples = None
     if one_shot:
-        from robouse_rsi.config.window_supervision import example_loader
         from robouse_rsi.context.assembly.examples import examples_payload
 
         if not task or not supervision.get("fewshot_bank"):

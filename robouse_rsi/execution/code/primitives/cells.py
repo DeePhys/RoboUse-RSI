@@ -327,12 +327,14 @@ def robot_words(adapter: Any, primitives: str = "full") -> dict[str, str]:
     key = "services" if primitives == "full" else "services_novla"
     phrase = getattr(adapter, key, "") or ""
     head, _, tail = phrase.partition(" ")
+    services = f", {phrase}" if phrase else ""
+    # The cells contract breaks the line after the first word of the phrase.
+    services_multiline = f", {head}\n{tail}" if tail else services
     return {
         "robot_blurb": adapter.blurb,
         "cls": adapter.robot_cls.__name__,
-        "svc": f", {phrase}" if phrase else "",
-        # the cells contract breaks the line after the first word of the phrase
-        "svc_nl": f", {head}\n{tail}" if tail else (f", {phrase}" if phrase else ""),
+        "svc": services,
+        "svc_nl": services_multiline,
         "show_examples": adapter.show_examples,
         "scoring": "live" if getattr(adapter, "live_success", True) else "final",
     }

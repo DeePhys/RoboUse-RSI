@@ -1,6 +1,3 @@
-"""Count provider usage once per call, or once per cumulative SDK session."""
-
-
 def normalize_usage(value):
     if not isinstance(value, dict):
         return None

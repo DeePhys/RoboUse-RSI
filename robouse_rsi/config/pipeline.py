@@ -1,5 +1,3 @@
-"""Dependency-free loader for composable runtime pipeline settings."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping

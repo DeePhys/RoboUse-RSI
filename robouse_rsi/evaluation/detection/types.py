@@ -1,7 +1,6 @@
-"""Standard input and output contracts for state and event detection."""
-
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
@@ -33,8 +32,6 @@ class DetectionOutput:
     risk: float | None = None
 
     def __post_init__(self):
-        import math
-
         if self.status not in ("ok", "unknown", "error"):
             raise ValueError("Invalid detection status")
         if self.detected is not None and type(self.detected) is not bool:

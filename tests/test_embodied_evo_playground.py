@@ -1,5 +1,3 @@
-"""Reset replenishes native actions, never submissions or exploration time."""
-
 from pathlib import Path
 from types import SimpleNamespace
 

@@ -1,5 +1,3 @@
-"""Shared batch lifecycle and result format for sequential RoboCasa rollouts."""
-
 from __future__ import annotations
 
 import hashlib

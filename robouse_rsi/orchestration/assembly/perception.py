@@ -1,5 +1,3 @@
-"""Wire a blocking perception delegate to the existing segmentation/geometry tools."""
-
 from uuid import uuid4
 
 from robouse_rsi.core.decisions import Capability, ToolCall, ToolOutcome

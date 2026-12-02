@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""RoboICL recipe: expert context, anchored live memory and action constraints."""
-
 import json
 import os
 from copy import deepcopy
@@ -10,6 +8,7 @@ from robouse_rsi.config.icl import load_config
 from robouse_rsi.context.assembly.cache import anchored_breakpoints
 from robouse_rsi.context.assembly.image_budget import assert_image_budget, reference_image_count
 from robouse_rsi.context.memory.trajectory import TrajectoryMemory
+from robouse_rsi.context.selection.factory import build_trajectory_selector
 from robouse_rsi.execution.policies.action_dialogue import ActionDialogue
 from robouse_rsi.integrations.benchmarks.observations.action_dialogue import RoboDojoObservations
 from robouse_rsi.integrations.benchmarks.references.robodojo.dialogue import (
@@ -83,8 +82,6 @@ class ICLAgent(ActionDialogue):
             else TrajectoryMemory()
         )
         if self.memory_selector is not None:
-            from robouse_rsi.context.selection.factory import build_trajectory_selector
-
             memory = TrajectoryMemory(
                 selection=build_trajectory_selector({"selector": self.memory_selector})
             )

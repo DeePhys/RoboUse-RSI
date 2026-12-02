@@ -1,5 +1,3 @@
-"""The comparison keeps genuine method workflows and isolates episode state."""
-
 import json
 from pathlib import Path
 

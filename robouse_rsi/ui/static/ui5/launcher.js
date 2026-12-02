@@ -27,7 +27,13 @@
       start.disabled = !!active || !choice.options.length;
       choice.disabled = !!active;
       cancel.disabled = !job || job.status !== "running";
-      status.textContent = job ? `${job.id} · ${job.status} · ${Math.round(((job.finished_at || Date.now()/1000)-job.started_at))}s / ${job.timeout_seconds}s elapsed` : "Ready. Launched runs and saved records will appear in the experiment list.";
+      if (job) {
+        const endTime = job.finished_at || Date.now() / 1000;
+        const elapsedSeconds = Math.round(endTime - job.started_at);
+        status.textContent = `${job.id} · ${job.status} · ${elapsedSeconds}s / ${job.timeout_seconds}s elapsed`;
+      } else {
+        status.textContent = "Ready. Launched runs and saved records will appear in the experiment list.";
+      }
     } catch (_) {
       /* The main dashboard reports connection failures. */
     }

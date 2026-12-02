@@ -162,9 +162,9 @@ class Gateway:
         """
         payload = json.dumps(self.body(messages, tools), ensure_ascii=False).encode("utf-8")
         failures = 0
-        limited = 0
-        broke = 0
-        broke_since = None
+        rate_limits = 0
+        billing_failures = 0
+        billing_wait_started = None
         attempts = 0
         t_first = time.monotonic()
         while True:
@@ -190,9 +190,8 @@ class Gateway:
                 if message.get("model"):  # the model that answered, when the gateway says
                     event["model"] = message["model"]
                 event.update(usage=usage, finish_reason=data["choices"][0].get("finish_reason"))
-                if (
-                    "first_s" in data
-                ):  # streamed: when the first piece came (the model's thinking time)
+                # Streaming responses report the delay until the first piece.
+                if "first_s" in data:
                     event["first_s"] = data["first_s"]
                 self.log(event)
                 content = message.get("content")
@@ -212,19 +211,19 @@ class Gateway:
             self.log(event)
             self.lost_s += took
             if status == 429:
-                limited += 1
-                pause = _pause(RATE_PAUSE, limited)
+                rate_limits += 1
+                pause = _pause(RATE_PAUSE, rate_limits)
             elif status == 403 and self._out_of_credit(problem):
-                broke += 1
-                broke_since = broke_since or t0
-                if time.monotonic() - broke_since > BILLING_WAIT:
+                billing_failures += 1
+                billing_wait_started = billing_wait_started or t0
+                if time.monotonic() - billing_wait_started > BILLING_WAIT:
                     raise GatewayError(
                         f"the gateway account stayed out of credit for "
-                        f"{time.monotonic() - broke_since:.0f}s: {problem}",
+                        f"{time.monotonic() - billing_wait_started:.0f}s: {problem}",
                         "failing",
                         status,
                     )
-                pause = _pause(BILLING_PAUSE, broke)
+                pause = _pause(BILLING_PAUSE, billing_failures)
             elif status in TRANSIENT or status >= 500:
                 failures += 1
                 if failures > self.retries:
@@ -407,11 +406,12 @@ class _Pieces:
         index = piece.get("index")
         if not isinstance(index, int):  # no index: an id not seen before starts the next call
             seen = [i for i, c in self.calls.items() if c["id"] and c["id"] == piece.get("id")]
-            index = (
-                seen[0]
-                if seen
-                else (len(self.calls) if piece.get("id") or not self.calls else max(self.calls))
-            )
+            if seen:
+                index = seen[0]
+            elif piece.get("id") or not self.calls:
+                index = len(self.calls)
+            else:
+                index = max(self.calls)
         call = self.calls.setdefault(
             index, {"id": None, "type": "function", "function": {"name": "", "arguments": ""}}
         )
@@ -633,9 +633,12 @@ class _MessagePieces:
                 if isinstance(event.get("error"), dict)
                 else None
             )
-            status = (
-                429 if error == "rate_limit_error" else 403 if _claude_out_of_credit(problem) else 0
-            )
+            if error == "rate_limit_error":
+                status = 429
+            elif _claude_out_of_credit(problem):
+                status = 403
+            else:
+                status = 0
             return status, event, problem
         if kind == "message_start":
             message = event.get("message") or {}
@@ -704,16 +707,18 @@ class _MessagePieces:
             message["tool_calls"] = calls
         if thoughts:
             message["reasoning_content"] = "\n\n".join(thoughts)
-        u = self.usage
-        read, written = (
-            int(u.get("cache_read_input_tokens") or 0),
-            int(u.get("cache_creation_input_tokens") or 0),
-        )
-        details = u.get("output_tokens_details") or {}
+        cached_tokens = int(self.usage.get("cache_read_input_tokens") or 0)
+        cache_write_tokens = int(self.usage.get("cache_creation_input_tokens") or 0)
+        details = self.usage.get("output_tokens_details") or {}
         usage = {
-            "prompt_tokens": int(u.get("input_tokens") or 0) + read + written,
-            "completion_tokens": int(u.get("output_tokens") or 0),
-            "prompt_tokens_details": {"cached_tokens": read, "cache_write_tokens": written},
+            "prompt_tokens": int(self.usage.get("input_tokens") or 0)
+            + cached_tokens
+            + cache_write_tokens,
+            "completion_tokens": int(self.usage.get("output_tokens") or 0),
+            "prompt_tokens_details": {
+                "cached_tokens": cached_tokens,
+                "cache_write_tokens": cache_write_tokens,
+            },
             "completion_tokens_details": {
                 "reasoning_tokens": int(details.get("thinking_tokens") or 0)
             },

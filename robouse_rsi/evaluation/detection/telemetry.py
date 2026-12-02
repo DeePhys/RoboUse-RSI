@@ -1,5 +1,3 @@
-"""Measured tracking and movement findings; these do not establish collision or grasp."""
-
 import math
 
 from robouse_rsi.evaluation.detection.types import DetectionOutput

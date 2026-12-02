@@ -310,20 +310,24 @@ def reap_leaked_contexts(env: Any) -> int:
 
 def frame_stats(img: np.ndarray) -> tuple[float, float, float]:
     """(mean grey, mean |horizontal neighbour diff| of grey, fraction of near-black pixels)."""
-    a = np.asarray(img)
-    if a.ndim == 3:
-        g = a.astype(np.float32).mean(axis=2)
-        dark = float((a.max(axis=2) < 8).mean())
+    pixels = np.asarray(img)
+    if pixels.ndim == 3:
+        gray = pixels.astype(np.float32).mean(axis=2)
+        dark_fraction = float((pixels.max(axis=2) < 8).mean())
     else:
-        g = a.astype(np.float32)
-        dark = float((g < 8).mean())
-    nd = float(np.abs(g[:, 1:] - g[:, :-1]).mean()) if g.shape[1] > 1 else 0.0
-    return float(g.mean()), nd, dark
+        gray = pixels.astype(np.float32)
+        dark_fraction = float((gray < 8).mean())
+    neighbor_difference = (
+        float(np.abs(gray[:, 1:] - gray[:, :-1]).mean()) if gray.shape[1] > 1 else 0.0
+    )
+    return float(gray.mean()), neighbor_difference, dark_fraction
 
 
 def looks_bad(img: np.ndarray) -> bool:
-    m, nd, dark = frame_stats(img)
-    return m < MEAN_BLACK or dark > DARK_FRAC_BAD or nd > NDIFF_BAD
+    mean_gray, neighbor_difference, dark_fraction = frame_stats(img)
+    return (
+        mean_gray < MEAN_BLACK or dark_fraction > DARK_FRAC_BAD or neighbor_difference > NDIFF_BAD
+    )
 
 
 def frames_look_bad(frames: dict[str, np.ndarray]) -> list[str]:
@@ -331,10 +335,11 @@ def frames_look_bad(frames: dict[str, np.ndarray]) -> list[str]:
 
 
 def _stats_str(frames: dict[str, np.ndarray]) -> str:
-    return " ".join(
-        f"{k}:m{m:.0f}/nd{nd:.1f}"
-        for k, (m, nd, _d) in ((k, frame_stats(v)) for k, v in frames.items())
-    )
+    summaries = []
+    for camera, frame in frames.items():
+        mean_gray, neighbor_difference, _ = frame_stats(frame)
+        summaries.append(f"{camera}:m{mean_gray:.0f}/nd{neighbor_difference:.1f}")
+    return " ".join(summaries)
 
 
 # ---------------------------------------------------------------- 3b. recovery ladder

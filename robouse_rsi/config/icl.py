@@ -88,7 +88,17 @@ class DialogueConfig:
     rollout_method: dict | None = None
 
     def __post_init__(self):
-        for field, low, high in (
+        optional_integer_fields = {
+            "max_turns",
+            "max_total_tokens",
+            "max_seconds",
+            "max_context_text_bytes",
+            "max_context_images",
+            "max_context_wire_bytes",
+            "max_context_reserved_tokens",
+            "max_output_tokens",
+        }
+        for field_name, minimum, maximum in (
             ("predict_horizon", 1, 64),
             ("execute_horizon", 1, 64),
             ("feedback_frames", 1, 8),
@@ -110,24 +120,11 @@ class DialogueConfig:
             ("live_anchor_count", 0, 50),
             ("live_anchor_interval", 1, 100000),
         ):
-            value = getattr(self, field)
-            if (
-                field
-                in (
-                    "max_turns",
-                    "max_total_tokens",
-                    "max_seconds",
-                    "max_context_text_bytes",
-                    "max_context_images",
-                    "max_context_wire_bytes",
-                    "max_context_reserved_tokens",
-                    "max_output_tokens",
-                )
-                and value is None
-            ):
+            value = getattr(self, field_name)
+            if field_name in optional_integer_fields and value is None:
                 continue
-            if type(value) is not int or not low <= value <= high:
-                raise ValueError(f"{field} must be an integer in [{low},{high}]")
+            if type(value) is not int or not minimum <= value <= maximum:
+                raise ValueError(f"{field_name} must be an integer in [{minimum},{maximum}]")
         if self.reasoning_effort not in ("low", "medium", "high", "xhigh", "max"):
             raise ValueError("Unsupported reasoning_effort")
         if self.execute_horizon > self.predict_horizon:

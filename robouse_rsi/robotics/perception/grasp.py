@@ -496,58 +496,71 @@ def analyse_views(
     not merged); the plane is the wrist view's local plane when it has one, else the first local
     plane found; blobs from all views are pooled, and two within MERGE_M of each other are one
     thing (the one seen with more pixels stays). Each blob carries its ``view``."""
-    per: dict[str, dict[str, Any]] = {}
-    for name, depth, T in views:
+    view_results: dict[str, dict[str, Any]] = {}
+    for name, depth, pixel_to_world in views:
         try:
-            per[name] = analyse(
-                depth, T, stride=stride, ref_xyz=ref_xyz, wrist=(name == "wrist"), hand_xyz=hand_xyz
+            view_results[name] = analyse(
+                depth,
+                pixel_to_world,
+                stride=stride,
+                ref_xyz=ref_xyz,
+                wrist=(name == "wrist"),
+                hand_xyz=hand_xyz,
             )
         except Exception:
             continue
-    plane, plane_view = None, None
-    for name in ["wrist"] + [n for n in per if n != "wrist"]:
-        if name in per and per[name]["plane"] is not None and per[name].get("local_plane"):
-            plane, plane_view = per[name]["plane"], name
+    plane = None
+    plane_view = None
+    view_order = ["wrist"] + [name for name in view_results if name != "wrist"]
+    for name in view_order:
+        result = view_results.get(name)
+        if result is not None and result["plane"] is not None and result.get("local_plane"):
+            plane, plane_view = result["plane"], name
             break
     if plane is None:
-        for name, out in per.items():
-            if out["plane"] is not None:
-                plane, plane_view = out["plane"], name
+        for name, result in view_results.items():
+            if result["plane"] is not None:
+                plane, plane_view = result["plane"], name
                 break
     pool: list[Blob] = []
-    for name in ["wrist"] + [n for n in per if n != "wrist"]:
-        for b in per.get(name, {}).get("blobs", []):
-            b.view = name  # type: ignore[attr-defined]
-            if plane is not None and per[name]["plane"] is not plane:
+    for name in view_order:
+        for blob in view_results.get(name, {}).get("blobs", []):
+            blob.view = name  # type: ignore[attr-defined]
+            if plane is not None and view_results[name]["plane"] is not plane:
                 # heights relative to the chosen plane, so views agree; a thing that does not stand
                 # on the chosen plane (the kitchen floor seen by a fixed camera under a counter's
                 # plane, a higher shelf) is not a candidate
-                off = float(plane.height_of(b.centre[None])[0]) - float(
-                    per[name]["plane"].height_of(b.centre[None])[0]
+                height_offset = float(plane.height_of(blob.centre[None])[0]) - float(
+                    view_results[name]["plane"].height_of(blob.centre[None])[0]
                 )
-                b.top, b.bottom = b.top + off, b.bottom + off
-                if b.bottom < -0.02 or b.top < FOREGROUND_M or b.top > FOREGROUND_MAX_M:
+                blob.top += height_offset
+                blob.bottom += height_offset
+                if blob.bottom < -0.02 or blob.top < FOREGROUND_M or blob.top > FOREGROUND_MAX_M:
                     continue
-            dup = next(
-                (q for q in pool if float(np.hypot(*(q.centre[:2] - b.centre[:2]))) <= MERGE_M),
+            duplicate = next(
+                (
+                    candidate
+                    for candidate in pool
+                    if float(np.hypot(*(candidate.centre[:2] - blob.centre[:2]))) <= MERGE_M
+                ),
                 None,
             )
-            if dup is None:
-                pool.append(b)
-            elif b.pixels > dup.pixels:
-                pool[pool.index(dup)] = b
-    pool.sort(key=lambda b: -b.pixels)
+            if duplicate is None:
+                pool.append(blob)
+            elif blob.pixels > duplicate.pixels:
+                pool[pool.index(duplicate)] = blob
+    pool.sort(key=lambda blob: -blob.pixels)
     return {
         "plane": plane,
         "plane_view": plane_view,
         "blobs": pool,
         "views": {
-            n: {
-                "points": o["points"],
-                "blobs": len(o["blobs"]),
-                "local_plane": bool(o.get("local_plane")),
+            name: {
+                "points": result["points"],
+                "blobs": len(result["blobs"]),
+                "local_plane": bool(result.get("local_plane")),
             }
-            for n, o in per.items()
+            for name, result in view_results.items()
         },
     }
 

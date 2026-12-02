@@ -1,8 +1,6 @@
 # Adapted from HexaShell e0190ddb757955131578e9f9071f4ee8e7113f7a (Apache-2.0).
 # RoboUse-RSI: separate algorithms, model/benchmark adapters, process execution and recording.
 # See LICENSE and THIRD_PARTY_NOTICES.md#hexashell.
-"""One observation from RoboDojo, parsed into what the agent's tools use."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -61,10 +59,10 @@ def parse_obs(obs: dict[str, Any], seq: int, previous: Snapshot | None = None) -
         flange = pose_from_xyzwxyz(ee) if ee is not None and len(ee) >= 7 else np.eye(4)
         grip = state.get(f"{arm}_ee_joint_state", [1.0])
         try:
-            g = float(np.asarray(grip, float).reshape(-1)[0])
+            gripper_value = float(np.asarray(grip, float).reshape(-1)[0])
         except (TypeError, ValueError, IndexError):
-            g = 1.0
-        arms[arm] = ArmReading(joints=joints, flange=flange, gripper=g)
+            gripper_value = 1.0
+        arms[arm] = ArmReading(joints=joints, flange=flange, gripper=gripper_value)
     images = {}
     for key, name in CAMERA_KEYS.items():
         try:
@@ -79,7 +77,7 @@ def parse_obs(obs: dict[str, Any], seq: int, previous: Snapshot | None = None) -
     if isinstance(instruction, (list, tuple)):
         instruction = instruction[0] if instruction else ""
     behind = int(info.get("pictures_behind", 0) or 0)
-    snap = Snapshot(
+    snapshot = Snapshot(
         seq=seq,
         arms=arms,
         images=images,
@@ -90,8 +88,8 @@ def parse_obs(obs: dict[str, Any], seq: int, previous: Snapshot | None = None) -
         info=info,
     )
     if behind and previous is not None:
-        snap.pictured_arms = previous.arms
-    return snap
+        snapshot.pictured_arms = previous.arms
+    return snapshot
 
 
 def _int_or_none(v) -> int | None:

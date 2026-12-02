@@ -1,5 +1,3 @@
-"""Explicit conversion boundaries; unsupported schemas must raise, never disappear."""
-
 from typing import Any, Protocol
 
 from robouse_rsi.context.memory.definition.unit import (

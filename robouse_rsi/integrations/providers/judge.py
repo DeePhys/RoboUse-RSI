@@ -1,4 +1,5 @@
 import os
+from dataclasses import replace
 
 from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.integrations.configuration import endpoint, settings
@@ -42,8 +43,6 @@ class JudgeAdapter(BaseAdapter):
             self.environment["OPENAI_API_KEY"] = value
 
     def call(self, operation, payload, options, context):
-        from dataclasses import replace
-
         from robouse_rsi.integrations.providers.judge_contracts import SessionInput
         from robouse_rsi.integrations.providers.llm_client import LLMClient
 

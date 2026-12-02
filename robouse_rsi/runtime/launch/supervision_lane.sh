@@ -1,17 +1,4 @@
 #!/bin/bash
-# Full-episode VLM supervision experiment v7: paired comparison of "policy alone" vs "policy + a judge call every N chunks"
-# Usage: judge_driver_v7.sh <lane>; env vars TARGET / WINDOW / INTERVENE_BUDGET / PLAN_ROUNDS
-#
-# The only difference from v6 is **how interventions are delivered**; judging, control and bookkeeping are unchanged:
-#   v6: the model typed rex primitives one at a time via Bash; a median intervention took 15 tool turns and 272 s,
-#       while the server executed those actions in under 10 s -- 96% of the time went to re-thinking between primitives.
-#   v7: judging and planning are one call; the model returns a JSON plan of <=8 primitives, and the server's
-#       execute_plan runs it in order, stopping at a **checkpoint** (after a lift) or an **anomaly** (empty grasp, servo missed,
-#       target clipped, contact force over threshold, budget exhausted) and handing back the step log and freshly rendered frames.
-#       The model then continues with the next plan segment or finishes. No Bash at any point.
-# Expected turns: 15 -> 3~4. In the v1 transcripts the model only really used two kinds of feedback: "after the lift, confirm the object
-# moved with the hand" and "a step clearly failed, so change course"; the former is the checkpoint, the latter the abort conditions,
-# and both are kept.
 case "${1:-}" in
   -h|--help) echo 'Usage: judge_driver_v7.sh LANE (configure ROBOUSE_RSI_RUN_DIRECTORY, ROBOUSE_RSI_QUEUE_DIRECTORY, FAMILY_OVERRIDE and NGPU through the environment)'; exit 0 ;;
 esac
@@ -1320,6 +1307,59 @@ v=d.get(sys.argv[2])
 print('' if v is None else (json.dumps(v,ensure_ascii=False) if isinstance(v,(list,dict)) else v))
 " "$1" "$2" 2>/dev/null; }
 
+reset_treatment_state() {
+  SID=""
+  W=0
+  NINT=0
+  JUDGED=0
+  EVENTS="[]"
+  TS=False
+  GAVEUP=0
+  BADADV=0
+  GIVEUP_PUSHED=0
+  EVER_CLOSED=0
+  NREFUND=0
+  FIRSTMISS_W=""
+  NEARLY=0
+  PREV_NGW=0
+  MISS_W=-99
+  NGW=0
+  CODEX_ALT=0
+  ALT_REBRIEF=0
+
+  IV_LAST_W=""
+  IV_MEMO=""
+  IV_EXPECT=""
+  VERIFY_PENDING=0
+  NVERIFY=0
+
+  # Remember screened windows so the judge knows which evidence it has not seen.
+  SCREENED=0
+  SKIPPED=""
+  SKIPINFO=""
+  SFLAGS=""
+  OPUS_CALLED=0
+  PREV_IV_SHAPE=""
+  PREV_IV_NGRASP=""
+  REPEAT_PUSHED=0
+
+  NCOMPACT=0
+  COMPACT_NEXT=0
+  COMPACTED_W=0
+  COMPACT_PENDING=0
+
+  RUNNER_ON=0
+  RUNNER_PID=""
+  ASKIP=""
+  ASYNC_JUMPW=""
+  NASKIP=0
+  NARAN=0
+  ABATCH=""
+  NBATCH=0
+  ASTALE=0
+  NASTALE=0
+}
+
 
 while true; do
   GOT=$(wc -l < $RESULTS | xargs); [ "$GOT" -ge $TARGET ] && { log "reached $TARGET results, done"; break; }
@@ -1424,12 +1464,7 @@ PY
   BEG2=$($H episode-begin --task "$TASK" --seed "$SEED" --episode-index "$EP" --obj-instance-split "$SPLIT" 2>&1 | tail -1)
   [ "$(echo "$BEG2" | jget ok)" != "True" ] && { log "  treatment-arm episode-begin failed, skipping: $(echo "$BEG2" | cut -c1-200)"; continue; }
   TREAT_T0=$(date +%s)
-  SID=""; W=0; NINT=0; JUDGED=0; EVENTS="[]"; TS=False; GAVEUP=0; BADADV=0; GIVEUP_PUSHED=0; EVER_CLOSED=0; NREFUND=0; FIRSTMISS_W=""; NEARLY=0; PREV_NGW=0; MISS_W=-99; NGW=0; CODEX_ALT=0; ALT_REBRIEF=0
-  IV_LAST_W=""; IV_MEMO=""; IV_EXPECT=""; VERIFY_PENDING=0; NVERIFY=0
-  # Screener bookkeeping: how many windows were passed, which ones (the judge must be told about the gap), and flag history.
-  SCREENED=0; SKIPPED=""; SKIPINFO=""; SFLAGS=""; OPUS_CALLED=0; PREV_IV_SHAPE=""; PREV_IV_NGRASP=""; REPEAT_PUSHED=0
-  NCOMPACT=0; COMPACT_NEXT=0; COMPACTED_W=0; COMPACT_PENDING=0
-  RUNNER_ON=0; RUNNER_PID=""; ASKIP=""; ASYNC_JUMPW=""; NASKIP=0; NARAN=0; ABATCH=""; NBATCH=0; ASTALE=0; NASTALE=0
+  reset_treatment_state
   if [ "$ASYNC" != 0 ]; then rm -rf "$CD/async"; : > "$CD/async_timing.jsonl"; fi
   while true; do
     W=$((W+1))
@@ -2543,59 +2578,10 @@ PY
   fi
   TREAT_S=$(( $(date +%s) - TREAT_T0 ))
   log "  treatment (with judge): $TS | screener passed ${SCREENED:-0} windows, $JUDGED judge calls, $NINT interventions, $NCOMPACT compactions (control ${CTRL_S:--1}s / treatment ${TREAT_S}s)"
-  # Note: the heredoc is quoted (<< 'PY'), so the shell does no expansion; every value must come in via argv.
-  # $FAMILY / ${LOOKAHEAD} used to be embedded directly in the Python, ended up as literal strings, int() threw,
-  # and the result line for a whole episode was never written.
-  python3 - "$CELL" "$TASK" "$SEED" "$EP" "$CTRL" "$TS" "$JUDGED" "$NINT" "$EVENTS" "$WINDOW" "$LANE" "$FAMILY" "${LOOKAHEAD:-0}" "${NCOMPACT:-0}" "${SCREENED:-0}" "${CTRL_S:--1}" "${TREAT_S:--1}" "$CD" "${ASTALE:-0}" "${NASTALE:-0}" << 'PY' >> $RESULTS
-import json,sys,glob,os
-c,t,s,e,ctrl,ts,nj,ni,ev,win,lane,fam,la,nc,nscr,cs,tsec,cd=sys.argv[1:19]
-# Split the treatment arm's wall clock into: CLI calls (judge + intervention), screener, and the rest (sim + disk writes).
-# Each turn's duration_ms is timed by claude_turn itself; the screener's dt is recorded by screen_window.py.
-def _sum(pat, key, scale):
-    tot = 0.0
-    for f in glob.glob(os.path.join(cd, pat)):
-        # Codex audit metadata repeats the response timing; count each call once.
-        if f.endswith(".call.json"): continue
-        try:
-            v = (json.load(open(f)) or {}).get(key)
-            if v: tot += float(v) / scale
-        except Exception: pass
-    return round(tot, 1)
-model_s = _sum("judge_w*.json", "duration_ms", 1000.0) + _sum("act_w*.json", "duration_ms", 1000.0) \
-        + _sum("act*/*/exec_*.json", "duration_ms", 1000.0)
-screen_s = _sum("screen_w*.json", "dt", 1.0)
-# ASYNC_SCREEN: split the wall clock. adv_s = policy+sim time spent by the background runner,
-# wait_s = time the loop sat waiting for it, so the part of adv_s hidden behind screening/judging is
-# adv_s - wait_s, and the same trajectory run synchronously would have taken treat_s + that.
-asy = {}
-tf = os.path.join(cd, "async_timing.jsonl")
-if os.path.exists(tf):
-    adv = wait = iv = hold = 0.0; nadv = 0; nrule = 0
-    for line in open(tf):
-        try: r = json.loads(line)
-        except Exception: continue
-        d = float(r.get("t1", 0)) - float(r.get("t0", 0))
-        if d < 0 or d > 1e5: continue
-        if r.get("kind") == "adv": adv += d; nadv += 1
-        elif r.get("kind") == "wait": wait += d
-        elif r.get("kind") == "iv": iv += d
-        elif r.get("kind") == "hold": hold += d
-        elif r.get("kind") == "rule_stop": nrule += 1
-    evl = json.loads(ev)
-    asy = {"async": 1, "adv_s": round(adv, 1), "adv_windows": nadv, "wait_s": round(wait, 1), "iv_s": round(iv, 1),
-           "hidden_s": round(adv - wait, 1), "sync_equiv_s": round(int(tsec) + adv - wait, 1),
-           "async_skipped": sum(1 for x in evl if x.get("judge") == "async_skipped"),
-           "async_ran_while_judging": sum(1 for x in evl if x.get("judge") == "async_ran_while_judging"),
-           "async_batched": sum(1 for x in evl if x.get("judge") == "async_batched"),
-           "hold_s": round(hold, 1), "rule_stops": nrule,
-           "stale_steps": int(sys.argv[19]) if len(sys.argv) > 19 else None,
-           "stale_ivs": int(sys.argv[20]) if len(sys.argv) > 20 else None}
-print(json.dumps({**asy, "cell":c,"task":t,"seed":int(s),"episode":int(e),
- "supervision_backend":"paired_supervision","control_success":(None if ctrl=="None" else ctrl=="True"),"treatment_success":ts=="True",
- "judge_calls":int(nj),"interventions":int(ni),"events":json.loads(ev),
- "window_chunks":int(win),"lane":int(lane),"policy_family":fam,"lookahead":int(la),
- "compactions":int(nc),"screened_windows":int(nscr),
- "ctrl_s":int(cs),"treat_s":int(tsec),"model_s":model_s,"screen_s":screen_s},ensure_ascii=False))
-PY
+  python3 -m robouse_rsi.cli.supervision_result \
+    "$CELL" "$TASK" "$SEED" "$EP" "$CTRL" "$TS" "$JUDGED" "$NINT" \
+    "$EVENTS" "$WINDOW" "$LANE" "$FAMILY" "${LOOKAHEAD:-0}" "${NCOMPACT:-0}" \
+    "${SCREENED:-0}" "${CTRL_S:--1}" "${TREAT_S:--1}" "$CD" \
+    "${ASTALE:-0}" "${NASTALE:-0}" >> "$RESULTS"
 done
 log "════ judge lane$LANE finished, $(wc -l < $RESULTS | xargs) results total ════"

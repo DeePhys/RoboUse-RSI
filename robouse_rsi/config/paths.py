@@ -1,5 +1,3 @@
-"""Locations for experiment configuration, data and output."""
-
 import os
 from pathlib import Path
 

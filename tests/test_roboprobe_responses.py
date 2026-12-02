@@ -1,5 +1,3 @@
-"""Translation between chat/completions payloads and the Responses API."""
-
 import json
 
 from robouse_rsi.integrations.providers.tool_responses import (

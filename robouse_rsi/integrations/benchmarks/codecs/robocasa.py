@@ -1,10 +1,9 @@
-"""RoboCasa native observations and control-vector actions."""
-
 from dataclasses import replace
 
 import numpy as np
 
 from robouse_rsi.core.types import EpisodeResult, ExecutionReceipt, Observation
+from robouse_rsi.integrations.benchmarks.recording import capture, record_transition
 
 
 def to_environment_action(action: np.ndarray, env_action_dim: int) -> np.ndarray:
@@ -46,7 +45,8 @@ class RoboCasaCodec:
     def reset(self, environment, **options):
         self.__dict__.pop("_native_observation", None)
         self.last_observation = environment.reset(**options)
-        self.steps, self.done = 0, False
+        self.steps = 0
+        self.done = False
 
     def observe(self, environment):
         if self.last_observation is None:
@@ -79,8 +79,6 @@ class RoboCasaCodec:
         for action in chunk.actions:
             if self.episode_done(env):
                 break
-            from robouse_rsi.integrations.benchmarks.recording import capture, record_transition
-
             captured = capture(self, env)
             self.last_observation, _, self.done, _ = env.step(action.parameters["value"])
             executed += 1
@@ -100,10 +98,16 @@ class RoboCasaCodec:
 
     def result(self, env):
         success = bool(env._check_success())
+        if success:
+            status = "success"
+        elif self.episode_done(env):
+            status = "finished"
+        else:
+            status = "running"
         return EpisodeResult(
             success,
             self.steps,
-            "success" if success else "finished" if self.episode_done(env) else "running",
+            status,
         )
 
     def action_schema(self, env):

@@ -1,6 +1,5 @@
 # Adapted from RoboICL (MIT); see licenses/RoboICL-MIT.txt.
-"""Run-scoped reservation and settlement around one model transport request."""
-
+import atexit
 import json
 import os
 import time
@@ -141,8 +140,11 @@ def codex_request(self, payload):
     if (
         self.budget_poisoned
         or self._time_limit_reached()
-        or self.max_total_tokens is not None
-        and self.reported_tokens + self.pending_reserved_tokens + reserve > self.max_total_tokens
+        or (
+            self.max_total_tokens is not None
+            and self.reported_tokens + self.pending_reserved_tokens + reserve
+            > self.max_total_tokens
+        )
     ):
         raise BudgetExceeded("Codex trial time/budget exhausted")
     if self.max_requests is not None and self.request_count >= self.max_requests:
@@ -150,15 +152,11 @@ def codex_request(self, payload):
     self.request_count += 1
     self.pending_reserved_tokens += reserve
     self.reserved_tokens += reserve
-    directory = (
-        (
-            self._recording().workspace
-            if hasattr(self, "_recording")
-            else Path(os.environ["ASTRA_LOG_DIR"])
-        )
-        / "codex"
-        / f"request-{self.request_count:04d}-{uuid.uuid4().hex[:8]}"
-    )
+    if hasattr(self, "_recording"):
+        workspace = self._recording().workspace
+    else:
+        workspace = Path(os.environ["ASTRA_LOG_DIR"])
+    directory = workspace / "codex" / f"request-{self.request_count:04d}-{uuid.uuid4().hex[:8]}"
     directory.mkdir(parents=True)
     if not hasattr(self, "_service_runtime"):
         from robouse_rsi.runtime.services import (
@@ -192,7 +190,6 @@ def codex_request(self, payload):
         )
         self._service_runtime.recorder = self._recording() if hasattr(self, "_recording") else None
         self._planner_service = self._service_runtime.role("planner")
-        import atexit
 
         atexit.register(self._service_runtime.close)
     started = time.monotonic()
@@ -238,10 +235,12 @@ def bound_request(agent, payload, planner):
     if (
         agent.budget_poisoned
         or agent._time_limit_reached()
-        or agent.max_requests is not None
-        and agent.request_count >= agent.max_requests
-        or agent.max_total_tokens is not None
-        and agent.reported_tokens + agent.pending_reserved_tokens + reserve > agent.max_total_tokens
+        or (agent.max_requests is not None and agent.request_count >= agent.max_requests)
+        or (
+            agent.max_total_tokens is not None
+            and agent.reported_tokens + agent.pending_reserved_tokens + reserve
+            > agent.max_total_tokens
+        )
     ):
         raise BudgetExceeded("Planner request budget exhausted")
     agent.request_count += 1

@@ -1,5 +1,3 @@
-"""Native RoboCasa offscreen camera capture."""
-
 from typing import Any
 
 import numpy as np

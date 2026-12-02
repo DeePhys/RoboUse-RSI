@@ -1,5 +1,4 @@
-"""State transitions and failure accounting for native policy supervision."""
-
+import sys
 import threading
 from dataclasses import replace
 from types import SimpleNamespace
@@ -159,8 +158,6 @@ def test_repair_contract_rejects_invalid_decisions(value):
 
 
 def test_business_arguments_do_not_reach_kit_and_restore_on_error(monkeypatch):
-    import sys
-
     from robouse_rsi.runtime.hosts.kit_args import isolated_kit_arguments
 
     args = ["robouse_rsi", "--task", "align_blocks", "--kit_args", "--enable camera", "--info"]

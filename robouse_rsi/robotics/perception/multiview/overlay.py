@@ -9,6 +9,7 @@ point read off any picture can be passed to the tools as it is.  Drawing is on R
 
 from __future__ import annotations
 
+import io
 import math
 from collections.abc import Callable, Iterable
 from typing import Any
@@ -84,7 +85,9 @@ class View:
         zoom = min(max(zoom, 0.25), 8.0)
         # keep the result within ~1600 px on its long side
         zoom = min(zoom, 1600.0 / max(x1 - x0, y1 - y0))
-        self.x0, self.y0, self.x1, self.y1, self.zoom = x0, y0, x1, y1, zoom
+        self.x0, self.y0 = x0, y0
+        self.x1, self.y1 = x1, y1
+        self.zoom = zoom
         part = image[y0:y1, x0:x1]
         size = (max(1, int(round((x1 - x0) * zoom))), max(1, int(round((y1 - y0) * zoom))))
         interp = cv2.INTER_NEAREST if zoom >= 3 else cv2.INTER_LINEAR
@@ -251,7 +254,6 @@ def side_by_side(images: list[np.ndarray], gap: int = 6) -> np.ndarray:
 
 def jpeg(image: np.ndarray, quality: int = 90) -> bytes:
     """JPEG bytes of an RGB picture."""
-    import io
 
     from PIL import Image
 

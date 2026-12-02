@@ -1,5 +1,3 @@
-"""Normalize public provider message shapes for dataset consumers; retain original logs."""
-
 import json
 from copy import deepcopy
 

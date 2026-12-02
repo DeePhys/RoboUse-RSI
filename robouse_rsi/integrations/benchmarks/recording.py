@@ -1,5 +1,3 @@
-"""Capture per-control-step public observations at the benchmark boundary."""
-
 from copy import deepcopy
 
 from robouse_rsi.core.recording import current_sink

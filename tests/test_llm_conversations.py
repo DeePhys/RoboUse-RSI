@@ -1,5 +1,3 @@
-"""LLM presentation groups evidence without fabricating per-decision usage."""
-
 import json
 
 from robouse_rsi.evaluation.records.experiments import events

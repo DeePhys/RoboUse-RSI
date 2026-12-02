@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from robouse_rsi.config.prompt_sources import render_prompt
 from robouse_rsi.execution.code.presentation.policy import api_reference, knowledge_text
 from robouse_rsi.execution.code.primitives.adapters import RobotAdapter, get_adapter
 from robouse_rsi.execution.code.primitives.cells import arm_contract, robot_words
@@ -52,8 +53,6 @@ def build_prompt(
     if prompt_file is None:
         prompt = "\n\n".join(sections.values())
     else:
-        from robouse_rsi.config.prompt_sources import render_prompt
-
         prompt = render_prompt(prompt_file, sections)
     if instructions.strip():
         prompt += "\n\n# Experiment instructions\n\n" + instructions.strip()

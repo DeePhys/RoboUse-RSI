@@ -1,5 +1,3 @@
-"""Optional recipe slots, inheritance and the published configuration examples."""
-
 import json
 
 import pytest

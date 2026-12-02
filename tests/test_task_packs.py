@@ -1,8 +1,7 @@
-"""Optional task code stays outside the distribution and is verified before import."""
-
 import hashlib
 import io
 import json
+import runpy
 import subprocess
 import tarfile
 from pathlib import Path
@@ -183,8 +182,6 @@ def test_subsystem_import_adapter_preserves_source_and_nested_tool_loading(small
     adapter = TaskPackImports(source)
     execution_root = adapter.root
     try:
-        import runpy
-
         result = runpy.run_path(str(execution_root / "tasks/demo/tool.py"))["result"]
         assert result.shape == (3, 3)
         assert adapter.provenance()["files"] == ["tools/legacy/tool.py"]

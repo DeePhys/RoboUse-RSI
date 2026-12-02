@@ -305,7 +305,7 @@ class ArmToolkit:
                 calls=[r.to_dict() for r in records],
             )
         if self.feedback == "pure":
-            return self._attach_images(result, moved, {})
+            return self._attach_images(result, moved)
         result["primitive_calls"] = [
             {
                 "tool": r.tool,
@@ -326,11 +326,9 @@ class ArmToolkit:
         result["state"] = _state_dict(self.robo)
         if self._live_success():
             result["episode_done"] = self.robo._reported_success()
-        return self._attach_images(result, moved, result)
+        return self._attach_images(result, moved)
 
-    def _attach_images(
-        self, result: dict[str, Any], moved: bool, _unused: dict[str, Any]
-    ) -> ArmResult:
+    def _attach_images(self, result: dict[str, Any], moved: bool) -> ArmResult:
         images: list[bytes] = []
         requested = self.robo._take_show_requests()
         if self.images == "on-motion" and moved:

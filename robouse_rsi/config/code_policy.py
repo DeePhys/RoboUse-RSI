@@ -1,5 +1,3 @@
-"""Shared provider and execution settings for native code policies."""
-
 import math
 import os
 import re

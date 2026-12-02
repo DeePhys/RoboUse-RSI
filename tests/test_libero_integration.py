@@ -1,5 +1,3 @@
-"""Public sensor orientation, projection and terminal behavior for LIBERO-PRO."""
-
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest.mock import Mock

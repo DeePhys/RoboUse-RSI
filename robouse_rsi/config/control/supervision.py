@@ -1,5 +1,3 @@
-"""Shared bounds for the bounded nudge/rotate/gripper repair capability."""
-
 from dataclasses import dataclass
 
 

@@ -1,8 +1,8 @@
-"""Stable project paths, independent of caller module depth."""
-
 import os
+import sys
 from functools import lru_cache
 from importlib.metadata import distribution
+from importlib.util import find_spec
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -43,8 +43,6 @@ def external_assets():
 
 def package_resource(package, *parts):
     """Locate data in an installed or extended package without importing its implementation."""
-    import sys
-    from importlib.util import find_spec
 
     module = sys.modules.get(package)
     roots = getattr(module, "__path__", None)

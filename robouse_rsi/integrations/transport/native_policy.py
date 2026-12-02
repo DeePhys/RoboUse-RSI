@@ -1,5 +1,3 @@
-"""Private inherited socket transport; no policy service port or pickle loading."""
-
 import json
 import struct
 

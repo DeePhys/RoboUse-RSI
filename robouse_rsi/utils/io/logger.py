@@ -1,5 +1,3 @@
-"""JSONL event logging for a single process."""
-
 import json
 from datetime import datetime, timezone
 from pathlib import Path

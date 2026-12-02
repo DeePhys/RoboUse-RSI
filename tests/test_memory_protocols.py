@@ -1,5 +1,3 @@
-"""Protocol replacement must not change storage, selection, or execution meaning."""
-
 from dataclasses import replace
 
 import pytest

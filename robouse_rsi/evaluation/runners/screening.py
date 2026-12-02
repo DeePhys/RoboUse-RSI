@@ -16,6 +16,8 @@ import socket
 import sys
 import tempfile
 import time
+from contextlib import nullcontext
+from dataclasses import replace
 from pathlib import Path
 
 from robouse_rsi.utils.paths import PACKAGE_ROOT
@@ -74,11 +76,15 @@ class _Lease:
             pass
 
 
-def run_from_options(a) -> int:
+def run_from_options(options) -> int:
     """Screen a window, emit its verdict, and return the CLI exit code."""
-    engine = getattr(a, "engine", None) or os.environ.get("SCREENER_ENGINE", "qwen")
-    model = getattr(a, "model", None) or os.environ.get("SCREENER_MODEL")
-    effort = getattr(a, "effort", None) or os.environ.get("SCREENER_EFFORT", "medium")
+    engine = getattr(options, "engine", None) or os.environ.get(
+        "SCREENER_ENGINE", "qwen"
+    )
+    model = getattr(options, "model", None) or os.environ.get("SCREENER_MODEL")
+    effort = getattr(options, "effort", None) or os.environ.get(
+        "SCREENER_EFFORT", "medium"
+    )
     result = {
         "flag": True,
         "risk": None,
@@ -102,7 +108,7 @@ def run_from_options(a) -> int:
             f"screener not importable from {SCREENER_DIR}: {type(exc).__name__}: {exc}"
         )
         result["source"] = "screener_missing"
-        _emit(result, a.out)
+        _emit(result, options.out)
         sys.stderr.write(
             "\n" + "=" * 72 + "\n"
             "Failed to import the screener module; cannot run --arm b.\n"
@@ -119,22 +125,26 @@ def run_from_options(a) -> int:
         from robouse_rsi.config.detection import ScreeningSettings
         from robouse_rsi.runtime.services.chat_client import ReplicatedChatClient
 
-        settings = ScreeningSettings.from_environment(os.environ, host=a.host)
+        settings = ScreeningSettings.from_environment(os.environ, host=options.host)
         model = model or ("gpt-6-astra" if engine == "codex" else settings.model)
         result["model"] = model
-        img = Path(a.montage).read_bytes()
-        tel = Path(a.telemetry).read_text(encoding="utf-8", errors="replace")
-        prev = [
-            t.strip().lower() == "true" for t in a.prev_flags.split(",") if t.strip()
+        image = Path(options.montage).read_bytes()
+        telemetry = Path(options.telemetry).read_text(
+            encoding="utf-8", errors="replace"
+        )
+        previous_flags = [
+            flag.strip().lower() == "true"
+            for flag in options.prev_flags.split(",")
+            if flag.strip()
         ]
         if engine == "codex":
-            from contextlib import nullcontext
-
             from robouse_rsi.runtime.services.screen_client import CodexScreenClient
 
             directory = (
-                Path(a.out).with_suffix("").with_name(Path(a.out).stem + "_codex")
-                if a.out
+                Path(options.out)
+                .with_suffix("")
+                .with_name(Path(options.out).stem + "_codex")
+                if options.out
                 else Path(tempfile.mkdtemp(prefix="robouse-rsi-screen-codex-"))
             )
             service = CodexScreenClient(
@@ -146,22 +156,20 @@ def run_from_options(a) -> int:
             result.update(effort=effort, call_directories=service.calls)
             lease = nullcontext()
         elif engine == "qwen":
-            from dataclasses import replace
-
             settings = replace(settings, model=model)
             service = ReplicatedChatClient(settings)
-            lease = _Lease(a.tag)
+            lease = _Lease(options.tag)
         else:
             raise ValueError(f"Unsupported screener engine: {engine}")
         with lease:
             # Native detection owns telemetry interpretation; runtime owns I/O and the GPU lease.
             if Path(SCREENER_DIR).resolve() == PACKAGE_ROOT / "evaluation/detection":
-                r = screener.screen(
-                    img,
-                    tel,
-                    a.task,
-                    prev,
-                    family=str(a.family),
+                verdict = screener.screen(
+                    image,
+                    telemetry,
+                    options.task,
+                    previous_flags,
+                    family=str(options.family),
                     service=service,
                     settings=settings,
                 )
@@ -170,18 +178,22 @@ def run_from_options(a) -> int:
                     raise ValueError(
                         "External SCREENER_DIR supports only its Qwen transport"
                     )
-                screener.HOST = a.host
-                r = screener.screen(img, tel, a.task, prev)
-        if not isinstance(r, dict) or type(r.get("flag")) is not bool:
-            result["why"] = f"screener returned {type(r).__name__}, treating as flag"
+                screener.HOST = options.host
+                verdict = screener.screen(
+                    image, telemetry, options.task, previous_flags
+                )
+        if not isinstance(verdict, dict) or type(verdict.get("flag")) is not bool:
+            result["why"] = (
+                f"screener returned {type(verdict).__name__}, treating as flag"
+            )
             result["source"] = "fail_closed"
         else:
-            result.update(r)
-            result["flag"] = bool(r.get("flag"))
+            result.update(verdict)
+            result["flag"] = bool(verdict.get("flag"))
     except Exception as exc:  # fail-closed
         result["why"] = f"{type(exc).__name__}: {exc}"
         result["source"] = "fail_closed"
         result["flag"] = True
 
-    _emit(result, a.out)
+    _emit(result, options.out)
     return 0

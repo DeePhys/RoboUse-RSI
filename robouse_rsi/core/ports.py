@@ -1,5 +1,3 @@
-"""Shared environment and action-generation contracts; implementations live in adapters."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping

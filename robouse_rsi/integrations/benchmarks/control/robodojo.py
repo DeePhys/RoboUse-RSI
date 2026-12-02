@@ -1,5 +1,3 @@
-"""Native robodojo motion; runtime supplies execution budgets and method-policy hooks."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

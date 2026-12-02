@@ -1,9 +1,9 @@
-"""Real producer / HTTP reader tests: live appends, partial writes and isolation."""
-
 import base64
+import io
 import json
 import threading
 from http.client import HTTPConnection
+from types import SimpleNamespace
 from urllib.parse import urlencode
 
 import pytest
@@ -316,8 +316,6 @@ def test_http_llm_pairs_calls_and_returns_unchanged_cursor(server, recording):
 
 
 def test_sdk_raster_reference_loads_without_double_base64_decoding(server, recording):
-    import io
-
     from PIL import Image
 
     from robouse_rsi.ui.views.presentation import EventPresentation
@@ -507,8 +505,6 @@ def test_http_lists_shared_robot_videos_without_copying_them(server, recording, 
 
 
 def test_shell_progress_reaches_http_before_session_finishes(server, recording, tmp_path):
-    from types import SimpleNamespace
-
     from robouse_rsi.config.hexashell import HexaShellConfig
     from robouse_rsi.integrations.providers.codex_shell import CodexShellSession
 

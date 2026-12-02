@@ -1,5 +1,3 @@
-"""Select complete records by stable, zero-based sequence numbers."""
-
 from dataclasses import replace
 
 from robouse_rsi.context.selection.sparse import SparseTrajectoryView

@@ -1,5 +1,3 @@
-"""Load one explicitly selected, trusted Python extension."""
-
 from importlib import import_module
 
 

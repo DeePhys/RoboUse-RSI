@@ -1,5 +1,3 @@
-"""Validate the separately installed geometry required by HexaShell robot cells."""
-
 import hashlib
 import json
 import shlex

@@ -135,18 +135,18 @@
   }
 
   // Precompute normalized relative times for each run
-  function prepare(r) {
-    r._shortName = r.shortName || r.title;
-    r._taskName = r.taskName || r._shortName;
-    r._zhTask = r.zhTask || r.task;
-    r._llmCount = r.events.filter((e) => e.lane === "llm" && e.counted).length;
-    r._policyCount = r.events.filter((e) => e.lane === "policy" && e.counted).length;
-    r._displaySteps = r.reportedSteps ?? r.maxStep;
-    r.events.forEach(ev => {
-      ev._relSec = Math.max(0, (ev.timestamp - r.events[0].timestamp) / 1000);
-      ev._relLabel = fmtRel(ev._relSec);
+  function prepare(run) {
+    run._shortName = run.shortName || run.title;
+    run._taskName = run.taskName || run._shortName;
+    run._zhTask = run.zhTask || run.task;
+    run._llmCount = run.events.filter(event => event.lane === "llm" && event.counted).length;
+    run._policyCount = run.events.filter(event => event.lane === "policy" && event.counted).length;
+    run._displaySteps = run.reportedSteps ?? run.maxStep;
+    run.events.forEach(event => {
+      event._relSec = Math.max(0, (event.timestamp - run.events[0].timestamp) / 1000);
+      event._relLabel = fmtRel(event._relSec);
     });
-    r._totalSec = r.events.length ? r.events[r.events.length - 1]._relSec : 0;
+    run._totalSec = run.events.length ? run.events[run.events.length - 1]._relSec : 0;
   }
 
   function frameFor(run, sequence) {
@@ -1009,34 +1009,28 @@
     if (btn) setCamMode(btn.dataset.camMode);
   });
 
-  $("phase-bar").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-phase]");
-    if (!btn || btn.disabled || !currentRun) return;
-    const role = btn.dataset.phase;
+  function jumpToRole(role) {
     stopPlay();
-    // Jump to next event with this role after cursor, wrapping around
-    const nextIdx = currentRun.events.findIndex((ev, i) => i > cursor && ev.role === role);
-    const fallbackIdx = currentRun.events.findIndex((ev) => ev.role === role);
-    const target = nextIdx !== -1 ? nextIdx : fallbackIdx;
+    const nextIndex = currentRun.events.findIndex((event, index) => index > cursor && event.role === role);
+    const firstIndex = currentRun.events.findIndex(event => event.role === role);
+    const target = nextIndex !== -1 ? nextIndex : firstIndex;
     if (target !== -1) {
       cursor = target;
       updateView();
     }
+  }
+
+  $("phase-bar").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-phase]");
+    if (!btn || btn.disabled || !currentRun) return;
+    jumpToRole(btn.dataset.phase);
   });
 
   $("fw-nodes").addEventListener("click", (e) => {
     const node = e.target.closest("[data-role]");
     if (!node || !currentRun) return;
-    const role = node.dataset.role;
     if (node.classList.contains("disabled")) return;
-    stopPlay();
-    const nextIdx = currentRun.events.findIndex((ev, i) => i > cursor && ev.role === role);
-    const fallbackIdx = currentRun.events.findIndex((ev) => ev.role === role);
-    const target = nextIdx !== -1 ? nextIdx : fallbackIdx;
-    if (target !== -1) {
-      cursor = target;
-      updateView();
-    }
+    jumpToRole(node.dataset.role);
   });
 
   $("btn-play").addEventListener("click", togglePlay);

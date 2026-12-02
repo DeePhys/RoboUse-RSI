@@ -1,5 +1,3 @@
-"""RoboDojo official ``EvalEnv`` lifecycle conversion."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -7,6 +5,7 @@ from dataclasses import replace
 from typing import Any
 
 from robouse_rsi.core.types import ActionChunk, EpisodeResult, ExecutionReceipt, Observation
+from robouse_rsi.integrations.benchmarks.recording import capture, record_transition
 
 
 def _single(value):
@@ -78,8 +77,6 @@ class RoboDojoCodec:
         for action in chunk.actions:
             if environment.is_episode_end():
                 break
-            from robouse_rsi.integrations.benchmarks.recording import capture, record_transition
-
             self._action_fields = tuple(action.parameters)
             captured = capture(self, environment)
             payload = dict(action.parameters)
@@ -129,15 +126,15 @@ class RoboDojoCodec:
         )
 
     def action_schema(self, environment: Any) -> Mapping[str, Any]:
+        if any(name.endswith("_ee_pose") for name in getattr(self, "_action_fields", ())):
+            action_type = "absolute_ee"
+        elif hasattr(self, "_action_fields"):
+            action_type = "joint"
+        else:
+            action_type = "absolute_ee_or_joint"
         return {
             "interface": "RoboDojo.EvalEnv.take_action",
-            "action_type": (
-                "absolute_ee"
-                if any(name.endswith("_ee_pose") for name in getattr(self, "_action_fields", ()))
-                else "joint"
-                if hasattr(self, "_action_fields")
-                else "absolute_ee_or_joint"
-            ),
+            "action_type": action_type,
             "fields": getattr(
                 self,
                 "_action_fields",

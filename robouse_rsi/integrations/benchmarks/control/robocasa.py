@@ -264,28 +264,28 @@ class RecoveryPrimitives:
         meant to be small, and a budget written into the interface cannot be
         talked out of the way a prompt can.
         """
-        d = np.asarray(drot, dtype=np.float64).reshape(3)
-        n = float(np.linalg.norm(d))
+        rotation_delta = np.asarray(drot, dtype=np.float64).reshape(3)
+        requested_angle = float(np.linalg.norm(rotation_delta))
         clipped = False
-        if max_rad is not None and n > float(max_rad) > 0:
-            d = d / n * float(max_rad)
+        if max_rad is not None and requested_angle > float(max_rad) > 0:
+            rotation_delta = rotation_delta / requested_angle * float(max_rad)
             clipped = True
-        # hold must behave like the translation primitives: servo back to the starting aperture (_resolve_grip). The old code fed qpos
-        # (about 0.04 when open) straight in as the gripper command; after clipping that is positive = close. In 67 measured rotates,
-        # 24 closed an open hand to 4 mm, so the judge's later "open-hand" descent was actually a fist.
-        # open / close / numeric values are still passed through explicitly.
+        # Holding preserves the initial aperture through feedback; qpos itself
+        # is not a gripper command (positive commands close the fingers).
         if isinstance(gripper, str) and gripper in ("open", "close"):
             gripper = {"open": -1.0, "close": 1.0}[gripper]
-        q0 = float(self.env.gripper_qpos[0])
+        initial_aperture = float(self.env.gripper_qpos[0])
         steps = max(1, int(steps))
-        per = d / steps
+        rotation_step = rotation_delta / steps
         for _ in range(steps):
-            g = self._resolve_grip(gripper, q0)
-            self._step_arm(drot=tuple(float(v) for v in per), gripper=g, n=1)
+            gripper_command = self._resolve_grip(gripper, initial_aperture)
+            self._step_arm(
+                drot=tuple(float(v) for v in rotation_step), gripper=gripper_command, n=1
+            )
         return {
             "ok": True,
-            "requested_rad": round(n, 5),
-            "applied_rad": round(float(np.linalg.norm(d)), 5),
+            "requested_rad": round(requested_angle, 5),
+            "applied_rad": round(float(np.linalg.norm(rotation_delta)), 5),
             "clipped": clipped,
             "eef": np.asarray(self.env.eef_pos).tolist(),
             "gripper_qpos": round(float(self.env.gripper_qpos[0]), 4),
@@ -318,18 +318,20 @@ class RecoveryPrimitives:
     ) -> dict[str, Any]:
         """Open -> hover above target -> descend -> close -> lift. Coarse; the
         Cosmos policy (``call_cosmos``) is the closed-loop grasp for hard objects."""
-        t = np.asarray(xyz, dtype=np.float64)
+        target = np.asarray(xyz, dtype=np.float64)
         self.set_gripper(-1.0, steps=4)
-        r = self.move_to(t + [0, 0, approach_z], gripper=-1.0, step_clip=step_clip)
-        if not r["ok"]:
-            return {**r, "stage": "approach"}
-        r = self.move_to(t + [0, 0, grasp_z_offset], gripper=-1.0, step_clip=0.012, tol=0.01)
-        if not r["ok"]:
-            return {**r, "stage": "descent"}
+        result = self.move_to(target + [0, 0, approach_z], gripper=-1.0, step_clip=step_clip)
+        if not result["ok"]:
+            return {**result, "stage": "approach"}
+        result = self.move_to(
+            target + [0, 0, grasp_z_offset], gripper=-1.0, step_clip=0.012, tol=0.01
+        )
+        if not result["ok"]:
+            return {**result, "stage": "descent"}
         self.set_gripper(+1.0, steps=14)
-        r = self.lift(approach_z + 0.05, gripper="hold", step_clip=0.015)
-        if not r["ok"]:
-            return {**r, "stage": "lift"}
+        result = self.lift(approach_z + 0.05, gripper="hold", step_clip=0.015)
+        if not result["ok"]:
+            return {**result, "stage": "lift"}
         return {
             "ok": True,
             "gripper_qpos": np.asarray(self.env.gripper_qpos).tolist(),

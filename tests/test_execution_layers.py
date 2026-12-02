@@ -1,5 +1,3 @@
-"""Behavioral boundaries for robot, runtime, services, tools and generic utilities."""
-
 import io
 import json
 import threading

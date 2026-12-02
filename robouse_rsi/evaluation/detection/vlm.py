@@ -1,11 +1,9 @@
-"""Failure-cause diagnosis, distinct from deciding whether failure occurred."""
-
 import json
 import re
 from collections.abc import Mapping
 from typing import Any
 
-from robouse_rsi.context.assembly.diagnosis import build_messages
+from robouse_rsi.context.assembly.diagnosis import VlmDiagnosisInput, build_messages
 from robouse_rsi.evaluation.detection.types import DetectionInput, DetectionOutput
 
 VALID_FAILURE_TYPES = ("missed", "slipped", "dropped", "misaligned", "other")
@@ -15,11 +13,7 @@ _THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
 
 
 def _extract_json(text: str) -> dict[str, Any] | None:
-    # Qwen3.5-hybrid emits a <think>...</think> reasoning block before the
-    # real answer even at temperature=0 (confirmed 2026-09-08 smoke test).
-    # Strip it before the greedy `{.*}` regex fallback below, or a stray
-    # brace inside the reasoning text could make that regex span from the
-    # wrong opening brace all the way to the real JSON's closing one.
+    # Strip reasoning first so its braces cannot enter the JSON regex fallback.
     text = _THINK_BLOCK_RE.sub("", text)
     stripped = text.strip()
     if stripped.startswith("```"):
@@ -63,8 +57,6 @@ def call_vlm(vlm_input, *, service, temperature=0.0, max_tokens=800):
     for attempt in range(2):
         payload_messages = messages
         if attempt == 1:
-            # stricter reminder appended as a fresh user turn, per spec:
-            # "retry once on parse failure"
             payload_messages = messages + [
                 {
                     "role": "user",
@@ -95,8 +87,6 @@ def call_vlm(vlm_input, *, service, temperature=0.0, max_tokens=800):
 
 def detect(request: DetectionInput, *, service) -> DetectionOutput:
     """Diagnosis requires an explicit upstream failure finding; parsing is not detection."""
-    from robouse_rsi.context.assembly.diagnosis import VlmDiagnosisInput
-
     if request.metadata.get("failure_confirmed") is not True:
         return DetectionOutput(
             None,

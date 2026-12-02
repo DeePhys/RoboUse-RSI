@@ -1,7 +1,6 @@
-"""Preserve native setup, support-arm initialization, reporting and video saving."""
-
 import hashlib
 import json
+import os
 import types
 from pathlib import Path
 
@@ -63,8 +62,6 @@ def _run_reported_episode(
 def run_reported_episode(
     environment, config_path, output, *, task, runner, method, capture_only=False
 ):
-    import os
-
     from robouse_rsi.config.documents import load_mapping
     from robouse_rsi.runtime.recording import ExperimentRecorder, collect_native_video
 

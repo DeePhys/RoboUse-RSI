@@ -26,6 +26,7 @@ import json
 import os
 import re
 import shutil
+from pathlib import Path
 
 from robouse_rsi.context.assembly.examples import pass_example_text, repair_example_text
 from robouse_rsi.utils.paths import PROJECT_ROOT
@@ -43,18 +44,19 @@ GOOD_STOPS = {
 }
 
 
-def jload(p, default=None):
+def jload(path, default=None):
     try:
-        return json.load(open(p, encoding="utf-8", errors="replace"))
+        with open(path, encoding="utf-8", errors="replace") as stream:
+            return json.load(stream)
     except Exception:
         return default
 
 
-def verdict_of(cd, w):
-    saved_verdict = jload(f"{cd}/verdict_w{w}.json")
+def verdict_of(cell_dir, window):
+    saved_verdict = jload(f"{cell_dir}/verdict_w{window}.json")
     if isinstance(saved_verdict, dict) and saved_verdict.get("verdict"):
         return saved_verdict
-    judge_response = jload(f"{cd}/judge_w{w}.json", {})
+    judge_response = jload(f"{cell_dir}/judge_w{window}.json", {})
     verdict_match = re.search(r"\{.*\}", str(judge_response.get("result", "")), re.S)
     try:
         return json.loads(verdict_match.group(0)) if verdict_match else None
@@ -62,11 +64,12 @@ def verdict_of(cd, w):
         return None
 
 
-def exec_log(cd, w):
-    """Compact, number-bearing execution log of attempt 1 of window w."""
-    rows, last_stop = [], ""
+def exec_log(cell_dir, window):
+    """Compact execution log of the first attempt in a window."""
+    rows = []
+    last_stop = ""
     files = sorted(
-        glob.glob(f"{cd}/exec_w{w}_a1_r*.json"),
+        glob.glob(f"{cell_dir}/exec_w{window}_a1_r*.json"),
         key=lambda p: int(re.search(r"_r(\d+)\.json", p).group(1)),
     )
     for round_path in files:
@@ -89,13 +92,11 @@ def exec_log(cd, w):
 
 def trim_tel(path, keep=8):
     try:
-        lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+        lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
     except Exception:
         return ""
-    kept_lines, tab = [], 0
+    kept_lines = []
     for telemetry_line in lines:
-        if re.match(r"^\d+\s+\d+-\d+", telemetry_line):
-            tab += 1
         if telemetry_line.startswith("  A move-to whose") or telemetry_line.startswith(
             "  visited_points"
         ):
@@ -114,38 +115,38 @@ def trim_tel(path, keep=8):
     return "\n".join(line for line in kept_lines if line is not None)
 
 
-def extra_frames(cd, dst, ev, used, w_fault=None):
+def extra_frames(cell_dir, destination, events, used_windows, w_fault=None):
     """More key frames around the core stages (GPT-Policy uses 6-16 per demonstration):
     episode start, the window just before the fault, each repair checkpoint, episode end.
-    Returns {slot: text} with [[IMAGE:]] markers; pictures are copied into dst."""
-    os.makedirs(dst, exist_ok=True)
+    Returns {slot: text} with [[IMAGE:]] markers; pictures are copied to destination."""
+    os.makedirs(destination, exist_ok=True)
     frame_markers = {}
 
     def put(slot, src, name, caption):
         if src and os.path.exists(src):
-            shutil.copyfile(src, f"{dst}/{name}")
+            shutil.copyfile(src, f"{destination}/{name}")
             frame_markers[slot] = (
-                frame_markers.get(slot, "") + f"{caption}\n[[IMAGE:{dst}/{name}]]\n"
+                frame_markers.get(slot, "") + f"{caption}\n[[IMAGE:{destination}/{name}]]\n"
             )
 
-    window_numbers = sorted(event["window"] for event in ev)
-    if window_numbers and window_numbers[0] not in used:
+    window_numbers = sorted(event["window"] for event in events)
+    if window_numbers and window_numbers[0] not in used_windows:
         put(
             "start",
-            f"{cd}/w{window_numbers[0]}/wam_montage.png",
+            f"{cell_dir}/w{window_numbers[0]}/wam_montage.png",
             "start.png",
             "[Context] The first window of that episode (the policy starting the task):",
         )
     if w_fault:
-        if w_fault - 1 not in used and w_fault - 1 >= 1:
+        if w_fault - 1 not in used_windows and w_fault - 1 >= 1:
             put(
                 "before",
-                f"{cd}/w{w_fault - 1}/wam_montage.png",
+                f"{cell_dir}/w{w_fault - 1}/wam_montage.png",
                 "before.png",
                 "[Context] The window just before the fault:",
             )
         checkpoints = sorted(
-            glob.glob(f"{cd}/act{w_fault}/a1r*/checkpoint.png"),
+            glob.glob(f"{cell_dir}/act{w_fault}/a1r*/checkpoint.png"),
             key=lambda p: int(re.search(r"a1r(\d+)", p).group(1)),
         )
         for i, checkpoint_path in enumerate(checkpoints[:3]):
@@ -158,15 +159,32 @@ def extra_frames(cd, dst, ev, used, w_fault=None):
             )
     last_window = window_numbers[-1] if window_numbers else None
     for window_number in (last_window + 1, last_window) if last_window else ():
-        if window_number not in used and os.path.exists(f"{cd}/w{window_number}/wam_montage.png"):
+        if window_number not in used_windows and os.path.exists(
+            f"{cell_dir}/w{window_number}/wam_montage.png"
+        ):
             put(
                 "end",
-                f"{cd}/w{window_number}/wam_montage.png",
+                f"{cell_dir}/w{window_number}/wam_montage.png",
                 "end_ep.png",
                 "[Context] The last recorded window of that episode:",
             )
             break
     return frame_markers
+
+
+def _task_instruction(episode_result, cell_dir):
+    instruction = episode_result.get("instruction") or ""
+    if instruction:
+        return instruction
+    for prompt_path in sorted(glob.glob(f"{cell_dir}/p_w*.txt")):
+        instruction_match = re.search(
+            r"^Task instruction: (.+)$",
+            Path(prompt_path).read_text(errors="replace"),
+            re.M,
+        )
+        if instruction_match:
+            return instruction_match.group(1).strip()
+    return ""
 
 
 def candidates(family, seed):
@@ -185,9 +203,8 @@ def candidates(family, seed):
             interventions = [event for event in events if event.get("judge") == "intervene"]
             if not 1 <= len(interventions) <= 2:
                 continue
-            last_intervention = interventions[
-                -1
-            ]  # the last repair is the one the episode finished on
+            # The last repair is the one the episode finished on.
+            last_intervention = interventions[-1]
             if (last_intervention.get("resets") or 0) > 0 or (
                 last_intervention.get("attempts") or 1
             ) > 1:
@@ -244,17 +261,7 @@ def candidates(family, seed):
                 + (len(interventions) == 1) * 2
                 + bool(image_paths[2])
             )
-            instruction = episode_result.get("instruction") or ""
-            if not instruction:
-                for prompt_path in sorted(glob.glob(f"{cell_dir}/p_w*.txt")):
-                    instruction_match = re.search(
-                        r"^Task instruction: (.+)$",
-                        open(prompt_path, errors="replace").read(),
-                        re.M,
-                    )
-                    if instruction_match:
-                        instruction = instruction_match.group(1).strip()
-                        break
+            instruction = _task_instruction(episode_result, cell_dir)
             episode_result["instruction"] = instruction
             yield {
                 "score": score,
@@ -275,24 +282,26 @@ def candidates(family, seed):
             }
 
 
-def write_exemplar(c, dst):
-    os.makedirs(dst, exist_ok=True)
+def write_exemplar(candidate, destination):
+    os.makedirs(destination, exist_ok=True)
     names = ["pass.png", "fault.png", "after.png"]
-    for src, filename in zip(c["imgs"], names):
+    for src, filename in zip(candidate["imgs"], names):
         if src:
-            shutil.copyfile(src, f"{dst}/{filename}")
-    has_after = bool(c["imgs"][2])
-    used = {c["wa"], c["wb"]} | ({c["wb"] + 1} if has_after else set())
-    frame_markers = extra_frames(c["cd"], dst, c["ev"], used, w_fault=c["wb"])
-    pass_telemetry = trim_tel(f"{c['cd']}/w{c['wa']}/telemetry.txt")
-    fault_telemetry = trim_tel(f"{c['cd']}/w{c['wb']}/telemetry.txt")
-    body = repair_example_text(
-        c, dst, frame_markers, pass_telemetry, fault_telemetry, has_after=has_after
+            shutil.copyfile(src, f"{destination}/{filename}")
+    has_after = bool(candidate["imgs"][2])
+    used = {candidate["wa"], candidate["wb"]} | ({candidate["wb"] + 1} if has_after else set())
+    frame_markers = extra_frames(
+        candidate["cd"], destination, candidate["ev"], used, w_fault=candidate["wb"]
     )
-    open(f"{dst}/exemplar.txt", "w", encoding="utf-8").write(body)
+    pass_telemetry = trim_tel(f"{candidate['cd']}/w{candidate['wa']}/telemetry.txt")
+    fault_telemetry = trim_tel(f"{candidate['cd']}/w{candidate['wb']}/telemetry.txt")
+    body = repair_example_text(
+        candidate, destination, frame_markers, pass_telemetry, fault_telemetry, has_after=has_after
+    )
+    Path(destination, "exemplar.txt").write_text(body, encoding="utf-8")
     meta = {
-        k: c[k]
-        for k in (
+        key: candidate[key]
+        for key in (
             "score",
             "run",
             "cell",
@@ -304,7 +313,7 @@ def write_exemplar(c, dst):
             "window_chunks",
         )
     }
-    json.dump(meta, open(f"{dst}/raw.json", "w"), ensure_ascii=False, indent=1)
+    Path(destination, "raw.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
 
 
 def pass_candidates(family, seed):
@@ -353,17 +362,7 @@ def pass_candidates(family, seed):
                 and last_verdict.get("verdict") == "ok"
             ):
                 continue
-            instruction = episode_result.get("instruction") or ""
-            if not instruction:
-                for prompt_path in sorted(glob.glob(f"{cell_dir}/p_w*.txt")):
-                    instruction_match = re.search(
-                        r"^Task instruction: (.+)$",
-                        open(prompt_path, errors="replace").read(),
-                        re.M,
-                    )
-                    if instruction_match:
-                        instruction = instruction_match.group(1).strip()
-                        break
+            instruction = _task_instruction(episode_result, cell_dir)
             engine = "gpt" if re.search(r"gpt|api|astra|^runs_g", run) else "other"
             score = (
                 (engine == "gpt") * 2
@@ -389,32 +388,38 @@ def pass_candidates(family, seed):
             }
 
 
-def write_pass(c, dst):
-    os.makedirs(dst, exist_ok=True)
-    for src, filename in zip(c["imgs"], ["pass.png", "pass2.png", "end.png"]):
+def write_pass(candidate, destination):
+    os.makedirs(destination, exist_ok=True)
+    for src, filename in zip(candidate["imgs"], ["pass.png", "pass2.png", "end.png"]):
         if src:
-            shutil.copyfile(src, f"{dst}/{filename}")
+            shutil.copyfile(src, f"{destination}/{filename}")
     frame_markers = extra_frames(
-        c["cd"], dst, c["ev"], {c["wa"], c["wb"]} | set(range(c["wb"], 10**6))
+        candidate["cd"],
+        destination,
+        candidate["ev"],
+        {candidate["wa"], candidate["wb"]} | set(range(candidate["wb"], 10**6)),
     )
-    middle_caption, middle_window = "", (c["wa"] + c["wb"]) // 2
-    if c["wa"] < middle_window < c["wb"] and os.path.exists(
-        f"{c['cd']}/w{middle_window}/wam_montage.png"
+    middle_caption = ""
+    middle_window = (candidate["wa"] + candidate["wb"]) // 2
+    if candidate["wa"] < middle_window < candidate["wb"] and os.path.exists(
+        f"{candidate['cd']}/w{middle_window}/wam_montage.png"
     ):
-        shutil.copyfile(f"{c['cd']}/w{middle_window}/wam_montage.png", f"{dst}/mid.png")
-        middle_caption = f"[Context] A window in between (not flagged, the policy working on):\n[[IMAGE:{dst}/mid.png]]\n\n"
+        shutil.copyfile(
+            f"{candidate['cd']}/w{middle_window}/wam_montage.png", f"{destination}/mid.png"
+        )
+        middle_caption = f"[Context] A window in between (not flagged, the policy working on):\n[[IMAGE:{destination}/mid.png]]\n\n"
     body = pass_example_text(
-        c,
-        dst,
+        candidate,
+        destination,
         frame_markers,
         middle_caption,
-        trim_tel(f"{c['cd']}/w{c['wa']}/telemetry.txt"),
-        trim_tel(f"{c['cd']}/w{c['wb']}/telemetry.txt"),
+        trim_tel(f"{candidate['cd']}/w{candidate['wa']}/telemetry.txt"),
+        trim_tel(f"{candidate['cd']}/w{candidate['wb']}/telemetry.txt"),
     )
-    open(f"{dst}/exemplar.txt", "w", encoding="utf-8").write(body)
+    Path(destination, "exemplar.txt").write_text(body, encoding="utf-8")
     meta = {
-        k: c[k]
-        for k in (
+        key: candidate[key]
+        for key in (
             "score",
             "run",
             "cell",
@@ -427,13 +432,15 @@ def write_pass(c, dst):
         )
     }
     meta["kind"] = "pass"
-    json.dump(meta, open(f"{dst}/raw.json", "w"), ensure_ascii=False, indent=1)
+    Path(destination, "raw.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
 
 
-def run_from_options(a):
-    assert a.seed < 400, "exemplars must come from the learn seed, never the seed-500 test set"
+def run_from_options(options):
+    assert options.seed < 400, (
+        "exemplars must come from the learn seed, never the seed-500 test set"
+    )
     repairs_by_task = {}
-    for candidate in candidates(a.family, a.seed):
+    for candidate in candidates(options.family, options.seed):
         repairs_by_task.setdefault(candidate["task"], []).append(candidate)
     for task, task_candidates in sorted(repairs_by_task.items()):
         task_candidates.sort(
@@ -445,16 +452,18 @@ def run_from_options(a):
                 continue
             seen_cells.add(candidate["cell"])
             rank += 1
-            write_exemplar(candidate, f"{a.out}/{a.family}/{task}/{rank}_{candidate['cell']}")
-            if rank >= a.top:
+            write_exemplar(
+                candidate, f"{options.out}/{options.family}/{task}/{rank}_{candidate['cell']}"
+            )
+            if rank >= options.top:
                 break
         print(
             f"{task}: {len(task_candidates)} candidate(s), wrote {rank}; best score {task_candidates[0]['score']} "
             f"({task_candidates[0]['run']} {task_candidates[0]['cell']} w{task_candidates[0]['wb']} +{task_candidates[0]['windows_after']}w)"
         )
-    print(f"{len(repairs_by_task)} task(s) covered for {a.family} (repair exemplars)")
+    print(f"{len(repairs_by_task)} task(s) covered for {options.family} (repair exemplars)")
     passes_by_task = {}
-    for candidate in pass_candidates(a.family, a.seed):
+    for candidate in pass_candidates(options.family, options.seed):
         passes_by_task.setdefault(candidate["task"], []).append(candidate)
     for task, task_candidates in sorted(passes_by_task.items()):
         task_candidates.sort(key=lambda candidate: -candidate["score"])
@@ -464,8 +473,12 @@ def run_from_options(a):
                 continue
             seen_cells.add(candidate["cell"])
             rank += 1
-            write_pass(candidate, f"{a.out}/{a.family}/{task}/p{rank}_{candidate['cell']}")
-            if rank >= a.top_pass:
+            write_pass(
+                candidate, f"{options.out}/{options.family}/{task}/p{rank}_{candidate['cell']}"
+            )
+            if rank >= options.top_pass:
                 break
         print(f"{task}: {len(task_candidates)} pass candidate(s), wrote {rank}")
-    print(f"{len(passes_by_task)} task(s) covered for {a.family} (policy-succeeded exemplars)")
+    print(
+        f"{len(passes_by_task)} task(s) covered for {options.family} (policy-succeeded exemplars)"
+    )

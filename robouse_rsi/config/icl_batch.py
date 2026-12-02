@@ -1,5 +1,3 @@
-"""Defaults and validation for independent ICL trial batches."""
-
 from dataclasses import dataclass
 
 

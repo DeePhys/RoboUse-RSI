@@ -1,5 +1,3 @@
-"""Explicit scope and immutable envelopes for experience retrieval."""
-
 from dataclasses import dataclass
 
 from robouse_rsi.context.memory.definition.unit import TypedContent

@@ -1,10 +1,9 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Fail-closed policy RPC handling and preservation, without model API access."""
-
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 
 from robouse_rsi.integrations.providers.errors import safe_error_code
@@ -70,7 +69,6 @@ def finalize_policy_failure(env):
     if steps < minimum or getattr(env, "_scored_policy_failure", None):
         return False
     # Inspect an existing monitor only; do not create one for non-PhysX tasks.
-    import sys
 
     for name, module in list(sys.modules.items()):
         if name.endswith("physx_warning_monitor") and hasattr(module, "get_monitor"):

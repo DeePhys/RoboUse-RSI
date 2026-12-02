@@ -81,7 +81,8 @@ def pack_interaction(rows):
                 "call.failed": "failed",
             }.get(kind, document["status"])
         detail = {k: v for k, v in row.items() if k != "data"}
-        detail["data"], detail["bindings"] = {}, {}
+        detail["data"] = {}
+        detail["bindings"] = {}
         if kind == "request.submitted" and "body" not in data and "request" not in data:
             digest = digest_of(data)
             if digest not in fingerprints:
@@ -130,17 +131,15 @@ def pack_interaction(rows):
     aliases = {}
     if first["category"] == "llm":
         for name in payloads:
-            direction = (
-                "input"
-                if name in {"input", "adapter_input", "request"}
-                else "output"
-                if name in {"output", "response"}
-                else None
-            )
-            if direction:
-                payloads[name], renamed = conversation_fields(payloads[name], direction)
-                if renamed:
-                    aliases[name] = renamed
+            if name in {"input", "adapter_input", "request"}:
+                direction = "input"
+            elif name in {"output", "response"}:
+                direction = "output"
+            else:
+                continue
+            payloads[name], renamed = conversation_fields(payloads[name], direction)
+            if renamed:
+                aliases[name] = renamed
     return {
         **document,
         **payloads,

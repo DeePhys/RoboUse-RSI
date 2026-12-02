@@ -1,5 +1,3 @@
-"""Own an isolated native planner process; execute no robot operations here."""
-
 import json
 import os
 import queue
@@ -7,6 +5,7 @@ import subprocess
 import threading
 from pathlib import Path
 
+from robouse_rsi.core.recording import current_operation, current_sink
 from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.integrations.configuration import settings
 
@@ -56,9 +55,8 @@ class NativeSessionAdapter(BaseAdapter):
             env=env,
         )
         self.events = queue.Queue()
-        from robouse_rsi.core.recording import current_operation, current_sink
-
-        sink, parent = current_sink(), current_operation()
+        sink = current_sink()
+        parent_operation = current_operation()
 
         def read():
             try:
@@ -69,7 +67,7 @@ class NativeSessionAdapter(BaseAdapter):
                             sink.event(
                                 "llm",
                                 "sdk.event",
-                                operation_id=parent,
+                                operation_id=parent_operation,
                                 role=context.role,
                                 data={
                                     "session_id": context.session,

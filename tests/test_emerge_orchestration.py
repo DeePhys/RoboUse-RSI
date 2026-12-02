@@ -1,5 +1,3 @@
-"""EMERGE's state/permission/verification contracts, without native-model claims."""
-
 import json
 
 import pytest

@@ -1,5 +1,3 @@
-"""Encode a selected context via an explicit protocol and observation resolver."""
-
 from robouse_rsi.context.memory.definition.unit import GapView, ObservationView, UnitView
 
 

@@ -1,5 +1,3 @@
-"""Select owned rollouts while retaining RoboDojo's evaluator and task scoring."""
-
 from pathlib import Path
 from types import MethodType
 

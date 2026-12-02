@@ -1,5 +1,3 @@
-"""Algorithm settings for policy-led, screened VLM intervention."""
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -148,6 +146,16 @@ def spotter_preset(name: str, family: str) -> SpotterPreset:
     short = name == "qwen-short"
     robotwin = family == "robotwin"
     engine = "qwen" if name.startswith("qwen-") else "api"
+    if short:
+        max_interventions = 3
+        telemetry_chunks = 3
+        keep_turns = 3
+        compact_at = 22000
+    else:
+        max_interventions = 5 if robotwin else 8
+        telemetry_chunks = 40 if family == "cosmos" else 10
+        keep_turns = 10 if robotwin else 20
+        compact_at = 40000 if robotwin else 110000
     return SpotterPreset(
         name=name,
         family=family,
@@ -159,10 +167,10 @@ def spotter_preset(name: str, family: str) -> SpotterPreset:
             screen=name != "gpt-no-screen",
             confirm_windows=1 if short else 2,
             window_chunks=2 if short or family != "pi05" else 1,
-            max_interventions=3 if short else 5 if robotwin else 8,
+            max_interventions=max_interventions,
             plan_rounds=3 if robotwin else 5,
         ),
-        telemetry_chunks=3 if short else 40 if family == "cosmos" else 10,
-        keep_turns=3 if short else 10 if robotwin else 20,
-        compact_at=22000 if short else 40000 if robotwin else 110000,
+        telemetry_chunks=telemetry_chunks,
+        keep_turns=keep_turns,
+        compact_at=compact_at,
     )

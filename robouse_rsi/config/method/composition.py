@@ -1,9 +1,7 @@
-"""Bind functional responsibilities to named implementations without adding calls."""
-
 from copy import deepcopy
 
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.method.sections import document_path
+from robouse_rsi.config.method.sections import document_path, lower
 from robouse_rsi.config.prompt_sources import resolve_prompt_paths
 
 ROLES = frozenset({"orchestration", "context", "execution", "evaluation", "learning"})
@@ -17,43 +15,39 @@ def with_component_file(settings, directory):
     """Read component definitions beside a method, resolving its prompt paths at their source."""
     if "components_file" not in settings:
         return settings
-    values = dict(settings)
-    path = document_path(values.pop("components_file"), directory)
-    document = load_mapping(path)
+    combined_settings = dict(settings)
+    component_path = document_path(combined_settings.pop("components_file"), directory)
+    document = load_mapping(component_path)
     if set(document) != {"components"} or not isinstance(document["components"], dict):
-        raise ValueError(f"{path}: expected a components mapping")
-    local = values.get("components", {})
-    if not isinstance(local, dict):
+        raise ValueError(f"{component_path}: expected a components mapping")
+    file_components = document["components"]
+    inline_components = combined_settings.get("components", {})
+    if not isinstance(inline_components, dict):
         raise ValueError("Inline components must be a mapping")
-    duplicate = local.keys() & document["components"].keys()
-    if duplicate:
+    duplicate_names = inline_components.keys() & file_components.keys()
+    if duplicate_names:
         raise ValueError(
-            f"Components defined in both settings and {path.name}: {sorted(duplicate)}"
+            f"Components defined in both settings and {component_path.name}: {sorted(duplicate_names)}"
         )
-    values["components"] = {
-        **local,
-        **resolve_prompt_paths(document["components"], base=path.parent),
+    combined_settings["components"] = {
+        **inline_components,
+        **resolve_prompt_paths(file_components, base=component_path.parent),
     }
-    return values
+    return combined_settings
 
 
 def declaration(config):
     """Keep named definitions unresolved until inheritance and defaults are complete."""
-    values = deepcopy(config)
-    if type(values.pop("schema_version", None)) is not int or config["schema_version"] != 3:
+    recipe_settings = deepcopy(config)
+    schema_version = recipe_settings.pop("schema_version", None)
+    if type(schema_version) is not int or schema_version != 3:
         raise ValueError("Composition schema_version must be 3")
-    values.pop("method", None)  # Catalog metadata does not affect execution.
-    composition = {key: values.pop(key) for key in ("components", "roles") if key in values}
-    values["schema_version"] = 2
-    return values, composition or None
-
-
-def _leaves(value, path=()):
-    if isinstance(value, dict) and value:
-        for key, item in value.items():
-            yield from _leaves(item, (*path, key))
-    else:
-        yield path
+    recipe_settings.pop("method", None)  # Catalog metadata does not affect execution.
+    composition = {
+        key: recipe_settings.pop(key) for key in ("components", "roles") if key in recipe_settings
+    }
+    recipe_settings["schema_version"] = 2
+    return recipe_settings, composition or None
 
 
 def compile_composition(recipe):
@@ -63,92 +57,127 @@ def compile_composition(recipe):
     not instructions to execute every node in a new five-stage loop.
     """
     from robouse_rsi.config.method.recipe import merge
-    from robouse_rsi.config.method.sections import lower
 
-    recipe = deepcopy(recipe)
-    composition = recipe.pop("composition", None)
+    base_recipe = deepcopy(recipe)
+    composition = base_recipe.pop("composition", None)
     if composition is None:
-        return recipe, None
+        return base_recipe, None
     if not isinstance(composition, dict) or set(composition) - {"components", "roles", "overrides"}:
         raise ValueError("Composition requires components and roles")
-    components, roles = composition.get("components", {}), composition.get("roles", {})
+
+    components = composition.get("components", {})
+    role_bindings = _resolve_role_bindings(components, composition.get("roles", {}))
+    runtime_kind = base_recipe.get("runtime", {}).get("kind")
+    compiled_components = {"schema_version": 1}
+    setting_owners = {}
+    component_descriptions = {}
+
+    for component_name, definition in components.items():
+        assigned_roles = [
+            role
+            for role, component_names in role_bindings.items()
+            if component_name in component_names
+        ]
+        settings = _component_settings(component_name, definition, runtime_kind, assigned_roles)
+        compiled_component = lower({"schema_version": 2, **settings}, base=None, kind=runtime_kind)
+        _register_setting_owners(component_name, compiled_component, setting_owners)
+        compiled_components = merge(compiled_components, compiled_component, remove_null=False)
+        component_descriptions[component_name] = {
+            "implementation": definition["implementation"],
+            "protocol": definition["protocol"],
+            "roles": assigned_roles,
+            "sections": list(settings),
+        }
+
+    # Apply compiled components over the base recipe, then explicit method overrides.
+    overrides = composition.get("overrides", {})
+    resolved_recipe = merge(base_recipe, compiled_components)
+    resolved_recipe = merge(resolved_recipe, overrides)
+    plan = {"components": component_descriptions, "roles": role_bindings}
+    if overrides:
+        plan["overrides"] = deepcopy(overrides)
+    return resolved_recipe, plan
+
+
+def _resolve_role_bindings(components, roles):
     if not isinstance(components, dict) or not components:
         raise ValueError("Composition needs named components")
     if not isinstance(roles, dict) or not roles or set(roles) - ROLES:
         raise ValueError(f"Functional roles must be selected from {sorted(ROLES)}")
+
     bindings = {}
-    for role, names in roles.items():
-        names = [names] if isinstance(names, str) else names
+    for role, component_names in roles.items():
+        if isinstance(component_names, str):
+            component_names = [component_names]
         if (
-            not isinstance(names, list)
-            or not names
-            or any(not isinstance(name, str) or name not in components for name in names)
-            or len(set(names)) != len(names)
+            not isinstance(component_names, list)
+            or not component_names
+            or any(not isinstance(name, str) or name not in components for name in component_names)
+            or len(set(component_names)) != len(component_names)
         ):
             raise ValueError(f"{role} must refer to existing components exactly once")
-        bindings[role] = names
-    used = {name for names in bindings.values() for name in names}
-    if used != set(components):
-        raise ValueError(f"Unbound components: {sorted(set(components) - used)}")
-    result = {"schema_version": 1}
-    owners = {}
-    descriptions = {}
-    kind = recipe.get("runtime", {}).get("kind")
-    for name, spec in components.items():
-        if not isinstance(name, str) or not name.isidentifier():
-            raise ValueError("Component names must be identifiers")
-        if not isinstance(spec, dict) or set(spec) - (SECTIONS | {"implementation", "protocol"}):
-            raise ValueError(f"Invalid definition for component {name}")
-        implementation, protocol = spec.get("implementation"), spec.get("protocol")
-        if implementation not in ("code", "model") or protocol not in PROTOCOLS:
-            raise ValueError(f"{name} requires implementation code/model and a supported protocol")
-        settings = {key: value for key, value in spec.items() if key in SECTIONS}
-        if not settings:
-            raise ValueError(f"{name} must configure a runtime capability")
-        _validate_protocol(name, spec, kind)
-        assigned = {role for role, names in bindings.items() if name in names}
-        supported = _supported_roles(settings, kind)
-        if assigned - supported:
-            raise ValueError(
-                f"{name} cannot provide roles {sorted(assigned - supported)} through its configured interfaces"
-            )
-        if (
-            "agent" in settings
-            and implementation == "code"
-            and not settings["agent"].get("factory")
-        ):
-            raise ValueError(f"{name}: a code agent needs an explicit factory")
-        # Two implementations may configure different capabilities of one subsystem,
-        # but cannot silently compete for the same parameter or whole object.
-        compiled = lower({"schema_version": 2, **settings}, base=None, kind=kind)
-        runtime_settings = {
-            key: value for key, value in compiled.items() if key != "schema_version"
-        }
-        for path in _leaves(runtime_settings):
-            for previous, owner in owners.items():
-                if path[: len(previous)] == previous or previous[: len(path)] == path:
-                    raise ValueError(
-                        f"Components {owner} and {name} both configure {'.'.join(path)}"
-                    )
-            owners[path] = name
-        result = merge(result, compiled, remove_null=False)
-        descriptions[name] = {
-            "implementation": implementation,
-            "protocol": protocol,
-            "roles": [role for role, names in bindings.items() if name in names],
-            "sections": list(settings),
-        }
-    # Legacy/flat overrides remain useful for controlled ablations of a named method.
-    # Interface presets and method-local overrides use the established merge rules.
-    resolved = merge(recipe, result)
-    resolved = merge(resolved, composition.get("overrides", {}))
-    plan = {"components": descriptions, "roles": bindings}
-    if composition.get("overrides"):
-        plan["overrides"] = deepcopy(composition["overrides"])
-    return resolved, plan
+        bindings[role] = component_names
+
+    bound_components = {name for component_names in bindings.values() for name in component_names}
+    unbound_components = set(components) - bound_components
+    if unbound_components:
+        raise ValueError(f"Unbound components: {sorted(unbound_components)}")
+    return bindings
 
 
-def _supported_roles(settings, kind):
+def _component_settings(component_name, definition, runtime_kind, assigned_roles):
+    if not isinstance(component_name, str) or not component_name.isidentifier():
+        raise ValueError("Component names must be identifiers")
+    if not isinstance(definition, dict) or set(definition) - (
+        SECTIONS | {"implementation", "protocol"}
+    ):
+        raise ValueError(f"Invalid definition for component {component_name}")
+
+    implementation = definition.get("implementation")
+    protocol = definition.get("protocol")
+    if implementation not in ("code", "model") or protocol not in PROTOCOLS:
+        raise ValueError(
+            f"{component_name} requires implementation code/model and a supported protocol"
+        )
+    settings = {key: value for key, value in definition.items() if key in SECTIONS}
+    if not settings:
+        raise ValueError(f"{component_name} must configure a runtime capability")
+
+    _validate_protocol(component_name, definition, runtime_kind)
+    unsupported_roles = set(assigned_roles) - _supported_roles(settings, runtime_kind)
+    if unsupported_roles:
+        raise ValueError(
+            f"{component_name} cannot provide roles {sorted(unsupported_roles)} through its configured interfaces"
+        )
+    if "agent" in settings and implementation == "code" and not settings["agent"].get("factory"):
+        raise ValueError(f"{component_name}: a code agent needs an explicit factory")
+    return settings
+
+
+def _leaf_paths(value, path=()):
+    if isinstance(value, dict) and value:
+        for key, item in value.items():
+            yield from _leaf_paths(item, (*path, key))
+    else:
+        yield path
+
+
+def _register_setting_owners(component_name, compiled_settings, setting_owners):
+    runtime_settings = {
+        key: value for key, value in compiled_settings.items() if key != "schema_version"
+    }
+    for setting_path in _leaf_paths(runtime_settings):
+        for owned_path, owner_name in setting_owners.items():
+            # A whole object conflicts with any of its fields, in either insertion order.
+            shared_depth = min(len(setting_path), len(owned_path))
+            if setting_path[:shared_depth] == owned_path[:shared_depth]:
+                raise ValueError(
+                    f"Components {owner_name} and {component_name} both configure {'.'.join(setting_path)}"
+                )
+        setting_owners[setting_path] = component_name
+
+
+def _supported_roles(settings, runtime_kind):
     roles = set()
     if "agent" in settings:
         # A tool agent can plan, manage memory, assess, or update knowledge through
@@ -165,7 +194,7 @@ def _supported_roles(settings, kind):
             roles.add("context")
     if "execution" in settings:
         roles.add("execution")
-        if kind in {"icl", "motion", "native_policy"}:
+        if runtime_kind in {"icl", "motion", "native_policy"}:
             roles.add("orchestration")
         if {"images_max", "images_low", "context_builder"} & settings["execution"].keys():
             roles.add("context")
@@ -178,17 +207,21 @@ def _supported_roles(settings, kind):
     return roles
 
 
-def _validate_protocol(name, spec, kind):
-    protocol = spec["protocol"]
-    if protocol == "action_chunk" and (kind not in {"icl", "motion"} or "execution" not in spec):
-        raise ValueError(f"{name}: action_chunk requires an ICL or motion policy backend")
+def _validate_protocol(component_name, definition, runtime_kind):
+    protocol = definition["protocol"]
+    if protocol == "action_chunk" and (
+        runtime_kind not in {"icl", "motion"} or "execution" not in definition
+    ):
+        raise ValueError(f"{component_name}: action_chunk requires an ICL or motion policy backend")
     if protocol == "tool_call" and not (
-        "agent" in spec or kind == "native_policy" and "execution" in spec
+        "agent" in definition or (runtime_kind == "native_policy" and "execution" in definition)
     ):
-        raise ValueError(f"{name}: tool_call requires an agent or native code-policy caller")
-    if protocol == "events" and kind != "window_supervision":
-        raise ValueError(f"{name}: events requires the window supervision backend")
+        raise ValueError(
+            f"{component_name}: tool_call requires an agent or native code-policy caller"
+        )
+    if protocol == "events" and runtime_kind != "window_supervision":
+        raise ValueError(f"{component_name}: events requires the window supervision backend")
     if protocol == "delegation" and not (
-        kind == "agent" and "delegates" in spec.get("execution", {})
+        runtime_kind == "agent" and "delegates" in definition.get("execution", {})
     ):
-        raise ValueError(f"{name}: delegation requires configured agent delegates")
+        raise ValueError(f"{component_name}: delegation requires configured agent delegates")

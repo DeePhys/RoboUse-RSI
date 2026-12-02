@@ -1,5 +1,3 @@
-"""Launch an assembled agent and finalize the episode recording."""
-
 import json
 from dataclasses import asdict
 from pathlib import Path

@@ -1,5 +1,3 @@
-"""Native environment factories, codecs and optional benchmark tools."""
-
 from dataclasses import dataclass, field
 
 

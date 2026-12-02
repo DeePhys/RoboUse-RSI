@@ -1,5 +1,3 @@
-"""Regression tests for evidence isolation, process ownership and CLI migration."""
-
 import json
 import signal
 import socket

@@ -1,5 +1,3 @@
-"""Load validated experience documents with explicit scopes, without rendering prompts."""
-
 from pathlib import Path
 
 from robouse_rsi.context.memory.definition import schema

@@ -1,5 +1,3 @@
-"""Normalize native evaluation drivers while retaining their training products."""
-
 import inspect
 import os
 import shutil

@@ -8,6 +8,8 @@ import fcntl
 import json
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 from collections import defaultdict
 from pathlib import Path
@@ -30,11 +32,10 @@ from robouse_rsi.runtime.datasets.robot import (
     transitions,
     write_robot,
 )
+from robouse_rsi.utils.io.json import atomic_json
 
 
 def _json(path, value):
-    from robouse_rsi.utils.io.json import atomic_json
-
     atomic_json(path, value)
 
 
@@ -113,13 +114,21 @@ def _compact_episode(root, episode_id, *, keep_interactions=False, recover_parti
         else "no_verified_instruction_controls",
         "robot_instruction_selection": {k: v for k, v in alignment.items() if k != "delegations"},
     }
-    samples, retained, diagnostics = [], set(), defaultdict(list)
+    samples = []
+    retained = set()
+    diagnostics = defaultdict(list)
     for path in paths:
         grouped = read_interaction(path)
         sample = dialogue(grouped, result) if grouped and grouped[0]["category"] == "llm" else None
         if sample is not None:
             samples.append((path, sample))
             retained.update(r["event_id"] for r in grouped)
+    if robot:
+        robot_status = "recorded"
+    elif selection["candidate_frames"]:
+        robot_status = "all_controls_filtered"
+    else:
+        robot_status = "no_complete_control_transitions"
     if keep_interactions:
         llm_export = export_episode(root, episode_id, samples)
         # Keep the exact public interaction files and their attachment references.
@@ -132,13 +141,7 @@ def _compact_episode(root, episode_id, *, keep_interactions=False, recover_parti
             **instruction_export,
             "interactions_path": directory.relative_to(root).as_posix(),
             "robot": robot,
-            "robot_status": (
-                "recorded"
-                if robot
-                else "all_controls_filtered"
-                if selection["candidate_frames"]
-                else "no_complete_control_transitions"
-            ),
+            "robot_status": robot_status,
             "robot_selection": selection,
             "execution_selection": recovery,
             "task": result["task"],
@@ -242,13 +245,7 @@ def _compact_episode(root, episode_id, *, keep_interactions=False, recover_parti
         **llm_export,
         **instruction_export,
         "robot": robot,
-        "robot_status": (
-            "recorded"
-            if robot
-            else "all_controls_filtered"
-            if selection["candidate_frames"]
-            else "no_complete_control_transitions"
-        ),
+        "robot_status": robot_status,
         "robot_selection": selection,
         "execution_selection": recovery,
         "task": result["task"],
@@ -386,13 +383,10 @@ def _finalize_local(root):
             read_episode_events(stage / "episodes" / name, storage="interactions-v1")
         with (root / ".recording.lock").open("rb") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
+            sequence_path = root / ".recording-sequence"
+            current_sequence = sequence_path.read_text() if sequence_path.exists() else None
             if (
-                (
-                    (root / ".recording-sequence").read_text()
-                    if (root / ".recording-sequence").exists()
-                    else None
-                )
-                != snapshot_sequence
+                current_sequence != snapshot_sequence
                 or (root / "manifest.json").read_bytes() != snapshot_manifest
                 or (root / "result.json").read_bytes() != snapshot_result
             ):
@@ -425,8 +419,6 @@ def finalize_training(root, *, dataset_root=None):
 
 def finalize_with_runtime(root, *, dataset_root=None):
     """Keep LeRobot/codec dependencies out of simulator and model processes."""
-    import subprocess
-    import sys
 
     from robouse_rsi.config.paths import CODE
 

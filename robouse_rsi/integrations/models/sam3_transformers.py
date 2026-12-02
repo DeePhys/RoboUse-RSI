@@ -12,7 +12,9 @@ from robouse_rsi.integrations.models.segmentation import Sam3Adapter
 
 class _TextProcessor:
     def __init__(self, model, processor, device):
-        self.model, self.processor, self.device = model, processor, device
+        self.model = model
+        self.processor = processor
+        self.device = device
 
     def set_image(self, image):
         return image

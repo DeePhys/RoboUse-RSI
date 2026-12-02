@@ -1,5 +1,3 @@
-"""Latest HexaShell general-tools preset, with only explicit task resources."""
-
 import math
 from dataclasses import dataclass, field
 from pathlib import Path

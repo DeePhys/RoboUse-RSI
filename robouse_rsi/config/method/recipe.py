@@ -1,5 +1,3 @@
-"""Compose experiment declarations and legacy recipes for existing runtime protocols."""
-
 import os
 from copy import deepcopy
 from pathlib import Path
@@ -78,75 +76,91 @@ def _load_method(path, *, _parents=(), _kind=None, _base=None):
             document_path(parent, path.parent), _parents=(*_parents, identity), _kind=_kind
         )
         base = merge(base, parent_config)
-    kind = base.get("runtime", {}).get("kind", _kind)
+    runtime_kind = base.get("runtime", {}).get("kind", _kind)
     runner = config.get("runner")
     if isinstance(runner, dict) and isinstance(runner.get("name"), str):
-        kind = RUNNERS.get(runner["name"], (kind,))[0]
-    defaults = config.pop("defaults", [])
-    if not isinstance(defaults, list):
+        runtime_kind = RUNNERS.get(runner["name"], (runtime_kind,))[0]
+    default_files = config.pop("defaults", [])
+    if not isinstance(default_files, list):
         raise ValueError("defaults must be a list of configuration files")
-    for source in defaults:
+    for default_file in default_files:
         base = _load_method(
-            document_path(source, path.parent),
+            document_path(default_file, path.parent),
             _parents=(*_parents, identity),
-            _kind=kind,
+            _kind=runtime_kind,
             _base=base,
         )
     if not isinstance(runner, dict) or "name" not in runner:
-        kind = base.get("runtime", {}).get("kind", kind)
+        runtime_kind = base.get("runtime", {}).get("kind", runtime_kind)
     if config.get("schema_version") == 2 or set(config) & {
         "runner",
         "environment",
         "model",
         *COMPONENTS,
     }:
-        config = lower(config, base=path.parent, kind=kind)
+        config = lower(config, base=path.parent, kind=runtime_kind)
     if composition is not None:
         config["composition"] = composition
-    if set(config) - (RECIPE_FIELDS | {"extends"}):
-        raise ValueError(
-            f"Unknown method recipe fields: {sorted(set(config) - RECIPE_FIELDS - {'extends'})}"
-        )
+    unknown_fields = set(config) - (RECIPE_FIELDS | {"extends"})
+    if unknown_fields:
+        raise ValueError(f"Unknown method recipe fields: {sorted(unknown_fields)}")
     # Read each component's documents where declared, before inheriting settings.
     # Runtime backends still validate their own keys and combinations.
+    _load_component_settings(config, path.parent)
+    overrides = None
+    if "composition" in base or composition is not None:
+        inline_overrides = {
+            key: value
+            for key, value in config.items()
+            if key in {"agent", "components", "assembly"}
+        }
+        inherited_overrides = base.get("composition", {}).get("overrides", {})
+        overrides = merge(inherited_overrides, inline_overrides, remove_null=False)
+    if base:
+        config = merge(base, config)
+    if overrides:
+        config.setdefault("composition", {})["overrides"] = overrides
+    config = _omit_empty_sections(config)
+    _validate_recipe(config)
+
+    # Resolve only paths owned by the recipe. Native resources keep their loader's semantics.
+    runtime = config.get("runtime")
+    if runtime is not None and "config_file" in runtime:
+        runtime["config_file"] = os.path.abspath(path.parent / runtime["config_file"])
+    return config
+
+
+def _load_component_settings(config, directory):
     declarations = config.get("components")
     declarations = {} if declarations is None else declarations
     if not isinstance(declarations, dict):
         raise ValueError("Method components must be an object")
     if set(declarations) - COMPONENTS:
         raise ValueError(f"Unknown method component; choose from {sorted(COMPONENTS)}")
-    for name, spec in declarations.items():
-        if not isinstance(spec, dict) or "settings_files" not in spec:
+    for component_name, component in declarations.items():
+        if not isinstance(component, dict) or "settings_files" not in component:
             continue
-        files = spec.pop("settings_files")
-        if files is None:
+        settings_files = component.pop("settings_files")
+        if settings_files is None:
             continue
-        if not isinstance(files, list) or not all(isinstance(p, str) and p for p in files):
-            raise ValueError(f"{name}.settings_files must be a list of paths")
-        values = {}
-        for source in files:
-            fragment_path = path.parent / source
+        if not isinstance(settings_files, list) or not all(
+            isinstance(source, str) and source for source in settings_files
+        ):
+            raise ValueError(f"{component_name}.settings_files must be a list of paths")
+        file_settings = {}
+        for settings_file in settings_files:
+            fragment_path = directory / settings_file
             document = resolve_prompt_paths(load_mapping(fragment_path), base=fragment_path.parent)
-            values = merge(values, document, remove_null=False)
-        inline = spec.get("settings", {})
-        if inline is None:
-            inline = {}
-        if not isinstance(inline, dict):
-            raise ValueError(f"{name}.settings must be an object")
-        spec["settings"] = merge(values, inline, remove_null=False)
-    overrides = None
-    if "composition" in base or composition is not None:
-        flat = {
-            key: value
-            for key, value in config.items()
-            if key in {"agent", "components", "assembly"}
-        }
-        overrides = merge(base.get("composition", {}).get("overrides", {}), flat, remove_null=False)
-    if base:
-        config = merge(base, config)
-    if overrides:
-        config.setdefault("composition", {})["overrides"] = overrides
-    config = _omit_empty_sections(config)
+            file_settings = merge(file_settings, document, remove_null=False)
+        inline_settings = component.get("settings", {})
+        if inline_settings is None:
+            inline_settings = {}
+        if not isinstance(inline_settings, dict):
+            raise ValueError(f"{component_name}.settings must be an object")
+        component["settings"] = merge(file_settings, inline_settings, remove_null=False)
+
+
+def _validate_recipe(config):
     if "agent" in config and (
         not isinstance(config["agent"], dict)
         or set(config["agent"]) - {"role", "kind", "policy", "factory", "settings"}
@@ -180,7 +194,6 @@ def _load_method(path, *, _parents=(), _kind=None, _base=None):
             raise ValueError("memory.experience must be an object")
         if "knowledge" in spec and not isinstance(spec["knowledge"], dict):
             raise ValueError("memory.knowledge must be an object")
-    # Resolve only paths owned by the recipe. Native resources keep their loader's semantics.
     runtime = config.get("runtime")
     if runtime is not None:
         if not isinstance(runtime, dict) or set(runtime) - {
@@ -193,6 +206,3 @@ def _load_method(path, *, _parents=(), _kind=None, _base=None):
             "model",
         }:
             raise ValueError("Invalid runtime description")
-        if "config_file" in runtime:
-            runtime["config_file"] = os.path.abspath(path.parent / runtime["config_file"])
-    return config

@@ -1,5 +1,3 @@
-"""Native host, executed budgets and failure isolation for migrated RoboProbe."""
-
 from types import SimpleNamespace
 
 import numpy as np

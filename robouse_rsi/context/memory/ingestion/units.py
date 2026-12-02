@@ -1,5 +1,3 @@
-"""Validate stable units after protocol decoding, before any store mutation."""
-
 from copy import deepcopy
 
 from robouse_rsi.context.memory.definition.unit import MemoryUnit

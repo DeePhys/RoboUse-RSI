@@ -1,5 +1,3 @@
-"""Stable, readable names allocated under the experiment writer's lock."""
-
 import json
 import re
 

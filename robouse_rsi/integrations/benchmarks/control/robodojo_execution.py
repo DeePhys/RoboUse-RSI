@@ -1,13 +1,27 @@
 # Adapted from RoboDojo (MIT), commit f57e1633ffed59761bc8e568cfe7530c4b33381c.
 # Copyright (c) 2026 RoboDojo Contributors. See licenses/RoboDojo-MIT.txt.
-"""Dispatch native controls with validation before queue acceptance."""
-
 from copy import deepcopy
 
 import numpy as np
 
 from robouse_rsi.evaluation.detection.ik_continuity import IKContinuityError
 from robouse_rsi.integrations.benchmarks.control.robodojo import read_joint_limits
+
+
+def _add_gripper_control(manager, robot, action, control_info):
+    key = manager.process_name(robot.gripper_name)
+    if robot.ee_type == "gripper":
+        opening = np.clip(deepcopy(action[key][0]), 0, 1)
+        lower = robot.gripper_scale[0]
+        upper = robot.gripper_scale[1]
+        if robot.gripper_move["sign"] == 1:
+            position = opening * (upper - lower) + lower
+        else:
+            position = (1 - opening) * (upper - lower) + lower
+        mimic = robot.gripper_move["mimic"]
+        control_info[key] = {"position": [position, position * mimic[1] + mimic[2]]}
+    elif robot.ee_type == "hand":
+        control_info[key] = {"position": action[key]}
 
 
 def take_action_batch(self, actions_list, env_idx_list=None):
@@ -45,30 +59,7 @@ def take_action_batch(self, actions_list, env_idx_list=None):
                 if ik_guard is not None:
                     direct_joint_targets[key_name] = action[key_name]
 
-                key_name = self.robot_manager.process_name(robot.gripper_name)
-                if robot.ee_type == "gripper":
-                    val = deepcopy(action[key_name][0])
-                    val = np.clip(val, 0, 1)
-                    if robot.gripper_move["sign"] == 1:
-                        val = (
-                            val * (robot.gripper_scale[1] - robot.gripper_scale[0])
-                            + robot.gripper_scale[0]
-                        )
-                    else:
-                        val = (1 - val) * (
-                            robot.gripper_scale[1] - robot.gripper_scale[0]
-                        ) + robot.gripper_scale[0]
-                    vals = [
-                        val,
-                        val * robot.gripper_move["mimic"][1] + robot.gripper_move["mimic"][2],
-                    ]
-                    control_info[key_name] = {"position": vals}
-                elif robot.ee_type == "hand":
-                    control_info[key_name] = {
-                        "position": action[key_name],
-                    }
-                else:
-                    pass
+                _add_gripper_control(self.robot_manager, robot, action, control_info)
         elif action_type == "ee":
             for robot in self.robot_manager.robot_list:
                 if robot.type != "target":
@@ -102,30 +93,7 @@ def take_action_batch(self, actions_list, env_idx_list=None):
                         "position": ik_result["joint_value"],
                     }
 
-                key_name = self.robot_manager.process_name(robot.gripper_name)
-                if robot.ee_type == "gripper":
-                    val = deepcopy(action[key_name][0])
-                    val = np.clip(val, 0, 1)
-                    if robot.gripper_move["sign"] == 1:
-                        val = (
-                            val * (robot.gripper_scale[1] - robot.gripper_scale[0])
-                            + robot.gripper_scale[0]
-                        )
-                    else:
-                        val = (1 - val) * (
-                            robot.gripper_scale[1] - robot.gripper_scale[0]
-                        ) + robot.gripper_scale[0]
-                    vals = [
-                        val,
-                        val * robot.gripper_move["mimic"][1] + robot.gripper_move["mimic"][2],
-                    ]
-                    control_info[key_name] = {"position": vals}
-                elif robot.ee_type == "hand":
-                    control_info[key_name] = {
-                        "position": action[key_name],
-                    }
-                else:
-                    pass
+                _add_gripper_control(self.robot_manager, robot, action, control_info)
         if ik_guard is not None and action_type == "ee":
             try:
                 checks = ik_guard.check(ik_candidates)

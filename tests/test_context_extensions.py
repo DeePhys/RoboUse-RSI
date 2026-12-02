@@ -1,5 +1,3 @@
-"""Editable prompts and sparse history must reach real inputs without losing evidence."""
-
 import json
 from dataclasses import replace
 from types import SimpleNamespace

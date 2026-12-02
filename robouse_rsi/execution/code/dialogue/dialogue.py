@@ -7,11 +7,6 @@
 #
 #     https://www.apache.org/licenses/LICENSE-2.0
 
-"""Own model calls, deadlines, code execution and feedback for a tool dialogue.
-
-Flow control is injected from methods; actual requests use the shared recorder.
-"""
-
 from __future__ import annotations
 
 import json
@@ -24,7 +19,7 @@ from typing import Any
 from uuid import uuid4
 
 from robouse_rsi.context.memory.conversation import ConversationMemory
-from robouse_rsi.core.recording import current_sink, recording_scope
+from robouse_rsi.core.recording import current_sink, record_evidence, recording_scope
 from robouse_rsi.execution.code.dialogue.model import DialogueModel
 from robouse_rsi.execution.code.dialogue.toolkit import ArmToolkit
 from robouse_rsi.execution.code.primitives.cells import ArmResult
@@ -207,8 +202,6 @@ def run_openai_agent(
     started = time.perf_counter()
 
     def event(kind, **fields):
-        from robouse_rsi.core.recording import record_evidence
-
         if kind == "tool":
             record_evidence("runtime", "tool_results", record=fields)
         else:
@@ -235,11 +228,7 @@ def run_openai_agent(
     request_profile: list[int] = []
     tool_calls: dict[str, int] = {}
     tool_requests: list[dict[str, Any]] = []
-    status = "completed"
-    returncode: int | None = 0
     finish_reasons: list[str | None] = []
-    #: Replies allowed after the decision budget ended the episode on the robot
-    #: (the refused call told the model to call ``finish``; give it one reply to do so).
 
     def remaining() -> float:
         return budget_s - (time.perf_counter() - started)
@@ -422,9 +411,13 @@ def run_openai_agent(
         ),
     )
     status = (workflow or CodeDialogueWorkflow(nudges=max(0, nudges))).run(context)
-    returncode = None if status == "timeout" else 0 if status == "completed" else 2
     if status == "timeout":
+        returncode = None
         stop_once()
+    elif status == "completed":
+        returncode = 0
+    else:
+        returncode = 2
 
     return {
         "runtime": "openai",

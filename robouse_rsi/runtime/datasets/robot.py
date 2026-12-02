@@ -1,5 +1,3 @@
-"""Write actual sensor/action pairs through the official LeRobot dataset API."""
-
 from pathlib import Path
 
 import numpy as np
@@ -31,21 +29,21 @@ def transitions(rows):
     for row in rows:
         if row["category"] != "benchmark":
             continue
-        d = row["data"]
-        if d.get("operation") == "execute":
+        data = row["data"]
+        if data.get("operation") == "execute":
             if row["event"] == "call.started":
                 if pending is not None:
                     raise ValueError(
                         "Missing observation between executed controls; cannot form LeRobot frames"
                     )
-                calls[row["operation_id"]] = d.get("input_ref")
+                calls[row["operation_id"]] = data.get("input_ref")
             elif row["event"] == "call.completed":
                 pending = calls.pop(row["operation_id"], None)
             elif row["event"] == "call.failed":
                 calls.pop(row["operation_id"], None)
                 pending = None
-        elif d.get("operation") == "observe" and row["event"] == "call.completed":
-            observation = d.get("output_ref")
+        elif data.get("operation") == "observe" and row["event"] == "call.completed":
+            observation = data.get("output_ref")
             if pending is not None and before is not None:
                 # This legacy path is intentionally limited to the documented
                 # single-action RoboDojo wire schema, never an arbitrary chunk.
@@ -144,12 +142,13 @@ def observation_parts(raw):
 
 
 def flatten(value, prefix=""):
-    values, names = [], []
+    values = []
+    names = []
     if isinstance(value, dict):
         for key in sorted(value):
-            v, n = flatten(value[key], f"{prefix}.{key}" if prefix else key)
-            values.extend(v)
-            names.extend(n)
+            field_values, field_names = flatten(value[key], f"{prefix}.{key}" if prefix else key)
+            values.extend(field_values)
+            names.extend(field_names)
     else:
         array = np.asarray(value)
         if array.dtype.kind not in "biuf" or not np.isfinite(array).all():
@@ -252,8 +251,9 @@ def write_robot(root, episode_id, frames, *, control_offset=0, product="robot"):
     ):
         raise ValueError("Instruction-conditioned segments need one verified instruction")
     directory = root / product / episode_id
+    repo_id = "robouse_rsi/" + episode_id.replace("/", "-")
     dataset = LeRobotDataset.create(
-        repo_id=f"robouse_rsi/{episode_id.replace(chr(47), chr(45))}",
+        repo_id=repo_id,
         root=directory,
         fps=int(fps),
         features=features,
@@ -309,9 +309,7 @@ def write_robot(root, episode_id, frames, *, control_offset=0, product="robot"):
         dataset.finalize()
     remove_empty_image_directories(directory)
     # Independent public-reader validation before removing any staging evidence.
-    restored = LeRobotDataset(
-        f"robouse_rsi/{episode_id.replace(chr(47), chr(45))}", root=directory, video_backend="pyav"
-    )
+    restored = LeRobotDataset(repo_id, root=directory, video_backend="pyav")
     if len(restored) != len(frames):
         raise ValueError("LeRobot frame count differs from executed actions")
     for index in range(len(frames)):

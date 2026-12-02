@@ -1,5 +1,3 @@
-"""Editable method documents reach real policy inputs across runtime boundaries."""
-
 import importlib
 import json
 from types import SimpleNamespace

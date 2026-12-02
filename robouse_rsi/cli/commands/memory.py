@@ -1,25 +1,28 @@
-"""CLI command handlers for memory; no domain implementation lives here."""
-
 from __future__ import annotations
 
 import argparse
+import glob
+import json
+import os
+import sys
 from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_default
+from robouse_rsi.config.cli_defaults import command_default, command_defaults
 
 
 def build_annotate_parser():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--family", default=command_default("memory.annotate", "family"))
-    ap.add_argument("--redo", action="store_true")
-    ap.add_argument("--model", default=command_default("memory.annotate", "model"))
-    ap.add_argument(
+    cli_defaults = command_defaults("memory.annotate")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--family", default=cli_defaults["family"])
+    parser.add_argument("--redo", action="store_true")
+    parser.add_argument("--model", default=cli_defaults["model"])
+    parser.add_argument(
         "--engine",
         choices=["api", "qwen"],
-        default=command_default("memory.annotate", "engine"),
+        default=cli_defaults["engine"],
         help="qwen: annotate with the local Qwen on the H20 (free, same model that judges)",
     )
-    return ap
+    return parser
 
 
 def annotate(argv=None):
@@ -39,13 +42,14 @@ def annotate(argv=None):
 def build_build_parser():
     from robouse_rsi.utils.paths import external_assets
 
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--family", required=True)
-    ap.add_argument("--seed", type=int, default=command_default("memory.build", "seed"))
-    ap.add_argument("--top", type=int, default=command_default("memory.build", "top"))
-    ap.add_argument("--top-pass", type=int, default=command_default("memory.build", "top_pass"))
-    ap.add_argument("--out", default=str(external_assets() / "data/fewshot_bank"))
-    return ap
+    cli_defaults = command_defaults("memory.build")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--family", required=True)
+    parser.add_argument("--seed", type=int, default=cli_defaults["seed"])
+    parser.add_argument("--top", type=int, default=cli_defaults["top"])
+    parser.add_argument("--top-pass", type=int, default=cli_defaults["top_pass"])
+    parser.add_argument("--out", default=str(external_assets() / "data/fewshot_bank"))
+    return parser
 
 
 def build(argv=None):
@@ -57,102 +61,100 @@ def build(argv=None):
 
 
 def build_fewshot_parser():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--family", default=command_default("memory.fewshot", "family"))
-    ap.add_argument("--task", default=command_default("memory.fewshot", "task"))
-    ap.add_argument("--n", type=int, default=command_default("memory.fewshot", "n"))
-    ap.add_argument("--check", action="store_true", help="verify every task gets n=1,2,3 exemplars")
-    ap.add_argument(
+    cli_defaults = command_defaults("memory.fewshot")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--family", default=cli_defaults["family"])
+    parser.add_argument("--task", default=cli_defaults["task"])
+    parser.add_argument("--n", type=int, default=cli_defaults["n"])
+    parser.add_argument(
+        "--check", action="store_true", help="verify every task gets n=1,2,3 exemplars"
+    )
+    parser.add_argument(
         "--strict", action="store_true", help="require exactly n approved examples and all images"
     )
-    ap.add_argument(
+    parser.add_argument(
         "--max-images",
         type=int,
-        default=command_default("memory.fewshot", "max_images"),
+        default=cli_defaults["max_images"],
         help="cap on pictures in the whole block (0 = no cap); context frames go first, then checkpoints",
     )
-    ap.add_argument(
+    parser.add_argument(
         "--images-as",
         choices=["markers", "paths"],
-        default=command_default("memory.fewshot", "images_as"),
+        default=cli_defaults["images_as"],
     )
-    return ap
+    return parser
 
 
 def fewshot(argv=None):
     parser = build_fewshot_parser()
     options = parser.parse_args(argv)
-    import glob
-    import os
 
     from robouse_rsi.config.memory import defaults, fewshot_root
     from robouse_rsi.context.assembly.examples import examples_text
     from robouse_rsi.context.memory.ingestion.examples import load_examples
     from robouse_rsi.methods.spotter.examples import load_supervision_examples, pick
 
-    bank = fewshot_root(os.environ)
-    examples = load_examples(bank)
-    a = options
-    if a.check:
+    fewshot_dir = fewshot_root(os.environ)
+    examples = load_examples(fewshot_dir)
+    if options.check:
         tasks = sorted(
-            {d.rstrip("/").split("/")[-2] for d in glob.glob(f"{bank}/*/*/*/")}
+            {
+                example_dir.rstrip("/").split("/")[-2]
+                for example_dir in glob.glob(f"{fewshot_dir}/*/*/*/")
+            }
             | set(defaults()["coverage_tasks"])
         )
-        bad = 0
-        for fam in ("cosmos", "pi05"):
-            for t in tasks:
-                for n in (1, 2, 3):
-                    if a.strict:
+        shortfalls = 0
+        for family in ("cosmos", "pi05"):
+            for task in tasks:
+                for count in (1, 2, 3):
+                    if options.strict:
                         try:
-                            pk = load_supervision_examples(bank, family=fam, task=t, count=n)
-                        except (OSError, ValueError):
-                            pk = ()
-                    else:
-                        pk = pick(fam, t, n, examples=examples)
-                    if len(pk) < n:
-                        bad += 1
-                    if n == 2:
-                        print(
-                            f"{fam:6s} {t:24s} n=2 -> "
-                            + ", ".join(
-                                f"{k}:{'same' if tt == t else tt}{'' if ff == fam else '(' + ff + ')'}"
-                                for entry in pk
-                                for tt, ff, k in [
-                                    (
-                                        entry.scope.key,
-                                        entry.content.data["family"],
-                                        entry.content.data["kind"],
-                                    )
-                                ]
+                            selected_examples = load_supervision_examples(
+                                fewshot_dir, family=family, task=task, count=count
                             )
-                        )
-        print("SHORTFALLS:", bad)
-        return 1 if bad else 0
+                        except (OSError, ValueError):
+                            selected_examples = ()
+                    else:
+                        selected_examples = pick(family, task, count, examples=examples)
+                    if len(selected_examples) < count:
+                        shortfalls += 1
+                    if count == 2:
+                        descriptions = []
+                        for entry in selected_examples:
+                            example_task = entry.scope.key
+                            example_family = entry.content.data["family"]
+                            kind = entry.content.data["kind"]
+                            scope = "same" if example_task == task else example_task
+                            suffix = "" if example_family == family else f"({example_family})"
+                            descriptions.append(f"{kind}:{scope}{suffix}")
+                        print(f"{family:6s} {task:24s} n=2 -> " + ", ".join(descriptions))
+        print("SHORTFALLS:", shortfalls)
+        return 1 if shortfalls else 0
     if options.strict and options.n < 0:
         parser.error("--n must be nonnegative")
     if options.n <= 0:
         return 0
     if options.strict:
         try:
-            picks = load_supervision_examples(
-                bank, family=options.family, task=options.task, count=options.n
+            selected_examples = load_supervision_examples(
+                fewshot_dir, family=options.family, task=options.task, count=options.n
             )
         except (OSError, ValueError) as exc:
             parser.error(str(exc))
     else:
-        picks = pick(options.family, options.task, options.n, examples=examples)
-    if len(picks) < options.n:
-        import sys
-
+        selected_examples = pick(options.family, options.task, options.n, examples=examples)
+    if len(selected_examples) < options.n:
         print(
-            f"fewshot_select: only {len(picks)} of {options.n} exemplar(s) available for {options.family}/{options.task}",
+            f"fewshot_select: only {len(selected_examples)} of {options.n} exemplar(s) available for {options.family}/{options.task}",
             file=sys.stderr,
         )
     text = examples_text(
-        picks,
+        selected_examples,
         family=options.family,
         task=options.task,
-        bank=bank,
+        bank=fewshot_dir,
         max_images=options.max_images,
         images_as=options.images_as,
     )
@@ -210,40 +212,38 @@ def reference(argv=None):
 
 
 def build_select_parser():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--instruction", default=command_default("memory.select", "instruction"))
-    ap.add_argument("--situation", default=command_default("memory.select", "situation"))
-    ap.add_argument("--limit", type=int, default=command_default("memory.select", "limit"))
-    ap.add_argument(
-        "--task-slots", type=int, default=command_default("memory.select", "task_slots")
-    )
-    ap.add_argument(
+    cli_defaults = command_defaults("memory.select")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--instruction", default=cli_defaults["instruction"])
+    parser.add_argument("--situation", default=cli_defaults["situation"])
+    parser.add_argument("--limit", type=int, default=cli_defaults["limit"])
+    parser.add_argument("--task-slots", type=int, default=cli_defaults["task_slots"])
+    parser.add_argument(
         "--kind",
         choices=["pnp", "mech"],
-        default=command_default("memory.select", "kind"),
+        default=cli_defaults["kind"],
         help="pnp: the instruction's fixture words are locations, not the subject; drop them",
     )
-    ap.add_argument("--query", help="v1 compatibility: whole query as situation")
-    ap.add_argument("--task", help="Include experience scoped to this exact task")
-    ap.add_argument("--task-class", help="Include experience scoped to this exact task class")
-    ap.add_argument(
+    parser.add_argument("--query", help="v1 compatibility: whole query as situation")
+    parser.add_argument("--task", help="Include experience scoped to this exact task")
+    parser.add_argument("--task-class", help="Include experience scoped to this exact task class")
+    parser.add_argument(
         "--index",
         action="store_true",
         help="print every visible lesson as a one-line title index (first window of an episode)",
     )
-    ap.add_argument(
+    parser.add_argument(
         "--prim-slots",
         type=int,
-        default=command_default("memory.select", "prim_slots"),
+        default=cli_defaults["prim_slots"],
         help="reserve this many slots for primitive/infra lessons (intervention time)",
     )
-    return ap
+    return parser
 
 
 def select(argv=None):
     parser = build_select_parser()
     options = parser.parse_args(argv)
-    import os
 
     from robouse_rsi.config.memory import bank_root
     from robouse_rsi.context.assembly.experience import experience_text
@@ -278,8 +278,6 @@ def select(argv=None):
 
 
 def corpus(argv=None):
-    import json
-
     parser = argparse.ArgumentParser(
         description="Inspect or import a layered experience corpus without rewriting its contents."
     )
@@ -303,8 +301,6 @@ def corpus(argv=None):
 
 
 def freeze(argv=None):
-    import json
-
     parser = argparse.ArgumentParser(
         description="Export a grounded relative plan from a successful episode's perception and action records."
     )

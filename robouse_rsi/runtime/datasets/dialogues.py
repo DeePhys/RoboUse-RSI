@@ -1,5 +1,3 @@
-"""Training conversations from observed requests; adapter output is not model text."""
-
 from copy import deepcopy
 
 FORMAT = "vlm-dialogue-v1"
@@ -123,10 +121,8 @@ def _tool_call_ids(ends):
     return call_ids
 
 
-def dialogue(rows, outcome):
-    """Reconstruct one model exchange, or return None when the events lack model evidence."""
-    call_starts = [event for event in rows if event["event"] == "call.started"]
-    standalone = (
+def _is_standalone_exchange(rows):
+    return (
         [event["event"] for event in rows] == ["request.submitted", "response.received"]
         and rows[0].get("category") == rows[1].get("category") == "llm"
         and rows[0].get("operation_id") is not None
@@ -135,6 +131,12 @@ def dialogue(rows, outcome):
         and isinstance(rows[1]["data"].get("body"), dict)
         and rows[1]["data"]["body"].get("object") == "response"
     )
+
+
+def dialogue(rows, outcome):
+    """Reconstruct one model exchange, or return None when the events lack model evidence."""
+    call_starts = [event for event in rows if event["event"] == "call.started"]
+    standalone = _is_standalone_exchange(rows)
     if not standalone and (
         not call_starts or call_starts[0]["data"].get("operation") not in {"generate", "next"}
     ):

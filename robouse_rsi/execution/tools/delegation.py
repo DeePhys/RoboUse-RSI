@@ -1,5 +1,3 @@
-"""Expose a task delegate as a tool with a bounded input schema."""
-
 from robouse_rsi.config.delegation import validate_delegates as validate_delegates
 from robouse_rsi.core.decisions import Capability
 

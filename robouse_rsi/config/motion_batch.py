@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see THIRD_PARTY_NOTICES.md#roboprobe.
-"""Explicit task/layout lists for native RoboProbe evaluation."""
-
 import json
 import re
 from dataclasses import dataclass

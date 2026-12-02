@@ -1,60 +1,60 @@
-"""Render measured dual-arm telemetry for a supervision model.
-
-Supports the current RoboDojo and RoboTwin telemetry formats.
-"""
-
 from robouse_rsi.config.context import TelemetryPresentation
 
 
-def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> list:
+def telemetry_lines(telemetry: dict, report: dict, *, presentation=None, findings=()) -> list:
     """Render travel in cm, joint error in radians and gripper opening in [0, 1].
 
     Tracking error compares joint targets with measured joints; it is not a
     force or finger-gap measurement. Emit the active arm last because the
     recovery driver uses the last end-effector position as its staging point.
     """
-    allc = tel.get("chunks", []) or []
+    chunks = telemetry.get("chunks", []) or []
     # RoboTwin windows describe displacement; absolute poses are listed once below.
-    rt = str(tel.get("schema") or "") == "robotwin" or any("cmd_end" in c for c in allc)
-    presentation = presentation or TelemetryPresentation.defaults("robotwin" if rt else "robodojo")
-    nkeep = presentation.chunks
-    shown = allc[-nkeep:] if nkeep > 0 else allc
-    active = str(tel.get("active_arm") or "right")
+    is_robotwin = str(telemetry.get("schema") or "") == "robotwin" or any(
+        "cmd_end" in chunk for chunk in chunks
+    )
+    presentation = presentation or TelemetryPresentation.defaults(
+        "robotwin" if is_robotwin else "robodojo"
+    )
+    chunk_limit = presentation.chunks
+    shown = chunks[-chunk_limit:] if chunk_limit > 0 else chunks
+    active = str(telemetry.get("active_arm") or "right")
     other = "left" if active == "right" else "right"
 
-    lines = _chunk_table(allc, shown, rt)
+    lines = _chunk_table(chunks, shown, is_robotwin)
     lines.extend("  " + finding.reason for finding in findings)
 
     lines.append("")
-    lines.extend(_empty_closure_lines(tel))
-    lines.extend(_arm_pose_lines(tel, allc, active, other))
-    if rt:
-        lines.extend(_joint_state_lines(tel, allc))
-    _ct, _mx = r.get("committed_timestep"), r.get("max_steps")
-    hz = tel.get("horizon")
-    if _ct is not None and _mx:
+    lines.extend(_empty_closure_lines(telemetry))
+    lines.extend(_arm_pose_lines(telemetry, chunks, active, other))
+    if is_robotwin:
+        lines.extend(_joint_state_lines(telemetry, chunks))
+    committed_steps = report.get("committed_timestep")
+    max_steps = report.get("max_steps")
+    horizon = telemetry.get("horizon")
+    if committed_steps is not None and max_steps:
         lines.append(
-            f"Policy steps used so far: {int(_ct)} of {int(_mx)} "
-            f"({max(0, int(_mx) - int(_ct))} left"
-            + (f"; one chunk is {int(hz)} steps" if hz else "")
+            f"Policy steps used so far: {int(committed_steps)} of {int(max_steps)} "
+            f"({max(0, int(max_steps) - int(committed_steps))} left"
+            + (f"; one chunk is {int(horizon)} steps" if horizon else "")
             + "). "
             "Budget accounting follows the executor configuration."
         )
     return lines
 
 
-def _chunk_table(allc, shown, rt):
+def _chunk_table(chunks, shown, is_robotwin):
     lines = [
         f"What the arms did in the last {len(shown)} chunk(s)"
         + (
-            f" (of {len(allc)} so far this episode; earlier chunks not shown)"
-            if len(allc) > len(shown)
+            f" (of {len(chunks)} so far this episode; earlier chunks not shown)"
+            if len(chunks) > len(shown)
             else ""
         )
         + ". Travel is in cm, opening is 0 (shut) to 1 (open):",
         "chunk  steps        left cm  right cm   left open  right open   joint err L/R (rad)",
     ]
-    if rt:
+    if is_robotwin:
         lines[-1] = (
             "chunk steps     left hand moved (dx,dy,dz cm)  right hand moved (dx,dy,dz cm)  "
             "open L / R    policy grip cmd L / R    joint err L / R (rad)"
@@ -181,20 +181,23 @@ def _arm_pose_lines(tel, allc, active, other):
     return lines
 
 
-def _joint_state_lines(tel, allc):
+def _joint_state_lines(telemetry, chunks):
     lines = []
-    mj = tel.get("measured_joints_now") or {}
-    cmd = (allc[-1].get("cmd_end") if allc else None) or tel.get("joints_now")
+    measured = telemetry.get("measured_joints_now") or {}
+    command = (chunks[-1].get("cmd_end") if chunks else None) or telemetry.get("joints_now")
 
-    def _j(v):
-        return [round(float(x), 3) for x in v] if v else None
+    def rounded_joints(values):
+        return [round(float(value), 3) for value in values] if values else None
 
     lines.append("Joint state now (rad; 6 arm joints per arm, shoulder to wrist):")
-    lines.append(f"  measured   left {_j(mj.get('left'))}   right {_j(mj.get('right'))}")
-    if cmd and len(cmd) >= 14:
+    lines.append(
+        f"  measured   left {rounded_joints(measured.get('left'))}   "
+        f"right {rounded_joints(measured.get('right'))}"
+    )
+    if command and len(command) >= 14:
         lines.append(
-            f"  the policy's last command: left {_j(cmd[0:6])} grip {round(float(cmd[6]), 2)}   "
-            f"right {_j(cmd[7:13])} grip {round(float(cmd[13]), 2)}"
+            f"  the policy's last command: left {rounded_joints(command[0:6])} grip {round(float(command[6]), 2)}   "
+            f"right {rounded_joints(command[7:13])} grip {round(float(command[13]), 2)}"
         )
     lines.append(
         "  A large gap between measured and commanded joints is a tracking discrepancy; its cause needs additional evidence."

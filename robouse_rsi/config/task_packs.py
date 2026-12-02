@@ -1,5 +1,3 @@
-"""Pinned, optional task extensions; absent packs never trigger implicit downloads."""
-
 import hashlib
 import json
 import os
@@ -17,12 +15,11 @@ def descriptor(name="robodojo-shell"):
 
 def pack_root(name="robodojo-shell"):
     spec = descriptor(name)
-    default = (
-        external_assets() / "data/task-packs"
-        if os.environ.get("ROBOUSE_RSI_ASSETS") or (PROJECT_ROOT / ".git").exists()
-        else Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
-        / "robouse_rsi/task-packs"
-    )
+    if os.environ.get("ROBOUSE_RSI_ASSETS") or (PROJECT_ROOT / ".git").exists():
+        default = external_assets() / "data/task-packs"
+    else:
+        cache_root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+        default = cache_root / "robouse_rsi/task-packs"
     root = Path(os.environ.get("ROBOUSE_RSI_TASK_PACK_ROOT", default))
     return root.expanduser().absolute() / name / spec["revision"][:12]
 

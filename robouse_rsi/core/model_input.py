@@ -1,5 +1,3 @@
-"""Provider-independent structured generation input shared by context and services."""
-
 from typing import TypedDict
 
 

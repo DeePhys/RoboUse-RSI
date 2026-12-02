@@ -1,5 +1,3 @@
-"""Capability interaction facade over the canonical store and existing selectors."""
-
 from copy import deepcopy
 from uuid import uuid4
 
@@ -9,7 +7,7 @@ from robouse_rsi.context.memory.ingestion.interaction import prepare_interaction
 from robouse_rsi.context.memory.storage.units import MemoryStore
 from robouse_rsi.context.protocols.capabilities import CapabilityProtocol
 from robouse_rsi.context.protocols.encoding import encode_context
-from robouse_rsi.context.protocols.interaction import observation_resource
+from robouse_rsi.context.protocols.interaction import observation_resource, restore_observation
 from robouse_rsi.context.selection.trajectory import FullTrajectoryView
 
 
@@ -73,8 +71,6 @@ class ToolMemory:
 
     def read(self, start=0, limit=10, *, include_trace=False):
         """Read original evidence independently of the decision-time selector."""
-        from robouse_rsi.context.protocols.interaction import restore_observation
-
         if type(start) is not int or start < 0 or type(limit) is not int or limit < 1:
             raise ValueError("History requires a nonnegative start and positive limit")
         if type(include_trace) is not bool:

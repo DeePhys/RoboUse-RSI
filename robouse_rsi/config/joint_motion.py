@@ -1,5 +1,3 @@
-"""Per-executor joint timing and settling settings; no process environment state."""
-
 import math
 from dataclasses import dataclass
 

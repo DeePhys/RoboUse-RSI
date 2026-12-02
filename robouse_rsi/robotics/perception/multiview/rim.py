@@ -101,32 +101,34 @@ def rim_of(points: np.ndarray, p, side, outer: bool = False) -> tuple[Rim | None
     there, not the highest (a stack's bottom dish).  Returns (Rim, '') or (None, why)."""
     points = np.asarray(points, float).reshape(-1, 3)
     p = np.asarray(p, float)
-    zs = surface_under(points, p)
-    if zs is None:
+    surface_z = surface_under(points, p)
+    if surface_z is None:
         return None, "no surface found under it (too few depth points around it)"
     at = p
     for _ in range(2):
-        q, why = _dish_at(points, at, zs)
-        if q is None:
+        dish_points, why = _dish_at(points, at, surface_z)
+        if dish_points is None:
             return None, why
-        c, radius = _outline(q, at)
-        if float(np.max(np.hypot(q[:, 0] - at[0], q[:, 1] - at[1]))) < REACH_M - CELL_M:
+        center, radius = _outline(dish_points, at)
+        distance_from_seed = np.hypot(dish_points[:, 0] - at[0], dish_points[:, 1] - at[1])
+        if float(np.max(distance_from_seed)) < REACH_M - CELL_M:
             break
-        at = np.array(
-            [c[0], c[1], p[2]]
-        )  # it reaches the edge of what was looked at (a point near its rim)
+        # It reaches the edge of what was looked at (a point near its rim).
+        at = np.array([center[0], center[1], p[2]])
     if not RADIUS_RANGE[0] < radius < RADIUS_RANGE[1]:
         return None, f"what stands there is {200 * radius:.0f} cm across: not a dish"
-    q = q[
-        np.hypot(q[:, 0] - c[0], q[:, 1] - c[1]) < radius + EDGE_M
-    ]  # without what stands beside it
-    u = c - np.asarray(side, float)[:2]
-    if float(np.linalg.norm(u)) < 0.05:
+    # Exclude what stands beside the dish.
+    dish_points = dish_points[
+        np.hypot(dish_points[:, 0] - center[0], dish_points[:, 1] - center[1]) < radius + EDGE_M
+    ]
+    toward_center = center - np.asarray(side, float)[:2]
+    if float(np.linalg.norm(toward_center)) < 0.05:
         return None, "the hand's side is over the dish's middle"
-    u = u / float(np.linalg.norm(u))
-    rel = q[:, :2] - c
-    along, across = rel @ u, rel @ np.array([-u[1], u[0]])
-    strip = q[np.abs(across) < STRIP_M]
+    toward_center = toward_center / float(np.linalg.norm(toward_center))
+    rel = dish_points[:, :2] - center
+    along = rel @ toward_center
+    across = rel @ np.array([-toward_center[1], toward_center[0]])
+    strip = dish_points[np.abs(across) < STRIP_M]
     a_strip = along[np.abs(across) < STRIP_M]
     if len(strip) < 10:
         return None, (
@@ -138,18 +140,18 @@ def rim_of(points: np.ndarray, p, side, outer: bool = False) -> tuple[Rim | None
     top = float(np.percentile(strip[near, 2], 98))
     at_top = a_strip[near & (strip[:, 2] > top - TOP_M)]
     edge_along = float(np.percentile(at_top, 1)) if len(at_top) else outmost
-    height = top - zs
+    height = top - surface_z
     if not HEIGHT_RANGE[0] < height < HEIGHT_RANGE[1]:
         return None, f"its near rim stands {100 * height:.1f} cm over the surface: not a dish"
-    e = c + u * edge_along
+    edge_xy = center + toward_center * edge_along
     return Rim(
-        center=(float(c[0]), float(c[1])),
+        center=(float(center[0]), float(center[1])),
         radius=radius,
         top=top,
-        on_z=zs,
-        edge=(float(e[0]), float(e[1]), top),
-        toward=(float(u[0]), float(u[1])),
-        points=int(len(q)),
+        on_z=surface_z,
+        edge=(float(edge_xy[0]), float(edge_xy[1]), top),
+        toward=(float(toward_center[0]), float(toward_center[1])),
+        points=int(len(dish_points)),
     ), ""
 
 

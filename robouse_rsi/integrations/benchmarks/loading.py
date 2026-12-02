@@ -1,5 +1,3 @@
-"""Construct native environments only when a benchmark is selected."""
-
 import sys
 
 from robouse_rsi.config.benchmarks import BENCHMARKS as CATALOG

@@ -1,6 +1,3 @@
-"""Validate experiment recording independently of runtime storage."""
-
-
 def validate_recording(settings):
     if not isinstance(settings, dict) or set(settings) - {"mode", "primary", "dataset_root"}:
         raise ValueError("recording accepts only mode, primary and dataset_root")

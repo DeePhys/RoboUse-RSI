@@ -32,8 +32,6 @@
 #   * the suite tier is gone; `task_only/` holds JSON best-config records with
 #     their own schema instead of opaque audit/recipe pairs.
 
-"""The three memory-bank tools: validate, rebuild_index, merge_inbox."""
-
 from __future__ import annotations
 
 import fcntl

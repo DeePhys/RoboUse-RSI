@@ -1,5 +1,3 @@
-"""Annotate prepared examples through an injected model service."""
-
 import json
 import os
 import re

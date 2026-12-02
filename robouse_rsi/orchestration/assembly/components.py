@@ -1,5 +1,3 @@
-"""An assembled method contains dependencies, not another execution loop."""
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any

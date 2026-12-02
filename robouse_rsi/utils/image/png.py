@@ -1,12 +1,10 @@
-"""Dependency-free RGB PNG file encoding."""
-
 import struct
+import zlib
 from pathlib import Path
 
 
 def write_png(path: Path, rows) -> None:
     """Write a PNG with zero dependencies (rows is an HxWx3 nested list)."""
-    import zlib
 
     h = len(rows)
     w = len(rows[0])

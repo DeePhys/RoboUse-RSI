@@ -1,5 +1,4 @@
-"""Migrated cells and process transport, with explicit model/physics/SAM3 test doubles."""
-
+import copy
 import json
 import os
 import socket
@@ -97,8 +96,10 @@ class FakeEnv:
     """Joint-target test environment; does not simulate manipulation or grant task success."""
 
     def __init__(self, limit=50):
-        self.take_action_cnt, self.env_seeds = [0], [3]
-        self.step_lim, self.eval_seed = limit, 2
+        self.take_action_cnt = [0]
+        self.env_seeds = [3]
+        self.step_lim = limit
+        self.eval_seed = 2
         self.control_freq = 25
         self.success = [True]
         self.state = {key: np.zeros(size) for key, size in ACTION.items()}
@@ -554,9 +555,9 @@ def test_failed_http_exchange_preserves_provider_body_without_a_training_target(
     from robouse_rsi.runtime.recording import ExperimentRecorder
 
     recorder = ExperimentRecorder(tmp_path / "provider-error", {"recording": {"primary": "logs"}})
-    ep = recorder.episode()
+    episode = recorder.episode()
     body = {"error": {"code": "insufficient_quota", "message": "test quota error"}}
-    with ep.scope():
+    with episode.scope():
         status, response = recorded_transport(None, lambda *_: (429, body))(
             "http://local-test.invalid/v1/chat/completions",
             {"model": "test", "messages": [{"role": "user", "content": "test"}]},
@@ -566,7 +567,7 @@ def test_failed_http_exchange_preserves_provider_body_without_a_training_target(
     rows = list(events(recorder.root, category="llm", resolve=True))
     assert next(r["data"]["body"] for r in rows if r["event"] == "response.received") == body
     assert dialogue(rows, {})["training"]["eligible"] is False
-    ep.finish("infrastructure_error")
+    episode.finish("infrastructure_error")
     recorder.finish("infrastructure_error")
     recorder.close()
 
@@ -638,7 +639,8 @@ def test_cells_delegate_policy_across_process_and_export_instructions(
 
     class Policy:
         def __init__(self):
-            self.inputs, self.resets = [], 0
+            self.inputs = []
+            self.resets = 0
 
         def reset(self):
             self.resets += 1
@@ -722,7 +724,6 @@ def test_cells_delegate_policy_across_process_and_export_instructions(
         assert "Pick up the test object" in json.dumps(requests[1]["messages"])
     # A runtime label alone is insufficient: reject unobserved/different code
     # and a detached execution receipt even when images/actions still exist.
-    import copy
 
     from robouse_rsi.runtime.datasets.instructions import align_instructions
     from robouse_rsi.runtime.datasets.robot import training_frames, transitions

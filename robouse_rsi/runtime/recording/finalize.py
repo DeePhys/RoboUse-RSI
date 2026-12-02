@@ -1,5 +1,3 @@
-"""Finalize run media and training products after the durable writer closes."""
-
 import json
 import warnings
 from pathlib import Path

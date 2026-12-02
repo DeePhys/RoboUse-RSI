@@ -1,5 +1,3 @@
-"""Chat connection assembly and replica routing outside detection logic."""
-
 import os
 import time
 from contextlib import contextmanager

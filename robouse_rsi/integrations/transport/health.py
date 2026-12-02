@@ -1,5 +1,3 @@
-"""Bounded HTTP readiness checks, without process ownership or launch policy."""
-
 from urllib.error import URLError
 from urllib.request import urlopen
 

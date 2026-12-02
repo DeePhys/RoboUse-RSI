@@ -1,5 +1,3 @@
-"""Check draft provenance before either code or model output can reach storage."""
-
 import jsonschema
 
 from robouse_rsi.context.protocols.layered_files import LayeredFileProtocol, safe_name

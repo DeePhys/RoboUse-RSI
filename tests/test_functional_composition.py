@@ -1,5 +1,3 @@
-"""Named responsibilities compile to real calls, typed extensions and shared effects."""
-
 from copy import deepcopy
 from types import SimpleNamespace
 

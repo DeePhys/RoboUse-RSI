@@ -1,5 +1,3 @@
-"""Context presentation settings; environment compatibility is resolved outside renderers."""
-
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path

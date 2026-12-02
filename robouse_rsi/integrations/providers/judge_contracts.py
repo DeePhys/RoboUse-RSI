@@ -1,5 +1,3 @@
-"""Single-image judge service requests and response envelopes."""
-
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TypedDict

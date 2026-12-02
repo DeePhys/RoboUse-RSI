@@ -1,5 +1,3 @@
-"""Reviewer YAML reaches the native loop using only in-process test services."""
-
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -172,9 +170,7 @@ def test_reviewer_yaml_applies_history_schedule_budget_and_one_shot(tmp_path, ru
         == recorded
     )
     assert (
-        __import__("yaml").safe_load((output / "config.yaml").read_text())["bindings"]["judge"][
-            "service"
-        ]
+        yaml.safe_load((output / "config.yaml").read_text())["bindings"]["judge"]["service"]
         == "reviewer"
     )
 

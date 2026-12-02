@@ -100,11 +100,15 @@ def main(argv=None) -> int:
         group.add_argument("operation", choices=GROUPS[args.command])
         group.add_argument("arguments", nargs=argparse.REMAINDER)
         selected = group.parse_args(args.arguments)
-        module, arguments = GROUPS[args.command][selected.operation], selected.arguments
+        command_target = GROUPS[args.command][selected.operation]
+        arguments = selected.arguments
     else:
-        module, arguments = COMMANDS[args.command], args.arguments
-    module, handler = module.split(":", 1)
-    return getattr(import_module("robouse_rsi.cli.commands." + module), handler)(arguments) or 0
+        command_target = COMMANDS[args.command]
+        arguments = args.arguments
+    module_name, handler_name = command_target.split(":", 1)
+    command_module = import_module("robouse_rsi.cli.commands." + module_name)
+    handler = getattr(command_module, handler_name)
+    return handler(arguments) or 0
 
 
 if __name__ == "__main__":

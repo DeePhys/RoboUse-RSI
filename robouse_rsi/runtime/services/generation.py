@@ -1,5 +1,3 @@
-"""Schema-checked model calls, usable without an Agent or workflow."""
-
 from robouse_rsi.utils.validation.schema import validate_json_result
 
 

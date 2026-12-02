@@ -1,5 +1,3 @@
-"""Configuration isolation, validation and real lightweight launch integration."""
-
 import json
 import subprocess
 import sys
@@ -24,11 +22,11 @@ def recipe(tmp_path, data):
 
 def test_yaml_and_json_load_same_mapping(tmp_path):
     value = {"command": "icl", "arguments": ["align_blocks"], "options": {"shots": 0}}
-    y = recipe(tmp_path, value)
-    j = tmp_path / "launch.json"
-    j.write_text(json.dumps(value))
-    assert load_mapping(y) == load_mapping(j)
-    assert LaunchConfig.load(y) == LaunchConfig.load(j)
+    yaml_path = recipe(tmp_path, value)
+    json_path = tmp_path / "launch.json"
+    json_path.write_text(json.dumps(value))
+    assert load_mapping(yaml_path) == load_mapping(json_path)
+    assert LaunchConfig.load(yaml_path) == LaunchConfig.load(json_path)
 
 
 def test_bundled_launch_config_from_external_method(tmp_path, monkeypatch):

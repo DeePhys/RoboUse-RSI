@@ -1,5 +1,3 @@
-"""Bind and freeze existing knowledge formats without selecting a method."""
-
 import json
 import shutil
 from collections.abc import Mapping

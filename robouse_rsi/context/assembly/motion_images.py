@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""RGB camera presentation for RoboProbe (no channel swap at decoding)."""
-
 from __future__ import annotations
 
 import base64

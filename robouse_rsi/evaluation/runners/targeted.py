@@ -103,22 +103,7 @@ TEST_LAYOUT_STYLE_PAIRS = {(1, 1), (2, 2), (4, 4), (6, 9), (7, 10)}
 
 def validate_config(cfg: RemoteEvalConfig) -> None:
     """Validate the remote rollout settings and the limits for targeted branch collection."""
-    if cfg.task_name not in TASK_MAX_STEPS:
-        raise ValueError(f"unsupported official RoboCasa task: {cfg.task_name!r}")
-    if cfg.num_trials_per_task < 1:
-        raise ValueError("num_trials_per_task must be positive")
-    if cfg.query_seed_stride < 0:
-        raise ValueError("query_seed_stride must be non-negative")
-    if cfg.num_queries_best_of_n != 1:
-        raise ValueError("sequential Rethink collection requires num_queries=1")
-    if cfg.chunk_size < 1:
-        raise ValueError("chunk_size must be positive")
-    if not 1 <= cfg.num_open_loop_steps <= cfg.chunk_size:
-        raise ValueError("num_open_loop_steps must be between 1 and chunk_size")
-    if cfg.env_img_res != 224:
-        raise ValueError("the current RPC protocol requires env_img_res=224")
-    if not cfg.run_id or len(_request_id(cfg.run_id, 0, 0)) > 128:
-        raise ValueError("run_id is empty or too long for auditable RPC request IDs")
+    robocasa_batch.validate_config(cfg)
     if cfg.targeted_branches < 1:
         raise ValueError("targeted_branches must be positive")
     if not 1 <= cfg.max_positive_branches_per_anchor <= cfg.targeted_branches:

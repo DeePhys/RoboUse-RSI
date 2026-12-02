@@ -1,5 +1,3 @@
-"""Inspectable episode-local plans, facts and verification history."""
-
 import json
 
 from robouse_rsi.utils.io.json import atomic_json
@@ -8,7 +6,9 @@ from robouse_rsi.utils.serialization import plain
 
 class PlanRecorder:
     def __init__(self, root, services, event_name):
-        self.root, self.services, self.event_name = root, services, event_name
+        self.root = root
+        self.services = services
+        self.event_name = event_name
 
     def __call__(self, state):
         root, services = self.root, self.services

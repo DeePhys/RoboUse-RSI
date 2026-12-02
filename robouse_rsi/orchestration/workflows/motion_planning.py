@@ -1,6 +1,3 @@
-"""Observe, compile a tool decision, execute its path, then check fresh feedback."""
-
-
 class MotionPlanningWorkflow:
     context_kind = "motion_planning"
 

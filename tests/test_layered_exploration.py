@@ -1,5 +1,5 @@
-"""Behavioral checks for memory-guided execution and experience publication."""
-
+import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -359,8 +359,6 @@ def test_strict_schema_roundtrip_optional_nested_tool_arguments():
 
 
 def exploration_fixture(tmp_path, reflect):
-    import re
-
     from robouse_rsi.core.services import AdapterRegistry
     from robouse_rsi.runtime.services.objects import ObjectAdapter
 
@@ -551,7 +549,6 @@ def test_harness_recipe_runs_exploration_freezes_and_reuses_experience(
 
 def test_reference_memory_and_projection_golden_values():
     """Expected results were generated from pinned upstream functions, not this port."""
-    import json
 
     import numpy as np
 
@@ -568,8 +565,6 @@ def test_reference_memory_and_projection_golden_values():
 
 
 def test_evidence_attaches_images_once_and_preserves_camera_references():
-    import json
-
     import numpy as np
 
     from robouse_rsi.context.assembly.evidence import encode_evidence
@@ -617,8 +612,6 @@ def test_host_resource_paths_do_not_depend_on_simulator_working_directory(tmp_pa
 
 
 def test_artifacts_are_lossless_and_deduplicate_camera_pixels(tmp_path):
-    import json
-
     import numpy as np
 
     from robouse_rsi.runtime.artifacts import ArtifactStore
@@ -646,8 +639,6 @@ def test_launch_preserves_virtualenv_interpreter_symlink(tmp_path):
 
 
 def test_successful_recipe_keeps_its_external_image_resources(tmp_path):
-    import json
-
     import numpy as np
 
     from robouse_rsi.runtime.artifacts import ArtifactStore

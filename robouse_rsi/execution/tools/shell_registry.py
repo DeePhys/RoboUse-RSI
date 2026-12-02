@@ -1,5 +1,3 @@
-"""Load unchanged TOOL definitions and execute the public robo protocol."""
-
 import importlib.util
 import sys
 from pathlib import Path
@@ -15,7 +13,7 @@ from robouse_rsi.utils.serialization import plain
 
 def _return_home(api, selected_arm):
     tags = ["left", "right"] if selected_arm == "both" else [selected_arm]
-    seqs = {
+    trajectories = {
         tag: motion.time_path(
             np.stack([api.arm(tag).joints(), api.arm(tag).home_joints]),
             settings=api.motion_settings,
@@ -24,7 +22,7 @@ def _return_home(api, selected_arm):
         if np.max(np.abs(api.arm(tag).joints() - api.arm(tag).home_joints))
         > api.motion_settings.settle_tolerance
     }
-    alive = api.run(seqs)
+    alive = api.run(trajectories)
     for _ in range(api.motion_settings.settle_max_steps):
         if not alive or all(
             np.max(np.abs(api.arm(tag).joints() - api.arm(tag).home_joints))
@@ -81,19 +79,18 @@ class Registry:
             self.source["import_adapter"] = self._task_imports.provenance()
         self.commands = {}
         self.descriptors = base_commands()
-        manuals = [
-            (self.root / "interface/INTERFACE.md").read_text()
-            if self.root is not None
-            else (Path(__file__).parents[2] / "config/prompts/shell_interface.md").read_text()
-        ]
-        for resources in profile(execution_root, task):
-            directory = resources
+        if self.root is not None:
+            manual_path = self.root / "interface/INTERFACE.md"
+        else:
+            manual_path = Path(__file__).parents[2] / "config/prompts/shell_interface.md"
+        manuals = [manual_path.read_text()]
+        for directory in profile(execution_root, task):
             module_name = f"_robouse_rsi_tool_{base_task(task)}_{directory.name}"
             spec = importlib.util.spec_from_file_location(module_name, directory / "tool.py")
             module = importlib.util.module_from_spec(spec)
             sys.modules[module_name] = module
             spec.loader.exec_module(module)
-            manuals.append((resources / "interface.md").read_text())
+            manuals.append((directory / "interface.md").read_text())
             for command in module.TOOL["commands"]:
                 name = command["name"]
                 if name in self.descriptors:

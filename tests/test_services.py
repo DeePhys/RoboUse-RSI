@@ -1,5 +1,6 @@
 import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import Mock, patch
 
 import pytest
@@ -420,8 +421,6 @@ def test_mutable_profiles_are_isolated_from_adapter_changes():
 
 
 def test_thread_bound_environment_rejects_worker_thread():
-    from concurrent.futures import ThreadPoolExecutor
-
     adapter = ObjectAdapter({"observe": lambda _: None}, thread_bound=True)
     with ThreadPoolExecutor(1) as pool:
         future = pool.submit(adapter.call, "observe", None, {}, None)

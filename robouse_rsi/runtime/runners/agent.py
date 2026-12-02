@@ -1,5 +1,3 @@
-"""Bounded decision/tool loop. One owner executes, cancellation is cooperative."""
-
 from collections.abc import Callable, Mapping
 from copy import deepcopy
 from threading import Event, get_ident

@@ -1,5 +1,3 @@
-"""Run isolated trials and transfer explicit knowledge through an outer workflow."""
-
 from copy import deepcopy
 from dataclasses import asdict
 from importlib.metadata import entry_points
@@ -85,7 +83,8 @@ class CampaignRunner:
         self.knowledge = CampaignKnowledge(
             self.output / "knowledge", config.get("knowledge", {}), providers=knowledge_providers
         )
-        self.results, self.publications = [], []
+        self.results = []
+        self.publications = []
         self.completed = set()
         self.started = False
         # Validate every stage before making a service connection or modifying output.
@@ -214,15 +213,16 @@ class CampaignRunner:
     def freeze(self, name):
         if not self.started or self.cancelled():
             raise RuntimeError("Campaign not running")
-        if not any(s.get("freeze") == name for s in self.stages):
+        if not any(stage.get("freeze") == name for stage in self.stages):
             raise ValueError("Freeze must be declared in campaign")
         result = self.knowledge.freeze(name)
         result["sources"] = [
-            r.directory
-            for r in self.results
+            trial.directory
+            for trial in self.results
             if any(
-                s["name"] == r.stage and s.get("knowledge") == {"name": name, "access": "write"}
-                for s in self.stages
+                stage["name"] == trial.stage
+                and stage.get("knowledge") == {"name": name, "access": "write"}
+                for stage in self.stages
             )
         ]
         self.publications.append(result)
@@ -230,23 +230,25 @@ class CampaignRunner:
         return result
 
     def finish(self):
-        tests = [
-            r
-            for r in self.results
+        evaluation_trials = [
+            trial
+            for trial in self.results
             if any(
-                s["name"] == r.stage and s.get("knowledge", {}).get("access") == "read"
-                for s in self.stages
+                stage["name"] == trial.stage and stage.get("knowledge", {}).get("access") == "read"
+                for stage in self.stages
             )
         ]
-        scored = [r for r in tests if r.success is not None]
+        scored = [trial for trial in evaluation_trials if trial.success is not None]
         return self.save(
             "cancelled" if self.cancelled() else "completed",
             evaluation={
-                "trials": len(tests),
+                "trials": len(evaluation_trials),
                 "scored": len(scored),
-                "unscored": len(tests) - len(scored),
-                "successes": sum(r.success for r in scored),
-                "success_rate": sum(r.success for r in scored) / len(scored) if scored else None,
+                "unscored": len(evaluation_trials) - len(scored),
+                "successes": sum(trial.success for trial in scored),
+                "success_rate": sum(trial.success for trial in scored) / len(scored)
+                if scored
+                else None,
             },
         )
 

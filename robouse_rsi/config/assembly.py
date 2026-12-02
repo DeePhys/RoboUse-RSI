@@ -1,5 +1,3 @@
-"""Validate optional Python assembly without constructing runtime resources."""
-
 from robouse_rsi.utils.plugins import load_factory
 
 

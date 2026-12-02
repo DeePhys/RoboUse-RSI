@@ -1,5 +1,3 @@
-"""Create reproducible trial inputs and execute independent ICL episodes."""
-
 import hashlib
 import json
 import os

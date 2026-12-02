@@ -1,5 +1,3 @@
-"""Episode-scoped execution component. The caller owns the environment lifetime."""
-
 from dataclasses import dataclass
 from typing import Any
 

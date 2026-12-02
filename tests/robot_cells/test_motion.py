@@ -1,16 +1,9 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""Speed profiles of the motion planner (motion/ik.py): v1 is R0's, v2 is faster mid-motion and places
-a line's actions by cost (none past a limit), v3 also starts and stops an empty hand faster.  And the
-driver's notes: a BLOCKED note names the other arm when it is pushed, a dry run warns when it is close,
-an open that stops short says why, a target too low says how low it can go.  And the angles: left-out
-ones keep those last asked for, the half-turn of an empty gripper only pointing down, printing folded
-from 80 degrees, and a motion that asks for no other angles keeps the exact rotation (folded angles
-lose the tilt)."""
-
 from __future__ import annotations
 
 import dataclasses
 import math
+import pickle
 
 import numpy as np
 import pytest
@@ -475,8 +468,6 @@ def test_open_that_stops_short_says_why():
 
 
 def test_status_names_its_arms():
-    import pickle
-
     from robouse_rsi.core.robot_results import ArmStatus, Status
 
     arm = {

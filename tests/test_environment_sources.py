@@ -1,5 +1,3 @@
-"""Installation must preserve working copies while reusing the pinned dependency."""
-
 import importlib.util
 import subprocess
 from pathlib import Path

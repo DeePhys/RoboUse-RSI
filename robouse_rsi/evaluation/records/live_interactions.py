@@ -1,5 +1,3 @@
-"""Incremental UI views over canonical interaction files, without disk projections."""
-
 from __future__ import annotations
 
 import base64

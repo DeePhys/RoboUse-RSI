@@ -1,5 +1,3 @@
-"""Stable internal memory contract; no LLM message or benchmark runtime types."""
-
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal

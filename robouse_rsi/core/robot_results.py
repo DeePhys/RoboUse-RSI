@@ -60,10 +60,13 @@ class Move:
         return self.reached and not self.blocked and not self.dropped
 
     def __repr__(self) -> str:
-        p, y, r = self.angles
-        pose = f"{_xyz(self.at)} pitch {_deg(p)} yaw {_deg(y)} roll {_deg(r)}"
-        tp, ty, tr = self.target_angles
-        goal = f"{_xyz(self.target)} pitch {_deg(tp)} yaw {_deg(ty)} roll {_deg(tr)}"
+        pitch, yaw, roll = self.angles
+        pose = f"{_xyz(self.at)} pitch {_deg(pitch)} yaw {_deg(yaw)} roll {_deg(roll)}"
+        target_pitch, target_yaw, target_roll = self.target_angles
+        goal = (
+            f"{_xyz(self.target)} pitch {_deg(target_pitch)} "
+            f"yaw {_deg(target_yaw)} roll {_deg(target_roll)}"
+        )
         left = "" if self.steps_left is None else f"  [{self.steps_left} steps left]"
         if self.dry_run:
             head = f"Move {self.arm} (dry run): " + (
@@ -137,16 +140,22 @@ class Homing:
 
     @property
     def ok(self) -> bool:
-        return all(d <= 10.0 and t <= 3.0 for d, t in self.arms.values()) and not self.dropped
+        return (
+            all(
+                distance_mm <= 10.0 and turn_deg <= 3.0
+                for distance_mm, turn_deg in self.arms.values()
+            )
+            and not self.dropped
+        )
 
     def __repr__(self) -> str:
         left = "" if self.steps_left is None else f"  [{self.steps_left} steps left]"
         parts = []
-        for arm, (d, t) in self.arms.items():
+        for arm, (distance_mm, turn_deg) in self.arms.items():
             parts.append(
                 f"{arm} home"
-                if d <= 10.0 and t <= 3.0
-                else f"{arm} {d:.0f} mm / {t:.0f}° from home"
+                if distance_mm <= 10.0 and turn_deg <= 3.0
+                else f"{arm} {distance_mm:.0f} mm / {turn_deg:.0f}° from home"
             )
         lines = ["Home: " + ", ".join(parts) + f"  {self.steps} steps{left}"]
         lines += [f"  note: {n}" for n in self.notes]
@@ -360,15 +369,14 @@ class ArmStatus:
         return self.at
 
     def __repr__(self) -> str:
-        p, y, r = self.angles
+        pitch, yaw, roll = self.angles
         if self.goal <= 0.05:
-            grip = (
-                "closed, holding"
-                if self.holding
-                else "closed fully (empty, or something thin)"
-                if self.holding is not None
-                else "closed, but the fingers stayed about fully open (blocked?)"
-            )
+            if self.holding:
+                grip = "closed, holding"
+            elif self.holding is not None:
+                grip = "closed fully (empty, or something thin)"
+            else:
+                grip = "closed, but the fingers stayed about fully open (blocked?)"
         else:
             grip = f"open {self.gripper:.2f}"
         home = (
@@ -377,7 +385,7 @@ class ArmStatus:
             else f"{100 * self.home_dist_m:.0f} cm / {self.home_turn_deg:.0f}° from home"
         )
         return (
-            f"{self.arm}: {self.point} {_xyz(self.at)} pitch {_deg(p)} yaw {_deg(y)} roll {_deg(r)}  "
+            f"{self.arm}: {self.point} {_xyz(self.at)} pitch {_deg(pitch)} yaw {_deg(yaw)} roll {_deg(roll)}  "
             f"gripper {grip}  ({home})"
         )
 

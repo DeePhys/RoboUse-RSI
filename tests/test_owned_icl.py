@@ -1,5 +1,3 @@
-"""Owned ICL pipeline: dependency boundary, actions, transport and partial feedback."""
-
 import ast
 import json
 import subprocess

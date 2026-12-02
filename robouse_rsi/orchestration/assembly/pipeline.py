@@ -1,5 +1,3 @@
-"""Construct pipeline algorithms from validated declarative configuration."""
-
 from collections.abc import Mapping
 
 from robouse_rsi.context.assembly.strategies import DirectContextStrategy, ICLContextStrategy

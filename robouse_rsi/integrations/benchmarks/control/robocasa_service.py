@@ -1,5 +1,3 @@
-"""Native robocasa_service motion; runtime supplies execution budgets and method-policy hooks."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -155,9 +153,8 @@ class RoboCasaMotionMixin:
             self._refresh_observation()
             rv = residual()
             now = float(np.linalg.norm(rv))
-            if (
-                now > last * 0.95
-            ):  # not converging: blocked by structure or at a joint limit, stop rotating
+            # Stop when the residual no longer shrinks appreciably.
+            if now > last * 0.95:
                 last = min(last, now)
                 break
             last = now
@@ -303,9 +300,9 @@ class RoboCasaMotionMixin:
         """
         self._require_env()
         self._spend_action("move_base")
-        c = np.clip(np.asarray(cmd, dtype=np.float64).reshape(4), -BASE_MAX_CMD, BASE_MAX_CMD)
-        n = int(np.clip(int(steps), 1, BASE_MAX_STEPS))
-        out = self._primitive_driver().move_base(c, steps=n)
+        command = np.clip(np.asarray(cmd, dtype=np.float64).reshape(4), -BASE_MAX_CMD, BASE_MAX_CMD)
+        step_count = int(np.clip(int(steps), 1, BASE_MAX_STEPS))
+        out = self._primitive_driver().move_base(command, steps=step_count)
         self._refresh_observation()
         return self._finish_action({**out, "step_count": int(self._step_count)})
 

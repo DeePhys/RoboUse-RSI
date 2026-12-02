@@ -7,8 +7,6 @@ from pathlib import Path
 
 
 def main():
-    from robouse_rsi.integrations.roboscope.policy import serve_policy
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--socket", default=os.environ.get("ROBOSCOPE_INFERENCE_SOCKET"))
@@ -18,6 +16,9 @@ def main():
     args = parser.parse_args()
     if not args.socket:
         parser.error("--socket or ROBOSCOPE_INFERENCE_SOCKET is required")
+
+    from robouse_rsi.integrations.roboscope.policy import serve_policy
+
     serve_policy(json.loads(args.config.read_text()), args.socket, preload=args.load)
 
 

@@ -1,5 +1,3 @@
-"""Reproduction routing must preserve official semantics and reject silent overrides."""
-
 from unittest.mock import patch
 
 import pytest

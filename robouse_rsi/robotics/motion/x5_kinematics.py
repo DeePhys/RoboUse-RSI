@@ -363,24 +363,37 @@ def best_solution(
     no seed reaches the target, the closest miss is returned (``ok`` False).
     """
 
-    cur = np.array(current, dtype=float)
-    seeds = [cur]
-    for d in (math.pi, -math.pi):
-        s = cur.copy()
-        s[5] = s[5] + d
-        if JOINT_LIMITS[5][0] <= s[5] <= JOINT_LIMITS[5][1]:
-            seeds.append(s)
-    seeds.extend(np.array(s, dtype=float) for s in extra_seeds)
+    current_joints = np.array(current, dtype=float)
+    seeds = [current_joints]
+    for wrist_turn in (math.pi, -math.pi):
+        seed = current_joints.copy()
+        seed[5] += wrist_turn
+        if JOINT_LIMITS[5][0] <= seed[5] <= JOINT_LIMITS[5][1]:
+            seeds.append(seed)
+    seeds.extend(np.array(seed, dtype=float) for seed in extra_seeds)
     rng = np.random.default_rng(0)
-    seeds.extend(cur + rng.normal(0.0, 0.6, size=6) for _ in range(6))
-    good, misses = [], []
-    for s in seeds:
-        res = solve(arm, target, s, offset=offset, **kwargs)
-        (good if res.ok and not res.collides else misses).append(res)
+    seeds.extend(current_joints + rng.normal(0.0, 0.6, size=6) for _ in range(6))
+    good = []
+    misses = []
+    for seed in seeds:
+        result = solve(arm, target, seed, offset=offset, **kwargs)
+        if result.ok and not result.collides:
+            good.append(result)
+        else:
+            misses.append(result)
     if good:
         weights = np.array([2.0, 2.0, 1.5, 1.0, 1.0, 0.5])
-        return min(good, key=lambda r: float(np.sum(weights * np.abs(np.array(r.q) - cur))))
-    return min(misses, key=lambda r: (r.collides, r.pos_err_m + 0.1 * math.radians(r.rot_err_deg)))
+        return min(
+            good,
+            key=lambda result: float(np.sum(weights * np.abs(np.array(result.q) - current_joints))),
+        )
+    return min(
+        misses,
+        key=lambda result: (
+            result.collides,
+            result.pos_err_m + 0.1 * math.radians(result.rot_err_deg),
+        ),
+    )
 
 
 def slerp(a: np.ndarray, b: np.ndarray, t: float) -> np.ndarray:

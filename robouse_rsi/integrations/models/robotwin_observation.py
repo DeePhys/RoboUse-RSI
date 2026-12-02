@@ -1,5 +1,3 @@
-"""RoboTwin observation to the Pi0.5 policy request protocol."""
-
 from collections.abc import Mapping
 from typing import Any
 

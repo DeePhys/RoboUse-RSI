@@ -1,16 +1,17 @@
-"""Own the benchmark's steppable runtime and run the configured RoboUse-RSI method."""
-
 import os
 import sys
 from pathlib import Path
 
+from robouse_rsi.config.benchmark_runtime import validate_runtime
+from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.experiment import experiment_identity
 from robouse_rsi.integrations.benchmarks.robodojo.steppable import Environment, create_native
+from robouse_rsi.runtime.artifacts import ArtifactStore
 from robouse_rsi.runtime.hosts.kit_args import isolated_kit_arguments
+from robouse_rsi.runtime.launch.run_paths import run_directory
 
 
 def run_from_options(args):
-    from robouse_rsi.config.benchmark_runtime import validate_runtime
-
     validate_runtime()
     if not args.capture_only and (args.rollout != "agent" or args.agent_config is None):
         raise ValueError("Steppable backend requires an agent workflow configuration")
@@ -21,10 +22,6 @@ def run_from_options(args):
     config = args.agent_config.resolve() if args.agent_config is not None else None
     experiment = None
     if not args.capture_only:
-        from robouse_rsi.config.documents import load_mapping
-        from robouse_rsi.config.experiment import experiment_identity
-        from robouse_rsi.runtime.launch.run_paths import run_directory
-
         naming_config = load_mapping(config)
         experiment = {
             **naming_config.get("experiment", {}),
@@ -58,8 +55,6 @@ def run_from_options(args):
     try:
         environment.reset()
         if args.capture_only:
-            from robouse_rsi.runtime.artifacts import ArtifactStore
-
             ArtifactStore(output).write("observation.json", environment.get_obs())
             return 0
         from robouse_rsi.runtime.hosts.robodojo_agent import run

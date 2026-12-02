@@ -1,8 +1,8 @@
-"""Keep startup failures out; recover complete executed chunks before later errors."""
-
 import fcntl
 import json
 from pathlib import Path
+
+from robouse_rsi.utils.io.json import atomic_json
 
 
 def execution_skip_reason(result, directory=None):
@@ -39,8 +39,6 @@ def has_samples(data):
 
 def mark_skipped(root, manifest, reason):
     """Caller holds the run lock; preserve all source interactions and attachments."""
-    from robouse_rsi.utils.io.json import atomic_json
-
     if manifest.get("dataset_store"):
         raise ValueError("Ineligible dataset already published; remove its contribution first")
     manifest["recording"]["training_export"] = {"status": "skipped", "reason": reason}

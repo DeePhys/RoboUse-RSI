@@ -1,7 +1,5 @@
 # Adapted from RoboDojo (MIT), commit f57e1633ffed59761bc8e568cfe7530c4b33381c.
 # Copyright (c) 2026 RoboDojo Contributors. See licenses/RoboDojo-MIT.txt.
-"""Capture and validate public observations without modifying benchmark sources."""
-
 import os
 from copy import deepcopy
 

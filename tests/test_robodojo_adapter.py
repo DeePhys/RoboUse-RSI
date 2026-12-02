@@ -1,5 +1,3 @@
-"""Owned integration works without modifying benchmark source or native classes."""
-
 import importlib.util
 import subprocess
 from pathlib import Path

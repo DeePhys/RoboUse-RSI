@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""One RGB-to-prompt encoding path for TRAIN and live camera observations."""
-
 from robouse_rsi.config.image_profiles import (
     TRIPTYCH_CAMERA_ORDER,
     TRIPTYCH_PANEL_SIZE_WH,

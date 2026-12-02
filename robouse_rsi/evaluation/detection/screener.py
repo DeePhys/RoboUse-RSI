@@ -1,5 +1,3 @@
-"""Risk screening with injected model inference; no endpoint or process ownership."""
-
 import re
 
 from robouse_rsi.config.detection import ScreeningSettings
@@ -11,17 +9,17 @@ _WIDTH_FIELD = 4
 
 
 def rule_hit(telemetry_text: str, task: str = "", *, settings=ScreeningSettings()) -> bool:
-    """PnP* tasks: some width(mm) among the newest settings.rule_rows chunks of the table is < 12. Other tasks: always False."""
-    if not (settings.task_name or task).startswith("PnP"):
+    """Flag recent narrow-gripper readings for pick-and-place tasks."""
+    task_name = settings.task_name or task
+    if not task_name.startswith("PnP"):
         return False
+    # Mug-handle grasps are narrow, so they use a lower empty-gripper threshold.
+    empty_width = settings.mug_empty_mm if "Mug" in task_name else settings.empty_mm
     rows = [line for line in telemetry_text.splitlines() if re.match(r"^\d+\s+\d+-\d+", line)]
     for line in rows[-settings.rule_rows :]:
         try:
-            if float(_BRACKETED.sub(" ", line).split()[_WIDTH_FIELD]) < (
-                settings.mug_empty_mm
-                if "Mug" in (settings.task_name or task)
-                else settings.empty_mm
-            ):  # mug-handle grasps read 6-12 mm, so for mug tasks only below 4 mm counts as empty
+            width = float(_BRACKETED.sub(" ", line).split()[_WIDTH_FIELD])
+            if width < empty_width:
                 return True
         except (ValueError, IndexError):
             pass

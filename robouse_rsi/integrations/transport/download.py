@@ -1,5 +1,3 @@
-"""Resumable public artifact download with explicit proxy policy and hash checks."""
-
 import hashlib
 import os
 import time

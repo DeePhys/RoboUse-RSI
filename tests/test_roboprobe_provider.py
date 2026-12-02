@@ -1,11 +1,11 @@
-"""RoboProbe component regression tests migrated with their algorithms."""
-
 from __future__ import annotations
 
 import base64
 import io
 import json
 import os
+import time
+import traceback
 from types import SimpleNamespace
 
 import numpy as np
@@ -761,11 +761,11 @@ def test_the_last_key_failing_authentication_still_ends_the_run(monkeypatch):
     which has to surface as a provider failure rather than as an episode that
     quietly did nothing.
     """
-    monkeypatch.setattr(
-        AzureAgentClient,
-        "_azure_complete",
-        lambda self, messages, tools: (_ for _ in ()).throw(_HTTPError(401)),
-    )
+
+    def reject_authentication(self, messages, tools):
+        raise _HTTPError(401)
+
+    monkeypatch.setattr(AzureAgentClient, "_azure_complete", reject_authentication)
     client = AzureAgentClient.from_env(
         _env({"OPENAI_API_KEY": "primary", "OPENAI_API_KEY_BACKUP": "spare"})
     )
@@ -775,8 +775,6 @@ def test_the_last_key_failing_authentication_still_ends_the_run(monkeypatch):
 
 
 def test_azure_complete_401_traceback_suppresses_provider_secret(monkeypatch):
-    import traceback
-
     secret = "sk-leaked-key-material-abc123"
     provider_message = f"Incorrect API key provided: {secret}"
 
@@ -1115,16 +1113,13 @@ def test_classify_openai_error_maps_http_400_content_filter_to_capability_failur
 
 
 def test_azure_client_surfaces_http_400_content_filter_as_capability_failure(monkeypatch):
-    monkeypatch.setattr(
-        AzureAgentClient,
-        "_azure_complete",
-        lambda self, messages, tools: (_ for _ in ()).throw(
-            _HTTPError(
-                400,
-                body={"error": {"code": "content_filter", "message": "prompt blocked"}},
-            )
-        ),
-    )
+    def reject_content(self, messages, tools):
+        raise _HTTPError(
+            400,
+            body={"error": {"code": "content_filter", "message": "prompt blocked"}},
+        )
+
+    monkeypatch.setattr(AzureAgentClient, "_azure_complete", reject_content)
     client = AzureAgentClient.from_env(_env({DEFAULT_KEY_ENV: "secret"}))
 
     with pytest.raises(CapabilityFailure, match="content_filter"):
@@ -1156,11 +1151,10 @@ def test_azure_client_retries_classified_transient_errors(monkeypatch):
 
 
 def test_azure_client_fail_fast_on_non_retryable_4xx(monkeypatch):
-    monkeypatch.setattr(
-        AzureAgentClient,
-        "_azure_complete",
-        lambda self, messages, tools: (_ for _ in ()).throw(_HTTPError(400)),
-    )
+    def reject_request(self, messages, tools):
+        raise _HTTPError(400)
+
+    monkeypatch.setattr(AzureAgentClient, "_azure_complete", reject_request)
     client = AzureAgentClient.from_env(_env({DEFAULT_KEY_ENV: "secret"}))
 
     with pytest.raises(InfrastructureFailure) as failure:
@@ -1268,8 +1262,6 @@ def test_policy_reset_preserves_provider_session_opt_out():
 
 
 def test_isolated_worker_hard_deadline_stops_a_stalled_provider(tmp_path, monkeypatch):
-    import time
-
     (tmp_path / "openai.py").write_text(
         "import time\n"
         "class OpenAI:\n"

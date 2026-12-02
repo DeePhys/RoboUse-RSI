@@ -1,5 +1,3 @@
-"""Dependency faults are detected before claiming an evaluation episode."""
-
 import json
 import subprocess
 from types import SimpleNamespace

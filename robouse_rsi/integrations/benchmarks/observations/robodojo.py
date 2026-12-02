@@ -1,5 +1,3 @@
-"""Native RoboDojo camera rendering, calibration and depth unprojection."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -11,6 +9,12 @@ from robouse_rsi.core.errors import PrimitiveExecutionError
 from robouse_rsi.utils.geometry import (
     _quat_to_matrix,
 )
+
+CAMERA_KEYS = {
+    "primary": "cam_head",
+    "secondary": "cam_left_wrist",
+    "wrist": "cam_right_wrist",
+}
 
 
 def _frame_size() -> int:
@@ -37,13 +41,7 @@ class RoboDojoObservationMixin:
 
     def _camera_meta(self, alias: str) -> dict[str, Any]:
         """Intrinsics and world pose of one camera, or why they are missing."""
-        CAMERA_ALIASES = {
-            "cam_head": "primary",
-            "cam_left_wrist": "secondary",
-            "cam_right_wrist": "wrist",
-        }
-
-        cam_key = {v: k for k, v in CAMERA_ALIASES.items()}.get(alias, alias)
+        cam_key = CAMERA_KEYS.get(alias, alias)
         try:
             cam = self._camera_object(cam_key)
             intr = np.asarray(cam.data.intrinsic_matrices[0].detach().cpu(), dtype=np.float64)
@@ -68,14 +66,7 @@ class RoboDojoObservationMixin:
         than guess -- a silently wrong 3D target sends the arm into the table.
         """
         self._require_env()
-        CAMERA_ALIASES = {
-            "cam_head": "primary",
-            "cam_left_wrist": "secondary",
-            "cam_right_wrist": "wrist",
-        }
-
-        alias_to_key = {v: k for k, v in CAMERA_ALIASES.items()}
-        cam_key = alias_to_key.get(str(camera), str(camera))
+        cam_key = CAMERA_KEYS.get(str(camera), str(camera))
         obs = self._observation()
         data = (obs.get("vision") or {}).get(cam_key)
         if not isinstance(data, Mapping):

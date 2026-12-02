@@ -1,5 +1,3 @@
-"""Install runtime manifests under a shared data root."""
-
 from pathlib import Path
 
 from setuptools import setup

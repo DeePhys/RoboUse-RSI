@@ -1,5 +1,3 @@
-"""A decision budget must preserve native scoring without padding robot actions."""
-
 import json
 from types import SimpleNamespace
 from unittest.mock import Mock

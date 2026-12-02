@@ -1,5 +1,3 @@
-"""Check local Markdown links in owned, tracked and newly added documentation."""
-
 import re
 import subprocess
 from pathlib import Path
@@ -24,7 +22,8 @@ def main():
             and not name.startswith((b"third_party/", b"licenses/"))
         }
     )
-    errors, checked = [], 0
+    errors = []
+    checked = 0
     for path in paths:
         if not path.is_file():
             continue

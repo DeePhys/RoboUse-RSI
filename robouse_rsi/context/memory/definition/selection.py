@@ -1,5 +1,3 @@
-"""Selection customizes decision context without changing stored interactions."""
-
 from collections.abc import Sequence
 from typing import Protocol
 

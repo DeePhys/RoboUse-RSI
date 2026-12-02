@@ -1,5 +1,3 @@
-"""Memory and context contracts used by decision runtimes."""
-
 from typing import Protocol
 
 from robouse_rsi.core.decisions import DecisionInput, ToolResult

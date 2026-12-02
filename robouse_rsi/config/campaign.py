@@ -1,5 +1,3 @@
-"""Resolve explicit stage configs and validate campaign structure without execution."""
-
 import re
 from copy import deepcopy
 from pathlib import Path
@@ -46,29 +44,35 @@ def validate_campaign(config):
     if not isinstance(knowledge, dict):
         raise ValueError("knowledge must map names to protocols")
 
-    def name(value):
+    def validate_name(value):
         if not isinstance(value, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}", value):
             raise ValueError("Campaign names must be short path-safe identifiers")
 
-    for key, protocol in knowledge.items():
-        name(key)
-        name(protocol)  # Runtime resolves the selected provider registry.
+    for knowledge_name, protocol in knowledge.items():
+        validate_name(knowledge_name)
+        validate_name(protocol)  # Runtime resolves the selected provider registry.
     stages = config.get("stages")
     if not isinstance(stages, list) or not stages:
         raise ValueError("Campaign needs explicit stages")
-    names, written, frozen = set(), set(), set()
+    stage_names = set()
+    written_knowledge = set()
+    frozen_knowledge = set()
     for stage in stages:
         if not isinstance(stage, dict):
             raise ValueError("Stage must be an object")
-        name(stage.get("name"))
-        if stage["name"] in names:
+        validate_name(stage.get("name"))
+        if stage["name"] in stage_names:
             raise ValueError("Duplicate stage name")
-        names.add(stage["name"])
+        stage_names.add(stage["name"])
         if "freeze" in stage:
-            key = stage["freeze"]
-            if set(stage) != {"name", "freeze"} or key not in written or key in frozen:
+            knowledge_name = stage["freeze"]
+            if (
+                set(stage) != {"name", "freeze"}
+                or knowledge_name not in written_knowledge
+                or knowledge_name in frozen_knowledge
+            ):
                 raise ValueError("Freeze once, after a producing stage")
-            frozen.add(key)
+            frozen_knowledge.add(knowledge_name)
             continue
         if set(stage) - {
             "name",
@@ -92,13 +96,13 @@ def validate_campaign(config):
             binding = stage["knowledge"]
             if not isinstance(binding, dict) or set(binding) != {"name", "access"}:
                 raise ValueError("Knowledge binding needs name and access")
-            key, access = binding["name"], binding["access"]
-            if key not in knowledge or access not in ("write", "read"):
+            knowledge_name, access = binding["name"], binding["access"]
+            if knowledge_name not in knowledge or access not in ("write", "read"):
                 raise ValueError("Unknown knowledge binding")
             if access == "write":
-                if key in frozen:
+                if knowledge_name in frozen_knowledge:
                     raise ValueError("Cannot modify frozen campaign knowledge")
-                written.add(key)
-            elif key not in frozen:
+                written_knowledge.add(knowledge_name)
+            elif knowledge_name not in frozen_knowledge:
                 raise ValueError("Evaluation requires an earlier freeze stage")
     return config

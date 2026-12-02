@@ -1,5 +1,3 @@
-"""Native launch routing, explicit layouts and failure isolation."""
-
 import json
 from pathlib import Path
 

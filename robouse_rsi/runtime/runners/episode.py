@@ -1,5 +1,3 @@
-"""Action-policy episode loop over the shared native adapter contract."""
-
 from __future__ import annotations
 
 import json

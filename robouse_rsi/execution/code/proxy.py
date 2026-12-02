@@ -1,6 +1,3 @@
-"""Public code-session primitive proxy; transport is injected by the cell kernel."""
-
-
 class Robot:
     def __init__(self, invoke):
         self.invoke = invoke

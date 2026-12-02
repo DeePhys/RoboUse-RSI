@@ -1,5 +1,3 @@
-"""Expose one isolated RoboScope episode to an existing HTTP policy client."""
-
 import signal
 import threading
 

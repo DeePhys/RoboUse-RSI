@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Structured trace helpers for RoboDojo L3 Inspect episodes."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping

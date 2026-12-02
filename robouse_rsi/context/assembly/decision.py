@@ -1,5 +1,3 @@
-"""Encode generic decisions; neither simulator truth nor execution handles are exposed."""
-
 import json
 
 from robouse_rsi.context.assembly.evidence import encode_evidence

@@ -1,6 +1,3 @@
-"""Explicit observation encoders for delegated policy services."""
-
-
 def policy_observation(observation, instruction, format):
     if format == "robodojo":
         cameras = {

@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Assemble RoboProbe EEF planning with the existing joint execution runtime."""
-
 from __future__ import annotations
 
 from dataclasses import replace

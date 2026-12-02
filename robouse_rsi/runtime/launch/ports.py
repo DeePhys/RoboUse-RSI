@@ -1,5 +1,3 @@
-"""Wait for a bind address; never discover or terminate its existing owner."""
-
 import math
 import socket
 import time

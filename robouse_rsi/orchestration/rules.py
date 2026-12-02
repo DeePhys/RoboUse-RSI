@@ -1,5 +1,3 @@
-"""Flow policies decide when to escalate, independently of detector algorithms."""
-
 from dataclasses import dataclass, field
 
 from robouse_rsi.evaluation.detection.pipeline import risk_finding

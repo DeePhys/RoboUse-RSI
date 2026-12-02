@@ -1,4 +1,3 @@
-// Adapt the recording APIs to the trajectory viewer. Only the selected episode is paged.
 import {
   RunStore,
   benchmarkName,
@@ -38,7 +37,12 @@ function cameraFrame(observation, key, sequence) {
     label: img.label || img.reference?.feature || "Camera",
     src: imageURL(img, key)
   }));
-  const order = label => /left/i.test(label) ? 0 : /head|overview|front/i.test(label) ? 1 : /right/i.test(label) ? 2 : 3;
+  const order = label => {
+    if (/left/i.test(label)) return 0;
+    if (/head|overview|front/i.test(label)) return 1;
+    if (/right/i.test(label)) return 2;
+    return 3;
+  };
   cameras.sort((a, b) => order(a.label) - order(b.label));
   return {
     step: observation.step,

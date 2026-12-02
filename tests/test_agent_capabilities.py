@@ -1,5 +1,3 @@
-"""Contract tests: real decision/service/memory plumbing, deterministic robot execution."""
-
 from threading import Event, Thread
 from types import SimpleNamespace
 
@@ -42,7 +40,9 @@ def chunk(count):
 
 class World:
     def __init__(self, limit=20, reject_at=None):
-        self.step, self.limit, self.reject_at = 0, limit, reject_at
+        self.step = 0
+        self.limit = limit
+        self.reject_at = reject_at
         self.commands = []
 
     def get_obs(self):
@@ -71,7 +71,8 @@ class World:
 
 class Script:
     def __init__(self, decisions):
-        self.decisions, self.inputs = iter(decisions), []
+        self.decisions = iter(decisions)
+        self.inputs = []
 
     def decide(self, request, **options):
         self.inputs.append(request)
@@ -356,15 +357,15 @@ def test_runner_requires_owner_thread():
     runner, _ = build(World(), Script([]))
     errors = []
 
-    def other():
+    def run_from_other_thread():
         try:
             runner.run()
         except RuntimeError as exc:
             errors.append(str(exc))
 
-    t = Thread(target=other)
-    t.start()
-    t.join()
+    worker_thread = Thread(target=run_from_other_thread)
+    worker_thread.start()
+    worker_thread.join()
     assert errors == ["AgentRunner requires its idle owning thread"]
 
 
@@ -501,7 +502,6 @@ def test_model_images_are_attachments_and_environment_truth_is_omitted():
 
 
 def test_cli_dry_run_does_not_start_models_or_simulator(monkeypatch, capsys):
-
     from robouse_rsi.cli.main import main
     from robouse_rsi.integrations.benchmarks.service import BenchmarkAdapter
     from robouse_rsi.integrations.providers.codex_structured import CodexStructuredAdapter
@@ -652,7 +652,8 @@ def test_custom_workflow_cannot_exceed_runtime_tool_budget():
             ]
         ),
     )
-    runner.workflow, runner.max_tool_calls = Batch(), 1
+    runner.workflow = Batch()
+    runner.max_tool_calls = 1
     result = runner.run()
     assert (result.status, result.tool_calls, world.step) == ("tool_budget", 0, 0)
     assert not runner.memory.units()

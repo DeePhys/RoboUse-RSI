@@ -1,9 +1,9 @@
-"""Shared prepare observation implementation."""
-
 from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
+
+from robouse_rsi.integrations.benchmarks.rendering.cameras import CAMERA_ROBOSUITE_NAMES
 
 
 def prepare_arm_observation(
@@ -74,6 +74,4 @@ def _gripper_aperture(observation: Mapping[str, np.ndarray]) -> float:
 
 
 def _camera_names() -> dict[str, str]:
-    from robouse_rsi.integrations.benchmarks.rendering.cameras import CAMERA_ROBOSUITE_NAMES
-
     return dict(CAMERA_ROBOSUITE_NAMES)

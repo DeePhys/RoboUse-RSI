@@ -1,5 +1,3 @@
-"""Apply workflow checks at tool boundaries and return their evidence to the agent."""
-
 from dataclasses import replace
 
 from robouse_rsi.core.decisions import ToolOutcome
@@ -7,7 +5,9 @@ from robouse_rsi.core.decisions import ToolOutcome
 
 class GuardedTools:
     def __init__(self, tools, controller, observe, *, context):
-        self.tools, self.controller, self.observe = tools, controller, observe
+        self.tools = tools
+        self.controller = controller
+        self.observe = observe
         self.context = context
 
     def specifications(self):

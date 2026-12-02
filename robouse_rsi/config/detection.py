@@ -1,5 +1,3 @@
-"""Explicit detection settings; legacy environment variables are read only by callers."""
-
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path

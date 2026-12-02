@@ -1,5 +1,3 @@
-"""Convert array-backed data to JSON-compatible Python values."""
-
 from dataclasses import asdict, is_dataclass
 
 import numpy as np

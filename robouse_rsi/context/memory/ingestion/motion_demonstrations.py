@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Load task-keyed RoboProbe textual or RGB demonstration memories."""
-
 from __future__ import annotations
 
 import base64

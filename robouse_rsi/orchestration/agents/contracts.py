@@ -1,5 +1,3 @@
-"""One decision interface; execution and transport stay outside agents."""
-
 from typing import Protocol
 
 from robouse_rsi.core.decisions import Capability, Decision, DecisionInput, ToolCall

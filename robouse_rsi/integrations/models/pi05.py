@@ -1,12 +1,12 @@
-"""LeRobot Pi0.5 adapter for RoboCasa, preserving the checkpoint's 16-D state."""
-
 import logging
 import threading
 import time
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 import numpy as np
+from PIL import Image
 
 from robouse_rsi.integrations.models.policy import BasePolicy
 
@@ -40,13 +40,7 @@ class PI05Backend:
         self.policy.to(device)
         self.policy.eval()
 
-        # The checkpoint's preprocessor.json references the tokenizer by its
-        # original HF hub name (google/paligemma-3b-pt-224), which is a
-        # GATED repo requiring an authenticated, access-granted HF token --
-        # not available on this cluster. The checkpoint bundles its own
-        # tokenizer files locally (tokenizer/tokenizer.json etc, confirmed
-        # 2026-09-08), so override the tokenizer_processor step's
-        # tokenizer_name to that local directory instead of re-downloading.
+        # Use the checkpoint's bundled tokenizer instead of its gated Hub name.
         self.preprocessor, self.postprocessor = make_pre_post_processors(
             self.policy.config,
             pretrained_path=str(self.checkpoint),
@@ -80,8 +74,6 @@ class PI05Backend:
         }
 
     def _resize_to_128(self, image: np.ndarray) -> np.ndarray:
-        from PIL import Image
-
         img = Image.fromarray(np.asarray(image, dtype=np.uint8), mode="RGB")
         img = img.resize((self.image_size, self.image_size), Image.Resampling.BILINEAR)
         return np.asarray(img, dtype=np.uint8)
@@ -96,21 +88,8 @@ class PI05Backend:
             # CHW float32 [0, 1], matching LeRobot's own VISUAL feature convention.
             tensor = torch.from_numpy(image.copy()).permute(2, 0, 1).float() / 255.0
             raw[lerobot_key] = tensor
-        # State field order CONFIRMED 2026-09-08 against the actual RoboCasa
-        # training data conversion script
-        # (robocasa-benchmark/openpi's examples/robocasa/
-        # convert_robocasa_to_lerobot.py): state = concat([
-        #   robot0_base_to_eef_pos(3), robot0_base_to_eef_quat(4),
-        #   robot0_base_pos(3), robot0_base_quat(4), robot0_gripper_qpos(2)])
-        # -- i.e. BASE-RELATIVE eef pose first, gripper LAST. This
-        # supersedes the earlier (proprio + proprio_ext) guess, which put
-        # the ABSOLUTE eef pose first and gripper first too -- confirmed
-        # wrong by the first 24x5 coarse gate (18.3% overall, but a
-        # striking pattern: ALL 8 precision pick-and-place tasks scored
-        # exactly 0/5 while push/turn/open/close tasks partially
-        # succeeded -- exactly what a wrong EEF-position input produces,
-        # since PnP is far more sensitive to precise reach/grasp than a
-        # door/drawer/button/knob interaction is).
+        # Match RoboCasa's LeRobot converter: base-relative EEF pose (7),
+        # world base pose (7), then gripper positions (2).
         proprio = np.asarray(
             observation["proprio"], dtype=np.float64
         )  # [gripper_qpos(2), eef_pos(3), eef_quat(4)]
@@ -183,8 +162,6 @@ class Model(PI05Backend, BasePolicy):
         self.policy.reset()
 
     def get_action(self):
-        from uuid import uuid4
-
         from robouse_rsi.integrations.transport.inference.protocol import InferenceRequest
 
         obs = self._observation

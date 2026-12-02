@@ -1,4 +1,4 @@
-"""JSON schema construction and validation without service or runtime dependencies."""
+import json
 
 
 def object_schema(properties, required=()):
@@ -12,7 +12,6 @@ def object_schema(properties, required=()):
 
 def validate_json_result(value, schema):
     """Reject non-JSON values and validate a result without owning its producer."""
-    import json
 
     import jsonschema
 

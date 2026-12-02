@@ -1,6 +1,3 @@
-"""A programmatic execution check; tool completion alone never proves task success."""
-
-
 class FeedbackVerifier:
     def __init__(self, *, services, policy):
         pass

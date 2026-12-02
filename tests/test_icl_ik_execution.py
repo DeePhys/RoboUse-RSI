@@ -1,12 +1,4 @@
-# ruff: noqa: E402
 # Adapted under MIT; see licenses/RoboICL-MIT.txt.
-"""Offline regression tests for the current RoboICL IK rejection path.
-
-These tests exercise the owned dispatch adapter and
-the current ``robouse_rsi.execution.policies.icl.rollout`` module.  They do not import Isaac Sim, start a
-policy server, call an API, or require benchmark assets.
-"""
-
 import json
 import os
 import sys
@@ -19,10 +11,6 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import numpy as np
-
-ROOT = Path(__file__).resolve().parents[1]
-ROBODOJO = ROOT / "third_party" / "RoboDojo"
-sys.path.insert(0, str(ROBODOJO))
 
 from robouse_rsi.evaluation.detection.ik_continuity import IKContinuityError, IKContinuityGuard
 
@@ -282,20 +270,17 @@ class CurrentRolloutTests(unittest.TestCase):
                 self.attempted.append(action)
                 if len(self.attempted) == 2:
                     guard = IKContinuityGuard(0.15)
-                    try:
-                        guard.check(
-                            {
-                                "right_arm_joint_state": {
-                                    "status": "Success",
-                                    "current": [0.0] * 6,
-                                    "target": [0.3] * 6,
-                                    "joint_limits": [[-10.0, 10.0]] * 6,
-                                    "periodic": False,
-                                }
+                    guard.check(
+                        {
+                            "right_arm_joint_state": {
+                                "status": "Success",
+                                "current": [0.0] * 6,
+                                "target": [0.3] * 6,
+                                "joint_limits": [[-10.0, 10.0]] * 6,
+                                "periodic": False,
                             }
-                        )
-                    except IKContinuityError as exc:
-                        raise exc
+                        }
+                    )
                 self.executed.append(action)
 
         env = Env()

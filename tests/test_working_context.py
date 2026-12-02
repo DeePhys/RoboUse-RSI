@@ -1,5 +1,3 @@
-"""One controller edits working context without rewriting observed evidence."""
-
 import json
 from types import SimpleNamespace
 

@@ -1,16 +1,16 @@
-"""Runtime smoke checks; these do not substitute for checkpoint-based inference."""
-
 import argparse
+import faulthandler
 import importlib
 import json
 import os
 import sys
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-p = argparse.ArgumentParser()
-p.add_argument("mode", choices=["models", "sim"])
-args = p.parse_args()
+parser = argparse.ArgumentParser()
+parser.add_argument("mode", choices=["models", "sim"])
+args = parser.parse_args()
 
 
 if args.mode == "models":
@@ -69,7 +69,6 @@ else:
 
     configure_imports("sim")
     os.chdir(rd)
-    import faulthandler
 
     faulthandler.dump_traceback_later(90, repeat=True)
     from env.camera_manager.capture.render_sync import zero_delay_kit_args
@@ -164,7 +163,6 @@ else:
         print("No trained policy or benchmark score was tested.", flush=True)
     except BaseException:
         exit_code = 1
-        import traceback
 
         traceback.print_exc()
         sys.stderr.flush()

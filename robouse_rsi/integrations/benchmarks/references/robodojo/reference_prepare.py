@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Prepare verified TRAIN chunks for model rendering without executing labels."""
-
 import hashlib
 import json
 from copy import deepcopy

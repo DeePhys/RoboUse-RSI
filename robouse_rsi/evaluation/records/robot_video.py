@@ -1,5 +1,3 @@
-"""Resolve LeRobot v3 camera frames using episode video offsets, without Torch."""
-
 import io
 import json
 from pathlib import Path

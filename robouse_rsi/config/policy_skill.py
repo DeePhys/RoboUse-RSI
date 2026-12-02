@@ -1,5 +1,3 @@
-"""Validate policy-backed skill settings before service startup."""
-
 from robouse_rsi.evaluation.detection.grasp_stop import LiftGraspStop
 
 

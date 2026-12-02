@@ -1,5 +1,3 @@
-"""Pure validation of optional verification and code-session capabilities."""
-
 import math
 
 

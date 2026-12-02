@@ -1,5 +1,3 @@
-"""Plan branches and imagined evidence cannot silently become robot execution."""
-
 import json
 from types import SimpleNamespace
 

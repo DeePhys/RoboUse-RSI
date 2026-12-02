@@ -1,5 +1,3 @@
-"""Native episode operations shared by RoboDojo's attached controllers."""
-
 from dataclasses import replace
 
 from robouse_rsi.execution.actions.environment import EnvironmentExecution

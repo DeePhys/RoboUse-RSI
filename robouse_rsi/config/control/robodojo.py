@@ -1,5 +1,3 @@
-"""Native parameters and legacy execution-profile defaults."""
-
 import os
 
 MAX_STEP_M = float(os.environ.get("RD_MAX_STEP_M", "0.05"))

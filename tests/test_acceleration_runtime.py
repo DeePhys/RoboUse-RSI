@@ -1,5 +1,3 @@
-"""Acceleration reports need real scores, complete pairs and unique queue work."""
-
 import json
 import sys
 import threading

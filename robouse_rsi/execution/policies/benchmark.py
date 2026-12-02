@@ -1,5 +1,3 @@
-"""Execute policy chunks through a bound benchmark session and policy client."""
-
 from dataclasses import asdict
 
 from robouse_rsi.core.types import Action, ActionChunk

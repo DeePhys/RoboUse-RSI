@@ -22,8 +22,6 @@
 
 # Adapted from RoboICL 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 
-"""Plain complete-history selection over canonical memory units."""
-
 from robouse_rsi.context.memory.definition.unit import (
     ContextView,
     ObservationRef,

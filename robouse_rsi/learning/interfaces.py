@@ -1,5 +1,3 @@
-"""Learning outputs are proposals, not implicitly published knowledge."""
-
 from typing import Protocol, TypedDict
 
 

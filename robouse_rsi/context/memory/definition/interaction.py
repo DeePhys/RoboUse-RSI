@@ -1,5 +1,3 @@
-"""Interaction memory contract; runtime owns the shared observation/action types."""
-
 from collections.abc import Sequence
 from typing import Protocol
 

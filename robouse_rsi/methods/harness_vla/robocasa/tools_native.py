@@ -1,5 +1,3 @@
-"""Expose RoboCasa evaluation capabilities through RoboUse-RSI's native tool registry."""
-
 import inspect
 from pathlib import Path
 from typing import get_type_hints
@@ -51,7 +49,8 @@ class KitchenTools:
     ):
         self.policy_window = policy_window
         self.policy_max_chunks = policy_max_chunks
-        self.world, self.policy = world, policy
+        self.world = world
+        self.policy = policy
         self.reads = []
         self.infra = None
         self.audit_name = f"{task}_{world.sim.split}_s{world.sim.seed}.json"
@@ -172,12 +171,15 @@ class KitchenTools:
         w = self.world
 
         def register(fn, effect, *, geometry=False):
-            sig = inspect.signature(fn)
+            signature = inspect.signature(fn)
             hints = get_type_hints(fn, include_extras=True)
             fields = {
-                n: (hints[n], ... if p.default == p.empty else p.default)
-                for n, p in sig.parameters.items()
-                if n != "state"
+                name: (
+                    hints[name],
+                    ... if parameter.default == parameter.empty else parameter.default,
+                )
+                for name, parameter in signature.parameters.items()
+                if name != "state"
             }
             schema = create_model(fn.__name__ + "Args", **fields).model_json_schema()
             schema["additionalProperties"] = False

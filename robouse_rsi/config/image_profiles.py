@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Camera encoding contracts shared by data ingestion and model contexts."""
-
 from copy import deepcopy
 
 CAMERA_IMAGE_ENCODING = {

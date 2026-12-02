@@ -1,5 +1,3 @@
-"""Persist supervision evidence; privileged labels stay outside model-visible files."""
-
 import json
 import os
 from pathlib import Path

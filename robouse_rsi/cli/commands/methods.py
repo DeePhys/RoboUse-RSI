@@ -1,8 +1,7 @@
-"""Inspect reference methods and copy editable component presets."""
-
 import argparse
 import json
 import shlex
+from pathlib import Path
 
 from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.config.method.composition import with_component_file
@@ -68,11 +67,6 @@ def create_method(argv=None):
 
 
 def run(argv=None):
-    from pathlib import Path
-
-    from robouse_rsi.cli.main import main
-    from robouse_rsi.runtime.launch.method import run_method
-
     parser = argparse.ArgumentParser(
         prog="python -m robouse_rsi methods run",
         description="Run a method's shared recipe and selected extensions.",
@@ -82,6 +76,9 @@ def run(argv=None):
     parser.add_argument("--output", type=Path)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+    from robouse_rsi.cli.main import main
+    from robouse_rsi.runtime.launch.method import run_method
+
     if bool(args.name) == bool(args.config):
         parser.error("Choose a method name or --config")
     path = args.config if args.config else describe(args.name).settings_path

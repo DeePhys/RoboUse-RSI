@@ -1,7 +1,6 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Attach policy events to an experiment recording."""
-
+import atexit
 import json
 import os
 from pathlib import Path
@@ -28,7 +27,6 @@ class PolicyRecording:
             self.recorder = self._experiment_recorder.episode(
                 os.environ.get("ROBOUSE_RSI_EPISODE_ID", "episode_000")
             )
-            import atexit
 
             atexit.register(self._experiment_recorder.close)
         return self.recorder

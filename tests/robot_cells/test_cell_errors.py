@@ -1,10 +1,5 @@
 # ruff: noqa: E402
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""A robot call's error reaches the cell as the class the prompt names (Blocked, Dropped, NotExecuted).
-
-Run: ``python tests/test_cell_errors.py`` in the policy environment.
-"""
-
 from __future__ import annotations
 
 import sys

@@ -1,5 +1,3 @@
-"""Selection policies for episode interaction context."""
-
 from collections.abc import Sequence
 
 from robouse_rsi.context.memory.definition.interaction import Interaction

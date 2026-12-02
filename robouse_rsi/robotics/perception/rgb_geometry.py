@@ -479,7 +479,9 @@ class _Solid:
     (metres above the plane; NaN where there is none)."""
 
     def __init__(self, grid: _Grid, low: np.ndarray, high: np.ndarray) -> None:
-        self.grid, self.low, self.high = grid, low, high
+        self.grid = grid
+        self.low = low
+        self.high = high
         self.cells = np.isfinite(high)
 
     def spans(self, xy: np.ndarray, z: np.ndarray, slack: float = 0.0) -> np.ndarray:
@@ -873,7 +875,7 @@ def measure(
         shadow = shadow[:: len(shadow) // 2500 + 1]
 
     cone = levels.cone()
-    seconds: list[list[tuple[Sight, tuple[np.ndarray, np.ndarray]]]] = []
+    other_view_candidates: list[list[tuple[Sight, tuple[np.ndarray, np.ndarray]]]] = []
     for entry in others:
         candidates = []
         for sight in entry if isinstance(entry, (list, tuple)) else [entry]:
@@ -890,7 +892,7 @@ def measure(
             if within >= SECOND_VIEW_WITHIN:
                 candidates.append((sight, (r2, c2)))
         if candidates:
-            seconds.append(candidates)
+            other_view_candidates.append(candidates)
 
     kinds = ("prism", "hang")
     tried = list(range(0, levels.count, SWEEP_EVERY))
@@ -904,14 +906,14 @@ def measure(
     # each other view by itself first: a mask of something else matches no reading well.  Of
     # several masks from one camera the one that matches best is the object's.
     trusted = []
-    coarse = tried[::2] if len(tried) > 12 else tried
-    for candidates in seconds:
+    coarse_levels = tried[::2] if len(tried) > 12 else tried
+    for candidates in other_view_candidates:
         ranked = []
         for sight, px in candidates:
             marks = [
                 m
                 for kind in kinds
-                for j in coarse
+                for j in coarse_levels
                 if (m := _match(sight, solid_of(kind, j), px)) is not None
             ]
             if marks:
@@ -934,9 +936,10 @@ def measure(
                 mark = score(kind, j)
                 if mark is not None and (kind not in best or mark > best[kind][0] + 1e-9):
                     best[kind] = (mark, j)
-        for kind, (_, coarse) in list(best.items()):
+        for kind, (_, coarse_level) in list(best.items()):
             for j in range(
-                max(0, coarse - SWEEP_EVERY + 1), min(levels.count, coarse + SWEEP_EVERY)
+                max(0, coarse_level - SWEEP_EVERY + 1),
+                min(levels.count, coarse_level + SWEEP_EVERY),
             ):
                 mark = score(kind, j)
                 if mark is not None and mark > best[kind][0] + 1e-9:
@@ -985,13 +988,22 @@ def measure(
         if recalled is not None and before is not None and mark < float(before) - KNOWN_BETTER:
             # the cameras agreed better then than they do now (a view cut by the picture's
             # edge, a finger in the way): what they said then stands
-            (kind, level), mark, views, trusted, remembered = recalled, None, 1, [], True
+            kind, level = recalled
+            mark = None
+            views = 1
+            trusted = []
+            remembered = True
     elif recalled is not None:
-        (kind, level), mark, views, remembered = recalled, None, 1, True
+        kind, level = recalled
+        mark = None
+        views = 1
+        remembered = True
     else:
         # one view: the tallest prism that still casts the whole shadow, no taller than the
         # shadow's straight sides say
-        kind, mark, views = "prism", None, 1
+        kind = "prism"
+        mark = None
+        views = 1
         level = 0
         limit = _smear_height(head, full_shadow, base_z)
         limit = top_height if limit is None else min(top_height, max(limit, 0.0) + 0.004)

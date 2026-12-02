@@ -632,20 +632,23 @@ def shape(sights: list[Sight], floor: float = TABLE_Z, *, rays: int = RAYS) -> S
         return out
     space = _Space(sights, floor)
     results = []
-    for i, s in enumerate(sights):
-        res = _march(space, i, _ray_pixels(s, rays), box)
-        results.append(res)
-        n = max(len(res.pixels), 1)
-        out.explained[s.cam] = out.confirmed[s.cam] = round(float(res.hit.sum()) / n, 3)
-        out.judged[s.cam] = round(float(res.judged.sum()) / n, 3)
+    for index, sight in enumerate(sights):
+        result = _march(space, index, _ray_pixels(sight, rays), box)
+        results.append(result)
+        pixel_count = max(len(result.pixels), 1)
+        confirmed_share = round(float(result.hit.sum()) / pixel_count, 3)
+        out.explained[sight.cam] = confirmed_share
+        out.confirmed[sight.cam] = confirmed_share
+        out.judged[sight.cam] = round(float(result.judged.sum()) / pixel_count, 3)
     # first guess at the top: the lowest height that explains almost every pixel of every outline
     # (a rim's height only from the slanted cameras, as for a standing object's top)
-    tops, slanted = {}, []
-    for s, res in zip(sights, results):
-        if res.hit.sum() >= 12:
-            tops[s.cam] = float(np.quantile(res.low[res.hit], TOP_SHARE))
-            if _slant_deg(res.dirs[res.hit]) >= TOP_SLANT_DEG:
-                slanted.append(s.cam)
+    tops = {}
+    slanted = []
+    for sight, result in zip(sights, results):
+        if result.hit.sum() >= 12:
+            tops[sight.cam] = float(np.quantile(result.low[result.hit], TOP_SHARE))
+            if _slant_deg(result.dirs[result.hit]) >= TOP_SLANT_DEG:
+                slanted.append(sight.cam)
     if not tops:
         out.notes.append("the outlines do not agree on any point")
         return out
@@ -723,12 +726,15 @@ def _stand(space, sights, floor, cols, per_view, top_view=None):
         [[float(np.count_nonzero(cols.start[lo - 1] == lo - 1)) if lo > 0 else 0.0], begins[:-1]]
     )
     k = int(np.argmax(begins + below))
-    support = lo + k if (k == 0 and lo == 0) or begins[k] >= 0.5 * below[k] else lo + k - 1
+    support = lo + k
+    if not (k == 0 and lo == 0) and begins[k] < 0.5 * below[k]:
+        support -= 1
     support_z = cols.z0 + support * cols.dz
     # top: lowest height at which the standing columns explain almost every outline ray.  A camera
     # looking straight down cannot tell: its rays run down the object's sides and leave the columns
     # wherever the grid happens to step outward, so only slanted cameras count when there are any.
-    tops, slanted = {}, []
+    tops = {}
+    slanted = []
     inside = [
         (st >= 0) & (st <= support) & (lv >= support) for pix, dirs, t, z, lv, st, en in per_view
     ]
@@ -782,7 +788,9 @@ def _stand(space, sights, floor, cols, per_view, top_view=None):
         return None
     # Is the support the table after all?  Yes when it is just a rounded bottom's lift, or when the
     # free space carries on down to the table about as wide (an overhang, like a bowl's rim).
-    bottom, notes, overhang = support_z, [], False
+    bottom = support_z
+    notes = []
+    overhang = False
     if support > 0:
         area = (cols.start >= 0).sum(axis=(1, 2)).astype(float)
         if support_z - floor <= min(LOW_SUPPORT, LOW_SHARE * (top - floor)) + 1e-6:
@@ -1093,7 +1101,8 @@ def single(
     ys, xs = np.nonzero(sight.mask)
     ray = sight.camera.rays(np.array([[xs.mean(), ys.mean()]]))[0]
     from_above = -ray[2] > math.sin(math.radians(ABOVE_DEG))
-    grid = _grid(sight, floor, floor + (height or (0.10 if from_above else 0.30)), cell)
+    search_height = height or (0.10 if from_above else 0.30)
+    grid = _grid(sight, floor, floor + search_height, cell)
     if grid is None:
         out.notes.append("the outline does not map onto the table")
         return out

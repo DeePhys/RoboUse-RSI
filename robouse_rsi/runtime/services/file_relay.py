@@ -1,5 +1,3 @@
-"""Serve a shared-directory model exchange using the normal service registry."""
-
 import json
 import time
 from collections.abc import Callable, Iterator

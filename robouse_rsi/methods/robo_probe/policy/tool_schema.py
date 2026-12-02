@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Function schemas for the RoboProbe joint policy."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping

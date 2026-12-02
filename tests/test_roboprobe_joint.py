@@ -1,5 +1,3 @@
-"""RoboProbe component regression tests migrated with their algorithms."""
-
 from __future__ import annotations
 
 import base64
@@ -1730,8 +1728,6 @@ def test_joint_docs_anchor_the_forward_axis_and_describe_the_folded_zero_pose():
 
 
 def _trace_default_expr(script: str) -> str:
-    import re
-
     match = re.search(
         r'export L3_INSPECT_TRACE_DIR="\$\{L3_INSPECT_TRACE_DIR:-([^"]+)\}"',
         script,

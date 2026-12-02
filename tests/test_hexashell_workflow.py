@@ -1,5 +1,4 @@
-"""HexaShell configuration, frozen tools, command transport and failure boundaries."""
-
+import hashlib
 import json
 import subprocess
 import sys
@@ -201,10 +200,16 @@ def env(monkeypatch):
 class ScriptedSession:
     """Run the real robo transport client without a model or simulator."""
 
-    script = "import subprocess; subprocess.run(['bin/robo','wait','.04'],check=True); subprocess.run(['bin/robo','done'],check=True)"
+    script = """
+import subprocess
+
+subprocess.run(["bin/robo", "wait", ".04"], check=True)
+subprocess.run(["bin/robo", "done"], check=True)
+"""
 
     def __init__(self, config, workspace, output):
-        self.workspace, self.process = workspace, None
+        self.workspace = workspace
+        self.process = None
 
     def start(self, prompt):
         self.process = subprocess.Popen(
@@ -358,8 +363,6 @@ def test_session_sandbox_and_config_serialization(tmp_path):
 
 @pytest.mark.parametrize("write_report", [True, False])
 def test_native_evaluator_owns_setup_and_report(env, tmp_path, monkeypatch, write_report):
-    import hashlib
-
     import robouse_rsi.execution.code.shell.controller as runtime
 
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)

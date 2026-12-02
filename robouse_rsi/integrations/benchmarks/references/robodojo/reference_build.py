@@ -1,6 +1,4 @@
 # Adapted under MIT; see licenses/RoboICL-MIT.txt.
-"""Build or verify a deterministic one-shot, twelve-chunk TRAIN reference."""
-
 from __future__ import annotations
 
 import json

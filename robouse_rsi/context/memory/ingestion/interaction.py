@@ -1,5 +1,3 @@
-"""Benchmark-protocol conversion followed by provider-independent validation."""
-
 from robouse_rsi.context.memory.ingestion.units import validate_unit
 
 

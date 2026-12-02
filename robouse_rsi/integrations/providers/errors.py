@@ -1,6 +1,3 @@
-"""Public, redacted error categories shared by service clients and runners."""
-
-
 def safe_error_code(exc):
     """Retain useful classification, never provider bodies or credentials."""
     explicit = getattr(exc, "error_code", None)

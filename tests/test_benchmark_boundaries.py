@@ -1,5 +1,6 @@
-"""Native adapters stay independent of method policy and execution orchestration."""
-
+import ast
+import importlib
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -84,8 +85,6 @@ def test_robocasa_serve_entry_routes_to_runtime_without_starting_a_simulator(tmp
 )
 @pytest.mark.parametrize("charge", [False, True])
 def test_legacy_step_accounting_and_exception_cleanup(cls, module, charge, monkeypatch):
-    import importlib
-
     monkeypatch.setattr(importlib.import_module(module), "INTERVENE_CHARGES_STEP_LIM", charge)
     is_dojo = cls is RoboDojoExecutionMixin
     env = SimpleNamespace(take_action_cnt=[3] if is_dojo else 3, step_lim=10)
@@ -243,9 +242,6 @@ def test_policy_request_adapter_preserves_camera_order_and_array_contract():
 
 
 def test_benchmark_has_no_plan_orchestration_entrypoints():
-    import ast
-    from pathlib import Path
-
     root = Path(__file__).parents[1] / "robouse_rsi/integrations/benchmarks"
     forbidden = {
         "execute_plan",

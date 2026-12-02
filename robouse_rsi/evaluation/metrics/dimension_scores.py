@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see THIRD_PARTY_NOTICES.md#roboprobe.
-"""Offline subset scores; incomplete dimensions never receive an overall score."""
-
 from collections import defaultdict
 from collections.abc import Sequence
 from typing import Any

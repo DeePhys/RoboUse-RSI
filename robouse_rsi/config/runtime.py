@@ -54,6 +54,12 @@ class Settings:
     def from_env(cls, environ: Mapping[str, str] | None = None, **overrides: object) -> Settings:
         env = dict(os.environ if environ is None else environ)
         engine = env.get("ENGINE", "qwen")
+        if env.get("CTRL_ONLY") == "1":
+            arm = "ctrl"
+        elif env.get("SKIP_CONTROL") == "1":
+            arm = "treat"
+        else:
+            arm = "both"
         values: dict[str, object] = {
             "repo_root": Path(env.get("JUDGE_REPO_ROOT", str(REPO_ROOT))).expanduser(),
             "family": env.get("FAMILY_OVERRIDE", "pi05"),
@@ -66,11 +72,7 @@ class Settings:
             ),
             "lanes": int(env.get("LANES", "1")),
             "sim_gpus": int(env.get("NGPU", "1")),
-            "arm": "ctrl"
-            if env.get("CTRL_ONLY") == "1"
-            else "treat"
-            if env.get("SKIP_CONTROL") == "1"
-            else "both",
+            "arm": arm,
             "episodes": env.get("EPISODES", "smoke"),
             "experiment_name": env.get("ROBOUSE_RSI_EXPERIMENT_NAME"),
             "one_shot": int(env.get("FEWSHOT", "0")) > 0,

@@ -1,5 +1,3 @@
-"""Streaming content hashes independent of artifact type."""
-
 import hashlib
 from pathlib import Path
 

@@ -121,7 +121,9 @@
     "step_budget_scale": 1.0,
     "debug_resets": 0,
     "selftest_task": "adjust_bottle",
-    "selftest_chunks": 2
+    "selftest_chunks": 2,
+    "seed_source": "expert",
+    "telemetry_schema": "robotwin"
   },
   "serve.robotwin_policy": {
     "host": "0.0.0.0",
@@ -212,7 +214,9 @@
     "policy_name": "robouse_rsi",
     "rollout": "icl",
     "window_chunks": 1,
-    "review_model": "gpt-6-astra"
+    "review_model": "gpt-6-astra",
+    "runtime_backend": "eval",
+    "placement_settle_steps": 20
   },
   "run.supervise": {
     "episodes": "smoke",

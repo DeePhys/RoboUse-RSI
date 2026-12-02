@@ -1,5 +1,3 @@
-"""Existing RoboDojo recovery-plan rules, separate from native control."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence

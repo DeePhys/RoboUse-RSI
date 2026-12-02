@@ -1,5 +1,3 @@
-"""A model-backed decision component; owns no environment, memory store or credentials."""
-
 from uuid import uuid4
 
 from robouse_rsi.context.assembly.decision import decision_payload

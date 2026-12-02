@@ -1,5 +1,3 @@
-"""Decode captured feedback under an explicit protocol, then validate the unit."""
-
 from robouse_rsi.context.memory.ingestion.units import validate_unit
 
 

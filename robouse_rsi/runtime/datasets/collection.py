@@ -12,12 +12,14 @@ import tempfile
 from copy import deepcopy
 from pathlib import Path
 
+from robouse_rsi.config.paths import datasets_root
 from robouse_rsi.runtime.datasets.eligibility import (
     execution_skip_reason,
     has_samples,
     mark_skipped,
 )
 from robouse_rsi.runtime.recording.names import label
+from robouse_rsi.utils.io.json import atomic_json
 
 FORMAT = "robouse-rsi-dataset-collection-v1"
 
@@ -54,8 +56,6 @@ def _verify(directory, document):
 
 
 def _catalog(root):
-    from robouse_rsi.utils.io.json import atomic_json
-
     sources = []
     registry = {}
     robot = []
@@ -103,25 +103,17 @@ def _catalog(root):
                 }
             for kind, entries in (("robot", robot), ("robot_instruction", robot_instruction)):
                 for segment in data.get(kind, []):
-                    entries.append(
-                        {
-                            **segment,
-                            "path": (prefix / segment["path"]).as_posix(),
-                            **(
-                                {
-                                    "provenance_file": (
-                                        prefix / segment["provenance_file"]
-                                    ).as_posix()
-                                }
-                                if segment.get("provenance_file")
-                                else {}
-                            ),
-                            "run_id": source["run_id"],
-                            "episode": episode,
-                            "task": data.get("task"),
-                            "experiment": source["experiment"],
-                        }
-                    )
+                    entry = {
+                        **segment,
+                        "path": (prefix / segment["path"]).as_posix(),
+                        "run_id": source["run_id"],
+                        "episode": episode,
+                        "task": data.get("task"),
+                        "experiment": source["experiment"],
+                    }
+                    if segment.get("provenance_file"):
+                        entry["provenance_file"] = (prefix / segment["provenance_file"]).as_posix()
+                    entries.append(entry)
     atomic_json(root / "dataset_info.json", registry)
     atomic_json(
         root / "catalog.json",
@@ -170,8 +162,6 @@ def _catalog(root):
 
 
 def _export(run, stage, source_name, manifest):
-    from robouse_rsi.utils.io.json import atomic_json
-
     datasets = deepcopy(manifest["datasets"])
     copied = {}
     for episode, data in datasets.items():
@@ -223,9 +213,6 @@ def _export(run, stage, source_name, manifest):
 
 
 def publish_collection(run, destination=None):
-    from robouse_rsi.config.paths import datasets_root
-    from robouse_rsi.utils.io.json import atomic_json
-
     run = Path(run).resolve()
     with (run / ".recording.lock").open("a+") as run_lock:
         fcntl.flock(run_lock, fcntl.LOCK_EX)

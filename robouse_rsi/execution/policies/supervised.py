@@ -1,5 +1,3 @@
-"""Run a frozen policy against the attached scene during supervised windows."""
-
 from robouse_rsi.core.types import Action, ActionChunk
 from robouse_rsi.execution.actions.robodojo import RoboDojoExecution
 from robouse_rsi.execution.policies.failure import PolicyConnection

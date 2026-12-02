@@ -1,5 +1,3 @@
-"""Protocol-independent storage of MemoryUnit records and observation resources."""
-
 from copy import deepcopy
 
 from robouse_rsi.context.memory.definition.unit import MemoryUnit, ObservationRef, TypedContent

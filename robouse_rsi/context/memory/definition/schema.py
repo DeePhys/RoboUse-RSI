@@ -31,8 +31,6 @@
 #   * `task_only/<task>.json` has its own schema (RPent copies opaque audit and
 #     recipe artifacts instead).
 
-"""Frontmatter and task-record contract for the recovery_explore memory bank."""
-
 from __future__ import annotations
 
 import re

@@ -1,5 +1,3 @@
-"""Atomic JSON messages for an explicitly configured shared-directory transport."""
-
 import json
 import os
 import tempfile

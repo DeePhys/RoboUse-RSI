@@ -1,5 +1,3 @@
-"""Motion runtime obeys the shared recording/robot contracts."""
-
 import json
 from dataclasses import replace
 from types import SimpleNamespace
@@ -20,7 +18,6 @@ from robouse_rsi.runtime.recording import ExperimentRecorder
 def test_actual_prefix_is_recorded_and_raw_exchange_can_be_training_data(tmp_path, monkeypatch):
     env = FakeEnvironment(limit=2)
     env.control_freq = 25
-    from types import SimpleNamespace
 
     env.obs_manager = SimpleNamespace(collect_freq=25)
 

@@ -1,5 +1,3 @@
-"""Choose a model-backed learner or a method's programmatic implementation."""
-
 from robouse_rsi.config.extensions import build_extension
 from robouse_rsi.learning.distillation.experience import ExperienceDistiller
 from robouse_rsi.learning.interfaces import ExperienceLearner

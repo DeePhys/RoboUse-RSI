@@ -1,5 +1,3 @@
-"""Collect RoboCasa rollouts with arm observations and per-query task-state labels."""
-
 from __future__ import annotations
 
 import os

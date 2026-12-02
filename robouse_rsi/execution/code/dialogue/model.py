@@ -7,8 +7,6 @@
 #
 #     https://www.apache.org/licenses/LICENSE-2.0
 
-"""Request a model decision with transport retries within the episode deadline."""
-
 import random
 import time
 

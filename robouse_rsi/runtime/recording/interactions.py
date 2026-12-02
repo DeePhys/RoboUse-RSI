@@ -1,5 +1,3 @@
-"""Atomic updates to canonical interactions; caller holds the run lock."""
-
 from robouse_rsi.core.recording.format import pack_interaction
 from robouse_rsi.evaluation.records.interaction_records import read_interaction
 from robouse_rsi.runtime.recording.names import interaction_index, interaction_name

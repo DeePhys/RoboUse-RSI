@@ -1,42 +1,3 @@
-"""Compare model-corrected recovery with plain reseed recovery from the same
-post_failure anchor snapshot (2026-09-08).
-
-Pipeline:
-  1. Restore a post_failure anchor's simulator snapshot exactly
-     (``robouse_rsi.evaluation.recovery.replay.restore_anchor`` -- raises if the
-     restored state hash or policy-input observation doesn't match the
-     anchor byte-for-byte).
-  2. Gather VLM input: up to 8 primary + 8 wrist frames covering the 16
-     steps BEFORE the failure (``collect_prefailure_frames_via_replay``,
-     a real deterministic replay of the ORIGINAL committed trajectory's
-     policy queries -- needs a live policy server for the SAME policy/
-     checkpoint the anchor was collected under; asserts the replay lands
-     on the anchor's own ``state_sha256`` before trusting any frame it
-     captured) plus the current post-restore frame at 512x512 from all
-     three cameras (``render_camera_512``, an independent high-res
-     offscreen render call, decoupled from the env's 224x224 observation
-     camera config).
-  3. Ask the VLM for {failure_type, object_in_gripper, correction}
-     (``robouse_rsi.evaluation.detection.vlm.call_vlm``).
-  4. Re-restore the SAME snapshot fresh before each rollout attempt (a
-     rollout mutates env state, so every arm/seed needs its own restore)
-     and run to episode end or success via ``run_recovery_rollout``:
-       - baseline arm: original task_description, N distinct fresh seeds.
-       - corrected arm: VLM's ``correction`` appended to the original
-         task_description, the SAME N seeds (paired, not resampled) so
-         the two arms are compared on identical noise draws.
-  5. Report recovery rate (successes / N) for each arm.
-
-``enable_determinism()`` must be called once in
-the process hosting the policy server BEFORE any model loads -- this
-module does not itself load a policy model, only calls a remote client,
-so it has nothing to enable_determinism() on. Call it in the policy
-server process. The VLM call always uses temperature=0 (hardcoded default
-in robouse_rsi.evaluation.detection.vlm.call_vlm) per the same determinism
-requirement, since a temperature>0 VLM sample would make the "did the
-correction help" comparison non-reproducible run to run.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -47,7 +8,11 @@ import numpy as np
 
 from robouse_rsi.context.assembly.diagnosis import VlmDiagnosisInput
 from robouse_rsi.evaluation.detection.vlm import call_vlm
-from robouse_rsi.evaluation.recovery.replay import build_env_and_cfg, restore_anchor
+from robouse_rsi.evaluation.recovery.replay import (
+    build_env_and_cfg,
+    frozen_observation_from_arrays,
+    restore_anchor,
+)
 from robouse_rsi.evaluation.runners.branching import (
     RethinkEvalConfig,
     _array_sha256,
@@ -81,24 +46,11 @@ def collect_prefailure_frames_via_replay(
     chunk_size: int = 16,
     n_frames: int = 8,
 ) -> dict[str, list[np.ndarray]]:
-    """Re-runs the ORIGINAL committed trajectory's policy queries (query_index
-    0..query_timestep/chunk_size - 1, all with retry=False -- the official
-    primary-trajectory seed schedule, see ``deterministic_policy_seed``)
-    from a freshly-created env at step 0, executing every returned chunk,
-    and samples ``n_frames`` evenly-spaced steps of the PRIMARY and WRIST
-    cameras from the FINAL chunk (the 16 steps immediately before the
-    failure was detected). Requires ``env`` to be a fresh env for the same
-    (task, seed, episode_idx) the anchor was collected under (episode step
-    0, NOT yet restored to any snapshot) and ``client`` to be a policy
-    client pointed at the SAME checkpoint/policy the anchor was collected
-    with -- a different checkpoint will diverge and fail the final hash
-    check below.
+    """Replay the original trajectory and sample cameras from its final chunk.
 
-    Raises RuntimeError if the replay's own final simulator state hash does
-    not exactly match ``expected_state_sha256`` (the anchor's own
-    pre-failure snapshot hash) -- this is the mandatory "state_sha256 after replay
-    must match the snapshot" gate; a caller must not trust any frame this function
-    returns if it raises.
+    Requires a fresh environment with the anchor's task/seed/episode and the same
+    policy checkpoint. Uses the original non-retry seed schedule. Returns frames
+    only after the final simulator state matches ``expected_state_sha256``.
     """
     if query_timestep % chunk_size != 0:
         raise ValueError(
@@ -179,13 +131,7 @@ def run_recovery_rollout(
     seed_base: int,
     max_queries: int = 40,
 ) -> dict[str, Any]:
-    """Closed-loop rollout to episode end or success, querying the policy
-    fresh from step 0 of the restored anchor (no pre-supplied action
-    chunk, unlike ``robouse_rsi.evaluation.recovery.replay.run_downstream_rollout``,
-    which replays one specific already-generated branch's first chunk
-    before handing off) -- this is the right shape for "give the policy a
-    (possibly VLM-corrected) task_description and a fresh seed, see if it
-    recovers from here," not for replaying a specific recorded branch."""
+    """Query fresh actions from the restored anchor until success or budget exhaustion."""
     max_steps = TASK_MAX_STEPS[cfg.task_name]
     committed = origin_timestep
     observation = _copy_observation(start_observation)
@@ -246,22 +192,13 @@ def run_vlm_correction_experiment(
     seed_stride: int = 10_000,
     max_queries_per_rollout: int = 40,
 ) -> dict[str, Any]:
-    """Top-level orchestration for ONE anchor. Returns a JSON-able summary:
-    {anchor_id, vlm_diagnosis, baseline: {recoveries: [...], rate}, corrected: {...}}.
-    Every rollout re-restores the anchor's own snapshot fresh (a rollout
-    mutates env state) -- (n_seeds baseline + n_seeds corrected) full
-    restores per anchor, so this is expensive; call it once per anchor
-    from a matrix/manifest driver for a real-scale run, not in a tight
-    Python loop over hundreds of anchors in one process."""
-    from robouse_rsi.evaluation.recovery.replay import frozen_observation_from_arrays
+    """Compare original and corrected instructions with paired seeds and fresh restores.
 
+    The diagnostic history is assembled from saved branch frames and explicitly
+    marked synthetic; it is not the original pre-failure trajectory.
+    """
     snapshot_dir = Path(anchor["snapshot_dir"])
-    # NOTE: prefer task_text (the real language instruction, e.g. "pick the
-    # sweet potato from the counter and place it in the cabinet") over
-    # task (just the RoboCasa env class name, e.g. "PnPCounterToCab") --
-    # both keys are usually present and non-empty, so `or` alone would
-    # silently pick the wrong one. Found 2026-09-08 while inspecting a
-    # real anchor record end to end.
+    # Prefer the language instruction over the environment's task class name.
     task_description = str(
         anchor.get("task_description") or anchor.get("task_text") or anchor.get("task")
     )

@@ -1,5 +1,3 @@
-"""Run-owned experience configuration, independent of filesystem mutation."""
-
 from robouse_rsi.context.protocols.layered_files import safe_name
 
 

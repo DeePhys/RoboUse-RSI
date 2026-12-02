@@ -2,8 +2,6 @@
 # Licensed under the Apache License, Version 2.0.
 # Merge semantics adapted from rpent/memory/manager.py at
 # RLinf/RPent 0e406bb96d670d0c18a4cea9a6ea047119661d19.
-"""Published experience, isolated exploration drafts, and provenance snapshots."""
-
 import fcntl
 import hashlib
 import json
@@ -125,61 +123,51 @@ class ExperienceCorpus:
                     )
                 shutil.move(str(source), archive)
             if solved:
-                run_dir = Path(run_dir).resolve()
-                pair = [run_dir / f"{cell}.json", run_dir / f"{cell}_recipe.jsonl"]
-                for source in pair:
-                    if source.exists() and not source.resolve().is_relative_to(run_dir):
-                        raise PermissionError("Task artifact leaves its run directory")
-                targets = [self.path(f"task-specific/{p.name}") for p in pair]
-                if all(p.is_file() for p in pair) and not any(p.exists() for p in targets):
-                    json.loads(pair[0].read_text())
-                    arrays = set()
-
-                    def collect(value):
-                        if isinstance(value, dict):
-                            if set(value) == {"array_artifact", "shape", "dtype"}:
-                                arrays.add(value["array_artifact"])
-                            for child in value.values():
-                                collect(child)
-                        elif isinstance(value, list):
-                            for child in value:
-                                collect(child)
-
-                    for line in pair[1].read_text().splitlines():
-                        if line.strip():
-                            collect(json.loads(line))
-                    resources = []
-                    for relative in sorted(arrays):
-                        leaf = Path(relative)
-                        source = (run_dir / leaf).resolve()
-                        if (
-                            leaf.is_absolute()
-                            or len(leaf.parts) != 2
-                            or leaf.parts[0] != "arrays"
-                            or ".." in leaf.parts
-                            or not source.is_relative_to(run_dir)
-                        ):
-                            raise PermissionError("Recipe array leaves its artifact directory")
-                        if not source.is_file():
-                            raise FileNotFoundError(source)
-                        destination = self.path(f"task-specific/{relative}")
-                        if destination.exists() and destination.read_bytes() != source.read_bytes():
-                            raise ValueError("Conflicting recipe array artifact")
-                        resources.append((source, destination))
-                    for source, destination in resources:
-                        destination.parent.mkdir(parents=True, exist_ok=True)
-                        if not destination.exists():
-                            shutil.copyfile(source, destination)
-                    targets[0].parent.mkdir(parents=True, exist_ok=True)
-                    for source, target in zip(pair, targets):
-                        shutil.copyfile(source, target)
-                    report["task"] = True
-                elif any(p.exists() for p in targets) and not all(p.exists() for p in targets):
-                    report["skipped"].append(
-                        {"error": "Incomplete existing task audit/recipe pair"}
-                    )
+                self._publish_recipe(cell, run_dir, report)
             self.rebuild_index()
         return report
+
+    def _publish_recipe(self, cell, run_dir, report):
+        run_dir = Path(run_dir).resolve()
+        pair = [run_dir / f"{cell}.json", run_dir / f"{cell}_recipe.jsonl"]
+        for source in pair:
+            if source.exists() and not source.resolve().is_relative_to(run_dir):
+                raise PermissionError("Task artifact leaves its run directory")
+        targets = [self.path(f"task-specific/{path.name}") for path in pair]
+        if all(path.is_file() for path in pair) and not any(path.exists() for path in targets):
+            json.loads(pair[0].read_text())
+            arrays = set()
+            for line in pair[1].read_text().splitlines():
+                if line.strip():
+                    arrays.update(_array_artifacts(json.loads(line)))
+            resources = []
+            for relative in sorted(arrays):
+                leaf = Path(relative)
+                source = (run_dir / leaf).resolve()
+                if (
+                    leaf.is_absolute()
+                    or len(leaf.parts) != 2
+                    or leaf.parts[0] != "arrays"
+                    or ".." in leaf.parts
+                    or not source.is_relative_to(run_dir)
+                ):
+                    raise PermissionError("Recipe array leaves its artifact directory")
+                if not source.is_file():
+                    raise FileNotFoundError(source)
+                destination = self.path(f"task-specific/{relative}")
+                if destination.exists() and destination.read_bytes() != source.read_bytes():
+                    raise ValueError("Conflicting recipe array artifact")
+                resources.append((source, destination))
+            for source, destination in resources:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                if not destination.exists():
+                    shutil.copyfile(source, destination)
+            targets[0].parent.mkdir(parents=True, exist_ok=True)
+            for source, target in zip(pair, targets):
+                shutil.copyfile(source, target)
+            report["task"] = True
+        elif any(path.exists() for path in targets) and not all(path.exists() for path in targets):
+            report["skipped"].append({"error": "Incomplete existing task audit/recipe pair"})
 
     def rebuild_index(self):
         lines = ["# Layered memory index", ""]
@@ -206,8 +194,10 @@ class CorpusAccess:
     def __init__(self, corpus, output, *, mode="evaluate", cell=None):
         if mode not in ("evaluate", "explore"):
             raise ValueError("Unknown memory access mode")
-        self.corpus, self.output = corpus, Path(output).resolve()
-        self.mode, self.cell = mode, safe_name(cell) if cell is not None else None
+        self.corpus = corpus
+        self.output = Path(output).resolve()
+        self.mode = mode
+        self.cell = safe_name(cell) if cell is not None else None
         if mode == "explore" and cell is None:
             raise ValueError("Exploration needs a cell identifier")
         if self.output.is_relative_to(corpus.root) or corpus.root.is_relative_to(self.output):
@@ -280,6 +270,17 @@ class CorpusAccess:
             except PermissionError:
                 pass
         return {"path": str(target), "files": visible}
+
+
+def _array_artifacts(value):
+    if isinstance(value, dict):
+        if set(value) == {"array_artifact", "shape", "dtype"}:
+            yield value["array_artifact"]
+        for child in value.values():
+            yield from _array_artifacts(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _array_artifacts(child)
 
 
 def import_corpus(source, destination):

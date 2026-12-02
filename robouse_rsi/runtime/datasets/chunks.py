@@ -1,6 +1,41 @@
-"""Recover complete executed batches from causal calls, never predicted actions alone."""
-
 from collections import defaultdict
+
+
+def _prediction_horizon(output):
+    if isinstance(output, list):
+        return len(output)
+    if isinstance(output, dict):
+        if isinstance(output.get("actions"), list):
+            return len(output["actions"])
+        if output.get("shape"):
+            return output["shape"][0]
+    return None
+
+
+def _completed_receipts(frames_by_operation, call_starts, call_ends):
+    receipts = {}
+    for operation_id, group in frames_by_operation.items():
+        start = call_starts.get(operation_id)
+        end = call_ends.get(operation_id)
+        if not start or not end or end["event"] != "call.completed":
+            continue
+        if start["category"] != "benchmark" or start["data"].get("operation") != "execute":
+            continue
+        output = end["data"].get("output_ref")
+        if not isinstance(output, dict):
+            continue
+        count = output.get("executed")
+        if type(count) is not int or count <= 0 or count != len(group):
+            continue
+        if output.get("status", "completed") != "completed":
+            continue
+        if not all(
+            start["sequence"] < control_frame["sequence"] < end["sequence"]
+            for control_frame in group
+        ):
+            continue
+        receipts[operation_id] = (start, end, group)
+    return receipts
 
 
 def completed_chunks(rows, frames):
@@ -51,27 +86,8 @@ def completed_chunks(rows, frames):
     for frame in frames:
         row = by_sequence.get(frame["sequence"], {})
         frames_by_operation[row.get("operation_id")].append(frame)
-    receipts, candidates = {}, []
-    for operation_id, group in frames_by_operation.items():
-        start, end = call_starts.get(operation_id), call_ends.get(operation_id)
-        if not start or not end or end["event"] != "call.completed":
-            continue
-        if start["category"] != "benchmark" or start["data"].get("operation") != "execute":
-            continue
-        output = end["data"].get("output_ref")
-        if not isinstance(output, dict):
-            continue
-        count = output.get("executed")
-        if type(count) is not int or count <= 0 or count != len(group):
-            continue
-        if output.get("status", "completed") != "completed":
-            continue
-        if not all(
-            start["sequence"] < control_frame["sequence"] < end["sequence"]
-            for control_frame in group
-        ):
-            continue
-        receipts[operation_id] = (start, end, group)
+    receipts = _completed_receipts(frames_by_operation, call_starts, call_ends)
+    candidates = []
 
     def add(group, finish, evidence, source):
         group = sorted(group, key=lambda control_frame: control_frame["sequence"])
@@ -93,7 +109,9 @@ def completed_chunks(rows, frames):
 
     # New runtimes record the actual execution horizon (which can be shorter
     # than the model prediction horizon). Use these boundaries when available.
-    chunk_starts, finished_chunk_ids, covered_sequences = {}, set(), set()
+    chunk_starts = {}
+    finished_chunk_ids = set()
+    covered_sequences = set()
     for row in rows:
         if row["category"] != "runtime":
             continue
@@ -171,11 +189,12 @@ def completed_chunks(rows, frames):
         ]
         scope_ok = scope_ok and scope_output.get("executed_steps") == len(scope_controls)
         for index, (operation_id, start, end) in enumerate(predicted):
-            stop = (
-                predicted[index + 1][1]["sequence"]
-                if index + 1 < len(predicted)
-                else (scope_end["sequence"] if scope_end else float("inf"))
-            )
+            if index + 1 < len(predicted):
+                stop = predicted[index + 1][1]["sequence"]
+            elif scope_end:
+                stop = scope_end["sequence"]
+            else:
+                stop = float("inf")
             batch = []
             for control_id, (control_start, control_end, group) in receipts.items():
                 parents = set(chain(control_start.get("parent_operation_id")))
@@ -200,15 +219,7 @@ def completed_chunks(rows, frames):
                 or any(control_frame["sequence"] in covered_sequences for control_frame in batch)
             ):
                 continue
-            output = end["data"].get("output_ref")
-            if isinstance(output, list):
-                horizon = len(output)
-            elif isinstance(output, dict) and isinstance(output.get("actions"), list):
-                horizon = len(output["actions"])
-            elif isinstance(output, dict) and output.get("shape"):
-                horizon = output["shape"][0]
-            else:
-                horizon = None
+            horizon = _prediction_horizon(end["data"].get("output_ref"))
             # Completed scopes establish intentionally bounded consumption.
             # Failed/open scopes require the complete prediction, never a guess.
             if (horizon and len(batch) == horizon) or (

@@ -1,5 +1,3 @@
-"""Shared main-thread benchmark control and independently killable code-policy processes."""
-
 import hashlib
 import json
 import os
@@ -10,6 +8,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from robouse_rsi.core.execution import POLICY_WAIT
+from robouse_rsi.core.recording import current_sink, record_evidence, recording_scope
+from robouse_rsi.core.types import Action, ActionChunk
 from robouse_rsi.execution.actions.robodojo import RoboDojoExecution
 from robouse_rsi.integrations.benchmarks.observations.python_cells import (
     joint_action,
@@ -98,7 +98,8 @@ class NativeCodeContext:
         self.execution = RoboDojoExecution(environment)
         self.config_path = Path(config_path).absolute()
         self.config = self.config_type.load(config_path)
-        self.output, self.task = Path(output), task
+        self.output = Path(output)
+        self.task = task
         self.capture_only = capture_only
         self.process_factory = process_factory
         self.policy = None
@@ -198,12 +199,10 @@ class NativeCodeContext:
             raise ValueError("Only the current unexecuted action can be dispatched")
         if self.ended() or time.monotonic() >= self.deadline:
             raise RuntimeError("Cannot execute an action after episode termination")
-        before, started = self.step, time.monotonic()
+        before = self.step
+        started = time.monotonic()
         error = None
         try:
-            from robouse_rsi.core.recording import current_sink, recording_scope
-            from robouse_rsi.core.types import Action, ActionChunk
-
             chunk = ActionChunk((Action("robot", "joint", action),), source="python_cells")
             sink = current_sink()
             with recording_scope(sink, self.pending_operation):
@@ -257,8 +256,6 @@ class NativeCodeContext:
                 "Code policy did not finish its policy record before wrap-up deadline"
             )
         self.store.write("policy-result.json", policy_result)
-        from robouse_rsi.core.recording import record_evidence
-
         record_evidence("runtime", "code_policy.result", **policy_result)
         allowed = ("capture_only",) if self.capture_only else ("completed", "call_budget")
         if (

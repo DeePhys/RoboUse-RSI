@@ -1,5 +1,3 @@
-"""Missing or incompatible robot geometry must fail before an episode starts."""
-
 import hashlib
 import json
 

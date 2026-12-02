@@ -136,8 +136,11 @@ cmd_judge() {
 
 # ---------------------------------------------------------------- policy
 cmd_policy() {
-  local fam=${1:-}; [ -n "$fam" ] || die "usage: robouse_rsi/runtime/launch/supervision.sh policy <pi05|cosmos|robotwin> [--gpu N]"; shift
-  local gpu=0 port dry=0; port=$(policy_port "$fam")
+  local fam=${1:-}
+  [ -n "$fam" ] || die "usage: robouse_rsi/runtime/launch/supervision.sh policy <pi05|cosmos|robotwin> [--gpu N]"
+  shift
+  local gpu=0 port dry=0
+  port=$(policy_port "$fam")
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --gpu)
@@ -199,7 +202,9 @@ cmd_policy() {
 
 # ---------------------------------------------------------------- run
 cmd_run() {
-  local fam=${1:-}; [ -n "$fam" ] || die "usage: robouse_rsi/runtime/launch/supervision.sh run <pi05|cosmos|robotwin> [SET] [options]"; shift
+  local fam=${1:-}
+  [ -n "$fam" ] || die "usage: robouse_rsi/runtime/launch/supervision.sh run <pi05|cosmos|robotwin> [SET] [options]"
+  shift
   local set=smoke direct_episode=""
   if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then set=$1; shift; fi
   local lanes=1 simgpus="" arm=both run="" dry=0 oneshot=0 experiment_name=""
@@ -251,8 +256,12 @@ cmd_run() {
   local ctrl_only=0 skip_ctrl=0
   case "$arm" in both) ;; treat) skip_ctrl=1 ;; ctrl) ctrl_only=1 ;; *) die "--arm must be both, treat or ctrl" ;; esac
   if [ -z "$simgpus" ]; then
-    if [ "$dry" = 1 ]; then simgpus=1
-    else simgpus=$( (nvidia-smi -L 2>/dev/null || true) | wc -l | tr -d ' '); [ "${simgpus:-0}" -gt 0 ] || simgpus=1; fi
+    if [ "$dry" = 1 ]; then
+      simgpus=1
+    else
+      simgpus=$( (nvidia-smi -L 2>/dev/null || true) | wc -l | tr -d ' ')
+      [ "${simgpus:-0}" -gt 0 ] || simgpus=1
+    fi
   fi
 
   # paper settings (Table 3, "full context"); anything already exported in the environment wins
@@ -267,7 +276,16 @@ cmd_run() {
     case "$judge_engine" in qwen) judge_model=qwen38 ;; api) judge_model=gpt-6-astra ;; codex) judge_model=gpt-5.6-luna ;; claude) judge_model=claude-opus-5 ;; *) die "unknown ENGINE '$judge_engine'" ;; esac
   fi
   local qdir out
-  local bench="${ROBOUSE_RSI_BENCHMARK:-$([ "$fam" = robotwin ] && echo robotwin || echo robocasa)}"
+  local default_benchmark=robocasa default_plan_rounds=5
+  if [ "$fam" = robotwin ]; then
+    default_benchmark=robotwin
+    default_plan_rounds=3
+  fi
+  local bench="${ROBOUSE_RSI_BENCHMARK:-$default_benchmark}"
+  local example_count="${FEWSHOT:-0}"
+  if [ "$oneshot" = 1 ]; then
+    example_count=1
+  fi
   local task_label="$(basename "${set%.txt}")" seed_label=""
   if [ -n "$direct_episode" ]; then
     task_label=${direct_episode%%:*}
@@ -288,18 +306,18 @@ cmd_run() {
   local -a envs=(
     ON_POD=1 RUN="$run" NGPU="$simgpus" FAMILY_OVERRIDE="$fam"
     ROBOUSE_RSI_RUN_DIRECTORY="$out" ROBOUSE_RSI_QUEUE_DIRECTORY="$qdir"
-    ROBOUSE_RSI_BENCHMARK="${ROBOUSE_RSI_BENCHMARK:-$([ "$fam" = robotwin ] && echo robotwin || echo robocasa)}"
+    ROBOUSE_RSI_BENCHMARK="$bench"
     SIM_HOST="${SIM_HOST:-127.0.0.1}" SIM_MANAGED="${SIM_MANAGED:-0}" POLICY_URL="${POLICY_URL:-http://127.0.0.1:$port}"
     ROBOCASA_BIN="${ROBOCASA_BIN:-${COSMOS_POLICY_ENV:+$COSMOS_POLICY_ENV/bin}}"
     ENGINE="$judge_engine" MODEL="$judge_model" SCREEN="${SCREEN:-1}" SCREENER_HOST="${SCREENER_HOST:-127.0.0.1}"
     QWEN_PORTS="${QWEN_PORTS:-8301,8302,8303,8304}" QWEN_KEEP_TURNS="${QWEN_KEEP_TURNS:-$keep}"
     ASYNC_SCREEN="${ASYNC_SCREEN:-0}" ASYNC_K="${ASYNC_K:-1}" SCREEN_CONFIRM2="${SCREEN_CONFIRM2:-1}"
     INTERVENE_BUDGET="${INTERVENE_BUDGET:-8}"
-    PLAN_ROUNDS="${PLAN_ROUNDS:-$([ "$fam" = robotwin ] && echo 3 || echo 5)}"
+    PLAN_ROUNDS="${PLAN_ROUNDS:-$default_plan_rounds}"
     STEP_BUDGET_SCALE="${STEP_BUDGET_SCALE:-1.8}" WINDOW="${WINDOW:-$window}" TEL_CHUNKS="${TEL_CHUNKS:-$tel}"
     COMPACT_AT="${COMPACT_AT:-$compact}" MAX_INTERVENTIONS="${MAX_INTERVENTIONS:-$maxint}"
     ALLOW_RESET="${ALLOW_RESET:-0}" MAX_RESETS="${MAX_RESETS:-0}" LEARN="${LEARN:-0}"
-    FEWSHOT="$([ $oneshot = 1 ] && echo 1 || echo "${FEWSHOT:-0}")" FEWSHOT_MAX_IMAGES="${FEWSHOT_MAX_IMAGES:-12}"
+    FEWSHOT="$example_count" FEWSHOT_MAX_IMAGES="${FEWSHOT_MAX_IMAGES:-12}"
     CTRL_ONLY=$ctrl_only SKIP_CONTROL=$skip_ctrl
     JUDGE_DEADLINE="${JUDGE_DEADLINE:-1200}" ACT_DEADLINE="${ACT_DEADLINE:-2400}"
   )

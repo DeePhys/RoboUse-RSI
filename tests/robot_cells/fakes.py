@@ -1,17 +1,9 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""Stand-ins for the simulator and the model, so the whole runtime can run without either.
-
-``FakeTable`` renders boxes on a table into the three cameras with the same camera models the
-tools use, follows joint targets with a little lag (like RoboDojo's position control), and moves
-the gripper at most a fifth of its range per action.  ``drive`` plays RoboDojo's client loop
-against a :class:`~hexashell.xpl.adapter.PolicyHost`.  ``ScriptedGateway`` answers the episode's
-requests from a list of prepared replies.
-"""
-
 from __future__ import annotations
 
 import json
 import threading
+import time
 from dataclasses import dataclass
 
 import cv2
@@ -192,7 +184,6 @@ class FakeTable:
 def drive(table: FakeTable, host, timeout_s: float = 600.0) -> dict:
     """RoboDojo's client loop: observation, action (asking again while the answer is WAIT), until
     the episode ends or the agent stops; then the verdict."""
-    import time
 
     end = time.monotonic() + timeout_s
     host.reset()

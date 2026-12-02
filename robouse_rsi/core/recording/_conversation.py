@@ -1,6 +1,3 @@
-"""Readable names for known model request/response envelopes, never tool arguments."""
-
-
 def conversation_fields(value, direction):
     """Return a shallow view and reversible key aliases; preserve unknown shapes."""
     if not isinstance(value, dict):

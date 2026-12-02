@@ -1,8 +1,9 @@
-"""Benchmark-neutral screen/judge contracts for policy window supervision."""
-
+import math
 from copy import deepcopy
 
 from robouse_rsi.config.control.supervision import REPAIR_LIMITS
+from robouse_rsi.core.types import Action, ActionChunk, InterventionEvent
+from robouse_rsi.orchestration.recovery.planning.pipeline import InterventionDecision
 
 JUDGE_SCHEMA = {
     "type": "object",
@@ -44,8 +45,6 @@ def judgment_schema(*, verification=False):
 
 
 def validate_judgment(value, *, verification=False):
-    import math
-
     import jsonschema
 
     jsonschema.validate(value, JUDGE_SCHEMA)
@@ -79,9 +78,6 @@ class PlanReviewStrategy:
         self.review, self.verification = review, verification
 
     def intervene(self, request):
-        from robouse_rsi.core.types import Action, ActionChunk, InterventionEvent
-        from robouse_rsi.orchestration.recovery.planning.pipeline import InterventionDecision
-
         result = validate_judgment(self.review(request), verification=self.verification)
         verdict = result["verdict"]
         return InterventionDecision(

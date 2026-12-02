@@ -1,5 +1,3 @@
-"""Contracts implemented by execution components and used by runners."""
-
 from collections.abc import Callable
 from typing import Protocol, TypeVar
 

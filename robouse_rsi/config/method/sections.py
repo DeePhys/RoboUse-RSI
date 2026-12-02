@@ -1,5 +1,3 @@
-"""Translate editable experiment sections into the runtime's component recipe."""
-
 from copy import deepcopy
 from pathlib import Path
 
@@ -99,20 +97,20 @@ def lower(config, *, base, kind=None):
     result = {"schema_version": 1}
     runtime = {}
     if "runner" in config:
-        value = config["runner"]
-        if not isinstance(value, dict):
+        runner_settings = config["runner"]
+        if not isinstance(runner_settings, dict):
             raise ValueError("runner must be a mapping")
-        value = deepcopy(value)
-        if "name" in value:
-            name = value.pop("name")
-            if not isinstance(name, str) or name not in RUNNERS:
-                raise ValueError(f"Unknown runner {name!r}; choose from {sorted(RUNNERS)}")
-            kind, command, option = RUNNERS[name]
-            runtime.update(kind=kind, command=list(command), config_option=option)
-        if "config" in value:
-            runtime["config_file"] = str(document_path(value.pop("config"), base))
-        if value:
-            runtime["arguments"] = value
+        runner_settings = deepcopy(runner_settings)
+        if "name" in runner_settings:
+            runner_name = runner_settings.pop("name")
+            if not isinstance(runner_name, str) or runner_name not in RUNNERS:
+                raise ValueError(f"Unknown runner {runner_name!r}; choose from {sorted(RUNNERS)}")
+            kind, command, config_option = RUNNERS[runner_name]
+            runtime.update(kind=kind, command=list(command), config_option=config_option)
+        if "config" in runner_settings:
+            runtime["config_file"] = str(document_path(runner_settings.pop("config"), base))
+        if runner_settings:
+            runtime["arguments"] = runner_settings
     for key in ("environment", "model"):
         if key in config:
             runtime[key] = config[key]
@@ -120,15 +118,19 @@ def lower(config, *, base, kind=None):
         result["runtime"] = runtime
     kind = runtime.get("kind", kind)
     if "agent" in config:
-        value = config["agent"]
-        if value is None:
+        agent_settings = config["agent"]
+        if agent_settings is None:
             result["agent"] = None
-        elif isinstance(value, dict):
-            if "policy" in value:
+        elif isinstance(agent_settings, dict):
+            if "policy" in agent_settings:
                 raise ValueError("agent: put policy parameters directly in the section")
-            fields = {"role", "kind", "factory", "settings"}
-            result["agent"] = {k: v for k, v in value.items() if k in fields}
-            policy = {k: v for k, v in value.items() if k not in fields}
+            agent_fields = {"role", "kind", "factory", "settings"}
+            result["agent"] = {
+                key: value for key, value in agent_settings.items() if key in agent_fields
+            }
+            policy = {
+                key: value for key, value in agent_settings.items() if key not in agent_fields
+            }
             if policy:
                 result["agent"]["policy"] = policy
         else:
@@ -137,31 +139,31 @@ def lower(config, *, base, kind=None):
     for name in ("workflow", "memory", "execution", "verification", "learning"):
         if name not in config:
             continue
-        spec = _component(name, config[name])
+        component = _component(name, config[name])
         # ICL's launcher options are an internal transport envelope. Expose the
         # actual policy arguments directly, while keeping prompt documents separate.
-        if name == "execution" and kind == "icl" and spec and "settings" in spec:
-            settings = spec["settings"]
-            prompts = {k: settings.pop(k) for k in ("prompt_files",) if k in settings}
-            spec["settings"] = {"options": settings, **prompts}
-        components[name] = spec
+        if name == "execution" and kind == "icl" and component and "settings" in component:
+            settings = component["settings"]
+            component["settings"] = {"options": settings}
+            if "prompt_files" in settings:
+                component["settings"]["prompt_files"] = settings.pop("prompt_files")
+        components[name] = component
     if components:
         result["components"] = components
     if "context" in config:
-        spec = config["context"]
-        if spec is None:
-            context = None
+        context_settings = config["context"]
+        if context_settings is None:
+            context_builder = None
         else:
-            if not isinstance(spec, dict):
+            if not isinstance(context_settings, dict):
                 raise ValueError("context must be a mapping or null")
-            spec = deepcopy(spec)
-            factory = spec.pop("factory", None)
+            context_settings = deepcopy(context_settings)
+            factory = context_settings.pop("factory", None)
             if not isinstance(factory, str):
                 raise ValueError("context requires a ContextBuilder factory")
-            context = {"factory": factory, "settings": spec}
-        result.setdefault("components", {}).setdefault("execution", {}).setdefault("settings", {})[
-            "context_builder"
-        ] = context
+            context_builder = {"factory": factory, "settings": context_settings}
+        execution = result.setdefault("components", {}).setdefault("execution", {})
+        execution.setdefault("settings", {})["context_builder"] = context_builder
     if "assembly" in config:
         result["assembly"] = config["assembly"]
     return result
@@ -173,21 +175,21 @@ def apply_runtime(config, runtime, *, kind):
     if environment is not None:
         if not isinstance(environment, dict):
             raise ValueError("environment must be a mapping")
-        values = deepcopy(environment)
+        environment_overrides = deepcopy(environment)
         if kind == "agent":
-            service = config.get("services", {}).get("environment", {})
-            if service.get("adapter") != "benchmark":
+            environment_service = config.get("services", {}).get("environment", {})
+            if environment_service.get("adapter") != "benchmark":
                 raise ValueError("environment overrides require the benchmark service adapter")
-            target = service.setdefault("settings", {})
-            if "name" in values:
-                target["name"] = values.pop("name")
-            target.setdefault("settings", {}).update(values)
+            benchmark_settings = environment_service.setdefault("settings", {})
+            if "name" in environment_overrides:
+                benchmark_settings["name"] = environment_overrides.pop("name")
+            benchmark_settings.setdefault("settings", {}).update(environment_overrides)
         elif kind == "icl":
-            if set(values) - {"task", "seed", "layout", "data_root"}:
+            if set(environment_overrides) - {"task", "seed", "layout", "data_root"}:
                 raise ValueError("ICL environment supports task, seed, layout and data_root")
-            if "task" in values:
-                config["arguments"] = [values.pop("task")]
-            config.setdefault("options", {}).update(values)
+            if "task" in environment_overrides:
+                config["arguments"] = [environment_overrides.pop("task")]
+            config.setdefault("options", {}).update(environment_overrides)
         else:
             raise ValueError(f"{kind}: configure environment options in runner or its config file")
     model = runtime.get("model")
@@ -195,10 +197,10 @@ def apply_runtime(config, runtime, *, kind):
         if not isinstance(model, str) or not model:
             raise ValueError("model must be a nonempty model name")
         if kind == "agent":
-            service = config.get("services", {}).get("model")
-            if service is None:
+            model_service = config.get("services", {}).get("model")
+            if model_service is None:
                 raise ValueError("model requires a service named model")
-            service.setdefault("settings", {})["model"] = model
+            model_service.setdefault("settings", {})["model"] = model
         elif kind == "native_policy":
             config["model"] = model
         else:

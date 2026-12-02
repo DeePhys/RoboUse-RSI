@@ -1,15 +1,4 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""R4's changes to motion/driver.py and robot/host.py: a BLOCKED note says which way the arm was held
-(held_way), and what follows from it - an open, empty descent held up 11-25 mm no longer stops the cell:
-the next close on that arm is refused once (Grip "NOT closed"), and a close after an open descent held
-up 8 mm or more says its hold is suspect; what the arm holds rests on something below it, or is pressed
-against something (neither while it pushes the other arm); a closed, empty lift held down is hooked
-under an edge.  The slip-pitch note comes once per grasp; a thin hold that reads closed fully may still
-be held (the shift note that keeps quiet back at the close's width is in test_motion); after a
-half-turn, a closed gripper asked for the old yaw keeps the fingers' heading; the other arm is offered
-as a hand-over only when nothing else is reachable, once per turn, with steps to spare, and not while
-it holds something; a BLOCKED note does not name what the hand holds, measured again."""
-
 from __future__ import annotations
 
 import math

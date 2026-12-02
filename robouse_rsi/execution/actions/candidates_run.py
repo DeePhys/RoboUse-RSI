@@ -1,5 +1,3 @@
-"""Execute repeated best-of-K policy selections through an injected controller."""
-
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
@@ -129,17 +127,15 @@ def _slice_future_images(
 ) -> dict[str, np.ndarray] | None:
     """Take candidate ``index``'s imagined frame out of the per-camera batch.
 
-    GUESS AT AN INTERFACE (flagged deliberately): the deploy runner only ever
-    hands the whole ``(K, H, W, 3)`` batch straight to a scorer, so nothing in
-    this repo pins down the leading-axis convention for a single candidate. We
-    therefore index the leading axis ONLY when it is exactly K-shaped and pass
-    the array through untouched otherwise, rather than guessing wrong and
-    silently returning someone else's frame.
+    Four-dimensional arrays are treated as batches when they contain the
+    selected index. Other arrays are passed through unchanged.
     """
     if future_images is None:
         return None
-    out: dict[str, np.ndarray] = {}
+    frames_by_camera: dict[str, np.ndarray] = {}
     for camera, array in future_images.items():
-        arr = np.asarray(array)
-        out[camera] = arr[index] if arr.ndim == 4 and index < arr.shape[0] else arr
-    return out
+        frames = np.asarray(array)
+        frames_by_camera[camera] = (
+            frames[index] if frames.ndim == 4 and index < frames.shape[0] else frames
+        )
+    return frames_by_camera

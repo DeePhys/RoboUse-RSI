@@ -1,7 +1,6 @@
-"""Service lifecycle, serialization and role routing."""
-
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
@@ -10,7 +9,25 @@ from threading import Condition, Event, RLock, local
 from typing import Any
 from uuid import uuid4
 
+from robouse_rsi.core.recording import current_sink
 from robouse_rsi.core.services import AdapterRegistry, CallContext, RoleBinding, ServiceSpec
+
+
+def _recording_category(operation, operations, adapter_name):
+    if operation == "generate" or ("next" in operations and "finish" in operations):
+        return "llm"
+    if "predict_actions" in operations or (
+        "get_action" in operations and adapter_name != "icl_rpc"
+    ):
+        return "policy"
+    if {"observe", "execute", "result"} & operations or operation in {
+        "execute_plan",
+        "move_to",
+        "back_project",
+        "view_env_state",
+    }:
+        return "benchmark"
+    return "runtime"
 
 
 class ServiceRuntime:
@@ -30,8 +47,6 @@ class ServiceRuntime:
         recorder=None,
         close_timeout=30.0,
     ):
-        import math
-
         if (
             not isinstance(close_timeout, (int, float))
             or not math.isfinite(close_timeout)
@@ -74,31 +89,13 @@ class ServiceRuntime:
         }
 
     def invoke(self, role, session, operation, payload, options):
-        from robouse_rsi.core.recording import current_sink
-
         recorder = self.recorder or current_sink()
         if recorder is None:
             return self._invoke(role, session, operation, payload, options)
         binding = self.bindings[role]
         spec = self.definitions[binding.service]
         operations = self._adapters[binding.service].operations
-        if operation == "generate" or "next" in operations and "finish" in operations:
-            category = "llm"
-        elif (
-            "predict_actions" in operations
-            or "get_action" in operations
-            and spec.adapter != "icl_rpc"
-        ):
-            category = "policy"
-        elif {"observe", "execute", "result"} & operations or operation in {
-            "execute_plan",
-            "move_to",
-            "back_project",
-            "view_env_state",
-        }:
-            category = "benchmark"
-        else:
-            category = "runtime"
+        category = _recording_category(operation, operations, spec.adapter)
         parameters = dict(options)
         if "directory" in parameters:
             parameters["directory"] = str(recorder.workspace / Path(parameters["directory"]).name)
@@ -167,21 +164,7 @@ class ServiceRuntime:
                             f"service {name} already has a different execution session"
                         )
                 if name not in self._started:
-                    try:
-                        adapter.start()
-                        if not adapter.ready():
-                            raise RuntimeError(f"service {name} is not ready")
-                    except BaseException as error:
-                        try:
-                            adapter.close()
-                        except Exception as cleanup_error:
-                            if hasattr(error, "add_note"):
-                                error.add_note(
-                                    f"Startup cleanup failed: {type(cleanup_error).__name__}"
-                                )
-                        raise
-                    with self._condition:
-                        self._started.append(name)
+                    self._start_service(name, adapter)
                 if writes:
                     self._owners[name] = session
                 parameters = deepcopy({**binding.profile, **options})
@@ -197,6 +180,22 @@ class ServiceRuntime:
                 self._active -= 1
                 self._condition.notify_all()
 
+    def _start_service(self, name, adapter):
+        # The caller holds this service's lock throughout startup and registration.
+        try:
+            adapter.start()
+            if not adapter.ready():
+                raise RuntimeError(f"service {name} is not ready")
+        except BaseException as error:
+            try:
+                adapter.close()
+            except Exception as cleanup_error:
+                if hasattr(error, "add_note"):
+                    error.add_note(f"Startup cleanup failed: {type(cleanup_error).__name__}")
+            raise
+        with self._condition:
+            self._started.append(name)
+
     def cancel(self) -> None:
         """Signal cooperative cancellation; no adapter is closed under an active call."""
         self.cancel_event.set()
@@ -208,7 +207,6 @@ class ServiceRuntime:
         Call close again after active work stops to release owned resources.
         Adapter.close must itself implement bounded transport/process cleanup.
         """
-        import math
 
         if getattr(self._calling, "depth", 0):
             raise RuntimeError("Cannot close service runtime from inside its own invocation")

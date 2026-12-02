@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Responses HTTP/SSE transport and error classification; no run state or storage."""
-
 import hashlib
 import http.client
 import json
@@ -13,6 +11,8 @@ import urllib.request
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from robouse_rsi.core.recording import record_evidence
+from robouse_rsi.integrations.providers.errors import safe_error_code
 from robouse_rsi.integrations.providers.responses_protocol import (
     RESPONSES,
     from_wire_response,
@@ -262,12 +262,11 @@ def _validate_json_response(response):
 
 def read_sse_response(reply, record, deadline):
     """Only a complete terminal response can become an executable action."""
-    data, total = [], 0
+    data = []
     while True:
         if deadline is not None and time.monotonic() >= deadline:
             raise TimeoutError("SSE response deadline exceeded")
         line = reply.readline()
-        total += len(line)
         if not line:
             raise TruncatedResponseError(
                 "SSE ended without response.completed",
@@ -401,8 +400,6 @@ def _http_transport_error(exc, api_key, payload, record, client_id):
         recovery=recovery,
         retry_after_s=retry_after_s,
     )
-    from robouse_rsi.integrations.providers.errors import safe_error_code
-
     code = safe_error_code(f"HTTP {exc.code} {error_text}")
     disposition = recovery or ("retryable" if retryable else "no retry")
     return RequestTransportError(
@@ -456,8 +453,6 @@ def send_request(
         "payload_sha256": hashlib.sha256(body).hexdigest(),
         "retry": False,
     }
-    from robouse_rsi.core.recording import record_evidence
-
     record_evidence("llm", "request.submitted", body=wire_payload, visibility="public_http_body")
     on_event("request", {**diagnostic, "payload": payload})
 
@@ -525,8 +520,6 @@ def send_request(
             exception_message=str(exc).replace(api_key, "[REDACTED]")[:2500],
             retryable=retryable,
         )
-        from robouse_rsi.integrations.providers.errors import safe_error_code
-
         # Provider error codes are useful for internal retry routing, but
         # only the allowlisted/normalized code may cross the RPC boundary.
         code = safe_error_code(exc)

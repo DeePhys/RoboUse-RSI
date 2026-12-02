@@ -1,5 +1,3 @@
-"""Configuration validation for experience-generating attempts."""
-
 from copy import deepcopy
 
 from robouse_rsi.config.agent import validate_config

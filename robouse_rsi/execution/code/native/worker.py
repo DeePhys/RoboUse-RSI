@@ -1,5 +1,3 @@
-"""Run the owned Python cells policy behind a private simulator connection."""
-
 import json
 import os
 import socket
@@ -10,6 +8,8 @@ from pathlib import Path
 from robouse_rsi.config.pyrualean import PyRUALeanConfig
 from robouse_rsi.config.python_cells_source import ROBOT
 from robouse_rsi.core.execution import EXECUTION_STATUS_KEY
+from robouse_rsi.core.recording import record_evidence
+from robouse_rsi.execution.code.native.bridge import Bridge
 from robouse_rsi.integrations.models.segmentation_provenance import dependency_record
 from robouse_rsi.integrations.transport.native_policy import receive, send
 
@@ -18,8 +18,6 @@ def serve(
     config_path, fd, output, *, capture_only=False, config_type=PyRUALeanConfig, episode_runner=None
 ):
     config = config_type.load(config_path)
-    from robouse_rsi.execution.code.native.bridge import Bridge
-
     output = Path(output).absolute()
     output.mkdir(parents=True, exist_ok=False)
     bridge = Bridge(poll_s=0.1)
@@ -51,8 +49,6 @@ def serve(
                     (output / "result.json").write_text(json.dumps(result, indent=2))
                     return
                 checkpoint = None if capture_only else config.checkpoint()
-                from robouse_rsi.core.recording import record_evidence
-
                 record_evidence(
                     "runtime", "code_policy.dependencies", **dependency_record(checkpoint)
                 )
@@ -144,27 +140,27 @@ def serve(
         try:
             while True:
                 request = receive(channel)
-                op = request.get("operation")
-                if op == "observe":
+                operation = request.get("operation")
+                if operation == "observe":
                     bridge.update_obs(request["observation"])
                     response = None
-                elif op == "action":
+                elif operation == "action":
                     response = bridge.get_action()
                     if bridge.action_operation and isinstance(response, list) and response:
                         response = {
                             "actions": response,
                             "parent_operation_id": bridge.action_operation,
                         }
-                elif op == "end":
+                elif operation == "end":
                     bridge.episode_end(request["verdict"])
                     response = None
-                elif op == "result":
+                elif operation == "result":
                     response = result if done.is_set() else None
-                elif op == "close":
+                elif operation == "close":
                     send(channel, {"ok": True})
                     break
                 else:
-                    raise ValueError(f"Unknown policy operation: {op}")
+                    raise ValueError(f"Unknown policy operation: {operation}")
                 send(channel, {"ok": True, "result": response})
         except EOFError:
             pass

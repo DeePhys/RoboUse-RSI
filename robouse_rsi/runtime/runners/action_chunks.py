@@ -1,5 +1,3 @@
-"""Run an action-chunk workflow against its execution component."""
-
 from typing import Any, Generic, TypeVar
 
 from robouse_rsi.core.workflows import Workflow

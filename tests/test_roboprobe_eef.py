@@ -1,5 +1,3 @@
-"""Contract tests for the RGB-only Inspect EEF adapter."""
-
 from __future__ import annotations
 
 import io

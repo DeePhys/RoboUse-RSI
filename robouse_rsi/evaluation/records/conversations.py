@@ -1,5 +1,3 @@
-"""Pair observable LLM inputs and outputs; session telemetry is not a dialogue."""
-
 from robouse_rsi.evaluation.metrics.token_usage import normalize_usage as _usage
 
 
@@ -128,13 +126,12 @@ def _collect_native_sessions(rows, groups, read):
             session = sessions[(group["first"]["episode_id"], group["session"])]
             session["usage"] = group["usage"]
             session["events"] = group["rows"]
-            session["status"] = (
-                "completed"
-                if group["ended"] and group["ended"]["data"].get("returncode") == 0
-                else "running"
-                if not group["ended"]
-                else "failed"
-            )
+            if not group["ended"]:
+                session["status"] = "running"
+            elif group["ended"]["data"].get("returncode") == 0:
+                session["status"] = "completed"
+            else:
+                session["status"] = "failed"
 
     # Native SDK operation IDs can point to the session's first next() call.
     # Never use that ID to assign cumulative usage to one decision.
@@ -228,9 +225,12 @@ def _present_decisions(groups, presenter, execution, operation_names, role_names
         failed = end and (
             end["event"] == "call.failed" or (shell_session and end["data"].get("returncode") != 0)
         )
-        status = (
-            "Failed" if failed else "Returned" if end or output is not None else "Awaiting response"
-        )
+        if failed:
+            status = "Failed"
+        elif end or output is not None:
+            status = "Returned"
+        else:
+            status = "Awaiting response"
         if (
             not end
             and output is None

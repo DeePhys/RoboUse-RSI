@@ -1,10 +1,4 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""Path clearance (motion/driver.py): goto and its dry run say when the planned path goes into the box
-of a measured Thing below its top - the fingers, or what the arm carries - and a refusal does not offer
-a joint swing that would.  It is only a note.  The Thing the move ends at (grasped, or placed into) is
-left out for the hand; what it carries can still come in through its side.  Things that a close caught
-since they were measured, or that were measured again under a new number, leave no box behind."""
-
 from __future__ import annotations
 
 import re

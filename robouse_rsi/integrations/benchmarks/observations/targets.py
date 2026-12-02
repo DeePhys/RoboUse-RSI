@@ -1,5 +1,3 @@
-"""Privileged native object queries for scoring and recovery records."""
-
 from collections.abc import Mapping
 from typing import Any
 
@@ -7,16 +5,10 @@ import numpy as np
 
 
 def target_object_name(env: Any, anchor: Mapping[str, Any]) -> str | None:
-    """Best-effort human-readable name of the task's target object ("obj").
+    """Find the target name in the anchor, episode metadata, or native object.
 
-    INTERFACE GUESS, flagged: nothing in this repo reads an object's display name
-    (the collectors only ever key objects by the internal handle ``"obj"`` --
-    ``benchmark/rollouts/run_remote_robocasa_collect.py::_grasped_object_names`` and
-    ``_target_object_eef_distance``). So this tries, in order: the anchor record's
-    own ``object_name``-ish fields, RoboCasa's episode meta ``object_cfgs`` entry
-    whose ``name`` is ``"obj"`` (its ``info.cat`` is the category string RoboCasa
-    builds the instruction from), and finally ``env.objects["obj"].name``. Returns
-    None rather than inventing a label.
+    These sources are optional and use different schemas; return None when
+    none supplies a label.
     """
     for key in ("object_name", "target_object", "object_category"):
         value = anchor.get(key)
@@ -42,9 +34,7 @@ def target_object_name(env: Any, anchor: Mapping[str, Any]) -> str | None:
 def target_object_xyz(env: Any) -> list[float] | None:
     """World xyz of the target object's body, or None when the task has no "obj".
 
-    Same lookup ``benchmark/rollouts/run_remote_robocasa_collect.py::_target_object_eef_distance``
-    uses (``env.obj_body_id["obj"]`` -> ``sim.data.body_xpos``). PRIVILEGED: only
-    ever returned under the oracle key, never when oracle masking is on.
+    This is privileged simulator state, returned only under the oracle key.
     """
     body_ids = getattr(env, "obj_body_id", {})
     if not isinstance(body_ids, Mapping) or "obj" not in body_ids:

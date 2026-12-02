@@ -1,6 +1,4 @@
 # Image retention policy adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""RoboProbe history selection. Override select_indices() to change retained turns."""
-
 from collections.abc import Mapping
 from typing import Any
 

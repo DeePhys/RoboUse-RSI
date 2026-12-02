@@ -1,5 +1,3 @@
-"""Resolve declared local resource paths before a simulator changes its cwd."""
-
 from copy import deepcopy
 from pathlib import Path
 

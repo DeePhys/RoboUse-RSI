@@ -1,5 +1,3 @@
-"""One trajectory through owned model and benchmark interfaces (RoboCasa/RoboTwin)."""
-
 from __future__ import annotations
 
 from robouse_rsi.config.documents import load_mapping

@@ -1,5 +1,3 @@
-"""A successful terminal chunk can be frozen, but failed/cancelled runs cannot."""
-
 import json
 from dataclasses import asdict
 

@@ -1,5 +1,3 @@
-"""CLI command handlers for supervision; no domain implementation lives here."""
-
 from __future__ import annotations
 
 import argparse
@@ -7,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_default
+from robouse_rsi.config.cli_defaults import command_default, command_defaults
 
 
 def health(argv=None):
@@ -44,25 +42,30 @@ def health(argv=None):
     return 0
 
 
+def _add_judge_input_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--prompt", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--image")
+    parser.add_argument("--resume")
+
+
 def build_qwen_parser():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--prompt", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--image")
-    ap.add_argument("--resume")
-    ap.add_argument("--model", default=command_default("supervision.qwen", "model"))
-    ap.add_argument(
-        "--effort", default=command_default("supervision.qwen", "effort")
+    cli_defaults = command_defaults("supervision.qwen")
+    parser = argparse.ArgumentParser()
+    _add_judge_input_arguments(parser)
+    parser.add_argument("--model", default=cli_defaults["model"])
+    parser.add_argument(
+        "--effort", default=cli_defaults["effort"]
     )  # compatibility flag; ignored by the local model
-    ap.add_argument("--timeout", type=int, default=command_default("supervision.qwen", "timeout"))
-    ap.add_argument("--retries", type=int, default=command_default("supervision.qwen", "retries"))
-    ap.add_argument(
+    parser.add_argument("--timeout", type=int, default=cli_defaults["timeout"])
+    parser.add_argument("--retries", type=int, default=cli_defaults["retries"])
+    parser.add_argument(
         "--think",
         choices=["0", "1"],
-        default=command_default("supervision.qwen", "think"),
+        default=cli_defaults["think"],
         help="1: Qwen3 thinks before it answers (the driver asks this for the repair turns only)",
     )
-    return ap
+    return parser
 
 
 def qwen(argv=None):
@@ -74,20 +77,14 @@ def qwen(argv=None):
 
 
 def build_responses_parser():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--prompt", required=True)
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--image")
-    ap.add_argument("--resume")
-    ap.add_argument("--model", default=command_default("supervision.responses", "model"))
-    ap.add_argument("--effort", default=command_default("supervision.responses", "effort"))
-    ap.add_argument(
-        "--timeout", type=int, default=command_default("supervision.responses", "timeout")
-    )
-    ap.add_argument(
-        "--retries", type=int, default=command_default("supervision.responses", "retries")
-    )
-    return ap
+    cli_defaults = command_defaults("supervision.responses")
+    parser = argparse.ArgumentParser()
+    _add_judge_input_arguments(parser)
+    parser.add_argument("--model", default=cli_defaults["model"])
+    parser.add_argument("--effort", default=cli_defaults["effort"])
+    parser.add_argument("--timeout", type=int, default=cli_defaults["timeout"])
+    parser.add_argument("--retries", type=int, default=cli_defaults["retries"])
+    return parser
 
 
 def responses(argv=None):
@@ -99,21 +96,17 @@ def responses(argv=None):
 
 
 def codex(argv=None):
+    cli_defaults = command_defaults("supervision.responses")
     parser = argparse.ArgumentParser(description="Persistent, tool-free Codex supervision judge")
-    parser.add_argument("--prompt", required=True)
-    parser.add_argument("--out", required=True)
-    parser.add_argument("--image")
-    parser.add_argument("--resume")
+    _add_judge_input_arguments(parser)
     parser.add_argument("--binary", default="codex")
-    parser.add_argument("--model", default=command_default("supervision.responses", "model"))
+    parser.add_argument("--model", default=cli_defaults["model"])
     parser.add_argument(
         "--effort",
         choices=("low", "medium", "high", "xhigh"),
-        default=command_default("supervision.responses", "effort"),
+        default=cli_defaults["effort"],
     )
-    parser.add_argument(
-        "--timeout", type=float, default=command_default("supervision.responses", "timeout")
-    )
+    parser.add_argument("--timeout", type=float, default=cli_defaults["timeout"])
     options = parser.parse_args(argv)
     from robouse_rsi.integrations.providers.codex_judge import run_from_options
 
@@ -121,44 +114,49 @@ def codex(argv=None):
 
 
 def build_screen_parser():
-    ap = argparse.ArgumentParser(description="Command-line arguments for screen.".split("\n")[0])
-    ap.add_argument("--montage", required=True, help="overview image for this window (PNG/JPEG)")
-    ap.add_argument("--telemetry", required=True, help="telemetry table text file for this window")
-    ap.add_argument("--task", required=True)
-    ap.add_argument(
+    cli_defaults = command_defaults("supervision.screen")
+    parser = argparse.ArgumentParser(description="Command-line arguments for screen.")
+    parser.add_argument(
+        "--montage", required=True, help="overview image for this window (PNG/JPEG)"
+    )
+    parser.add_argument(
+        "--telemetry", required=True, help="telemetry table text file for this window"
+    )
+    parser.add_argument("--task", required=True)
+    parser.add_argument(
         "--engine",
         choices=("qwen", "codex"),
         default=os.environ.get("SCREENER_ENGINE", "qwen"),
         help="screening transport; codex uses the locally signed-in model",
     )
-    ap.add_argument("--model", default=os.environ.get("SCREENER_MODEL"))
-    ap.add_argument(
+    parser.add_argument("--model", default=os.environ.get("SCREENER_MODEL"))
+    parser.add_argument(
         "--effort",
         choices=("low", "medium", "high", "xhigh"),
         default=os.environ.get("SCREENER_EFFORT", "medium"),
     )
-    ap.add_argument(
+    parser.add_argument(
         "--prev-flags",
-        default=command_default("supervision.screen", "prev_flags"),
+        default=cli_defaults["prev_flags"],
         help="comma-separated true/false: the flags of the earlier windows in this episode",
     )
-    ap.add_argument(
+    parser.add_argument(
         "--host",
         default=os.environ.get("SCREENER_HOST", "127.0.0.1"),
         help="host running vLLM. On another machine give its IP (the driver passes $SCREENER_HOST)",
     )
-    ap.add_argument("--out", default=None, help="write the full result here (screen_w{N}.json)")
-    ap.add_argument(
+    parser.add_argument("--out", default=None, help="write the full result here (screen_w{N}.json)")
+    parser.add_argument(
         "--tag",
-        default=command_default("supervision.screen", "tag"),
+        default=cli_defaults["tag"],
         help="window tag in the lease filename, to tell who is holding it",
     )
-    ap.add_argument(
+    parser.add_argument(
         "--family",
-        default=command_default("supervision.screen", "family"),
+        default=cli_defaults["family"],
         help="cosmos | pi05 | robotwin: RoboTwin's telemetry table has no width(mm) column, so its empty-grasp rule is computed here",
     )
-    return ap
+    return parser
 
 
 def screen(argv=None):

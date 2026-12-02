@@ -1,5 +1,3 @@
-"""Select isolated benchmark runtimes without changing third-party sources."""
-
 import json
 import os
 import sys

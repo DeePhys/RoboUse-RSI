@@ -1,5 +1,3 @@
-"""Locations and integrity of independent benchmarks and simulation libraries."""
-
 from __future__ import annotations
 
 import hashlib

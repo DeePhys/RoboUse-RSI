@@ -1,5 +1,3 @@
-"""Native command objects to the shared ActionChunk contract."""
-
 from copy import deepcopy
 
 from robouse_rsi.core.types import Action, ActionChunk

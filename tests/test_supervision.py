@@ -15,6 +15,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from robouse_rsi.config.detection import ScreeningSettings
 from robouse_rsi.config.runtime import Settings
 from robouse_rsi.config.supervision import SupervisionConfig
 from robouse_rsi.evaluation.detection import screener
@@ -62,16 +63,12 @@ def test_screen_service_and_family_rules(monkeypatch):
     assert "normalized" in messages[0]["content"]
     assert "Franka Panda" not in messages[0]["content"]
     assert service.call.call_args.kwargs["operation"] == "generate"
-    from robouse_rsi.config.detection import ScreeningSettings
-
     assert not screener.telemetry_rule(
         "1 0-10 (0,0,0) (0,0,0) 0 / 1\n2 10-20 (0,0,0) (0,0,0) 1 / 1",
         "handover",
         "robotwin",
         settings=ScreeningSettings(rule_rows=1),
     )
-    from robouse_rsi.config.detection import ScreeningSettings
-
     assert screener.telemetry_rule(
         "2 10-20 (0,0,0) (0,0,0) 0 / 1",
         "handover",
@@ -400,8 +397,6 @@ def test_result_summary_counts_model_call_duration_once(tmp_path):
         for suffix in (".json", ".call.json"):
             path.with_suffix(suffix).write_text(json.dumps({"duration_ms": duration}))
     (tmp_path / "screen_w1.json").write_text('{"dt": 0.5}')
-    script = (ROOT / "robouse_rsi/runtime/launch/supervision_lane.sh").read_text()
-    writer = script.rsplit("<< 'PY' >> $RESULTS\n", 1)[1].split("\nPY", 1)[0]
     arguments = [
         "cell",
         "OpenSingleDoor",
@@ -425,8 +420,7 @@ def test_result_summary_counts_model_call_duration_once(tmp_path):
         "0",
     ]
     completed = subprocess.run(
-        [sys.executable, "-", *arguments],
-        input=writer,
+        [sys.executable, "-m", "robouse_rsi.cli.supervision_result", *arguments],
         text=True,
         capture_output=True,
         timeout=10,

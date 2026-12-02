@@ -12,11 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Memory definition, ingestion, management and context output.
-
-Experience data lives outside the package; new banks start empty.
-"""
-
 from robouse_rsi.context.memory.definition.schema import SchemaError
 from robouse_rsi.context.memory.storage.store import (
     BANK_ROOT,

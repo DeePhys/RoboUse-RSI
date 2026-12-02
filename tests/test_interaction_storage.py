@@ -1,5 +1,3 @@
-"""Canonical storage invariants: one copy, lossless events, atomic and live reads."""
-
 import json
 import multiprocessing
 from concurrent.futures import ThreadPoolExecutor

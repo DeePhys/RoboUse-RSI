@@ -1,5 +1,3 @@
-"""Read historical intervention evidence from the supervisor run layout."""
-
 import json
 import re
 from pathlib import Path
@@ -9,21 +7,21 @@ from robouse_rsi.context.assembly.attempts import attempts_text
 
 def _load(path: str):
     try:
-        return json.load(open(path))
+        return json.loads(Path(path).read_text())
     except Exception:
         return None
 
 
-def _inner(d):
+def _inner(record):
     """act_/replan_ files wrap the model's JSON as a string under "result"."""
-    if isinstance(d, dict) and isinstance(d.get("result"), str):
-        m = re.search(r"\{.*\}", d["result"], re.S)
-        if m:
+    if isinstance(record, dict) and isinstance(record.get("result"), str):
+        match = re.search(r"\{.*\}", record["result"], re.S)
+        if match:
             try:
-                return json.loads(m.group(0))
+                return json.loads(match.group(0))
             except Exception:
-                return {"note": d["result"][-300:]}
-    return d if isinstance(d, dict) else {}
+                return {"note": record["result"][-300:]}
+    return record if isinstance(record, dict) else {}
 
 
 def load_attempts(directory, window, next_attempt):

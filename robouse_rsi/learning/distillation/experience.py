@@ -1,5 +1,3 @@
-"""Experience extraction via an injected model, without storage side effects."""
-
 import json
 
 from robouse_rsi.context.protocols.layered_files import safe_name

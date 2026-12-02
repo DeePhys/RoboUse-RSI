@@ -1,9 +1,3 @@
-"""Tool-free multimodal JSON inference through the signed-in Codex CLI.
-
-Roles provide prompts and schemas. This adapter knows nothing about benchmark
-control, risk thresholds or repair decisions; one service can serve both roles.
-"""
-
 from __future__ import annotations
 
 import base64

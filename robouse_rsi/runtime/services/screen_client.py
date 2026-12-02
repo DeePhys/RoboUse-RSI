@@ -1,9 +1,3 @@
-"""Transport bridge for the original Spotter screener through signed-in Codex.
-
-Detection still builds its original messages and parses its original two-line
-answer. This bridge only arranges evidence for the structured model service.
-"""
-
 import json
 import time
 import uuid

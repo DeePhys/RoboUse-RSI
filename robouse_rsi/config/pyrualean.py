@@ -1,5 +1,3 @@
-"""Public PyRUA-Lean code-policy preset."""
-
 from dataclasses import dataclass, field
 
 from robouse_rsi.config.code_policy import CodePolicyConfig

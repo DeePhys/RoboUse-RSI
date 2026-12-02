@@ -1,5 +1,3 @@
-"""RoboUse-RSI service adapter for a shared RoboScope Policy replica."""
-
 from __future__ import annotations
 
 import uuid

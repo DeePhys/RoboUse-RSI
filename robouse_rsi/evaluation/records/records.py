@@ -1,5 +1,3 @@
-"""Readers for saved run metadata and JSONL logs, including legacy ICL layouts."""
-
 import json
 from pathlib import Path
 

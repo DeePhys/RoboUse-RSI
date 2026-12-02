@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""RoboProbe configuration parsing; provider construction belongs to integrations."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -163,10 +161,10 @@ def _defer_llm_plan(
 
     ``sample_every`` of 0 means one blind chunk with no watch-frame history.
     """
-    base = _base_task_name(task_name)
+    base_task_name = _base_task_name(task_name)
     builtin_until = 0
     builtin_sample = 0
-    if base == "imitate_sorting_sequence" and np.isfinite(control_hz) and control_hz > 0:
+    if base_task_name == "imitate_sorting_sequence" and np.isfinite(control_hz) and control_hz > 0:
         builtin_until = int(round(_IMITATE_SORTING_WATCH_S * control_hz))
         builtin_sample = max(1, int(round(_IMITATE_SORTING_WATCH_SAMPLE_S * control_hz)))
 
@@ -182,8 +180,7 @@ def _defer_llm_plan(
         return _with_sample(builtin_until, builtin_sample)
     if env_until <= 0:
         return 0, 0
-    named = _base_task_name(task_name)
-    if env_tasks and (named in env_tasks or (task_name or "").strip() in env_tasks):
+    if env_tasks and (base_task_name in env_tasks or (task_name or "").strip() in env_tasks):
         return _with_sample(env_until, builtin_sample)
     return _with_sample(builtin_until, builtin_sample)
 
@@ -288,38 +285,39 @@ def client_config_from_env(env: Mapping[str, str]) -> dict[str, Any]:
     transport = _optional_str(env, "L3_INSPECT_TRANSPORT", "http").strip().lower()
     if transport not in {"http", "codex"}:
         raise InfrastructureFailure("L3_INSPECT_TRANSPORT must be http or codex")
-    codex = transport == "codex"
+    uses_codex = transport == "codex"
     hard_timeout_s = _optional_float(env, "L3_INSPECT_HARD_TIMEOUT_S", _DEFAULT_HARD_TIMEOUT_S)
     if not 0 <= hard_timeout_s < float("inf"):
         raise InfrastructureFailure(
             "L3_INSPECT_HARD_TIMEOUT_S must be finite and nonnegative; use 0 to disable it."
         )
-    timeout_default = (
-        360.0
-        if codex
-        else (planner.timeout_s if planner.timeout_s is not None else _DEFAULT_TIMEOUT_S)
-    )
+    if uses_codex:
+        timeout_default = 360.0
+    elif planner.timeout_s is not None:
+        timeout_default = planner.timeout_s
+    else:
+        timeout_default = _DEFAULT_TIMEOUT_S
     reasoning_default = planner.reasoning_effort or _DEFAULT_REASONING_EFFORT
     return {
         "planner": name,
         "transport": transport,
         "model": _optional_str(env, "L3_INSPECT_MODEL", planner.model),
-        "azure_endpoint": None if codex else _required_base_url(env, planner),
+        "azure_endpoint": None if uses_codex else _required_base_url(env, planner),
         "api_version": _optional_str(env, "L3_INSPECT_API_VERSION", planner.api_version),
         "api_key_env": ""
-        if codex
+        if uses_codex
         else _optional_str(env, "L3_INSPECT_API_KEY_ENV", planner.api_key_env or _DEFAULT_KEY_ENV),
         "timeout_s": _optional_float(env, "L3_INSPECT_TIMEOUT_S", timeout_default),
         "hard_timeout_s": hard_timeout_s,
         "api_style": "codex_structured"
-        if codex
+        if uses_codex
         else _optional_str(env, "L3_INSPECT_API_STYLE", planner.api_style).lower(),
         "reasoning_effort": _reasoning_effort_for(
             name,
             _optional_str(env, "L3_INSPECT_REASONING_EFFORT", reasoning_default),
         ),
-        "provider": "codex" if codex else planner.provider,
-        "pin_session": False if codex else planner.pin_session,
+        "provider": "codex" if uses_codex else planner.provider,
+        "pin_session": False if uses_codex else planner.pin_session,
     }
 
 

@@ -1,5 +1,3 @@
-"""Launch retained shell deployment adapters from Python workflows."""
-
 import os
 
 from robouse_rsi.runtime.launch.processes import run_process

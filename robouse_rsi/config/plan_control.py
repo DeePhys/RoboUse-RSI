@@ -1,5 +1,3 @@
-"""Configuration for optional plan, verification and recovery control."""
-
 import math
 from copy import deepcopy
 
@@ -81,8 +79,9 @@ def control_settings(values):
         if type(value) is not bool:
             raise ValueError("Plan control switches must be boolean")
     for key, value in {
-        **{k: plan[k] for k in ("max_steps",)},
-        **{k: recovery[k] for k in ("max_depth", "replan_after")},
+        "max_steps": plan["max_steps"],
+        "max_depth": recovery["max_depth"],
+        "replan_after": recovery["replan_after"],
         "monitor_every_steps": checks["monitor_every_steps"],
     }.items():
         if type(value) is not int or value < 1:
@@ -140,6 +139,12 @@ def configured_control(config):
     from robouse_rsi.evaluation.verification.prompts import VERIFICATION
     from robouse_rsi.orchestration.planning.prompts import PERCEPTION
 
+    perception = {}
+    if options.get("perception_role"):
+        perception = {"role": options["perception_role"], "instructions": PERCEPTION}
+        if options.get("geometry_tool"):
+            perception["geometry_tool"] = options["geometry_tool"]
+
     return control_settings(
         {
             "checks": {
@@ -154,17 +159,7 @@ def configured_control(config):
                 "compact_after": options.get("compact_after", 12),
                 "history_tail": options.get("history_tail", 2),
             },
-            "perception": {
-                "role": options["perception_role"],
-                "instructions": PERCEPTION,
-                **(
-                    {"geometry_tool": options["geometry_tool"]}
-                    if options.get("geometry_tool")
-                    else {}
-                ),
-            }
-            if options.get("perception_role")
-            else {},
+            "perception": perception,
             "tool_names": LEGACY_TOOL_NAMES,
             "record_name": "emerge",
         }

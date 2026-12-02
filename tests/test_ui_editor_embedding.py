@@ -1,5 +1,3 @@
-"""Editor embedding is opt-in and cannot expose experiment launch controls."""
-
 import json
 import threading
 from contextlib import contextmanager

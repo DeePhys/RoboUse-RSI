@@ -1,10 +1,9 @@
-"""Decision model for a Python-cell session, including provider-specific recording."""
-
 import json
 import os
 import time
 
 from robouse_rsi.core.recording import current_sink, record_evidence
+from robouse_rsi.execution.code.native.model import ProviderResponse, recorded_transport
 from robouse_rsi.execution.tools.robot_cell_schema import TOOLS
 from robouse_rsi.integrations.providers.cell_gateway import (
     AnthropicGateway,
@@ -21,28 +20,27 @@ class CellDecisionModel:
         self.post = None
 
     def start(self, output, log):
-        s = self.config
-        if s.model_transport == "codex":
-            from robouse_rsi.execution.code.native.model import recorded_transport
+        config = self.config
+        if config.model_transport == "codex":
             from robouse_rsi.integrations.providers.code_chat import codex_transport
 
             self.post = recorded_transport(
                 None,
                 codex_transport(
-                    model=s.model, effort=s.reasoning_effort, directory=output / "codex"
+                    model=config.model, effort=config.reasoning_effort, directory=output / "codex"
                 ),
                 provider="codex",
             )
         else:
-            factory = AnthropicGateway if s.api == "anthropic" else Gateway
+            factory = AnthropicGateway if config.api == "anthropic" else Gateway
             self.gateway = factory(
-                s.endpoint(),
-                os.environ.get(s.api_key_env, ""),
-                s.model,
-                reasoning_effort=s.reasoning_effort,
-                max_tokens=s.max_tokens,
-                request_timeout_s=s.request_timeout_seconds,
-                stream=s.stream,
+                config.endpoint(),
+                os.environ.get(config.api_key_env, ""),
+                config.model,
+                reasoning_effort=config.reasoning_effort,
+                max_tokens=config.max_tokens,
+                request_timeout_s=config.request_timeout_seconds,
+                stream=config.stream,
                 log=log,
             )
             # Capture each actual HTTP attempt; the gateway still owns retries/stream assembly.
@@ -51,11 +49,10 @@ class CellDecisionModel:
             def recorded(payload, timeout):
                 body = json.loads(payload)
                 response = None
-                from robouse_rsi.execution.code.native.model import ProviderResponse
 
                 def invoke():
                     nonlocal response
-                    record_evidence("llm", "request.submitted", body=body, transport=s.api)
+                    record_evidence("llm", "request.submitted", body=body, transport=config.api)
                     response = post(payload, timeout)
                     status, data, problem = response
                     if status:
@@ -80,7 +77,7 @@ class CellDecisionModel:
                             invoke,
                             body,
                             role="planner",
-                            metadata={"model": s.model, "transport": s.api},
+                            metadata={"model": config.model, "transport": config.api},
                         )
                     else:
                         invoke()
@@ -100,13 +97,13 @@ class CellDecisionModel:
             min(self.config.request_timeout_seconds, max(1, deadline - time.monotonic())),
         )
         choice = response["choices"][0]
-        msg = choice["message"]
+        message = choice["message"]
         return Reply(
-            msg.get("content") or "",
-            msg.get("tool_calls") or [],
+            message.get("content") or "",
+            message.get("tool_calls") or [],
             choice.get("finish_reason"),
             read_usage(response.get("usage")),
-            raw_message=msg,
+            raw_message=message,
         )
 
     def close(self):

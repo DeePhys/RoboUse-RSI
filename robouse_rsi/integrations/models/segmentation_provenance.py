@@ -1,5 +1,3 @@
-"""Record installed policy dependencies and the actual SAM3 checkpoint."""
-
 import hashlib
 import json
 import platform

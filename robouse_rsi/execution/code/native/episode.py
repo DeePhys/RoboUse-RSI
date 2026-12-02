@@ -1,7 +1,5 @@
 # Copyright 2026 PyRUA-Lean Contributors. Licensed under Apache-2.0.
 # Adapted by RoboUse-RSI; see THIRD_PARTY_NOTICES.md#pyrua-lean.
-"""Assemble the cells loop over injected native primitives and model transport."""
-
 from __future__ import annotations
 
 import json

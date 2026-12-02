@@ -130,17 +130,9 @@ class RethinkEvalConfig:
     controller_configs_path: Path = CONTROLLER_CONFIGS_PATH
     decision_horizon: int = 16
     max_local_retry_queries: int = 3
-    # N most recent pre-grasp chunks to anchor on when an in_distribution
-    # trigger fires (2026-09-10). 1 = the original single-anchor behaviour.
+    # Number of preceding chunks retained as pregrasp branch origins.
     in_dist_pregrasp_chunks: int = 1
-    # Also anchor on the grasp-achieving chunk's OWN t0 (pregrasp_offset=0) --
-    # the pre-C-3 behaviour. 2026-09-10: re-added as an option because the
-    # C-3 "one chunk earlier" fix was tuned on obj_instance_split A, and on
-    # split B (test) it overshoots: measured 0.03/8 branch successes at
-    # offset 1 and 0.00/8 at offsets 2-3, i.e. essentially every in_dist
-    # anchor is all-false and useless for M1 (1.1% / 0.4% / 0.0% mixed).
-    # Mixed needs branch success near 50%; offset 0 was 97.7% on the EASIER
-    # split A, so on split B it is the candidate for that middle ground.
+    # Include the grasp-achieving chunk's own starting state (offset zero).
     in_dist_include_grasp_chunk: bool = False
     recursive_retry_from_retry_query: bool = False
     alternate_seed_offset: int = 1_000_000
@@ -412,14 +404,7 @@ def _validate_rgb_image(image: Any, name: str) -> np.ndarray:
 
 
 def _image_sha256(image: np.ndarray) -> str:
-    array = np.ascontiguousarray(image)
-    digest = hashlib.sha256()
-    digest.update(str(array.dtype).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(json.dumps(array.shape).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(array.tobytes())
-    return digest.hexdigest()
+    return _array_sha256(image)
 
 
 def _array_sha256(array: np.ndarray) -> str:
@@ -484,14 +469,7 @@ def is_in_distribution_trigger(
     grasped_before: bool,
     grasped_now: bool,
 ) -> bool:
-    """Pure trigger condition for a T17 in_distribution anchor (2026-09-03):
-    fire once per episode, on the first
-    chunk whose own execution newly achieves the grasp -- not grasped
-    entering the chunk (``t0["target_grasped"]``), grasped by its end
-    (``t_end["target_grasped"]``). Factored out as a pure function so it is
-    unit-testable without a real RoboCasa env (see
-    the recovery branching contract tests).
-    """
+    """Trigger once per episode when a chunk first changes the target to grasped."""
     return (
         anchor_kind in ("in_distribution", "both")
         and not in_dist_anchor_done
@@ -1381,9 +1359,7 @@ class _BranchPolicyQueries:
             if is_branch and ordinal is not None
             else base_request_id
         )
-        # Branch queries carry the imagined t32 endpoint and Cosmos value all
-        # the way into anchors.jsonl (that's the entire point of T2); normal
-        # continuation queries don't need them, so skip the extra payload.
+        # Only branch records need imagined endpoints and Cosmos values.
         started = time.monotonic()
         response = self.client.infer(
             policy_observation,
@@ -1901,6 +1877,26 @@ def _pregrasp_sources(
     return sources
 
 
+def _branch_observation_arrays(branch_id, query, actual_t16, actual_t32):
+    prefix = f"b{branch_id}"
+    arrays = {f"{prefix}_plan32": query["plan"]}
+    for camera, key in (
+        ("primary", "future_image"),
+        ("secondary", "future_image2"),
+        ("wrist", "future_wrist_image"),
+    ):
+        arrays[f"{prefix}_imagined_{camera}_t32"] = query["imagined"][key]
+    for timestep, observation in ((16, actual_t16), (32, actual_t32)):
+        for camera in ("primary", "secondary", "wrist"):
+            arrays[f"{prefix}_actual_{camera}_t{timestep}"] = np.asarray(
+                observation[f"{camera}_image"]
+            )
+        arrays[f"{prefix}_actual_proprio_t{timestep}"] = np.asarray(
+            observation["proprio"], dtype=np.float64
+        )
+    return arrays
+
+
 def run_recovery_branches(
     cfg: RethinkEvalConfig,
     env: Any,
@@ -2195,16 +2191,10 @@ def run_recovery_branches(
                     )
                     t32_label = bool(branch32["task_success"] or local_label)
                     actual_t32 = branch32["prepared_observation"]
-                    actual_proprio_t32 = np.asarray(
-                        actual_t32["proprio"], dtype=np.float64
-                    )
                 else:
                     # branch already reached the episode horizon at t16.
                     t32_label = local_label
                     actual_t32 = branch16["prepared_observation"]
-                    actual_proprio_t32 = np.asarray(
-                        actual_t32["proprio"], dtype=np.float64
-                    )
 
                 if local_label:
                     recovery_counts[ordinal] += 1
@@ -2220,39 +2210,14 @@ def run_recovery_branches(
                     "downstream_label": None,
                 }
                 branch_records.append(record)
-                actual_t16 = branch16["prepared_observation"]
-                anchor_arrays[f"b{branch_id}_plan32"] = branch_query["plan"]
-                anchor_arrays[f"b{branch_id}_imagined_primary_t32"] = branch_query[
-                    "imagined"
-                ]["future_image"]
-                anchor_arrays[f"b{branch_id}_imagined_secondary_t32"] = branch_query[
-                    "imagined"
-                ]["future_image2"]
-                anchor_arrays[f"b{branch_id}_imagined_wrist_t32"] = branch_query[
-                    "imagined"
-                ]["future_wrist_image"]
-                anchor_arrays[f"b{branch_id}_actual_primary_t16"] = np.asarray(
-                    actual_t16["primary_image"]
+                anchor_arrays.update(
+                    _branch_observation_arrays(
+                        branch_id,
+                        branch_query,
+                        branch16["prepared_observation"],
+                        actual_t32,
+                    )
                 )
-                anchor_arrays[f"b{branch_id}_actual_secondary_t16"] = np.asarray(
-                    actual_t16["secondary_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_wrist_t16"] = np.asarray(
-                    actual_t16["wrist_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_proprio_t16"] = np.asarray(
-                    actual_t16["proprio"], dtype=np.float64
-                )
-                anchor_arrays[f"b{branch_id}_actual_primary_t32"] = np.asarray(
-                    actual_t32["primary_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_secondary_t32"] = np.asarray(
-                    actual_t32["secondary_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_wrist_t32"] = np.asarray(
-                    actual_t32["wrist_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_proprio_t32"] = actual_proprio_t32
                 _write_event(
                     event_log,
                     {
@@ -2532,17 +2497,8 @@ def run_evaluation(
     snapshots_dir.mkdir(parents=True, exist_ok=True)
     result_path = cfg.output_dir / "result.json"
     episodes: list[RethinkEpisodeResult] = []
-    # 2026-09-11: episodes whose policy request the SERVER refused. Seen once
-    # in production as a T5 text-embedding cache miss: an episode's language
-    # instruction was absent from the precomputed cache, the server tried to
-    # build the T5 encoder on the fly, and under HF_HUB_OFFLINE the tokenizer
-    # files are not there ("TypeError: not a string" out of sentencepiece),
-    # so that ONE request 500'd while the server kept serving every other
-    # request normally. It is deterministic per (task, seed, episode) -- the
-    # object sampling is seeded, so a retry of the whole task rebuilds the
-    # same instruction and fails at the same episode -- which is why the
-    # per-task retry cannot recover it and the remaining episodes were lost.
-    # Skipping just that episode keeps the other 49.
+    # A server rejection can be specific to one sampled instruction; retain the
+    # failure record and let independent episodes continue.
     skipped_server_error: list[int] = []
 
     with (
@@ -2616,13 +2572,6 @@ def run_evaluation(
                 f"# successes: {successes} ({successes / len(episodes) * 100:.1f}%)\n"
             )
 
-        # Inside the `with`: log_file is closed the moment the block exits.
-        # 2026-09-11: this summary was first written after the block, which
-        # raised "ValueError: I/O operation on closed file" on the only run
-        # that actually skipped an episode -- the task had finished all 49 of
-        # its remaining episodes (their anchors were already on disk, written
-        # incrementally) but died before result.json(complete=True) and its
-        # DONE marker, so it looked like a lost task in the audit.
         if skipped_server_error:
             log_file.write(
                 f"# episodes skipped on server error: {len(skipped_server_error)} "

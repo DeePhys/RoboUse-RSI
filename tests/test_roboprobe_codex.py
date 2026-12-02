@@ -1,5 +1,3 @@
-"""Exercise the Codex boundary without calling a model or simulator."""
-
 import base64
 import json
 import subprocess

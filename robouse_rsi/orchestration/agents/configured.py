@@ -1,4 +1,5 @@
-"""Keep tool permissions attached when a method supplies its own decision algorithm."""
+from robouse_rsi.core.decisions import Decision
+from robouse_rsi.utils.validation.schema import validate_json_result
 
 
 class ConfiguredAgent:
@@ -6,9 +7,6 @@ class ConfiguredAgent:
         self.agent, self.policy = agent, policy
 
     def decide(self, request, **options):
-        from robouse_rsi.core.decisions import Decision
-        from robouse_rsi.utils.validation.schema import validate_json_result
-
         decision = self.agent.decide(request, **options)
         if not isinstance(decision, Decision):
             raise TypeError("Configured agent must return Decision")

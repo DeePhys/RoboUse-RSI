@@ -1,5 +1,3 @@
-"""YAML recipes retain configuration semantics and editable comments when copied."""
-
 import json
 from pathlib import Path
 

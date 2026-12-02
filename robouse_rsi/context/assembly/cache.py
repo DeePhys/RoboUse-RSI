@@ -1,8 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Persistent text-only cache boundaries through completed fixed anchors."""
-
-
 def observation_end(step):
     """A stable TRAIN/LIVE view delimiter, not an episode-completion signal."""
     if type(step) is not int or step < 0:

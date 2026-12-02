@@ -1,5 +1,3 @@
-"""Selection, resume and model lifetime checks without models or simulators."""
-
 import json
 import sys
 import threading

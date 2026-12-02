@@ -213,7 +213,10 @@ def run(initial):
                     pass
 
             threading.Thread(target=stop, daemon=True).start()
-            turns, seen, final, completed = 0, set(), "", False
+            turns = 0
+            seen_usage_totals = set()
+            final_message = ""
+            completed = False
             with (directory / "events.jsonl").open("w") as log:
                 for event in turn.stream():
                     value = {"method": event.method, "payload": jsonable(event.payload)}
@@ -225,8 +228,8 @@ def run(initial):
                     if method == "thread/tokenUsage/updated":
                         usage = payload.get("token_usage", {})
                         key = json.dumps(usage.get("total", usage), sort_keys=True)
-                        if key not in seen:
-                            seen.add(key)
+                        if key not in seen_usage_totals:
+                            seen_usage_totals.add(key)
                             turns += 1
                             if turns >= int(config.get("max_turns", 40)):
                                 mailbox.emit(
@@ -240,7 +243,7 @@ def run(initial):
                     if method == "item/completed":
                         item = payload.get("item", {})
                         if item.get("type") == "agentMessage":
-                            final = item.get("text", "")
+                            final_message = item.get("text", "")
                         if item.get("type") in ("commandExecution", "fileChange", "webSearch"):
                             turn.interrupt()
                             raise RuntimeError("Planner attempted a non-robot tool")
@@ -255,7 +258,7 @@ def run(initial):
                 if not completed:
                     raise RuntimeError("Native turn did not complete")
                 # A textual report is not necessarily compatible with the configured result schema.
-                result = {"message": final}
+                result = {"message": final_message}
                 jsonschema.validate(result, initial["result_schema"])
                 mailbox.emit({"kind": "finish", "result": result})
     finally:

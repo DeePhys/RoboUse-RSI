@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from PIL import Image
 
 from robouse_rsi.integrations.models.policy import BasePolicy
 from robouse_rsi.integrations.models.state import get_robot_action_dim_info
@@ -113,9 +114,12 @@ def _decode_instruction(value: Any, fallback: str) -> str:
     if isinstance(value, (list, tuple)):
         value = value[0] if value else None
     if isinstance(value, np.ndarray):
-        value = (
-            value.item() if value.shape == () else (value.reshape(-1)[0] if value.size else None)
-        )
+        if value.shape == ():
+            value = value.item()
+        elif value.size:
+            value = value.reshape(-1)[0]
+        else:
+            value = None
     if isinstance(value, (bytes, np.bytes_)):
         value = bytes(value).decode("utf-8")
     if value is None:
@@ -156,8 +160,6 @@ def _validated_gripper(value: Any, name: str) -> np.ndarray:
 
 def _to_pil(value: Any, ctx: str):
     """Standardize a decoded obs camera frame into an RGB PIL image."""
-    from PIL import Image
-
     if isinstance(value, Image.Image):
         return value if value.mode == "RGB" else value.convert("RGB")
     arr = np.asarray(value)
@@ -194,7 +196,6 @@ class Model(BasePolicy):
                 f"env_cfg_type={env_cfg_type!r} resolves to {dim_info!r}."
             )
 
-        # null -> vendored copy at policy/OpenWAM/OpenWAM (X_WAM-style layout).
         self.openwam_root = _resolve_openwam_root(self.model_cfg.get("openwam_root"))
 
         # Canonical training-side conversion + calibration (single source of truth).

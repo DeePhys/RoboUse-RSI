@@ -1,6 +1,3 @@
-"""Validate names, permissions and budgets for configured delegates."""
-
-
 def validate_delegates(config, bindings, known_tools):
     from robouse_rsi.config.agent import policy_values
     from robouse_rsi.config.extensions import validate_extension

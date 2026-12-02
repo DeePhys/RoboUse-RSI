@@ -1,5 +1,3 @@
-"""Behavior across generic components, workflow policy and runtime enforcement."""
-
 import json
 from dataclasses import replace
 from threading import Event
@@ -37,7 +35,9 @@ def request(effect="motion"):
 
 class Evidence:
     def __init__(self, verdicts):
-        self.verdicts, self.requests, self.options = iter(verdicts), [], []
+        self.verdicts = iter(verdicts)
+        self.requests = []
+        self.options = []
 
     def call(self, payload, **options):
         self.requests.append(payload)

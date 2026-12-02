@@ -1,5 +1,3 @@
-"""Shared seed everywhere implementation."""
-
 import os
 import random
 

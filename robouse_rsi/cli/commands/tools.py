@@ -1,5 +1,3 @@
-"""CLI command handlers for tools; no domain implementation lives here."""
-
 from __future__ import annotations
 
 import argparse
@@ -7,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_default
+from robouse_rsi.config.cli_defaults import command_default, command_defaults
 
 _HARNESS_RPC_WITHOUT_ARGUMENTS = {
     "reset": "reset_to_failure",
@@ -23,6 +21,12 @@ _HARNESS_RPC_WITHOUT_ARGUMENTS = {
 }
 
 
+def _add_harness_episode_arguments(parser: argparse.ArgumentParser, defaults: dict) -> None:
+    parser.add_argument("--task", required=True)
+    parser.add_argument("--seed", type=int, default=defaults["seed"])
+    parser.add_argument("--episode-index", type=int, default=defaults["episode_index"])
+
+
 def _harness_parser() -> argparse.ArgumentParser:
     from robouse_rsi.integrations.transport.json_rpc import DEFAULT_ENDPOINT
 
@@ -31,45 +35,31 @@ def _harness_parser() -> argparse.ArgumentParser:
         description="Operator commands for recovery experiments and privileged scoring.",
     )
     parser.add_argument("--endpoint", default=DEFAULT_ENDPOINT)
-    sub = parser.add_subparsers(dest="cmd", required=True)
+    subparsers = parser.add_subparsers(dest="cmd", required=True)
 
     # failure states
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "make-failure",
         help="script a clean empty-grasp state (no policy service needed; once per service process)",
     )
-    command.add_argument("--task", required=True)
-    command.add_argument(
-        "--seed", type=int, default=command_default("tools.harness.make-failure", "seed")
-    )
-    command.add_argument(
-        "--episode-index",
-        type=int,
-        default=command_default("tools.harness.make-failure", "episode_index"),
-    )
+    episode_defaults = command_defaults("tools.harness.make-failure")
+    _add_harness_episode_arguments(command, episode_defaults)
     command.add_argument(
         "--miss-offset-m",
         type=float,
-        default=command_default("tools.harness.make-failure", "miss_offset_m"),
+        default=episode_defaults["miss_offset_m"],
     )
     command.add_argument(
         "--obj-instance-split",
-        default=command_default("tools.harness.make-failure", "obj_instance_split"),
+        default=episode_defaults["obj_instance_split"],
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "run-to-failure",
         help="run the real policy from t=0 until the oracle declares an eligible failure (PnP: attempted a grasp and missed)",
     )
-    command.add_argument("--task", required=True)
-    command.add_argument(
-        "--seed", type=int, default=command_default("tools.harness.run-to-failure", "seed")
-    )
-    command.add_argument(
-        "--episode-index",
-        type=int,
-        default=command_default("tools.harness.run-to-failure", "episode_index"),
-    )
+    episode_defaults = command_defaults("tools.harness.run-to-failure")
+    _add_harness_episode_arguments(command, episode_defaults)
     command.add_argument(
         "--max-chunks",
         type=int,
@@ -78,7 +68,7 @@ def _harness_parser() -> argparse.ArgumentParser:
     )
     command.add_argument(
         "--obj-instance-split",
-        default=command_default("tools.harness.run-to-failure", "obj_instance_split"),
+        default=episode_defaults["obj_instance_split"],
     )
     command.add_argument(
         "--record-dir",
@@ -91,7 +81,7 @@ def _harness_parser() -> argparse.ArgumentParser:
         help="keep running the full episode after the failure triggers (for building a discrimination dataset with episode-level labels)",
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "resume",
         help="run the episode to the end from the current state with the policy -- answers 'did the intervention actually rescue this episode'",
     )
@@ -108,12 +98,14 @@ def _harness_parser() -> argparse.ArgumentParser:
     )
 
     # orchestration
-    sub.add_parser(
+    subparsers.add_parser(
         "reset",
         help="rewind to the failure state (unlimited, ~8 ms, checked by hash + observation)",
     )
-    sub.add_parser("reset-steps", help="zero the step counter only; simulation state is untouched")
-    command = sub.add_parser(
+    subparsers.add_parser(
+        "reset-steps", help="zero the step counter only; simulation state is untouched"
+    )
+    command = subparsers.add_parser(
         "open-budget",
         help="open an intervention window (no rewind): set the action budget, optionally disable cosmos",
     )
@@ -122,42 +114,37 @@ def _harness_parser() -> argparse.ArgumentParser:
     # Token: if given, close-budget must pass back the same one. The driver draws a fresh random string per
     # window and the model never sees it, so the "close budget" path cannot be used by the model to drop the server's privilege gate.
     command.add_argument("--control-token", default=None)
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "close-budget", help="close the intervention window; returns how many actions it used"
     )
     command.add_argument("--control-token", default=None)
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "judge-lock",
         help="judge turn starts: lock privileged methods (there is no budget while judging, so the gate would be open)",
     )
     command.add_argument("--control-token", default=None)
-    command = sub.add_parser("judge-unlock", help="judge turn ends: unlock; requires the token")
+    command = subparsers.add_parser(
+        "judge-unlock", help="judge turn ends: unlock; requires the token"
+    )
     command.add_argument("--control-token", default=None)
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "episode-begin", help="create an episode and stop at t=0 (judge experiment)"
     )
-    command.add_argument("--task", required=True)
-    command.add_argument(
-        "--seed", type=int, default=command_default("tools.harness.episode-begin", "seed")
-    )
-    command.add_argument(
-        "--episode-index",
-        type=int,
-        default=command_default("tools.harness.episode-begin", "episode_index"),
-    )
+    episode_defaults = command_defaults("tools.harness.episode-begin")
+    _add_harness_episode_arguments(command, episode_defaults)
     command.add_argument(
         "--obj-instance-split",
-        default=command_default("tools.harness.episode-begin", "obj_instance_split"),
+        default=episode_defaults["obj_instance_split"],
     )
     command.add_argument(
         "--max-steps-extra",
         type=int,
-        default=command_default("tools.harness.episode-begin", "max_steps_extra"),
+        default=episode_defaults["max_steps_extra"],
         help="extra steps on top of the task's default step limit; used for control-arm reruns, see rerun_control.sh",
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "advance",
         help="advance the policy by N chunks, saving one frame per chunk (judge experiment)",
     )
@@ -176,36 +163,38 @@ def _harness_parser() -> argparse.ArgumentParser:
         help="harness-only: privileged ground truth is written here; discarded if omitted. Do not point it at frames-dir",
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "round-begin",
         help="rewind to the failure state and open a round with an action budget (rounds experiment)",
     )
     command.add_argument("--budget", type=int, required=True)
     command.add_argument("--index", type=int, default=None)
-    sub.add_parser("round-status", help="actions used this round + privileged success predicate")
+    subparsers.add_parser(
+        "round-status", help="actions used this round + privileged success predicate"
+    )
     # Two subcommands for validation scripts only: state-digest takes a whole-scene fingerprint (rewind fidelity /
     # rerun consistency are judged by it); checkpoint takes a snapshot without opening an intervention window.
-    sub.add_parser(
+    subparsers.add_parser(
         "state-digest",
         help="comparable fingerprint of the whole scene + both arm poses (for validation scripts)",
     )
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "checkpoint", help="take a snapshot without opening a window (for validation scripts)"
     )
     command.add_argument("--tag", default=command_default("tools.harness.checkpoint", "tag"))
-    sub.add_parser(
+    subparsers.add_parser(
         "restore-window", help="restore the most recent snapshot (for validation scripts)"
     )
-    sub.add_parser(
+    subparsers.add_parser(
         "reset-window",
         help="return to the state at the start of this intervention and reissue the budget (called by the driver when the model says 'not fixed, start over')",
     )
-    sub.add_parser(
+    subparsers.add_parser(
         "release-env",
         help="drop the current episode so the next one can be created in the same process (control-arm-only runs)",
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "restore-snapshot",
         help="restore a captured anchor (cross-process; see the warning in failure_factory)",
     )
@@ -213,23 +202,23 @@ def _harness_parser() -> argparse.ArgumentParser:
     command.add_argument("--anchors-jsonl", default=None)
 
     # privileged reads
-    sub.add_parser(
+    subparsers.add_parser(
         "quit",
         help="make env_service exit after replying (in three-tier mode sim_lane.sh restarts a fresh process)",
     )
-    sub.add_parser(
+    subparsers.add_parser(
         "meta", help="full bookkeeping, including object_name (the model-side meta omits it)"
     )
-    sub.add_parser(
+    subparsers.add_parser(
         "state",
         help="state read with oracle: object_xyz / is_grasped / task_success. For scoring",
     )
-    sub.add_parser(
+    subparsers.add_parser(
         "grasp",
         help="predicates only: is_grasped + task_success (env._check_grasp, privileged)",
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "unproject-batch", help="unproject several pixels at once (harness convenience)"
     )
     command.add_argument("--rows", nargs="+", type=int, required=True)
@@ -243,11 +232,11 @@ def _harness_parser() -> argparse.ArgumentParser:
 
 
 def harness(argv=None) -> None:
+    args = _harness_parser().parse_args(argv)
     from robouse_rsi.cli.output import emit
     from robouse_rsi.integrations.transport.json_rpc import call
     from robouse_rsi.runtime.recording.evidence import save_advance, save_resume
 
-    args = _harness_parser().parse_args(argv)
     endpoint = args.endpoint
 
     if args.cmd in _HARNESS_RPC_WITHOUT_ARGUMENTS:
@@ -280,8 +269,10 @@ def harness(argv=None) -> None:
         )
     elif args.cmd == "resume":
         if args.frames_dir:
-            r = call(endpoint, "resume_episode", max_steps=args.max_steps, record_frames=True)
-            emit(save_resume(r, args.frames_dir))
+            response = call(
+                endpoint, "resume_episode", max_steps=args.max_steps, record_frames=True
+            )
+            emit(save_resume(response, args.frames_dir))
         else:
             emit(call(endpoint, "resume_episode", max_steps=args.max_steps))
     elif args.cmd == "open-budget":
@@ -313,8 +304,8 @@ def harness(argv=None) -> None:
             )
         )
     elif args.cmd == "advance":
-        r = call(endpoint, "harness_advance", num_chunks=args.num_chunks)
-        emit(save_advance(r, args.frames_dir, tag=args.tag, truth_dir=args.truth_dir))
+        response = call(endpoint, "harness_advance", num_chunks=args.num_chunks)
+        emit(save_advance(response, args.frames_dir, tag=args.tag, truth_dir=args.truth_dir))
     elif args.cmd == "round-begin":
         emit(call(endpoint, "harness_round_begin", budget=args.budget, round_index=args.index))
     elif args.cmd == "checkpoint":
@@ -355,18 +346,18 @@ def _model_parser() -> argparse.ArgumentParser:
         description="Model-facing command adapter for tools.ModelAPI.",
     )
     parser.add_argument("--endpoint", default="http://127.0.0.1:8420")
-    sub = parser.add_subparsers(dest="cmd", required=True)
+    subparsers = parser.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser(
+    subparsers.add_parser(
         "meta",
         help="task instruction and bookkeeping (no object name -- a VLM does not get it either)",
     )
 
-    sub.add_parser(
+    subparsers.add_parser(
         "state", help="end-effector pose / gripper width / step count. Never includes the oracle"
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "nudge",
         help="relative displacement (m, world frame). Small correction: keeps the pose the policy chose and only offsets it",
     )
@@ -377,12 +368,12 @@ def _model_parser() -> argparse.ArgumentParser:
         help="hold | open | close | number",
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "render", help="three-camera RGB (512) + primary-camera depth + camera parameters"
     )
     command.add_argument("--out-dir", default=command_default("tools.model.render", "out_dir"))
 
-    command = sub.add_parser("unproject", help="pixel -> world coordinates")
+    command = subparsers.add_parser("unproject", help="pixel -> world coordinates")
     command.add_argument("--row", type=int, required=True)
     command.add_argument("--col", type=int, required=True)
     command.add_argument(
@@ -391,7 +382,7 @@ def _model_parser() -> argparse.ArgumentParser:
         choices=["primary", "secondary", "wrist"],
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "move-to",
         help="OSC servo to world coordinates. At most 5 cm per call; relaxed to 60 cm (retracing the path) when the target is "
         "within 8 cm of any point in state's visited_points / grasp_attempts",
@@ -403,16 +394,16 @@ def _model_parser() -> argparse.ArgumentParser:
         help="hold | open | close | number",
     )
 
-    sub.add_parser(
+    subparsers.add_parser(
         "reset",
         help="return to the state at the start of this intervention and reissue an action budget. At most 5 times per episode",
     )
 
-    command = sub.add_parser("lift", help="raise/lower along world z")
+    command = subparsers.add_parser("lift", help="raise/lower along world z")
     command.add_argument("--dz", type=float, required=True)
     command.add_argument("--gripper", default=command_default("tools.model.lift", "gripper"))
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "rotate",
         help="wrist rotation (axis-angle, radians). At most 0.35 rad (about 20 deg) per call, clipped by the server",
     )
@@ -423,10 +414,10 @@ def _model_parser() -> argparse.ArgumentParser:
         help="hold | open | close | number",
     )
 
-    command = sub.add_parser("gripper", help="open/close")
+    command = subparsers.add_parser("gripper", help="open/close")
     command.add_argument("action", choices=["open", "close"])
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "exec-plan",
         help="hand a plan of <=8 primitives to the server for sequential execution. Stops and returns at a checkpoint or an anomaly",
     )
@@ -437,7 +428,7 @@ def _model_parser() -> argparse.ArgumentParser:
         help="save the three-camera images from the stopping moment here",
     )
 
-    command = sub.add_parser(
+    command = subparsers.add_parser(
         "cosmos",
         help="run Cosmos closed-loop from the current state. prompt/seed/candidate count are set by the service, not by your parameters",
     )
@@ -453,11 +444,11 @@ def _gripper_value(value):
 
 
 def model(argv=None) -> None:
+    args = _model_parser().parse_args(argv)
     from robouse_rsi.cli.output import emit
     from robouse_rsi.utils.image.montage import write_camera_strip
     from robouse_rsi.utils.image.png import write_png
 
-    args = _model_parser().parse_args(argv)
     endpoint = args.endpoint
 
     if args.cmd == "meta":
@@ -472,24 +463,29 @@ def model(argv=None) -> None:
             )
         )
     elif args.cmd == "render":
-        out = Path(args.out_dir)
-        out.mkdir(parents=True, exist_ok=True)
-        r = _model_call(endpoint, "render")
-        paths = {}
-        for cam, img in (r.get("rgb") or {}).items():
-            fp = out / f"{cam}.png"
-            write_png(fp, img)
-            paths[cam] = str(fp.resolve())
+        output_dir = Path(args.out_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        response = _model_call(endpoint, "render")
+        image_paths = {}
+        for camera_name, image in (response.get("rgb") or {}).items():
+            image_path = output_dir / f"{camera_name}.png"
+            write_png(image_path, image)
+            image_paths[camera_name] = str(image_path.resolve())
         summary = {
-            "images": paths,
-            "cameras": list((r.get("cameras") or {}).keys()),
-            "size": r.get("size"),
+            "images": image_paths,
+            "cameras": list((response.get("cameras") or {}).keys()),
+            "size": response.get("size"),
         }
-        depth = r.get("depth")
+        depth = response.get("depth")
         if depth:
-            flat = [v for row in depth for v in row if isinstance(v, (int, float))]
-            if flat:
-                summary["depth_range_m"] = [round(min(flat), 4), round(max(flat), 4)]
+            depth_values = [
+                value for row in depth for value in row if isinstance(value, (int, float))
+            ]
+            if depth_values:
+                summary["depth_range_m"] = [
+                    round(min(depth_values), 4),
+                    round(max(depth_values), 4),
+                ]
             # The full depth map is neither saved nor echoed: a 512x512 float array is 5 MB, a disaster to read
             # into context, and unproject is enough for localisation (it looks up depth on the server).
             summary["depth"] = "summarized; use `unproject` for 3D points"
@@ -518,39 +514,47 @@ def model(argv=None) -> None:
         plan = json.loads(Path(args.plan_file).read_text())
         if isinstance(plan, dict):  # allow passing a judge turn's whole JSON directly
             plan = plan.get("plan") or []
-        r = _model_call(endpoint, "execute_plan", plan=plan)
+        response = _model_call(endpoint, "execute_plan", plan=plan)
         # Frames are not echoed (a few MB of arrays in context is a disaster); they are saved and only paths are reported.
-        frames = r.pop("frames", None) or {}
-        r.pop("cameras", None)
+        frames = response.pop("frames", None) or {}
+        response.pop("cameras", None)
         if args.frames_dir and frames:
-            out = Path(args.frames_dir)
-            out.mkdir(parents=True, exist_ok=True)
-            r.update(write_camera_strip(frames, out / "checkpoint.png"))
-        emit(r)
+            output_dir = Path(args.frames_dir)
+            output_dir.mkdir(parents=True, exist_ok=True)
+            response.update(write_camera_strip(frames, output_dir / "checkpoint.png"))
+        emit(response)
     elif args.cmd == "cosmos":
-        out = Path(args.out_dir)
-        out.mkdir(parents=True, exist_ok=True)
-        r = _model_call(endpoint, "call_cosmos", num_chunks=args.num_chunks)
+        output_dir = Path(args.out_dir)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        response = _model_call(endpoint, "call_cosmos", num_chunks=args.num_chunks)
         # The server returns list[{camera: HxWx3}], one entry per chunk -- not a flat list of images.
         # imagined = what Cosmos expected to happen, real = what actually happened; comparing them is the basis for
         # spotting "grasped in imagination, missed in reality" -- with the privileged predicate gone, this is one of the model's
         # main ways to judge success (the other is state's gripper_width plus render before and after lift).
-        paths = {}
+        image_paths = {}
         for key, tag in (("imagined_frames", "imagined"), ("real_frames", "real")):
-            frames = r.get(key)
+            frames = response.get(key)
             if not isinstance(frames, list):
                 continue
-            for i, per_cam in enumerate(frames):
-                if not isinstance(per_cam, dict):
+            for chunk_index, camera_frames in enumerate(frames):
+                if not isinstance(camera_frames, dict):
                     continue
-                for cam, img in per_cam.items():
+                for camera_name, image in camera_frames.items():
                     try:
-                        fp = out / f"{tag}_chunk{i}_{cam}.png"
-                        write_png(fp, img)
-                        paths[f"{tag}_chunk{i}_{cam}"] = str(fp.resolve())
+                        image_path = output_dir / f"{tag}_chunk{chunk_index}_{camera_name}.png"
+                        write_png(image_path, image)
+                        image_paths[f"{tag}_chunk{chunk_index}_{camera_name}"] = str(
+                            image_path.resolve()
+                        )
                     except Exception as exc:
-                        paths[f"{tag}_chunk{i}_{cam}"] = f"<unwritable: {exc}>"
+                        image_paths[f"{tag}_chunk{chunk_index}_{camera_name}"] = (
+                            f"<unwritable: {exc}>"
+                        )
         emit(
-            {k: v for k, v in r.items() if k not in ("imagined_frames", "real_frames")}
-            | {"frames": paths}
+            {
+                field_name: value
+                for field_name, value in response.items()
+                if field_name not in ("imagined_frames", "real_frames")
+            }
+            | {"frames": image_paths}
         )

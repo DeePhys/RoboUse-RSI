@@ -1,23 +1,24 @@
-"""CLI command handlers for assets; no domain implementation lives here."""
-
 from __future__ import annotations
 
 import argparse
+import json
 import os
+from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_default
+from robouse_rsi.config.cli_defaults import command_defaults
 
 
 def build_models_parser():
-    ap = argparse.ArgumentParser(description="Command-line arguments for download models.")
-    ap.add_argument("--source-address", default=os.environ.get("ROBOUSE_RSI_SOURCE_ADDRESS"))
-    ap.add_argument("--workers", type=int, default=command_default("assets.models", "workers"))
-    ap.add_argument(
+    cli_defaults = command_defaults("assets.models")
+    parser = argparse.ArgumentParser(description="Command-line arguments for download models.")
+    parser.add_argument("--source-address", default=os.environ.get("ROBOUSE_RSI_SOURCE_ADDRESS"))
+    parser.add_argument("--workers", type=int, default=cli_defaults["workers"])
+    parser.add_argument(
         "--model",
         choices=["all", "pi05", "openwam"],
-        default=command_default("assets.models", "model"),
+        default=cli_defaults["model"],
     )
-    return ap
+    return parser
 
 
 def models(argv=None):
@@ -29,12 +30,13 @@ def models(argv=None):
 
 
 def robodojo(argv=None):
+    cli_defaults = command_defaults("assets.robodojo")
     parser = argparse.ArgumentParser(
         description="Prepare pinned assets for the RoboDojo evaluation layout."
     )
-    parser.add_argument("--task", default=command_default("assets.robodojo", "task"))
-    parser.add_argument("--seed", type=int, default=command_default("assets.robodojo", "seed"))
-    parser.add_argument("--layout", type=int, default=command_default("assets.robodojo", "layout"))
+    parser.add_argument("--task", default=cli_defaults["task"])
+    parser.add_argument("--seed", type=int, default=cli_defaults["seed"])
+    parser.add_argument("--layout", type=int, default=cli_defaults["layout"])
     options = parser.parse_args(argv)
     from assets.preparation.prepare_robodojo import prepare
 
@@ -42,9 +44,6 @@ def robodojo(argv=None):
 
 
 def download(argv=None):
-    import json
-    from pathlib import Path
-
     parser = argparse.ArgumentParser(
         description="Download and verify a pinned artifact manifest; proxies are off by default."
     )
@@ -72,9 +71,6 @@ def download(argv=None):
 
 
 def task_pack(argv=None):
-    import json
-    from pathlib import Path
-
     parser = argparse.ArgumentParser(
         description="Prepare optional RoboUse-RSI task tools at a pinned revision."
     )

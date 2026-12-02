@@ -14,6 +14,8 @@ from unittest.mock import patch
 
 import numpy as np
 
+from robouse_rsi.evaluation.detection.action_tracking import tracking_receipt
+from robouse_rsi.evaluation.records.experiments import events
 from robouse_rsi.runtime.launch.policy import load_policy
 from robouse_rsi.runtime.services import (
     AdapterRegistry,
@@ -34,8 +36,6 @@ def _load_replay_inputs(run: Path, output: Path):
     """Read a unified recording or a legacy Astra archive in replay order."""
     if (run / "manifest.json").exists():
         import yaml
-
-        from robouse_rsi.evaluation.records.experiments import events
 
         records = events(run, resolve=True)
 
@@ -147,10 +147,6 @@ def replay(run: str | Path, output: str | Path, strategy: str = "anchored") -> d
                 matched_actions += 1
                 step = entry["step"]
                 agent.archive[step] = deepcopy(observations[step])
-                from robouse_rsi.evaluation.detection.action_tracking import (
-                    tracking_receipt,
-                )
-
                 agent.ledger.append(
                     {
                         "resulting_step": step,
@@ -163,8 +159,6 @@ def replay(run: str | Path, output: str | Path, strategy: str = "anchored") -> d
                 )
                 agent.step = step
         agent.finalize()
-        from robouse_rsi.evaluation.records.experiments import events
-
         actual_receipts = [
             r["data"]["record"]
             for r in events(output, resolve=True)

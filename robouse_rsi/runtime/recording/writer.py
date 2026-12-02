@@ -1,9 +1,8 @@
-"""Versioned, atomic interaction files and content-addressed binary evidence."""
-
 from __future__ import annotations
 
 import base64
 import fcntl
+import io
 import json
 import math
 import os
@@ -203,7 +202,6 @@ class ExperimentRecorder:
         if isinstance(value, np.ndarray):
             if not external:
                 return value.tolist()
-            import io
 
             stream = io.BytesIO()
             png = value.dtype == np.uint8 and value.ndim == 3 and value.shape[-1] in (3, 4)
@@ -346,9 +344,10 @@ class ExperimentRecorder:
                 continue
             result_path = self.root / "episodes" / directory.name / "result.json"
             episode = json.loads(result_path.read_text()) if result_path.exists() else result
-            if result["execution"]["status"] in {"completed", "budget_exhausted"} and episode[
-                "execution"
-            ]["status"] in {"completed", "budget_exhausted"}:
+            finished_statuses = {"completed", "budget_exhausted"}
+            run_finished = result["execution"]["status"] in finished_statuses
+            episode_finished = episode["execution"]["status"] in finished_statuses
+            if run_finished and episode_finished:
                 continue
             # Each worker owns a workspace; preserve duplicate log names separately.
             target = self.root / "diagnostics" / directory.name / workspace.name
@@ -366,7 +365,8 @@ class EpisodeRecorder:
     """Record calls, observations, and the environment verdict for one episode of a run."""
 
     def __init__(self, experiment, episode_id):
-        self.experiment, self.episode_id = experiment, episode_id
+        self.experiment = experiment
+        self.episode_id = episode_id
         self.directory = experiment.root / "episodes" / episode_id
 
     @property

@@ -1,5 +1,3 @@
-"""Request a chunk, execute its valid prefix and replan from the resulting state."""
-
 from robouse_rsi.core.workflows import ActionChunkContext
 
 

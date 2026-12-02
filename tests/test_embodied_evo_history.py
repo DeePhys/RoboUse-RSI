@@ -1,7 +1,6 @@
-"""Full-history controls retain public feedback while excluding simulator state."""
-
 import hashlib
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -94,7 +93,6 @@ def test_test_context_checks_hash_before_starting_kernel(tmp_path):
     try:
         assert session.history_context["submissions"] == []
         assert not session.allow_reset and session.knowledge.files() == {}
-        from types import SimpleNamespace
 
         from robouse_rsi.core.decisions import DecisionInput
         from robouse_rsi.execution.code.session import SessionAgent

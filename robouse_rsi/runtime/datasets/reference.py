@@ -1,5 +1,3 @@
-"""Build or verify a recorded reference from explicit CLI options."""
-
 import json
 
 from robouse_rsi.integrations.benchmarks.references.robodojo.reference_build import build, verify
@@ -11,8 +9,8 @@ def run_from_options(args):
         if args.command == "build" and args.selected_starts
         else None
     )
-    result = (
-        build(
+    if args.command == "build":
+        result = build(
             args.task,
             args.source,
             args.output,
@@ -23,8 +21,7 @@ def run_from_options(args):
             starts,
             args.reference_setting_id,
         )
-        if args.command == "build"
-        else verify(args.reference, chunks=args.chunks)
-    )
+    else:
+        result = verify(args.reference, chunks=args.chunks)
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0

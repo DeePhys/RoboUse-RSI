@@ -1,5 +1,3 @@
-"""Native RoboTwin camera rendering, calibration and depth unprojection."""
-
 from __future__ import annotations
 
 import math

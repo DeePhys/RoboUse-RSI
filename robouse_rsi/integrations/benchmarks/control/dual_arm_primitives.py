@@ -3,9 +3,9 @@
 # Adapted from robots/robodojo/tools.py at commit
 # 0e406bb96d670d0c18a4cea9a6ea047119661d19.
 # Changes: tool registration moved to runtime; returns the RoboUse-RSI ToolOutcome.
-"""Dual-arm motion and calibrated depth primitives for native RoboDojo."""
-
 from __future__ import annotations
+
+import numpy as np
 
 from robouse_rsi.core.decisions import ToolOutcome
 
@@ -17,8 +17,6 @@ def back_project(primitives, state, row, col, camera="cam_head"):
         row: Pixel row (0=top)
         col: Pixel col (0=left)
         camera: Camera to project from"""
-    import numpy as np
-
     if primitives._last_obs is None:
         primitives._last_obs = primitives.env.get_obs()
     cam = primitives._last_obs.get("vision", {}).get(camera)
@@ -79,8 +77,6 @@ def move_to(primitives, state, xyz, arm="right", gripper=0, tol=0.01, max_steps=
         xyz: World xyz target for the end-effector
         arm: Arm to move
         gripper: 1=close, -1=open, 0=keep current"""
-    import numpy as np
-
     target = [float(v) for v in xyz]
     if len(target) != 3:
         payload = {"error": "xyz must have 3 values"}
@@ -162,8 +158,6 @@ def set_gripper(primitives, state, arm, gripper):
 
     Args:
         gripper: 1=close, -1=open"""
-    import numpy as np
-
     obs = _refresh_obs(primitives)
     action: dict = {}
     for a in ("left", "right"):
@@ -172,10 +166,10 @@ def set_gripper(primitives, state, arm, gripper):
         if pose is not None:
             action[_arm_ee_pose_key(a)] = list(np.asarray(pose, dtype=np.float64))
         if joint is not None:
-            val = 0.0 if a == arm and gripper > 0 else 1.0
+            opening = 0.0 if a == arm and gripper > 0 else 1.0
             if a != arm:
-                val = float(np.asarray(joint).reshape(-1)[0])
-            action[_arm_ee_joint_key(a)] = [val]
+                opening = float(np.asarray(joint).reshape(-1)[0])
+            action[_arm_ee_joint_key(a)] = [opening]
     (_obs_step, _reward, _done, info) = primitives.env.step(action)
     payload = {
         "arm": arm,
@@ -216,26 +210,28 @@ def place_in_bin(primitives, state, arm, bin_center_xyz, approach_z=0.95, drop_z
     }
     results = {}
     for name, (tx, ty, tz, grip) in phases.items():
-        m = move_to(primitives, state, [tx, ty, tz], arm=arm, gripper=grip, tol=0.015, max_steps=25)
+        movement = move_to(
+            primitives, state, [tx, ty, tz], arm=arm, gripper=grip, tol=0.015, max_steps=25
+        )
         results[name] = {
             "target": [tx, ty, tz],
             "gripper": "hold" if grip > 0 else "open",
-            "dist_to_target_m": m.data.get("dist_to_target_m"),
-            "reached": m.data.get("reached"),
-            "steps_used": m.data.get("steps_used"),
-            "ik_error": m.data.get("ik_error"),
+            "dist_to_target_m": movement.data.get("dist_to_target_m"),
+            "reached": movement.data.get("reached"),
+            "steps_used": movement.data.get("steps_used"),
+            "ik_error": movement.data.get("ik_error"),
         }
-        if not m.data.get("reached", False):
+        if not movement.data.get("reached", False):
             payload = {
                 "arm": arm,
                 "phase": name,
                 "reached": False,
                 "phase_results": results,
-                "error": f"move_to failed at phase {name}: {m.data.get('ik_error')}",
+                "error": f"move_to failed at phase {name}: {movement.data.get('ik_error')}",
             }
             return ToolOutcome(status="completed", data=payload)
-    g = set_gripper(primitives, state, arm, -1)
-    results["release"] = {"gripper": "open", "status": g.data.get("status")}
+    release = set_gripper(primitives, state, arm, -1)
+    results["release"] = {"gripper": "open", "status": release.data.get("status")}
     payload = {
         "arm": arm,
         "bin_center_xyz": [cx, cy],

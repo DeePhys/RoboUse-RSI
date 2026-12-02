@@ -1,5 +1,3 @@
-"""Run explicit RoboProbe cases through the existing RoboUse-RSI benchmark host."""
-
 import json
 import os
 import shutil

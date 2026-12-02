@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Strict, deterministic configuration loading for RoboDojo rollouts."""
-
 from __future__ import annotations
 
 import json
@@ -85,6 +83,15 @@ def load_profile(path: Path | str) -> dict:
         raise ValueError("0-shot protocols cannot contain TRAIN chunks")
     if shot_count == 1 and chunk_count < 1:
         raise ValueError("1-shot protocols must declare train_chunk_count")
+    # Keep the in-memory profile contract while sharing the task map between profiles.
+    profile["task_horizons"] = _load_profile_horizons(profile, profile_path)
+    anchors = harness_overrides.get("live_anchor_count")
+    if type(anchors) is not int or anchors < 1:
+        raise ValueError("Protocol must declare a positive live_anchor_count")
+    return profile
+
+
+def _load_profile_horizons(profile: dict, profile_path: Path) -> dict[str, int]:
     legacy_horizons = profile.get("task_horizons")
     horizon_file = profile.get("adaptive_horizon_file")
     if legacy_horizons is not None and horizon_file is not None:
@@ -111,13 +118,7 @@ def load_profile(path: Path | str) -> dict:
     if any(type(value) is not int or not 1 <= value <= 64 for value in horizon_overrides.values()):
         raise ValueError("adaptive horizon overrides must be integers in [1,64]")
     horizons.update(horizon_overrides)
-    # Keep the existing in-memory profile contract for callers such as run.py,
-    # while removing the duplicated 42-entry map from every protocol JSON.
-    profile["task_horizons"] = horizons
-    anchors = harness_overrides.get("live_anchor_count")
-    if type(anchors) is not int or anchors < 1:
-        raise ValueError("Protocol must declare a positive live_anchor_count")
-    return profile
+    return horizons
 
 
 def task_source(task: str, variant: str) -> Path:

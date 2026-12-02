@@ -1,5 +1,3 @@
-"""Prepare selected RoboUse-RSI-owned task extensions from an immutable Git revision."""
-
 import fcntl
 import json
 import os
@@ -8,6 +6,7 @@ import subprocess
 import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
+from urllib.request import ProxyHandler, build_opener
 
 from robouse_rsi.config.task_packs import content_digest, descriptor, pack_root, verify_pack
 from robouse_rsi.utils.paths import PROJECT_ROOT
@@ -85,8 +84,6 @@ def _archive(spec, target, source_repo, allow_proxy):
                         ["gh", "api", repository, "--jq", ".clone_url"], text=True, env=env
                     ).strip()
                 else:
-                    from urllib.request import ProxyHandler, build_opener
-
                     opener = build_opener() if allow_proxy else build_opener(ProxyHandler({}))
                     with opener.open(repository, timeout=30) as response:
                         repository = json.load(response)["clone_url"]

@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Translate RoboDojo public sensors and live embodiment limits for RoboProbe."""
-
 from __future__ import annotations
 
 import os

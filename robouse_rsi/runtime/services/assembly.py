@@ -1,5 +1,3 @@
-"""Build owned services from configuration without starting them."""
-
 from robouse_rsi.config.services import parse_services
 from robouse_rsi.integrations.registry import builtin_registry
 from robouse_rsi.runtime.services.core import ServiceRuntime

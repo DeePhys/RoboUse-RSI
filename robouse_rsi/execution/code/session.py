@@ -11,8 +11,10 @@ import time
 from dataclasses import asdict, replace
 from pathlib import Path
 
-from robouse_rsi.core.decisions import Capability, ToolOutcome
+from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
+from robouse_rsi.core.decisions import Capability, Decision, ToolOutcome
 from robouse_rsi.execution.code.kernel.host import Kernel, Stop
+from robouse_rsi.execution.tools.knowledge import register_knowledge_tools
 from robouse_rsi.robotics.representations.chunks import native_chunk
 from robouse_rsi.utils.io.json import atomic_json
 from robouse_rsi.utils.serialization import plain
@@ -47,28 +49,31 @@ class PersistentCodeSession:
             raise ValueError("timeout must be in (0, 300]")
         if any(type(v) is not int or v < 1 for v in (max_executions, max_steps)):
             raise ValueError("execution and step budgets must be positive")
-        self.robot, self.directory = robot, Path(directory)
+        self.robot = robot
+        self.directory = Path(directory)
         if publication not in ("agent", "external"):
             raise ValueError("Invalid publication owner")
         self.publication = publication
         if type(allow_reset) is not bool:
             raise ValueError("allow_reset must be boolean")
-        self.allow_reset, self.timeout = allow_reset, timeout
-        self.maximum, self.max_steps = max_executions, max_steps
+        self.allow_reset = allow_reset
+        self.timeout = timeout
+        self.maximum = max_executions
+        self.max_steps = max_steps
         if (
             type(wall_timeout) not in (int, float)
             or not math.isfinite(wall_timeout)
             or not 0 < wall_timeout <= 86400
         ):
             raise ValueError("wall_timeout must be in (0, 86400]")
-        self.clock, self.started = clock, clock()
-        self.wall_timeout, self.reset_scene = wall_timeout, reset_scene
+        self.clock = clock
+        self.started = clock()
+        self.wall_timeout = wall_timeout
+        self.reset_scene = reset_scene
         self.count = self.steps = self.total_steps = self.resets = 0
         self.last_observation = None
         if knowledge is None:
             # Compatibility for direct callers; normal assembly injects the store.
-            from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
-
             knowledge = WorkspaceKnowledge(
                 knowledge_root, access=knowledge_access, frozen_root=frozen_root
             )
@@ -263,8 +268,6 @@ class PersistentCodeSession:
             self.execute,
         )
         if include_knowledge:
-            from robouse_rsi.execution.tools.knowledge import register_knowledge_tools
-
             register_knowledge_tools(tools, self.knowledge, publication=self.publication)
 
     def close(self):
@@ -277,15 +280,14 @@ class SessionAgent:
     """Close owned code resources on every AgentRunner exit, including failures."""
 
     def __init__(self, agent, session):
-        self.agent, self.session = agent, session
+        self.agent = agent
+        self.session = session
 
     @property
     def policy(self):
         return self.agent.policy
 
     def decide(self, request, **options):
-        from robouse_rsi.core.decisions import Decision
-
         self.session.last_observation = request.observation
         budget = self.session.budget()
         self.session.publish_budget()

@@ -1,8 +1,8 @@
-"""CLI command handlers for analysis; no domain implementation lives here."""
-
 from __future__ import annotations
 
 import argparse
+import json
+import sys
 from importlib import import_module
 from pathlib import Path
 
@@ -11,7 +11,6 @@ from robouse_rsi.config.cli_defaults import command_default
 
 def paired(argv=None):
     from robouse_rsi.config.paths import results_root
-    from robouse_rsi.evaluation.comparison.paired import summarize
 
     parser = argparse.ArgumentParser(
         description="Summarize saved paired trials without starting services."
@@ -19,6 +18,8 @@ def paired(argv=None):
     parser.add_argument("run", nargs="?", default=command_default("analysis.paired", "run"))
     parser.add_argument("--root", type=Path, default=results_root())
     args = parser.parse_args(argv)
+    from robouse_rsi.evaluation.comparison.paired import summarize
+
     print("\n".join(summarize(args.root, args.run)))
     return 0
 
@@ -39,8 +40,6 @@ def replay(argv=None):
 
 
 def report(argv=None):
-    import sys
-
     arguments = list(sys.argv[1:] if argv is None else argv)
     if arguments and arguments[0] == "supervision-compare":
         parser = argparse.ArgumentParser(
@@ -111,7 +110,6 @@ def report(argv=None):
 def ui(argv=None):
     """Observe experiments; optionally enable a configured finite job launcher."""
     from robouse_rsi.config.paths import results_root
-    from robouse_rsi.ui.server import serve
 
     parser = argparse.ArgumentParser(
         prog="python -m robouse_rsi ui",
@@ -136,6 +134,8 @@ def ui(argv=None):
         help="Allow launching bounded experiment presets from this file",
     )
     args = parser.parse_args(argv)
+    from robouse_rsi.ui.server import serve
+
     if not 0 <= args.port <= 65535:
         parser.error("--port must be between 0 and 65535")
     if args.allow_editor_embedding and args.launch_manifest:
@@ -159,26 +159,22 @@ def ui(argv=None):
 
 def organize_artifacts(argv=None):
     """Offline maintenance of a finished experiment's attachments."""
-    import json
-
-    from robouse_rsi.runtime.recording.artifact_migration import organize_artifacts as organize
 
     parser = argparse.ArgumentParser(description="分类并格式化已结束实验的附件，保留原目录备份。")
     parser.add_argument("run", type=Path)
     args = parser.parse_args(argv)
+    from robouse_rsi.runtime.recording.artifact_migration import organize_artifacts as organize
+
     print(json.dumps(organize(args.run), ensure_ascii=False, indent=2))
     return 0
 
 
 def organize_records(argv=None):
-    import argparse
-    from pathlib import Path
-
-    from robouse_rsi.cli.output import emit
-    from robouse_rsi.runtime.recording.names_migration import organize_record_names
-
     parser = argparse.ArgumentParser(description="按顺序重命名已结束实验的日志和附件，并更新引用。")
     parser.add_argument("run", type=Path)
     args = parser.parse_args(argv)
+    from robouse_rsi.cli.output import emit
+    from robouse_rsi.runtime.recording.names_migration import organize_record_names
+
     emit(organize_record_names(args.run))
     return 0

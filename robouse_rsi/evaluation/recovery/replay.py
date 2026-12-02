@@ -26,7 +26,7 @@ from robouse_rsi.evaluation.runners.branching import (
     create_robocasa_env,
     official_layout_style_pair,
 )
-from robouse_rsi.evaluation.runners.oracle import evaluate_retry_recovery  # noqa: E402
+from robouse_rsi.evaluation.runners.oracle import evaluate_retry_recovery
 from robouse_rsi.integrations.benchmarks.codecs.robocasa import to_environment_action
 from robouse_rsi.integrations.benchmarks.observations.robocasa import prepare_observation
 from robouse_rsi.integrations.benchmarks.robocasa_factory import TASK_MAX_STEPS
@@ -44,18 +44,10 @@ from robouse_rsi.utils.arrays import copy_arrays as _copy_observation
 def build_env_and_cfg(
     anchor: Mapping[str, Any], *, run_id: str, output_dir: Path
 ) -> tuple[Any, RethinkEvalConfig]:
-    """Reconstructs the exact env the anchor was collected under. Layout and
-    object-instance split come from the anchor record itself
-    (`obj_instance_split`). `layout_and_style_ids` strategy depends on that
-    split -- TRAIN-A rounds (obj_instance_split="A") used the dynamically
-    computed "TRAIN_NONTEST" pairing; dev/test rounds (obj_instance_split=
-    "B") used the fixed `DEFAULT_TEST_LAYOUTS` list instead (verified
-    empirically 2026-09-03: a real seed195/B anchor's recorded
-    layout_id=1/style_id=1 only reproduces under DEFAULT_TEST_LAYOUTS --
-    "TRAIN_NONTEST" gives the right layout but the wrong style for that
-    same anchor). Caller should assert the recomputed pair equals the
-    anchor's own `layout_id`/`style_id` before trusting anything downstream
-    (`check_layout_style_match` does exactly that).
+    """Rebuild using the anchor's object split and corresponding layout strategy.
+
+    Split A uses TRAIN_NONTEST; split B uses DEFAULT_TEST_LAYOUTS. The caller
+    must verify the resulting pair with ``check_layout_style_match``.
     """
     layout_and_style_ids = (
         "TRAIN_NONTEST"
@@ -71,13 +63,7 @@ def build_env_and_cfg(
         run_id=run_id,
         obj_instance_split=str(anchor.get("obj_instance_split", "B")),
         layout_and_style_ids=layout_and_style_ids,
-        # CONTROLLER_CONFIGS_PATH (benchmark/rollouts/run_remote_robocasa_collect.py) is a
-        # bare relative path ("cosmos_policy/experiments/robot/robocasa/...")
-        # that only resolves when CWD happens to be
-        # $COSMOS_POLICY_ROOT/src/cosmos-policy/ (the collector's own
-        # convention). Pinned to an absolute location instead so this replay
-        # module works regardless of caller CWD. COSMOS_POLICY_SRC supports a
-        # direct checkout; COSMOS_POLICY_ROOT retains the original nested layout.
+        # Resolve independently of cwd; accept a direct checkout or the nested layout.
         controller_configs_path=Path(
             os.environ.get(
                 "COSMOS_POLICY_SRC",
@@ -108,12 +94,7 @@ def check_layout_style_match(anchor: Mapping[str, Any], cfg: RethinkEvalConfig) 
 
 
 def frozen_observation_from_arrays(arrays: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
-    """The anchor's pre-branch observation, as persisted in the anchor's
-    npz under the `pre_*` keys (see `run_recovery_branches`'s
-    `anchor_arrays` construction) -- renamed back to the
-    primary_image/secondary_image/wrist_image/proprio keys
-    `prepare_observation` produces, since that's what `_privileged_snapshot`
-    and `restore_simulator_snapshot`'s equality checks expect."""
+    """Map saved ``pre_*`` arrays back to the policy observation field names."""
     return {
         "primary_image": np.asarray(arrays["pre_primary"]),
         "secondary_image": np.asarray(arrays["pre_secondary"]),
@@ -129,10 +110,7 @@ def restore_anchor(
     *,
     flip_images: bool,
 ) -> Mapping[str, np.ndarray]:
-    """Loads + restores the anchor's snapshot onto `env`; raises
-    RuntimeError (propagated from robouse_rsi.integrations.benchmarks.state.robocasa) if the restored
-    state hash or policy-input observation does not match exactly -- this
-    IS the V3b step-1 gate condition, not swallowed here."""
+    """Restore the snapshot, rejecting state-hash or policy-input mismatches."""
     snapshot = load_snapshot(snapshot_dir, env)
     _raw, policy_observation, checks = restore_simulator_snapshot(
         env, snapshot, expected_observation=frozen_observation, flip_images=flip_images
@@ -292,18 +270,10 @@ def run_downstream_rollout(
     seed_base: int,
     max_queries: int = 40,
 ) -> dict[str, Any]:
-    """V2b: from an already-restored env at `origin_timestep`, execute the
-    branch's own recorded first 16 actions (deterministic, matching what T2
-    committed for this branch), then hand control to the OFFICIAL policy in
-    closed loop -- repeatedly query `client`, execute
-    `cfg.num_open_loop_steps` (16) actions from the returned plan, check
-    success -- until the episode reaches `TASK_MAX_STEPS[cfg.task_name]` or
-    succeeds. Returns `{downstream_label, steps_executed, n_queries}`.
+    """Execute the saved first chunk, then query the policy until success or budget exhaustion.
 
-    This does NOT reuse `replay_branch_labels`'s local/t32 semantics (task
-    success at a fixed t16/t32 horizon only) -- it's a plain open-loop-
-    chunked rollout to episode end, matching how the official baseline is
-    normally evaluated end to end.
+    The caller must restore the environment to ``origin_timestep`` first. The
+    returned label measures task success over the remaining episode budget.
     """
     max_steps = TASK_MAX_STEPS[cfg.task_name]
     committed = origin_timestep
@@ -329,12 +299,8 @@ def run_downstream_rollout(
 
     n_queries = 0
     while not task_succeeded and committed < max_steps and n_queries < max_queries:
-        # Not part of T2's own deterministic query schedule
-        # (`deterministic_policy_seed` validates episode/query-index ranges
-        # sized for the ORIGINAL single-episode query budget, which a
-        # downstream continuation from a mid-episode anchor exceeds) --
-        # this rollout uses its own simple scheme: reproducible given
-        # (seed_base, n_queries), not required to match T2's own seeds.
+        # Continuation queries use a separate reproducible seed range because
+        # they can exceed the original trajectory's query budget.
         seed = seed_base + n_queries
         request_id = f"downstream-{seed_base}-q{n_queries:04d}"
         response = client.infer(

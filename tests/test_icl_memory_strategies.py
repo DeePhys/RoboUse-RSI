@@ -1,5 +1,3 @@
-"""Basic ICL keeps full history; anchor sampling is an explicit independent choice."""
-
 import json
 from pathlib import Path
 from unittest.mock import patch

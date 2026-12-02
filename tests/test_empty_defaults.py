@@ -1,5 +1,3 @@
-"""Default runs consume interfaces, not bundled demonstrations or task solutions."""
-
 import json
 from pathlib import Path
 from types import SimpleNamespace

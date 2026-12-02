@@ -1,5 +1,3 @@
-"""Numbered attachments with content deduplication and cross-process allocation."""
-
 import fcntl
 import hashlib
 import json

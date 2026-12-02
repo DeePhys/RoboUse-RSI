@@ -1,9 +1,8 @@
-"""Export observed conversations using LLaMA-Factory's ShareGPT image schema."""
-
 import json
 from pathlib import Path
 
 from robouse_rsi.evaluation.records.experiments import resolve_artifact
+from robouse_rsi.utils.io.json import atomic_json
 
 FORMAT = "llamafactory-sharegpt-v1"
 
@@ -129,13 +128,12 @@ def sharegpt(sample, root):
 
 def export_episode(root, episode_id, samples, *, output_root=None):
     """Write a standard JSON array plus a separate provenance/exclusion index."""
-    from robouse_rsi.utils.io.json import atomic_json
-
     root = Path(root)
     output_root = Path(output_root) if output_root is not None else root
     directory = output_root / "llm" / episode_id
     directory.mkdir(parents=True, exist_ok=True)
-    exported, index = [], []
+    exported = []
+    index = []
     samples = sorted(samples, key=lambda pair: pair[1]["metadata"]["events"][0]["sequence"])
     for path, sample in samples:
         metadata = {
@@ -191,8 +189,6 @@ def export_episode(root, episode_id, samples, *, output_root=None):
 
 
 def write_catalog(root, datasets):
-    from robouse_rsi.utils.io.json import atomic_json
-
     root = Path(root)
     directory = root / "llm"
     directory.mkdir(parents=True, exist_ok=True)

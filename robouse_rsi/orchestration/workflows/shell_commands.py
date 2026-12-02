@@ -1,5 +1,3 @@
-"""Coordinate a persistent command session through the shell context."""
-
 from robouse_rsi.core.workflows import ShellContext
 
 

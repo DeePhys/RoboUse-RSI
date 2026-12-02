@@ -1,5 +1,3 @@
-"""General cells: real kernel/bridge/HTTP protocol with explicit model and physics doubles."""
-
 import json
 import threading
 import time

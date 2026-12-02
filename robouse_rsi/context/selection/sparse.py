@@ -22,11 +22,6 @@
 
 # Adapted from RoboICL 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 
-"""Render a sparse trajectory view with explicit gaps and paired observations.
-
-Subclasses select complete segments. Rendering never deletes source units.
-"""
-
 from robouse_rsi.context.memory.definition.unit import (
     ContextView,
     GapView,

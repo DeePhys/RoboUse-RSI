@@ -1,5 +1,3 @@
-"""Read method progress products without importing execution code."""
-
 from robouse_rsi.evaluation.records.live import contained, read_json
 
 

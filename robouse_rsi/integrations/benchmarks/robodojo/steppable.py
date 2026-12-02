@@ -4,12 +4,15 @@ The third-party package owns scene loading, physics, control and reward. This
 adapter only translates lifecycle calls and never imports a research framework.
 """
 
+import faulthandler
+
 
 class Environment:
     evaluation_prepared = True
 
     def __init__(self, native, *, layout, step_limit=None):
-        self.native, self.layout = native, layout
+        self.native = native
+        self.layout = layout
         self.limit = step_limit
 
     def __getattr__(self, name):
@@ -18,7 +21,12 @@ class Environment:
     def reset(self, seed=None, **options):
         if options:
             raise ValueError("Unknown RoboDojo reset options")
-        layout = self.layout if seed is None else seed[0] if isinstance(seed, list) else seed
+        if seed is None:
+            layout = self.layout
+        elif isinstance(seed, list):
+            layout = seed[0]
+        else:
+            layout = seed
         self.native.reset(int(layout))
         if self.limit is not None:
             self.native.env.step_lim = min(self.native.env.step_lim, self.limit)
@@ -48,8 +56,6 @@ def create_native(config):
 
     class OwnedNativeEnv(NativeEnv):
         def close(self, clear_cache=True):
-            import faulthandler
-
             if self._closed:
                 return
             self._closed = True

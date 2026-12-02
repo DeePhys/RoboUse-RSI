@@ -1,5 +1,3 @@
-"""Validate role and capability configuration before starting any services."""
-
 from robouse_rsi.config.services import parse_services
 from robouse_rsi.orchestration.agents.policies import validate_decision_policy
 
@@ -38,7 +36,7 @@ def validate_config(config):
             "Native sessions own context; configure provider compaction instead of memory sampling"
         )
     custom_agent = "factory" in config["agent"]
-    required = {config.get("environment_role", "environment")}
+    required_roles = {config.get("environment_role", "environment")}
     if custom_agent:
         from robouse_rsi.config.extensions import validate_extension
 
@@ -46,59 +44,38 @@ def validate_config(config):
             {k: config["agent"][k] for k in ("factory", "settings") if k in config["agent"]}
         )
     else:
-        required.add(config["agent"]["role"])
+        required_roles.add(config["agent"]["role"])
     if "context_builder" in config:
-        from robouse_rsi.config.extensions import validate_extension
-
-        context_factory = validate_extension(config["context_builder"])
-        from robouse_rsi.execution.tools.context import context_tool_names
-
-        if context_tool_names(context_factory):
-            from robouse_rsi.config.memory_selection import selector_spec
-
-            if control is not None and control["context"]:
-                raise ValueError("Editable context owns history; omit workflow control.context")
-            settings = config["context_builder"].get("settings", {})
-            maximum = settings.get("max_chars", 24000)
-            if set(settings) - {"max_chars"} or type(maximum) is not int or maximum < 1:
-                raise ValueError("Editable context accepts only a positive max_chars budget")
-            if selector_spec(config.get("memory", {}))["factory"] != (
-                "robouse_rsi.context.selection.trajectory:FullTrajectoryView"
-            ):
-                raise ValueError("Editable context owns history selection; use full archive memory")
-        if agent_kind == "native_tools":
-            raise ValueError(
-                "Native sessions own context; a custom ContextBuilder is not supported"
-            )
-        role = config["context_builder"].get("settings", {}).get("role")
-        if role:
-            required.add(role)
+        context_role = _validate_context_builder(config, agent_kind=agent_kind, control=control)
+        if context_role:
+            required_roles.add(context_role)
     perception_role = config.get("emerge", {}).get("orchestration", {}).get("perception_role")
     if control is not None:
-        required.add(control["checks"]["verifier_role"])
+        required_roles.add(control["checks"]["verifier_role"])
         perception_role = control["perception"].get("role")
     if perception_role:
-        required.add(perception_role)
+        required_roles.add(perception_role)
     for key in ("emerge", "verification"):
         if key in config and "evaluator" not in config[key]:
-            required.add(config[key]["verifier_role"])
-    required.update(p["role"] for p in config.get("policies", {}).values())
-    required.update(p["role"] for p in config.get("primitives", []))
-    required.update(p["role"] for p in config.get("service_tools", []))
+            required_roles.add(config[key]["verifier_role"])
+    required_roles.update(policy["role"] for policy in config.get("policies", {}).values())
+    required_roles.update(primitive["role"] for primitive in config.get("primitives", []))
+    required_roles.update(tool["role"] for tool in config.get("service_tools", []))
     if "perception" in config:
-        p = config["perception"]
+        perception = config["perception"]
         if (
-            set(p) - {"role", "cameras", "source_role"}
-            or not {"role", "cameras"} <= set(p)
-            or not isinstance(p["cameras"], dict)
-            or not p["cameras"]
+            set(perception) - {"role", "cameras", "source_role"}
+            or not {"role", "cameras"} <= set(perception)
+            or not isinstance(perception["cameras"], dict)
+            or not perception["cameras"]
         ):
             raise ValueError("Perception needs a role and explicit camera mapping")
-        required.add(p["role"])
-        if p.get("source_role"):
-            required.add(p["source_role"])
-    if required - bindings.keys():
-        raise ValueError(f"Unbound roles: {sorted(required - bindings.keys())}")
+        required_roles.add(perception["role"])
+        if perception.get("source_role"):
+            required_roles.add(perception["source_role"])
+    unbound_roles = required_roles - bindings.keys()
+    if unbound_roles:
+        raise ValueError(f"Unbound roles: {sorted(unbound_roles)}")
     for policy in config.get("policies", {}).values():
         horizon = policy.get("replan_steps")
         if horizon is not None and (type(horizon) is not int or horizon < 1):
@@ -120,9 +97,33 @@ def validate_config(config):
 
     if "actions" in config:
         jsonschema.Draft202012Validator.check_schema(config["actions"]["parameters"])
-    for p in [*config.get("primitives", []), *config.get("service_tools", [])]:
-        jsonschema.Draft202012Validator.check_schema(p["parameters"])
+    for tool in [*config.get("primitives", []), *config.get("service_tools", [])]:
+        jsonschema.Draft202012Validator.check_schema(tool["parameters"])
     return definitions, bindings
+
+
+def _validate_context_builder(config, *, agent_kind, control):
+    from robouse_rsi.config.extensions import validate_extension
+    from robouse_rsi.execution.tools.context import context_tool_names
+
+    context_builder = config["context_builder"]
+    context_factory = validate_extension(context_builder)
+    if context_tool_names(context_factory):
+        from robouse_rsi.config.memory_selection import selector_spec
+
+        if control is not None and control["context"]:
+            raise ValueError("Editable context owns history; omit workflow control.context")
+        settings = context_builder.get("settings", {})
+        max_chars = settings.get("max_chars", 24000)
+        if set(settings) - {"max_chars"} or type(max_chars) is not int or max_chars < 1:
+            raise ValueError("Editable context accepts only a positive max_chars budget")
+        if selector_spec(config.get("memory", {}))["factory"] != (
+            "robouse_rsi.context.selection.trajectory:FullTrajectoryView"
+        ):
+            raise ValueError("Editable context owns history selection; use full archive memory")
+    if agent_kind == "native_tools":
+        raise ValueError("Native sessions own context; a custom ContextBuilder is not supported")
+    return context_builder.get("settings", {}).get("role")
 
 
 def _validate_run_options(config):
@@ -262,14 +263,14 @@ def _validate_capability_names(config, bindings):
 
 def _validate_service_operations(config, bindings, perception_role):
     agent_kind = config["agent"].get("kind", "structured")
-    required_ops = [
+    required_operations = [
         (
             config.get("environment_role", "environment"),
             {"reset", "observe", "execute", "episode_done", "action_schema"},
         ),
     ]
     if "factory" not in config["agent"]:
-        required_ops.append(
+        required_operations.append(
             (
                 config["agent"]["role"],
                 {"next", "finish"} if agent_kind == "native_tools" else {"generate"},
@@ -277,38 +278,43 @@ def _validate_service_operations(config, bindings, perception_role):
         )
     context_role = config.get("context_builder", {}).get("settings", {}).get("role")
     if context_role:
-        required_ops.append((context_role, {"generate"}))
+        required_operations.append((context_role, {"generate"}))
     from robouse_rsi.config.plan_control import configured_control
 
     control = configured_control(config)
     if control is not None:
-        required_ops.append((control["checks"]["verifier_role"], {"generate"}))
+        required_operations.append((control["checks"]["verifier_role"], {"generate"}))
     for key in ("emerge", "verification"):
         if key in config and "evaluator" not in config[key]:
-            required_ops.append((config[key]["verifier_role"], {"generate"}))
+            required_operations.append((config[key]["verifier_role"], {"generate"}))
     if perception_role:
-        required_ops.append((perception_role, {"generate"}))
-    required_ops.extend(
-        (p["role"], {"reset", "predict_actions"}) for p in config.get("policies", {}).values()
+        required_operations.append((perception_role, {"generate"}))
+    required_operations.extend(
+        (policy["role"], {"reset", "predict_actions"})
+        for policy in config.get("policies", {}).values()
     )
     from robouse_rsi.execution.tools.registry import BY_OPERATION
 
-    for p in config.get("primitives", []):
-        op = p["operation"]
-        if op not in BY_OPERATION or BY_OPERATION[op].capability not in ("motion", "observation"):
+    for primitive in config.get("primitives", []):
+        operation = primitive["operation"]
+        if operation not in BY_OPERATION or BY_OPERATION[operation].capability not in (
+            "motion",
+            "observation",
+        ):
             raise ValueError(
                 "Primitive configuration requires a public motion or observation operation"
             )
-        required_ops.append((p["role"], {op}))
-    required_ops.extend((t["role"], {t["operation"]}) for t in config.get("service_tools", []))
+        required_operations.append((primitive["role"], {operation}))
+    required_operations.extend(
+        (tool["role"], {tool["operation"]}) for tool in config.get("service_tools", [])
+    )
     if "perception" in config:
-        required_ops.append((config["perception"]["role"], {"segment"}))
+        required_operations.append((config["perception"]["role"], {"segment"}))
         if config["perception"].get("source_role"):
-            required_ops.append(
+            required_operations.append(
                 (config["perception"]["source_role"], {"camera_frame", "back_project_mask"})
             )
-    for role, operations in required_ops:
-        if operations - set(bindings[role].operations):
-            raise ValueError(
-                f"{role} is missing operations {sorted(operations - set(bindings[role].operations))}"
-            )
+    for role, operations in required_operations:
+        missing_operations = operations - set(bindings[role].operations)
+        if missing_operations:
+            raise ValueError(f"{role} is missing operations {sorted(missing_operations)}")

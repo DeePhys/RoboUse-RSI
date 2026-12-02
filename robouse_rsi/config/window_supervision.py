@@ -1,5 +1,3 @@
-"""Build supervision rules separately from the loop and robot execution."""
-
 from pathlib import Path
 
 from robouse_rsi.utils.paths import PACKAGE_ROOT

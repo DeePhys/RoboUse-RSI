@@ -1,29 +1,27 @@
 # Adapted from RoboICL (MIT); see licenses/RoboICL-MIT.txt.
-"""Model-facing contracts for the dual-arm action-tensor executor."""
-
 from robouse_rsi.config.robots.robodojo_observation import DUAL_ARM_CONTROL_NOTES
 
 
-def action_tensor_instructions(c):
+def action_tensor_instructions(config):
     """Describe actual action limits and feedback without choosing a task strategy."""
     prediction_contract = (
-        f"Predict exactly {c.predict_horizon} steps per act; execute at most {c.execute_horizon}. "
-        if c.fixed_predict_horizon
-        else f"Predict 1..{c.predict_horizon} steps per act; execute at most {c.execute_horizon}. "
+        f"Predict exactly {config.predict_horizon} steps per act; execute at most {config.execute_horizon}. "
+        if config.fixed_predict_horizon
+        else f"Predict 1..{config.predict_horizon} steps per act; execute at most {config.execute_horizon}. "
     )
     action_contract = (
         "action_space=ee_delta: each arm6=[dx,dy,dz,rx,ry,rz], world translation in meters "
         "and world rotation-vector increments in radians, not Euler angles. Start from the "
         "latest observed EE pose; within a chunk accumulate from the previous requested "
         "target: p_next=p_previous+dxyz, q_next=exp(rotvec)*q_previous. "
-        f"Per step, translation norm <= {c.max_translation_m}m and rotation norm <= {c.max_rotation_rad}rad. "
-        if c.action_space == "ee_delta"
+        f"Per step, translation norm <= {config.max_translation_m}m and rotation norm <= {config.max_rotation_rad}rad. "
+        if config.action_space == "ee_delta"
         else "action_space=joint: each arm6 is an absolute joint target in radians. "
-        f"Per step, joint change <= {c.max_joint_increment_rad}rad. "
+        f"Per step, joint change <= {config.max_joint_increment_rad}rad. "
     )
     feedback = (
         "Tool images show the current observation after the executed prefix. "
-        if c.feedback_frames == 1
+        if config.feedback_frames == 1
         else "Tool images show sampled, already executed observations. "
     )
     execution = (
@@ -36,10 +34,10 @@ def action_tensor_instructions(c):
         "Small tracking residuals do not prove grasping or completion. " + feedback
     )
     guard = ""
-    if c.ik_continuity_guard:
+    if config.ik_continuity_guard:
         guard = (
             f"Before each LIVE EE action, the controller rejects IK solutions with a joint "
-            f"change greater than {c.max_joint_increment_rad} rad from the observed joints "
+            f"change greater than {config.max_joint_increment_rad} rad from the observed joints "
             "or the preceding accepted IK target. A rejected action moves neither arm nor gripper; "
             "the remaining chunk is discarded. Use the receipt to distinguish the executed prefix "
             "from rejected actions, and replan with smaller increments or another approach."

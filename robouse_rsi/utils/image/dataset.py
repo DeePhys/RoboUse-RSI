@@ -1,6 +1,4 @@
 # Adapted from XPolicyLab; see LICENSE.
-"""Owned versioned RGB decoding for dataset image buffers."""
-
 import cv2
 import numpy as np
 
@@ -167,9 +165,10 @@ def _decode_single_image_bit(image_bit):
     image = cv2.imdecode(np.frombuffer(image_bit, np.uint8), cv2.IMREAD_COLOR)
 
     if image is None:
+        buffer_length = len(image_bit) if hasattr(image_bit, "__len__") else "?"
+        buffer_size = getattr(image_bit, "size", buffer_length)
         raise ValueError(
-            f"Failed to decode image bits (type={type(image_bit).__name__}, "
-            f"size={getattr(image_bit, 'size', len(image_bit) if hasattr(image_bit, '__len__') else '?')})."
+            f"Failed to decode image bits (type={type(image_bit).__name__}, size={buffer_size})."
         )
 
     # cv2.imdecode returns BGR for a conforming JPEG. A marked buffer is one, so

@@ -1,7 +1,5 @@
 # Derived from HexaShell (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 # Adapted for RoboUse-RSI: package imports and shared execution/recording boundaries.
-"""Pose helpers. Poses are [x, y, z, qw, qx, qy, qz]; rotations are 3x3 matrices."""
-
 import numpy as np
 import transforms3d as t3d
 

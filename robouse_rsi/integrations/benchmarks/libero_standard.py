@@ -4,10 +4,12 @@ Adapted from the source branch's bounded LIBERO adapter; no method implementatio
 or learned knowledge is imported from an external project.
 """
 
+import os
 from pathlib import Path
 
 import numpy as np
 
+from robouse_rsi.config.paths import benchmark_root
 from robouse_rsi.core.types import Observation
 from robouse_rsi.integrations.benchmarks.codecs.libero import LiberoCodec
 
@@ -29,11 +31,8 @@ class StandardLiberoEnvironment:
             raise ValueError("max_steps must be positive")
         if type(resolution) is not int or resolution < 32:
             raise ValueError("resolution must be at least 32")
-        import os
 
         import yaml
-
-        from robouse_rsi.config.paths import benchmark_root
 
         root = benchmark_root("libero")
         directory = Path(config_root).resolve()
@@ -66,7 +65,8 @@ class StandardLiberoEnvironment:
         self.task_file = str(
             paths / "bddl_files" / description.problem_folder / description.bddl_file
         )
-        self.seed, self.max_steps = seed, max_steps
+        self.seed = seed
+        self.max_steps = max_steps
         self.identity = {"benchmark": "libero", "suite": suite, "task": task, "seed": seed}
         self.native = OffScreenRenderEnv(
             bddl_file_name=self.task_file,
@@ -97,7 +97,7 @@ class StandardLiberoEnvironment:
         self.observation, reward, done, info = self.native.step(value)
         self.steps += 1
         self.terminated = bool(self.native.check_success())
-        self.truncated = bool(done) and not self.terminated or self.steps >= self.max_steps
+        self.truncated = (bool(done) and not self.terminated) or self.steps >= self.max_steps
         return self.observation, reward, self.terminated, self.truncated, info
 
     def close(self):

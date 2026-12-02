@@ -1,5 +1,3 @@
-"""License inventory covers registered integrations and survives source redistribution."""
-
 import ast
 import hashlib
 import json

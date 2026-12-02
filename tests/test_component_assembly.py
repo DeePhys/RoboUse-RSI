@@ -1,10 +1,10 @@
-"""Composition changes callers and context without duplicating execution or storage."""
-
+import ast
 import importlib
 import json
 import sys
 from dataclasses import replace
 from pathlib import Path
+from shutil import copytree
 from types import SimpleNamespace
 
 import pytest
@@ -98,8 +98,6 @@ def test_context_can_hide_history_without_losing_executed_evidence():
 
 @pytest.mark.parametrize("with_code", [False, True])
 def test_copied_python_recipe_runs_with_local_prompt_and_context(tmp_path, monkeypatch, with_code):
-    from shutil import copytree
-
     from external_assets import asset_file
 
     import robouse_rsi.methods
@@ -204,8 +202,6 @@ class CurrentOnly(MemoryContext):
 
 
 def test_workflow_and_verifiers_do_not_import_assembly_or_agent_implementations():
-    import ast
-
     paths = [
         Path("robouse_rsi/orchestration/workflows/agent.py"),
         *Path("robouse_rsi/evaluation/verification").glob("*.py"),

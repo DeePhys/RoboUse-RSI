@@ -1,5 +1,3 @@
-"""Select and launch the isolated interpreter for a benchmark adapter."""
-
 import json
 import os
 import shutil

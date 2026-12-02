@@ -1,5 +1,3 @@
-"""Allocate readable, collision-safe experiment/run directories."""
-
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4

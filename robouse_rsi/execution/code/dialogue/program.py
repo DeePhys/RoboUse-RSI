@@ -21,6 +21,7 @@ kills the whole process group when the child ignores the watchdog.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import importlib.util
 import inspect
@@ -129,8 +130,6 @@ def run_policy(
     try:
         result = policy(robo)
         if inspect.isawaitable(result):
-            import asyncio
-
             asyncio.run(result)
         outcome = PolicyOutcome(status="completed")
     except EpisodeFinished as exc:

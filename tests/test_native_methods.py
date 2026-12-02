@@ -1,5 +1,3 @@
-"""Focused contracts for EMERGE and native EmbodiedEvo integration."""
-
 import json
 from types import SimpleNamespace
 
@@ -27,7 +25,8 @@ from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWork
 
 class Service:
     def __init__(self, result):
-        self.result, self.requests = result, []
+        self.result = result
+        self.requests = []
 
     def call(self, payload, **options):
         self.requests.append(payload)
@@ -99,40 +98,44 @@ def test_no_verification_for_read():
 
 
 def test_code_persistence_feedback_failure_close(tmp_path):
-    s = session(tmp_path)
+    code_session = session(tmp_path)
     try:
-        a = s.execute({"code": "value = 41\nprint(get_instruction())"}, context(s.robot))
-        assert a.status == "completed" and "smoke" in a.data["stdout"]
-        b = s.execute(
-            {"code": "value += 1\nstep({'value':[0]})\nprint(value, get_observation()['step'])"},
-            context(s.robot),
+        initial = code_session.execute(
+            {"code": "value = 41\nprint(get_instruction())"}, context(code_session.robot)
         )
-        assert b.executed_steps == 1 and "42 1" in b.data["stdout"]
-        failure = s.execute({"code": "raise ValueError('preserved')"}, context(s.robot))
+        assert initial.status == "completed" and "smoke" in initial.data["stdout"]
+        continued = code_session.execute(
+            {"code": "value += 1\nstep({'value':[0]})\nprint(value, get_observation()['step'])"},
+            context(code_session.robot),
+        )
+        assert continued.executed_steps == 1 and "42 1" in continued.data["stdout"]
+        failure = code_session.execute(
+            {"code": "raise ValueError('preserved')"}, context(code_session.robot)
+        )
         assert failure.status == "error" and "preserved" in failure.data["stderr"]
         assert len(list((tmp_path / "programs").glob("*.py"))) == 3
     finally:
-        s.close()
-    assert s.kernel.proc is None
+        code_session.close()
+    assert code_session.kernel.proc is None
 
 
 def test_code_timeout_cannot_restart(tmp_path):
-    s = session(tmp_path, timeout=0.2)
-    result = s.execute({"code": "while True: pass"}, context(s.robot))
+    code_session = session(tmp_path, timeout=0.2)
+    result = code_session.execute({"code": "while True: pass"}, context(code_session.robot))
     assert result.status == "error" and any(
         kind in result.data["stderr"] for kind in ("CellTimeout", "Interrupted")
     )
-    assert s.kernel.proc is None
+    assert code_session.kernel.proc is None
     with pytest.raises(RuntimeError, match="closed"):
-        s.execute({"code": "print(1)"}, context(s.robot))
+        code_session.execute({"code": "print(1)"}, context(code_session.robot))
 
 
 def test_freeze_only_knowledge_fresh_test_and_reset_denied(tmp_path):
-    s = session(tmp_path)
-    s.knowledge.write("skills/controller.py", "def act(): return 3")
-    s.knowledge.write("lessons/grasp.md", "verify contact")
+    training_session = session(tmp_path)
+    training_session.knowledge.write("skills/controller.py", "def act(): return 3")
+    training_session.knowledge.write("lessons/grasp.md", "verify contact")
     (tmp_path / "knowledge" / "private.txt").write_text("never transfer")
-    snapshot = s.knowledge.freeze()
+    snapshot = training_session.knowledge.freeze()
     assert snapshot["files"] == ["lessons/grasp.md", "skills/controller.py"]
     test = PersistentCodeSession(
         Robot(),
@@ -180,17 +183,19 @@ def test_configuration_assembly_and_preview(name, tmp_path, capsys):
 
 
 def test_step_budget_and_primitive_signature(tmp_path):
-    s = session(tmp_path, max_steps=1, max_executions=2)
+    code_session = session(tmp_path, max_steps=1, max_executions=2)
     try:
-        result = s.execute({"code": "step({'value':[0]})\nstep({'value':[0]})"}, context(s.robot))
+        result = code_session.execute(
+            {"code": "step({'value':[0]})\nstep({'value':[0]})"}, context(code_session.robot)
+        )
         assert result.status == "error" and result.executed_steps == 1
-        assert "budget" in result.data["stderr"] and s.robot.step == 1
-        result = s.execute({"code": "get_observation(1)"}, context(s.robot))
+        assert "budget" in result.data["stderr"] and code_session.robot.step == 1
+        result = code_session.execute({"code": "get_observation(1)"}, context(code_session.robot))
         assert result.status == "error" and "TypeError" in result.data["stderr"]
         with pytest.raises(RuntimeError, match="budget"):
-            s.execute({"code": "print(1)"}, context(s.robot))
+            code_session.execute({"code": "print(1)"}, context(code_session.robot))
     finally:
-        s.close()
+        code_session.close()
 
 
 def test_agent_failure_closes_persistent_worker(tmp_path):
@@ -198,27 +203,31 @@ def test_agent_failure_closes_persistent_worker(tmp_path):
     from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
     from robouse_rsi.runtime.runners.agent import AgentRunner
 
-    s = session(tmp_path)
-    s.execute({"code": "value=1"}, context(s.robot))
+    code_session = session(tmp_path)
+    code_session.execute({"code": "value=1"}, context(code_session.robot))
 
     class FailedAgent:
         def decide(self, request, **options):
             raise RuntimeError("model unavailable")
 
     runner = AgentRunner(
-        agent=SessionAgent(FailedAgent(), s), tools=CapabilityRegistry(), observe=s.robot.observe
+        agent=SessionAgent(FailedAgent(), code_session),
+        tools=CapabilityRegistry(),
+        observe=code_session.robot.observe,
     )
     with pytest.raises(RuntimeError, match="model unavailable"):
         runner.run()
-    assert s.closed and s.kernel.proc is None
+    assert code_session.closed and code_session.kernel.proc is None
 
 
 def test_cancellation_closes_worker(tmp_path):
-    s = session(tmp_path)
-    cancelled = ToolExecutionContext("cancel", s.robot.observe(), lambda: True, lambda e: None)
-    result = s.execute({"code": "while True: pass"}, cancelled)
+    code_session = session(tmp_path)
+    cancelled = ToolExecutionContext(
+        "cancel", code_session.robot.observe(), lambda: True, lambda e: None
+    )
+    result = code_session.execute({"code": "while True: pass"}, cancelled)
     assert result.status == "error" and "cancelled" in result.data["stderr"]
-    assert s.closed and s.kernel.proc is None
+    assert code_session.closed and code_session.kernel.proc is None
 
 
 @pytest.mark.parametrize("name", ["../escape.py", "submission/code.py", "/tmp/skills/a.py"])
@@ -241,21 +250,23 @@ def test_emerge_builtin_skills_are_loaded():
 
 
 def test_native_numerical_snippets_and_import_boundary(tmp_path):
-    s = session(tmp_path)
+    code_session = session(tmp_path)
     try:
-        result = s.execute(
+        result = code_session.execute(
             {
                 "code": "import numpy as np\nimport math\nprint(np.linalg.norm(np.array([3.,4.])), math.sqrt(9))"
             },
-            context(s.robot),
+            context(code_session.robot),
         )
         assert result.status == "completed" and "5.0 3.0" in result.data["stdout"]
-        result = s.execute({"code": "import os"}, context(s.robot))
+        result = code_session.execute({"code": "import os"}, context(code_session.robot))
         assert result.status == "error" and "not available in cells" in result.data["stderr"]
-        result = s.execute({"code": "open('/etc/hostname').read()"}, context(s.robot))
+        result = code_session.execute(
+            {"code": "open('/etc/hostname').read()"}, context(code_session.robot)
+        )
         assert result.status == "error" and "PermissionError" in result.data["stderr"]
     finally:
-        s.close()
+        code_session.close()
 
 
 def test_skill_overrides_are_explicit_and_requirements_filter(tmp_path):
@@ -312,29 +323,29 @@ def test_method_rejects_missing_verifier_and_test_write(tmp_path):
 
 @pytest.mark.parametrize("initial_terminal", [False, True])
 def test_code_stops_normally_at_environment_terminal(tmp_path, initial_terminal):
-    s = session(tmp_path, max_steps=1)
-    s.robot.done = lambda: initial_terminal or s.robot.step >= 1
+    code_session = session(tmp_path, max_steps=1)
+    code_session.robot.done = lambda: initial_terminal or code_session.robot.step >= 1
     try:
-        result = s.execute(
+        result = code_session.execute(
             {"code": "for _ in range(10):\n    step({'value':[0]})\nprint('unreachable')"},
-            context(s.robot),
+            context(code_session.robot),
         )
         assert result.status == "interrupted" and result.data["ok"]
         assert result.data["reason"] == "environment_terminal"
         assert not result.data["stderr"] and "unreachable" not in result.data["stdout"]
-        assert result.executed_steps == s.robot.step == (0 if initial_terminal else 1)
-        assert s.closed and s.kernel.proc is None
+        assert result.executed_steps == code_session.robot.step == (0 if initial_terminal else 1)
+        assert code_session.closed and code_session.kernel.proc is None
     finally:
-        s.close()
+        code_session.close()
 
 
 def test_controller_interruption_is_not_mistaken_for_terminal(tmp_path):
-    s = session(tmp_path)
-    s.robot._execute = lambda chunk, context: ToolOutcome("interrupted", 0)
+    code_session = session(tmp_path)
+    code_session.robot._execute = lambda chunk, context: ToolOutcome("interrupted", 0)
     try:
-        result = s.execute({"code": "step({'value':[0]})"}, context(s.robot))
+        result = code_session.execute({"code": "step({'value':[0]})"}, context(code_session.robot))
         assert result.status == "error" and result.executed_steps == 0
         assert "Native step interrupted" in result.data["stderr"]
         assert "reason" not in result.data
     finally:
-        s.close()
+        code_session.close()

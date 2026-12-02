@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Launch one YAML/JSON recipe; runtime owns execution and child cleanup.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 export PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}"

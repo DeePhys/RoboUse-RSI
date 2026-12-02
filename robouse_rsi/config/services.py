@@ -1,5 +1,3 @@
-"""Parse transport configuration separately from functional role bindings."""
-
 from collections.abc import Mapping
 
 from robouse_rsi.core.services import RoleBinding, ServiceSpec

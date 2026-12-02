@@ -1,11 +1,10 @@
 # Copyright 2026 The RPent Authors. Apache-2.0.
 # Adapted from robots/libero/tools.py at 0e406bb96d670d0c18a4cea9a6ea047119661d19.
 # RoboUse-RSI owns environment lifecycle, capability registration and action receipts.
-"""LIBERO OSC position/orientation servo primitives; no planner or service imports."""
-
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 
 @dataclass
@@ -18,6 +17,16 @@ def _normalize_xyz(xyz):
     if value.shape != (3,) or not np.isfinite(value).all():
         raise ValueError("xyz must contain three finite values")
     return value.tolist()
+
+
+def _yaw_of(quaternion):
+    matrix = Rotation.from_quat([quaternion[i] for i in range(4)]).as_matrix()
+    return float(np.arctan2(matrix[1, 0], matrix[0, 0]))
+
+
+def _pitch_of(quaternion):
+    matrix = Rotation.from_quat([quaternion[i] for i in range(4)]).as_matrix()
+    return float(np.arctan2(matrix[1, 2], -matrix[2, 2]))
 
 
 class LiberoPrimitives:
@@ -65,10 +74,8 @@ class LiberoPrimitives:
             raise ValueError("yaw_tol must be finite and greater than zero")
 
         def yaw_error() -> float | PrimitiveResult:
-            from scipy.spatial.transform import Rotation as _R
-
-            q = self.env.raw_obs()["robot0_eef_quat"]
-            matrix = _R.from_quat(q).as_matrix()
+            quaternion = self.env.raw_obs()["robot0_eef_quat"]
+            matrix = Rotation.from_quat(quaternion).as_matrix()
             if np.hypot(matrix[0, 0], matrix[1, 0]) < 1e-06:
                 return PrimitiveResult(
                     data={
@@ -150,16 +157,8 @@ class LiberoPrimitives:
             step_clip: Per-step yaw clip, rad (default 0.10)
             pos_tol: Position-hold tolerance on max xyz drift, m (default 0.03)
         """
-        from scipy.spatial.transform import Rotation as _R
-
         action_scale = 0.05
         rot_scale = 0.5
-
-        def _yaw_of(quat_xyzw):
-            q = quat_xyzw
-            rot = _R.from_quat([q[0], q[1], q[2], q[3]])
-            R = rot.as_matrix()
-            return float(np.arctan2(R[1, 0], R[0, 0]))
 
         raw = self.env.raw_obs()
         cur_quat = raw["robot0_eef_quat"]
@@ -240,20 +239,8 @@ class LiberoPrimitives:
             step_clip: Per-step pitch clip, rad (default 0.10)
             pos_tol: Position-hold tolerance on max xyz drift, m (default 0.03)
         """
-        from scipy.spatial.transform import Rotation as _R
-
         action_scale = 0.05
         rot_scale = 0.5
-
-        def _pitch_of(quat_xyzw):
-            q = quat_xyzw
-            R = _R.from_quat([q[0], q[1], q[2], q[3]]).as_matrix()
-            return float(np.arctan2(R[1, 2], -R[2, 2]))
-
-        def _yaw_of(quat_xyzw):
-            q = quat_xyzw
-            R = _R.from_quat([q[0], q[1], q[2], q[3]]).as_matrix()
-            return float(np.arctan2(R[1, 0], R[0, 0]))
 
         raw = self.env.raw_obs()
         start_quat = raw["robot0_eef_quat"]
@@ -349,16 +336,6 @@ class LiberoPrimitives:
             action_scale: OSC action scale (default 0.05)
             max_steps: Step budget (default 150)
         """
-        from scipy.spatial.transform import Rotation as _R
-
-        def _pitch_of(q):
-            R = _R.from_quat([q[0], q[1], q[2], q[3]]).as_matrix()
-            return float(np.arctan2(R[1, 2], -R[2, 2]))
-
-        def _yaw_of(q):
-            R = _R.from_quat([q[0], q[1], q[2], q[3]]).as_matrix()
-            return float(np.arctan2(R[1, 0], R[0, 0]))
-
         target = np.asarray(_normalize_xyz(xyz), dtype=np.float32)
         traj = []
         step = 0
@@ -388,8 +365,8 @@ class LiberoPrimitives:
             if dist < tol and abs(p_err) < ori_tol and (abs(y_err) < ori_tol):
                 break
             action = np.zeros(7, dtype=np.float32)
-            sd = np.clip(diff, -step_clip, step_clip)
-            action[:3] = np.clip(sd / action_scale, -1.0, 1.0)
+            position_step = np.clip(diff, -step_clip, step_clip)
+            action[:3] = np.clip(position_step / action_scale, -1.0, 1.0)
             action[3] = float(np.clip(np.clip(p_err, -pitch_step, pitch_step) / 0.1, -1.0, 1.0))
             action[5] = float(np.clip(np.clip(y_err, -yaw_step, yaw_step) / 0.1, -1.0, 1.0))
             action[6] = float(gripper)
@@ -397,13 +374,13 @@ class LiberoPrimitives:
             if self.env.terminated or self.env.truncated:
                 break
         final = self._last_obs_eef_pos
-        fq = self.env.raw_obs()["robot0_eef_quat"]
+        final_quaternion = self.env.raw_obs()["robot0_eef_quat"]
         return PrimitiveResult(
             data={
                 "name": "move_pose",
                 "final_eef_pos": [round(float(x), 4) for x in final],
                 "final_dist_m": round(float(np.linalg.norm(target - final)), 4),
-                "final_pitch": round(_pitch_of(fq), 4),
+                "final_pitch": round(_pitch_of(final_quaternion), 4),
                 "steps_used": step + 1,
                 "terminated": self.env.terminated,
                 "truncated": self.env.truncated,
@@ -445,19 +422,19 @@ class LiberoPrimitives:
             gripper: Gripper command: -1 open, +1 close (default -1)
             steps: Number of env steps (default 5)
         """
-        g = float(gripper)
-        n = int(steps)
-        for _ in range(n):
+        gripper_command = float(gripper)
+        step_count = int(steps)
+        for _ in range(step_count):
             action = np.zeros(7, dtype=np.float32)
-            action[6] = g
+            action[6] = gripper_command
             self._step_env(action)
             if self.env.terminated or self.env.truncated:
                 break
         return PrimitiveResult(
             data={
                 "name": "set_gripper",
-                "gripper": g,
-                "steps": n,
+                "gripper": gripper_command,
+                "steps": step_count,
                 "terminated": self.env.terminated,
                 "truncated": self.env.truncated,
             }

@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Cartesian action surface for the RGB-only Inspect agent."""
-
 from __future__ import annotations
 
 import json
@@ -33,23 +31,9 @@ from robouse_rsi.robotics.motion import cartesian as pose
 
 Planner = Callable[..., Mapping[str, Any]]
 
-# How far one env step may carry a motion comes from the action spec's
-# per-dimension ``max_step``, the way the upstream Inspect agent takes it from
-# the embodiment's declaration rather than deciding a speed for itself. A fixed
-# count cannot work: resampling is uniform, so a 480-waypoint CuRobo plan
-# replayed as 15 joint targets asks for a jump the controller cannot track, and
-# the arm lands hundreds of millimetres away.
-#
-# Upstream's playout cap. Nothing in the recorded sweep comes close, so this
-# only exists to refuse a motion rather than silently compress it.
+# Reject motions beyond this duration; never compress their required waypoints.
 _DEFAULT_MAX_DURATION_S = 10.0
-# The jaw is not limited by tracking but by dwell: it is one position-controlled
-# degree of freedom, so what matters is how long its setpoint is held, not how
-# finely its travel is divided. The embodiment declares what the jaw *can* do,
-# its full range in four env steps; this asks for half again as many, leaving a
-# full close at six steps and a small correction at one. Nothing measured so
-# far separates four steps from six on grasp success, so this keeps the count
-# the recorded sweep ran with rather than speeding the jaw up on a refactor.
+# Gripper travel per dwell step: a full close holds its setpoint for six steps.
 _DEFAULT_GRIPPER_DWELL_STEP = 0.18
 
 _LEGACY_KEYS = ("xyz", "quat", "arm", "left", "right")
@@ -311,10 +295,11 @@ class EefAgentPolicy(JointAgentPolicy):
         return (low, high)
 
     def _bounds_text(self) -> str:
-        return ", ".join(
-            f"{label}: [{low:.4g}, {high:.4g}]"
-            for label, (low, high) in ((label, self._axis_bounds(label)) for label in pose.labels())
-        )
+        bounds = []
+        for label in pose.labels():
+            low, high = self._axis_bounds(label)
+            bounds.append(f"{label}: [{low:.4g}, {high:.4g}]")
+        return ", ".join(bounds)
 
     def _to_model_xyz(self, values: dict[str, float]) -> dict[str, float]:
         if not self._negate_xyz:
@@ -388,7 +373,8 @@ class EefAgentPolicy(JointAgentPolicy):
 
     def _arrival_text(self, observation: Observation) -> str:
         """Report how far the previous motion ended up from what was requested."""
-        pending, self._last_targets = self._last_targets, {}
+        pending = self._last_targets
+        self._last_targets = {}
         parts = []
         for arm, target in sorted(pending.items()):
             measured = self._measured_pose(observation, arm)
@@ -794,8 +780,7 @@ class EefAgentPolicy(JointAgentPolicy):
     def audit_config(self) -> dict[str, Any]:
         config = super().audit_config()
         config["adapter"] = "robodojo-agent-l3-inspect-eef"
-        # The base adapter hashes only itself. This surface is the other half
-        # of what drives the run, so a trace from it has to cover both.
+        # Include this policy directory in the package source fingerprint.
         config["code"] = source_revision(Path(__file__).resolve().parent)
         labels = pose.labels()
         config["embodiment"] = {

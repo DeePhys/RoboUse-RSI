@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""RoboProbe planner transport, retries and isolated HTTP requests."""
-
 from __future__ import annotations
 
 import json

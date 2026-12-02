@@ -1,5 +1,3 @@
-"""Read-only resource checks for the policy-led supervision workflow."""
-
 import json
 from pathlib import Path
 
@@ -19,6 +17,47 @@ REQUIRED_FILES = (
     "robouse_rsi/config/prompts/BRIEF_PNP.md",
     "robouse_rsi/config/prompts/BRIEF_MECH.md",
 )
+
+_DEFAULT_ROBOTWIN_BANKS = (
+    "robotwin",
+    "robotwin_noreset",
+    "memory_bank_robotwin",
+    "memory_bank_robotwin_noreset",
+)
+
+
+def _approved_example_count(directory, families):
+    approved = 0
+    for family in families:
+        for notes in (directory / family).glob("*/*/notes.json"):
+            try:
+                data = json.loads(notes.read_text())
+                approved += int(
+                    data.get("approved") is True and notes.with_name("exemplar.txt").is_file()
+                )
+            except (OSError, ValueError, AttributeError):
+                continue
+    return approved
+
+
+def _valid_episode_spec(value):
+    fields = value.split(":")
+    return len(fields) == 3 and bool(fields[0]) and all(field.isdigit() for field in fields[1:])
+
+
+def _episode_check(root, episodes):
+    if ":" in episodes:
+        return {"episode": episodes, "ok": _valid_episode_spec(episodes)}
+    path = root / episodes
+    valid = False
+    if path.is_file():
+        rows = [
+            line.strip()
+            for line in path.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        valid = bool(rows) and all(_valid_episode_spec(row) for row in rows)
+    return {"path": str(path), "ok": valid}
 
 
 def preflight(settings: Settings, environment: dict[str, str]) -> dict:
@@ -43,12 +82,7 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
     bank = root / "data/memory/robocasa"
     if settings.family == "robotwin":
         label = environment.get("RT_MEMORY_BANK", "robotwin_noreset")
-        if label in (
-            "robotwin",
-            "robotwin_noreset",
-            "memory_bank_robotwin",
-            "memory_bank_robotwin_noreset",
-        ):
+        if label in _DEFAULT_ROBOTWIN_BANKS:
             bank = root / "data/memory/robotwin_noreset"
         elif "/" in label:
             bank = root / label
@@ -59,13 +93,7 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
     lessons = list((bank / "global").glob("*.md"))
     explicit = bool(environment.get("MEMORY_BANK")) or (
         settings.family == "robotwin"
-        and environment.get("RT_MEMORY_BANK", "robotwin_noreset")
-        not in (
-            "robotwin",
-            "robotwin_noreset",
-            "memory_bank_robotwin",
-            "memory_bank_robotwin_noreset",
-        )
+        and environment.get("RT_MEMORY_BANK", "robotwin_noreset") not in _DEFAULT_ROBOTWIN_BANKS
     )
     checks.append(
         {
@@ -78,38 +106,10 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
     if settings.one_shot or int(environment.get("FEWSHOT", "0")) > 0:
         examples = root / environment.get("FEWSHOT_BANK", "data/fewshot_bank")
         families = ("robotwin",) if settings.family == "robotwin" else ("pi05", "cosmos")
-        approved = 0
-        for family in families:
-            for notes in (examples / family).glob("*/*/notes.json"):
-                try:
-                    data = json.loads(notes.read_text())
-                    approved += int(
-                        data.get("approved") is True and notes.with_name("exemplar.txt").is_file()
-                    )
-                except (OSError, ValueError, AttributeError):
-                    continue
+        approved = _approved_example_count(examples, families)
         checks.append({"path": str(examples), "ok": approved > 0, "approved_examples": approved})
     if settings.episodes != "smoke":
-        if ":" in settings.episodes:
-            fields = settings.episodes.split(":")
-            valid = len(fields) == 3 and bool(fields[0]) and all(x.isdigit() for x in fields[1:])
-            checks.append({"episode": settings.episodes, "ok": valid})
-        else:
-            path = root / settings.episodes
-            valid = False
-            if path.is_file():
-                rows = [
-                    line.strip()
-                    for line in path.read_text().splitlines()
-                    if line.strip() and not line.lstrip().startswith("#")
-                ]
-                valid = bool(rows) and all(
-                    len(parts := row.split(":")) == 3
-                    and bool(parts[0])
-                    and all(x.isdigit() for x in parts[1:])
-                    for row in rows
-                )
-            checks.append({"path": str(path), "ok": valid})
+        checks.append(_episode_check(root, settings.episodes))
     return {
         "ok": all(item["ok"] for item in checks),
         "scope": "local resources only; model availability and simulator execution not tested",

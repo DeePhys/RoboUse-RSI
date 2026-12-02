@@ -1,5 +1,3 @@
-"""Named, schema-checked capabilities. Only runtime receives executable handlers."""
-
 import json
 from copy import deepcopy
 

@@ -1,5 +1,3 @@
-"""Collect sequential RoboCasa rollouts with grasp labels and endpoint observations."""
-
 from __future__ import annotations
 
 import os

@@ -1,5 +1,3 @@
-"""Persist plan state and route predicted evidence through recorded services."""
-
 from dataclasses import asdict
 from pathlib import Path
 

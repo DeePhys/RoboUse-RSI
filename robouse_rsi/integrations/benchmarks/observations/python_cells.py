@@ -1,5 +1,3 @@
-"""The upstream RGB-only observation and native joint-action contracts."""
-
 import numpy as np
 
 from robouse_rsi.core.execution import EXECUTION_STATUS_KEY

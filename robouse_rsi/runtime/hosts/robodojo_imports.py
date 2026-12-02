@@ -1,5 +1,3 @@
-"""Process import setup for the RoboDojo simulator and policy workers."""
-
 import sys
 
 from robouse_rsi.integrations.benchmarks.dependencies import CUROBO, ISAACLAB, ROBODOJO

@@ -35,7 +35,7 @@ from robouse_rsi.config.robots.robodojo_x5 import ARM_BASES, ARMS, GRASP_REACH, 
 from robouse_rsi.core.robot_errors import Refused
 from robouse_rsi.core.robot_results import Mask, MaskList, Spot, Thing
 from robouse_rsi.core.segmentation import Sam3Error, Sam3Unavailable
-from robouse_rsi.robotics.motion.pose_control.chain import arm_chain
+from robouse_rsi.robotics.motion.pose_control.chain import arm_chain, slide
 from robouse_rsi.robotics.motion.pose_control.pose import rotation_of
 from robouse_rsi.robotics.motion.pose_control.rig import ROBODOJO
 from robouse_rsi.robotics.perception.multiview.cameras import (
@@ -455,8 +455,6 @@ class Scene:
 
     def _held_region(self, arm: str, view: View) -> np.ndarray:
         """What the gripper holds, in its own wrist camera's picture (see HELD_MAX_SHARE)."""
-        from robouse_rsi.robotics.motion.pose_control.chain import slide
-
         w, h = view.camera.width, view.camera.height
         reading = view.arms.get(arm)
         if reading is None:
@@ -1099,32 +1097,13 @@ class Scene:
                 notes.append(
                     f"{100 * moved:.1f} cm from where the earlier one-camera measurement put it"
                 )
-        if not remember:
-            return Thing(
-                id=thing_id,
-                label=target.label,
-                found=True,
-                center_xyz=center,
-                top=top,
-                size=size,
-                grip_yaw=None if shape.round else round(float(shape.grip_yaw), 1),
-                on=on,
-                on_z=on_z,
-                views=list(shape.views),
-                err_mm=_round_err(shape.err_mm),
-                warning=warning,
-                masks=masks,
-                seq=snap.seq,
-                round=shape.round,
-                notes=notes,
-                step=snap.step,
-            )
-        if thing_id == 0:
-            thing_id = self.next_thing
-            self.next_thing += 1
         label = target.label
-        if rec is not None and target.text is None and rec.text is not None:
-            label = rec.thing.label  # keep the words over a pixel label
+        if remember:
+            if thing_id == 0:
+                thing_id = self.next_thing
+                self.next_thing += 1
+            if rec is not None and target.text is None and rec.text is not None:
+                label = rec.thing.label  # keep the words over a pixel label
         thing = Thing(
             id=thing_id,
             label=label,
@@ -1144,6 +1123,8 @@ class Scene:
             notes=notes,
             step=snap.step,
         )
+        if not remember:
+            return thing
         bottom = float(shape.bottom)
         if not shape.single:
             height = float(shape.top - shape.bottom)
@@ -1267,8 +1248,6 @@ class Scene:
         return rec.thing.id if rec is not None and rec.thing.id != me else None
 
     def _grasp_pose(self, arm: str) -> np.ndarray:
-        from robouse_rsi.robotics.motion.pose_control.chain import slide
-
         return slide(self.host.snap.arms[arm].flange, self.rig.grasp_reach)
 
     def _holding(self, arm: str) -> bool:
@@ -1286,29 +1265,29 @@ class Scene:
         if bottom <= self.rig.table_z + ON_TABLE:
             return "table", self.rig.table_z, None
         best = None
-        for rec in self.records.values():
-            t = rec.thing
+        for record in self.records.values():
+            thing = record.thing
             if (
-                t.id == me
-                or not t.found
-                or t.top is None
-                or rec.held_by is not None
-                or rec.set_down
-                or any(t.id in held for held in self.carried.values())
+                thing.id == me
+                or not thing.found
+                or thing.top is None
+                or record.held_by is not None
+                or record.set_down
+                or any(thing.id in held for held in self.carried.values())
             ):
                 continue  # (not where it was measured)
-            if abs(t.top - bottom) > STACK_GAP:
+            if abs(thing.top - bottom) > STACK_GAP:
                 continue
             gap = _box_gap(
-                (shape.center[0], shape.center[1], t.top - 0.5 * t.size[2]),
-                t.center_xyz,
-                t.size,
-                rec.yaw,
+                (shape.center[0], shape.center[1], thing.top - 0.5 * thing.size[2]),
+                thing.center_xyz,
+                thing.size,
+                record.yaw,
             )
             if gap > 0.01:
                 continue
-            if best is None or abs(t.top - bottom) < abs(best.top - bottom):
-                best = t
+            if best is None or abs(thing.top - bottom) < abs(best.top - bottom):
+                best = thing
         if best is not None:
             return f"Thing#{best.id}", best.top, None
         return f"something at z {bottom:.3f}", round(bottom, 4), None

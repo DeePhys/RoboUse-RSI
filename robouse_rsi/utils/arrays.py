@@ -1,5 +1,3 @@
-"""Shared copy arrays implementation."""
-
 from collections.abc import Mapping
 
 import numpy as np

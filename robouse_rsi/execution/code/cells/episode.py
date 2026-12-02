@@ -1,5 +1,3 @@
-"""Wire general robot cells to owned providers, recording and native benchmark control."""
-
 import hashlib
 import importlib.util
 import json
@@ -7,6 +5,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+from robouse_rsi.config.prompt_sources import read_prompt
 from robouse_rsi.config.robot_cells import source_record
 from robouse_rsi.config.robot_geometry import check_robot_geometry
 from robouse_rsi.context.assembly.image_window import Conversation
@@ -14,8 +13,13 @@ from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.execution.code.cells.host import RobotHost
 from robouse_rsi.execution.code.cells.model import CellDecisionModel
 from robouse_rsi.execution.code.kernel.host import Kernel
+from robouse_rsi.execution.code.native.bridge import EpisodeOver as BridgeOver
+from robouse_rsi.execution.tools.robot_api import describe_api
 from robouse_rsi.execution.tools.robot_cell_schema import NUDGE
+from robouse_rsi.robotics.motion.pose_control.driver import EpisodeOver
+from robouse_rsi.robotics.motion.pose_control.ik import SPEEDS
 from robouse_rsi.robotics.perception.robot_state import parse_obs
+from robouse_rsi.utils.paths import PACKAGE_ROOT
 
 
 def check_dependencies():
@@ -30,7 +34,8 @@ def check_dependencies():
 
 class RobotBridge:
     def __init__(self, bridge):
-        self.bridge, self.seq = bridge, 0
+        self.bridge = bridge
+        self.seq = 0
 
     @property
     def over(self):
@@ -41,9 +46,6 @@ class RobotBridge:
         return self.bridge.over
 
     def act(self, action):
-        from robouse_rsi.execution.code.native.bridge import EpisodeOver as BridgeOver
-        from robouse_rsi.robotics.motion.pose_control.driver import EpisodeOver
-
         try:
             obs = self.bridge.step(action)
         except BridgeOver:
@@ -53,17 +55,12 @@ class RobotBridge:
 
 
 def task_prompt(host, config):
-    from robouse_rsi.config.prompt_sources import read_prompt
-    from robouse_rsi.utils.paths import PACKAGE_ROOT
-
     sources = config.system_prompt_files
     if sources is None:
         sources = [
             str(p) for p in sorted((PACKAGE_ROOT / "config/prompts/robot_cells").glob("*.md"))
         ]
     system = "\n\n".join(read_prompt(source) for source in sources)
-    from robouse_rsi.execution.tools.robot_api import describe_api
-
     contract = describe_api(config.robot_api)
     if "{{robot_api}}" in system:
         system = system.replace("{{robot_api}}", contract)
@@ -82,10 +79,10 @@ def task_prompt(host, config):
     ):
         value = getattr(config, name)
         if value:
-            p = Path(value)
-            data = p.read_bytes()
+            resource_path = Path(value)
+            data = resource_path.read_bytes()
             text += f"\n\n## {label}\n" + data.decode("utf-8")
-            used[name] = {"path": str(p), "sha256": hashlib.sha256(data).hexdigest()}
+            used[name] = {"path": str(resource_path), "sha256": hashlib.sha256(data).hexdigest()}
     if not config.score_file:
         text += "\nNo scoring table is supplied. Follow the benchmark instruction; only its native verdict determines success."
     return system, text, used
@@ -93,7 +90,9 @@ def task_prompt(host, config):
 
 class CellContext:
     def __init__(self, config, bridge, output):
-        self.config, self.bridge, self.output = config, bridge, Path(output)
+        self.config = config
+        self.bridge = bridge
+        self.output = Path(output)
         self.deadline = time.monotonic() + config.max_wall_seconds
         self.turns = self.cells = 0
         self.nudges_remaining = config.nudges
@@ -101,8 +100,6 @@ class CellContext:
         self.pictures = []
         self.scene = self.kernel = None
         self.model = CellDecisionModel(config)
-        from robouse_rsi.robotics.motion.pose_control.ik import SPEEDS
-
         self.host = RobotHost(
             RobotBridge(bridge),
             parse_obs(bridge.get_obs(), 0),
@@ -152,13 +149,12 @@ class CellContext:
         )
         self.scene = Scene(self.config.sam3_url or "local", client=client, log=self.log)
         self.host.bind_scene(self.scene)
-        s = self.config
         self.kernel = Kernel(
             self.output / "workspace",
             self.host.dispatch,
-            cpu_s=s.cell_cpu_seconds,
-            idle_s=s.cell_idle_seconds,
-            total_s=s.cell_total_seconds,
+            cpu_s=self.config.cell_cpu_seconds,
+            idle_s=self.config.cell_idle_seconds,
+            total_s=self.config.cell_total_seconds,
             log=self.log,
         )
         self.kernel.start()
@@ -184,16 +180,18 @@ class CellContext:
         self.turns += 1
         turn = self.turns
         calls = []
-        for i, raw in enumerate(reply.calls):
-            f = raw.get("function") or {}
-            args = f.get("arguments", {})
+        for call_index, raw in enumerate(reply.calls):
+            function = raw.get("function") or {}
+            arguments = function.get("arguments", {})
             calls.append(
                 {
-                    "id": raw.get("id") or f"call_{turn}_{i}",
+                    "id": raw.get("id") or f"call_{turn}_{call_index}",
                     "type": "function",
                     "function": {
-                        "name": str(f.get("name") or ""),
-                        "arguments": args if isinstance(args, str) else json.dumps(args),
+                        "name": str(function.get("name") or ""),
+                        "arguments": arguments
+                        if isinstance(arguments, str)
+                        else json.dumps(arguments),
                     },
                 }
             )

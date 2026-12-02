@@ -1,5 +1,3 @@
-"""Launch recipes must parse with IsaacLab's public underscore-only options."""
-
 import argparse
 
 import pytest

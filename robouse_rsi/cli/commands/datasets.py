@@ -1,5 +1,3 @@
-"""CLI entry for recovering/finalizing primary training datasets."""
-
 import argparse
 import json
 from pathlib import Path

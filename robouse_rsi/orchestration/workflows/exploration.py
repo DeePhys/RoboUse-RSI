@@ -1,5 +1,3 @@
-"""Replaceable outer-loop policy; resource ownership remains in runtime."""
-
 from robouse_rsi.orchestration.campaign.contracts import ExplorationContext
 
 

@@ -1,5 +1,3 @@
-"""PyRUA-Lean preset on the shared native code-policy controller."""
-
 from robouse_rsi.config.pyrualean import PyRUALeanConfig
 from robouse_rsi.config.python_cells_source import verify_source
 from robouse_rsi.execution.code.native.controller import NativeCodeContext

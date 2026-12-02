@@ -1,5 +1,3 @@
-"""Ordered filenames preserve operation grouping, deduplication, and references."""
-
 import hashlib
 import json
 from concurrent.futures import ProcessPoolExecutor
@@ -63,10 +61,10 @@ def test_parallel_calls_get_stable_ordered_names_and_deduplicated_images(tmp_pat
 
 def test_safe_labels_and_event_order(tmp_path):
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "interactions"}})
-    ep = run.episode()
-    ep.call("benchmark", "../../Execute Robot!", lambda: None, operation_id="../../operation")
-    ep.event("benchmark", "observation.received")
-    assert sorted(p.name for p in (ep.directory / "benchmark").glob("*.json")) == [
+    episode = run.episode()
+    episode.call("benchmark", "../../Execute Robot!", lambda: None, operation_id="../../operation")
+    episode.event("benchmark", "observation.received")
+    assert sorted(p.name for p in (episode.directory / "benchmark").glob("*.json")) == [
         "000001-execute_robot.json",
         "000002-observation_received.json",
     ]
@@ -74,13 +72,13 @@ def test_safe_labels_and_event_order(tmp_path):
 
 def test_rename_updates_dataset_links_without_changing_content(tmp_path):
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "interactions"}})
-    ep = run.episode()
+    episode = run.episode()
     image = run.encode(np.full((5, 5, 3), 40, dtype=np.uint8))
-    ep.call("llm", "generate", lambda: "answer", {"image": image})
-    ep.finish("completed")
+    episode.call("llm", "generate", lambda: "answer", {"image": image})
+    episode.finish("completed")
     run.finish("completed")
     run.close()
-    source = next((ep.directory / "llm").glob("*.json"))
+    source = next((episode.directory / "llm").glob("*.json"))
     renamed = source.with_name("call-abcdef012345.json")
     source.rename(renamed)
     (source.parent / ".recording-index").unlink()

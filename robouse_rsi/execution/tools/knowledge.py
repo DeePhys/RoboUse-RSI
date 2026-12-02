@@ -1,5 +1,3 @@
-"""Expose a knowledge store to any tool caller, independently of code execution."""
-
 from robouse_rsi.core.decisions import Capability, ToolOutcome
 from robouse_rsi.utils.validation.schema import object_schema
 

@@ -1,5 +1,3 @@
-"""Read native RoboTwin scene settings without a policy-framework dependency."""
-
 import importlib
 from pathlib import Path
 
@@ -32,7 +30,8 @@ def reset_options(task_name, task_config="demo_clean", *, seed=0, episode=0):
     selected = options["embodiment"]
     if len(selected) not in (1, 3):
         raise ValueError("RoboTwin embodiment must contain one or three entries")
-    left, right = selected[0], selected[0] if len(selected) == 1 else selected[1]
+    left = selected[0]
+    right = selected[0] if len(selected) == 1 else selected[1]
     for side, name in (("left", left), ("right", right)):
         robot = (root / embodiments[name]["file_path"]).resolve()
         options[f"{side}_robot_file"] = str(robot)

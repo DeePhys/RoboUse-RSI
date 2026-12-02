@@ -1,5 +1,3 @@
-"""Assemble a decision input without owning the agent or execution loop."""
-
 from copy import deepcopy
 
 from robouse_rsi.context.interfaces import InteractionMemory

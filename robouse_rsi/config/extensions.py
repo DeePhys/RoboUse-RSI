@@ -1,5 +1,3 @@
-"""Small checks shared by typed subsystem extension points."""
-
 from robouse_rsi.utils.plugins import load_factory
 
 

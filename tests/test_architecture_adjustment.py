@@ -1,6 +1,6 @@
-"""Behavioral acceptance for the architecture boundary changes."""
-
+import ast
 import json
+import sys
 import threading
 from copy import deepcopy
 from pathlib import Path
@@ -203,8 +203,6 @@ def test_atomic_write_failure_keeps_previous_document(tmp_path):
 
 
 def test_libero_frequency_is_passed_to_native_constructor(monkeypatch, tmp_path):
-    import sys
-
     from robouse_rsi.integrations.benchmarks.libero import LiberoEnvironment
 
     native = Mock(return_value=SimpleNamespace(env=SimpleNamespace(close=lambda: None)))
@@ -233,8 +231,6 @@ def test_libero_frequency_is_passed_to_native_constructor(monkeypatch, tmp_path)
 
 
 def test_sublayer_boundaries_include_relative_imports():
-    import ast
-
     from test_architecture import PACKAGE, resolved_imports
 
     paths = [

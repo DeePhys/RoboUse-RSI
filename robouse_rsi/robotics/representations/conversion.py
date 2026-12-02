@@ -91,14 +91,13 @@ def convert_action_tensor(rows, state, config):
     tensor = np.asarray(rows, dtype=np.float64)
     if not np.isfinite(tensor).all():
         raise ValueError("Nonfinite actions")
-    c = config
     raw = []
     prior_joint = {
         arm: np.asarray(state.get(f"{arm}_arm_joint_state", [])) for arm in ("left", "right")
     }
     for index, row in enumerate(tensor):
         item = {
-            "mode": c.action_space,
+            "mode": config.action_space,
             "left": row[:6],
             "left_gripper": float(row[6]),
             "right": row[7:13],
@@ -106,23 +105,27 @@ def convert_action_tensor(rows, state, config):
         }
         for arm in ("left", "right"):
             vector = item[arm]
-            if c.action_space == "ee_delta":
+            if config.action_space == "ee_delta":
                 translation, rotation = (
                     float(np.linalg.norm(vector[:3])),
                     float(np.linalg.norm(vector[3:])),
                 )
-                if translation > c.max_translation_m + 1e-6 or rotation > c.max_rotation_rad + 1e-6:
+                if (
+                    translation > config.max_translation_m + 1e-6
+                    or rotation > config.max_rotation_rad + 1e-6
+                ):
                     raise ValueError(
                         f"actions[{index}].{arm}: translation L2={translation:.8f}m "
-                        f"(limit {c.max_translation_m}m), rotation L2={rotation:.8f}rad "
-                        f"(limit {c.max_rotation_rad}rad); bounds are norms, not per-axis limits"
+                        f"(limit {config.max_translation_m}m), rotation L2={rotation:.8f}rad "
+                        f"(limit {config.max_rotation_rad}rad); bounds are norms, not per-axis limits"
                     )
             else:
                 if (
                     prior_joint[arm].shape != (6,)
-                    or np.max(np.abs(vector - prior_joint[arm])) > c.max_joint_increment_rad + 1e-6
+                    or np.max(np.abs(vector - prior_joint[arm]))
+                    > config.max_joint_increment_rad + 1e-6
                 ):
                     raise ValueError("Absolute joint target change exceeds bound")
                 prior_joint[arm] = vector
         raw.append(item)
-    return validate_actions(raw, c.predict_horizon, state)
+    return validate_actions(raw, config.predict_horizon, state)

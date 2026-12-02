@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from PIL import Image
 
 
 @dataclass(frozen=True)
@@ -130,8 +131,6 @@ class LocalSam3:
 
     def _state_for(self, pixels: np.ndarray) -> dict[str, Any]:
         """The image features, computed once for as many prompts as are put to one picture."""
-
-        from PIL import Image
 
         digest = hashlib.sha256(repr(pixels.shape).encode() + pixels.tobytes()).hexdigest()
         if digest != self._digest or self._state is None:

@@ -1,5 +1,3 @@
-"""Native RoboTwin physical state and evaluator-state capture and restoration."""
-
 from __future__ import annotations
 
 import copy
@@ -102,11 +100,11 @@ class RoboTwinStateMixin:
             art.set_root_pose(sapien.Pose(root[:3], root[3:]))
             art.set_qpos(np.asarray(entry["qpos"], dtype=np.float32))
             art.set_qvel(np.asarray(entry["qvel"], dtype=np.float32))
-            for j, dt, dv in zip(
+            for joint, position_target, velocity_target in zip(
                 art.get_active_joints(), entry["drive_target"], entry["drive_vel_target"]
             ):
-                j.set_drive_target(float(dt))
-                j.set_drive_velocity_target(float(dv))
+                joint.set_drive_target(float(position_target))
+                joint.set_drive_velocity_target(float(velocity_target))
             restored += 1
         return restored
 

@@ -1,5 +1,3 @@
-"""Native robotwin motion; runtime supplies execution budgets and method-policy hooks."""
-
 from __future__ import annotations
 
 import math
@@ -183,23 +181,8 @@ class RoboTwinControlMixin:
         qpos, so successive servo steps stay on one IK branch.  ``None`` = no
         solution.
         """
-        robot = self._robot()
-        planner_pose = self._to_planner_pose(np.asarray(target_pose, dtype=np.float64))
-        plan = robot.left_plan_path if side == "left" else robot.right_plan_path
-        try:
-            result = plan([float(v) for v in planner_pose])
-        except Exception as exc:  # cuRobo raises on malformed / unreachable input
-            self._ik_failures += 1
-            self._last_ik_error = f"{type(exc).__name__}: {exc}"
-            return None
-        if not isinstance(result, Mapping) or result.get("status") != "Success":
-            self._ik_failures += 1
-            return None
-        pos = np.asarray(result["position"], dtype=np.float64)
-        if pos.ndim != 2 or pos.shape[0] == 0:
-            self._ik_failures += 1
-            return None
-        return pos[-1].reshape(-1)
+        path = self._plan_full_path(side, target_pose)
+        return None if path is None else path[-1].reshape(-1)
 
     def _episode_over(self) -> bool:
         env = self._require_env()
@@ -489,22 +472,31 @@ class RoboTwinControlMixin:
     ) -> dict[str, Any]:
         """Both arms: one plan each, executed in lockstep (both paths resampled to one length)."""
         start = {s: self._ee_pose(s) for s in _SIDES}
-        paths, failed = {}, []
-        for s, xyz in targets.items():
-            p = self._plan_full_path(
-                s,
-                np.concatenate([np.asarray(xyz, dtype=np.float64), _quat_normalize(start[s][3:])]),
+        paths = {}
+        failed = []
+        for side, xyz in targets.items():
+            path = self._plan_full_path(
+                side,
+                np.concatenate(
+                    [np.asarray(xyz, dtype=np.float64), _quat_normalize(start[side][3:])]
+                ),
             )
-            if p is None:
-                failed.append(s)
+            if path is None:
+                failed.append(side)
             else:
-                paths[s] = p
-        steps, reason = 0, "arrived" if not failed else "plan_failed"
+                paths[side] = path
+        steps = 0
+        reason = "plan_failed" if failed else "arrived"
         if not failed:
-            k = min(PATH_SUBSTEPS, max(len(p) for p in paths.values()))
-            res = {s: p[np.linspace(0, len(p) - 1, k).astype(int)] for s, p in paths.items()}
-            for i in range(k):
-                parts = {f"{s}_arm": res[s][i].reshape(-1) for s in res}
+            step_count = min(PATH_SUBSTEPS, max(len(path) for path in paths.values()))
+            sampled_paths = {
+                side: path[np.linspace(0, len(path) - 1, step_count).astype(int)]
+                for side, path in paths.items()
+            }
+            for index in range(step_count):
+                parts = {
+                    f"{side}_arm": path[index].reshape(-1) for side, path in sampled_paths.items()
+                }
                 parts.update({f"{s}_grip": float(grips[s]) for s in _SIDES})
                 self._sim_action(self._hold_action(parts))
                 steps += 1
@@ -512,15 +504,15 @@ class RoboTwinControlMixin:
                     reason = "episode_end"
                     break
         final = {s: self._ee_pose(s) for s in _SIDES}
-        per = {}
-        for s, xyz in targets.items():
-            fd = float(np.linalg.norm(np.asarray(xyz) - final[s][:3]))
-            per[s] = {
-                "final_dist_m": round(fd, 4),
-                "travelled_m": round(float(np.linalg.norm(final[s][:3] - start[s][:3])), 4),
-                "eef": [round(float(v), 4) for v in final[s][:3]],
+        per_arm = {}
+        for side, xyz in targets.items():
+            final_distance = float(np.linalg.norm(np.asarray(xyz) - final[side][:3]))
+            per_arm[side] = {
+                "final_dist_m": round(final_distance, 4),
+                "travelled_m": round(float(np.linalg.norm(final[side][:3] - start[side][:3])), 4),
+                "eef": [round(float(v), 4) for v in final[side][:3]],
             }
-        worst = max(v["final_dist_m"] for v in per.values())
+        worst = max(value["final_dist_m"] for value in per_arm.values())
         if reason == "arrived" and worst > PATH_OK_M:
             reason = "residual"
         return {
@@ -528,7 +520,7 @@ class RoboTwinControlMixin:
             "motion": "path",
             "servo_stop": reason,
             "control_steps": int(steps),
-            "per_arm": per,
+            "per_arm": per_arm,
             "overshoot": False,
             "plan_failed_arms": failed,
         }

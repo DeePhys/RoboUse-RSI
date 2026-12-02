@@ -1,5 +1,3 @@
-"""Compile a frozen plan from recorded actions and authoritative outcomes."""
-
 import json
 from pathlib import Path
 

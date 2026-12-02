@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Inject the official RoboDojo Cartesian planner into the EEF component."""
-
 from __future__ import annotations
 
 import copy

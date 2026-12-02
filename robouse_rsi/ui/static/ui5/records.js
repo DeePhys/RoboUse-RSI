@@ -1,5 +1,3 @@
-// Read-only data adapters shared by the independently versioned dashboards.
-// Keep source identity and recorded outcomes; never synthesize missing evidence.
 export const METHODS = [{
   id: 'robo_probe',
   label: 'RoboProbe'
@@ -346,8 +344,13 @@ export function renderContent(value, run, options = {}) {
       img = el('img');
     const context = boundImages.get(image.reference);
     if (annotate) {
-      title = context?.source === 'TRAIN' ? 'Expert demonstration' : context?.source === 'LIVE' ?
-        context.current === true ? 'Current observation' : 'Episode history' : 'Source not recorded';
+      if (context?.source === 'TRAIN') {
+        title = 'Expert demonstration';
+      } else if (context?.source === 'LIVE') {
+        title = context.current === true ? 'Current observation' : 'Episode history';
+      } else {
+        title = 'Source not recorded';
+      }
       if (['TRAIN', 'LIVE'].includes(context?.source) && Number.isInteger(context.step)) title += ` · step ${context.step}`;
     }
     img.src = imageURL(image, run);

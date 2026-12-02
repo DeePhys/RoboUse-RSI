@@ -1,5 +1,3 @@
-"""RoboCasa physics state snapshots, independent of evaluation orchestration."""
-
 from __future__ import annotations
 
 import hashlib

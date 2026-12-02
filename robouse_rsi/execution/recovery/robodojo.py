@@ -1,5 +1,3 @@
-"""RoboDojo execution profile: budgets, policy delegation, plan execution and recovery."""
-
 from __future__ import annotations
 
 import os
@@ -13,6 +11,7 @@ from robouse_rsi.config.control.robodojo import (
     INTERVENE_CHARGES_STEP_LIM,
     MAX_RESETS,
 )
+from robouse_rsi.config.intervention import PlanRules
 from robouse_rsi.core.errors import PrimitiveExecutionError
 from robouse_rsi.integrations.benchmarks.control.robodojo import RoboDojoControlMixin
 from robouse_rsi.integrations.benchmarks.observations.robodojo import RoboDojoObservationMixin
@@ -57,8 +56,6 @@ class RoboDojoExecutionMixin(
 
     def _init_intervention_state(self) -> None:
         """Called from ``RoboDojoEnvService.__init__``."""
-        from robouse_rsi.config.intervention import PlanRules
-
         if not hasattr(self, "plan_rules"):
             self.plan_rules = PlanRules.from_environment(os.environ)
         self._round_budget: int | None = None
@@ -565,33 +562,33 @@ class RoboDojoExecutionMixin(
         limit stops repairing and just re-runs the policy until something
         changes, which is not an intervention.
         """
-        n = max(1, min(int(raw.get("chunks", 1)), self._PLAN_POLICY_MAX_CHUNKS))
-        used = int(self._round_policy_chunks)
-        if used + n > self._PLAN_POLICY_MAX_TOTAL:
-            n = max(0, self._PLAN_POLICY_MAX_TOTAL - used)
-        if n <= 0:
+        chunks = max(1, min(int(raw.get("chunks", 1)), self._PLAN_POLICY_MAX_CHUNKS))
+        used_chunks = int(self._round_policy_chunks)
+        if used_chunks + chunks > self._PLAN_POLICY_MAX_TOTAL:
+            chunks = max(0, self._PLAN_POLICY_MAX_TOTAL - used_chunks)
+        if chunks <= 0:
             entry["error"] = (
                 f"policy hand-back allowance for this intervention "
                 f"({self._PLAN_POLICY_MAX_TOTAL} chunks) is used up; finish the repair "
                 "with your own steps or answer fixed"
             )
             return {}, "policy_cap"
-        if self._round_budget is not None and self._round_used + n > self._round_budget:
-            n = max(0, int(self._round_budget) - int(self._round_used))
-        if n <= 0:
+        if self._round_budget is not None and self._round_used + chunks > self._round_budget:
+            chunks = max(0, int(self._round_budget) - int(self._round_used))
+        if chunks <= 0:
             entry["error"] = "no budget left for a policy step"
             return {}, "budget"
-        adv = self.harness_advance(num_chunks=n)
-        self._round_used += n
-        self._round_policy_chunks = used + n
+        result = self.harness_advance(num_chunks=chunks)
+        self._round_used += chunks
+        self._round_policy_chunks = used_chunks + chunks
         entry.update(
             {
-                "chunks": n,
+                "chunks": chunks,
                 "policy_chunks_left": max(
                     0, self._PLAN_POLICY_MAX_TOTAL - self._round_policy_chunks
                 ),
-                "committed_timestep": adv.get("committed_timestep"),
-                "policy_done": bool(adv.get("done")),
+                "committed_timestep": result.get("committed_timestep"),
+                "policy_done": bool(result.get("done")),
             }
         )
         return {"ok": True}, None

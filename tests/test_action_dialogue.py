@@ -1,5 +1,3 @@
-"""Shared action dialogue reuse and expert-context regression checks."""
-
 import json
 from copy import deepcopy
 from types import SimpleNamespace

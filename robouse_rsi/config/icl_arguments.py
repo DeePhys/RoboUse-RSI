@@ -1,6 +1,3 @@
-"""Translate validated pipeline configuration to ICL launch arguments."""
-
-
 def config_arguments(config):
     """Reject settings the official backend cannot honor instead of silently ignoring them."""
     allowed = {
@@ -49,10 +46,11 @@ def config_arguments(config):
         raise ValueError(
             "ICL runner disables RoboUse-RSI monitors/interventions; official controller guards remain enabled"
         )
-    parts = str(config.benchmark.get("episode", "")).split(":")
-    if len(parts) != 3 or not all(x.isdigit() for x in parts[1:]):
+    episode_parts = str(config.benchmark.get("episode", "")).split(":")
+    if len(episode_parts) != 3 or not all(part.isdigit() for part in episode_parts[1:]):
         raise ValueError("benchmark.episode must be TASK:SEED:LAYOUT")
-    args = [parts[0], "--shots", str(shots), "--seed", parts[1], "--layout", parts[2]]
+    task_name, seed, layout = episode_parts
+    args = [task_name, "--shots", str(shots), "--seed", seed, "--layout", layout]
     if config.memory.get("strategy") == "full" and "capacity" in config.memory:
         raise ValueError("full memory does not accept a sampling capacity")
     args += ["--memory-strategy", config.memory["strategy"]]

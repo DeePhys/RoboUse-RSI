@@ -2,13 +2,13 @@
 # Licensed under the Apache License, Version 2.0.
 # Model invocation and top-mask selection adapted from rpent/robots/components/
 # sam3_server.py at 0e406bb96d670d0c18a4cea9a6ea047119661d19.
-"""Optional local SAM3 service; imports and weights load only on first use."""
-
 import hashlib
 import math
+from contextlib import nullcontext
 from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.integrations.configuration import settings
@@ -43,10 +43,6 @@ class Sam3Adapter(BaseAdapter):
         self.processor = Sam3Processor(self.model, device=self.device, confidence_threshold=0.0)
 
     def call(self, operation, payload, options, context):
-        from contextlib import nullcontext
-
-        from PIL import Image
-
         if operation != "segment" or options:
             raise ValueError("Unsupported segmentation operation/options")
         image = np.asarray(payload["image"])

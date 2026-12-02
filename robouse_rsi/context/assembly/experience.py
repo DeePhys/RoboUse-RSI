@@ -1,5 +1,3 @@
-"""Render already selected experience entries; never load or retrieve memory."""
-
 import re
 
 

@@ -1,5 +1,3 @@
-"""Tile recorded camera frames without model or benchmark dependencies."""
-
 from pathlib import Path
 
 from robouse_rsi.utils.image.png import write_png
@@ -14,36 +12,38 @@ def write_montage(
     if len(frames) != len(frame_steps):
         raise ValueError("Each frame needs a step")
     out_dir.mkdir(parents=True, exist_ok=True)
-    n = len(frames)
-    if n == 0:
+    frame_count = len(frames)
+    if frame_count == 0:
         return {"montage": None, "n_frames": 0}
-    if n <= max_cols:
-        idx = list(range(n))
+    if frame_count <= max_cols:
+        selected_indices = list(range(frame_count))
     else:
-        idx = sorted({round(i * (n - 1) / (max_cols - 1)) for i in range(max_cols)})
+        selected_indices = sorted(
+            {round(i * (frame_count - 1) / (max_cols - 1)) for i in range(max_cols)}
+        )
     preferred = ("primary", "secondary", "wrist")
-    cams = [c for c in preferred if c in frames[0]]
-    cams += sorted(c for c in frames[0] if c not in preferred)
-    if not cams:
+    cameras = [camera for camera in preferred if camera in frames[0]]
+    cameras += sorted(camera for camera in frames[0] if camera not in preferred)
+    if not cameras:
         raise ValueError("Frames contain no camera images")
     rows = []
-    for cam in cams:
-        strip = [frames[i][cam] for i in idx]
-        h = len(strip[0])
-        for y in range(h):
+    for camera in cameras:
+        strip = [frames[index][camera] for index in selected_indices]
+        height = len(strip[0])
+        for y in range(height):
             row = []
-            for img in strip:
-                row.extend(img[y])
+            for image in strip:
+                row.extend(image[y])
             rows.append(row)
-    fp = out_dir / filename
-    write_png(fp, rows)
+    montage_path = out_dir / filename
+    write_png(montage_path, rows)
     return {
-        "montage": str(fp.resolve()),
-        "n_frames": n,
-        "shown_frame_indices": idx,
-        "shown_steps": [frame_steps[i] for i in idx],
-        "cameras": cams,
-        "layout": f"每行一个相机({'/'.join(cams)})，从左到右按时间顺序，列对应 shown_steps",
+        "montage": str(montage_path.resolve()),
+        "n_frames": frame_count,
+        "shown_frame_indices": selected_indices,
+        "shown_steps": [frame_steps[index] for index in selected_indices],
+        "cameras": cameras,
+        "layout": f"每行一个相机({'/'.join(cameras)})，从左到右按时间顺序，列对应 shown_steps",
     }
 
 

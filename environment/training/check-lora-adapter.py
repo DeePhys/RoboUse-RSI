@@ -54,7 +54,8 @@ def main():
     sample = samples[0]
     roles = {"human": "user", "gpt": "assistant"}
     messages = [
-        {"role": roles[t["from"]], "content": t["value"]} for t in sample["conversations"][:-1]
+        {"role": roles[turn["from"]], "content": turn["value"]}
+        for turn in sample["conversations"][:-1]
     ]
     model = ChatModel(
         {

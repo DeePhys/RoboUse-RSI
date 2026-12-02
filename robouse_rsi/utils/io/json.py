@@ -1,5 +1,3 @@
-"""Atomic JSON replacement with explicit durability and formatting options."""
-
 import json
 import os
 import tempfile

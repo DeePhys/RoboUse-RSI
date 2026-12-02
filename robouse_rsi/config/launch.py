@@ -1,5 +1,3 @@
-"""Validated launch recipes; command syntax remains owned by CLI handlers."""
-
 import math
 import os
 import re

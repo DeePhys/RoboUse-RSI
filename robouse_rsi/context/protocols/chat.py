@@ -1,5 +1,3 @@
-"""Lossless chat-message interchange, including code calls and multimodal feedback."""
-
 from copy import deepcopy
 
 from robouse_rsi.context.memory.definition.protocol import UnsupportedMemoryFormat
@@ -13,7 +11,12 @@ class ChatMessageProtocol:
         if not isinstance(message, dict) or not isinstance(message.get("role"), str):
             raise UnsupportedMemoryFormat("Chat messages require a role and a mapping payload")
         role = message["role"]
-        kind = "proposal" if role == "assistant" else "feedback" if role == "tool" else "annotation"
+        if role == "assistant":
+            kind = "proposal"
+        elif role == "tool":
+            kind = "feedback"
+        else:
+            kind = "annotation"
         return MemoryEvent(
             kind, TypedContent(self.name, deepcopy(message)), message.get("tool_call_id", "")
         )

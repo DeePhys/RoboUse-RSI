@@ -1,5 +1,3 @@
-"""Auditable consumption accounting; missing usage is unknown, never zero."""
-
 from __future__ import annotations
 
 import json

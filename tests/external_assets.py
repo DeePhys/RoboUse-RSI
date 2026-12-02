@@ -1,5 +1,3 @@
-"""Locate optional files used by integration tests."""
-
 import os
 
 import pytest

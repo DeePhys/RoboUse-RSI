@@ -1,5 +1,3 @@
-"""Resolve editable prompt documents from a config directory or installed package."""
-
 import re
 from pathlib import Path
 

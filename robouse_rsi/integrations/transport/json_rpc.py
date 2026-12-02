@@ -1,5 +1,3 @@
-"""Small standard-library JSON RPC client; library failures raise exceptions."""
-
 import base64
 import json
 import struct

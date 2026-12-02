@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import inspect
 import os
+import random
 import re
 import sys
 from dataclasses import dataclass
@@ -131,22 +132,16 @@ class TargetSimulation:
         }
 
     def reset(self):
-        # RLDX_RESET_SEED=<episode_seed> -> reproduce the EXACT scene the fullshot eval
-        # generated for that episode, seeded the SAME way as the eval's VideoRecordingWrapper
-        # (random.seed + np.random.seed + robosuite env.rng/seed) BEFORE reset. Lets the
-        # hybrid run on the IDENTICAL reset layouts fullshot was scored on (true paired
-        # comparison). The eval formula: episode_seed = (run_seed + env_idx)*100000 + episode_id.
-        rs_env = os.environ.get("RLDX_RESET_SEED")
-        if rs_env:
-            import random
-
-            sd = int(rs_env)
-            random.seed(sd)
-            np.random.seed(sd)
+        # Match the evaluation wrapper's seeding before reset for paired scenes.
+        reset_seed = os.environ.get("RLDX_RESET_SEED")
+        if reset_seed:
+            seed = int(reset_seed)
+            random.seed(seed)
+            np.random.seed(seed)
             if hasattr(self.env, "seed"):
-                self.env.seed = sd
+                self.env.seed = seed
             if hasattr(self.env, "rng"):
-                self.env.rng = np.random.default_rng(sd)
+                self.env.rng = np.random.default_rng(seed)
         if self.env.hard_reset and not self.env.deterministic_reset:
             # robosuite may collect the old renderer after the new one is active.
             # Release its framebuffer under its own context before replacing the sim.
@@ -160,12 +155,12 @@ class TargetSimulation:
     def step(self, flat_action):
         """flat_action: np.ndarray[12] = [eef_pos(3), eef_rot(3), gripper(1),
         base_motion(4), control_mode(1)] in the PandaOmron composite layout."""
-        a = np.asarray(flat_action, dtype=np.float64).reshape(-1)
-        assert a.shape[0] == self.env.action_dim, (
-            f"action dim {a.shape[0]} != env.action_dim {self.env.action_dim}"
+        action = np.asarray(flat_action, dtype=np.float64).reshape(-1)
+        assert action.shape[0] == self.env.action_dim, (
+            f"action dim {action.shape[0]} != env.action_dim {self.env.action_dim}"
         )
-        obs, reward, done, info = self.env.step(a)
-        return obs, reward, done, info
+        observation, reward, done, info = self.env.step(action)
+        return observation, reward, done, info
 
     def check_success(self):
         return bool(self.env._check_success())
@@ -181,15 +176,15 @@ class TargetSimulation:
 
         env_action = []
         for robot in self.env.robots:
-            cc = robot.composite_controller
-            pf = robot.robot_model.naming_prefix
-            a = np.zeros(cc.action_limits[0].shape)
-            for part_name in cc.part_controllers:
-                s, e = cc._action_split_indexes[part_name]
-                a[s:e] = unmap_result.pop(f"{pf}{part_name}")
-            if isinstance(cc, HybridMobileBase):
-                a[-1] = unmap_result.pop(f"{pf}base_mode")
-            env_action.append(a)
+            controller = robot.composite_controller
+            prefix = robot.robot_model.naming_prefix
+            action = np.zeros(controller.action_limits[0].shape)
+            for part_name in controller.part_controllers:
+                start, end = controller._action_split_indexes[part_name]
+                action[start:end] = unmap_result.pop(f"{prefix}{part_name}")
+            if isinstance(controller, HybridMobileBase):
+                action[-1] = unmap_result.pop(f"{prefix}base_mode")
+            env_action.append(action)
         return np.concatenate(env_action)
 
     def get_success_criteria_text(self):
@@ -368,14 +363,11 @@ class Motion:
         return float(np.clip(g, -1, 1))
 
     def _resolve_grip(self, gripper, target_q):
-        """Return the a[6] gripper command for a motion step.
-        gripper="hold"/None (DEFAULT for moves) -> SERVO the fingers back to `target_q`,
-        the width they had when the motion began. This is the carry-safe hold: the
-        gripper action is a CLOSE-VELOCITY command, so a sustained +1 keeps driving the
-        fingers shut and SQUEEZES a small object OUT (verified: bread qpos 0.0376 -> 0.0005
-        during a +1 carry). Servoing to the grasped width holds the object without crushing
-        it and without letting it drift open. A numeric gripper (+1 close / -1 open) is an
-        EXPLICIT override and passes through unchanged."""
+        """Hold the starting finger width unless a numeric command overrides it.
+
+        Positive commands close the fingers continuously, so holding with +1
+        can crush or eject a carried object. Width feedback avoids that squeeze.
+        """
         if isinstance(gripper, str) or gripper is None:
             cur = float(self.env.gripper_qpos[0])
             return float(np.clip(60.0 * (cur - target_q), -1.0, 1.0))  # +a[6] closes (qpos↓)
@@ -549,18 +541,20 @@ class Motion:
             grasp_z_offset: Z offset at grasp point (default 0.0; negative = below target)
             step_clip: Per-step dxyz cap during descent, m (default 0.02)
         """
-        t = np.asarray(xyz, dtype=np.float64)
+        target = np.asarray(xyz, dtype=np.float64)
         self.set_gripper(-1.0, steps=4)
-        r = self.move_to(t + [0, 0, approach_z], gripper=-1.0, step_clip=step_clip)
-        if not r.data["ok"]:
-            return ToolResult(data={**r.data, "stage": "approach"})
-        r = self.move_to(t + [0, 0, grasp_z_offset], gripper=-1.0, step_clip=0.012, tol=0.01)
-        if not r.data["ok"]:
-            return ToolResult(data={**r.data, "stage": "descent"})
+        result = self.move_to(target + [0, 0, approach_z], gripper=-1.0, step_clip=step_clip)
+        if not result.data["ok"]:
+            return ToolResult(data={**result.data, "stage": "approach"})
+        result = self.move_to(
+            target + [0, 0, grasp_z_offset], gripper=-1.0, step_clip=0.012, tol=0.01
+        )
+        if not result.data["ok"]:
+            return ToolResult(data={**result.data, "stage": "descent"})
         self.set_gripper(+1.0, steps=14)
-        r = self.move_to(t + [0, 0, approach_z + 0.05], gripper="hold", step_clip=0.015)
-        if not r.data["ok"]:
-            return ToolResult(data={**r.data, "stage": "lift"})
+        result = self.move_to(target + [0, 0, approach_z + 0.05], gripper="hold", step_clip=0.015)
+        if not result.data["ok"]:
+            return ToolResult(data={**result.data, "stage": "lift"})
         return ToolResult(
             data={
                 "ok": True,

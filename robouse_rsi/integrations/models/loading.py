@@ -1,5 +1,3 @@
-"""Lazy native model loading; workflow assembly belongs to runtime."""
-
 from __future__ import annotations
 
 import importlib
