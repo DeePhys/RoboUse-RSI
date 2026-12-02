@@ -24,7 +24,10 @@ def transitions(rows):
         return explicit
     # Compatibility with recorded RoboDojo service calls. A successful execute
     # needs both surrounding observations; rejected/unfinished calls are excluded.
-    before, pending, calls, frames = None, None, {}, []
+    before = None
+    pending = None
+    calls = {}
+    frames = []
     for row in rows:
         if row["category"] != "benchmark":
             continue

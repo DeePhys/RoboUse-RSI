@@ -22,6 +22,28 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
     active = str(tel.get("active_arm") or "right")
     other = "left" if active == "right" else "right"
 
+    lines = _chunk_table(allc, shown, rt)
+    lines.extend("  " + finding.reason for finding in findings)
+
+    lines.append("")
+    lines.extend(_empty_closure_lines(tel))
+    lines.extend(_arm_pose_lines(tel, allc, active, other))
+    if rt:
+        lines.extend(_joint_state_lines(tel, allc))
+    _ct, _mx = r.get("committed_timestep"), r.get("max_steps")
+    hz = tel.get("horizon")
+    if _ct is not None and _mx:
+        lines.append(
+            f"Policy steps used so far: {int(_ct)} of {int(_mx)} "
+            f"({max(0, int(_mx) - int(_ct))} left"
+            + (f"; one chunk is {int(hz)} steps" if hz else "")
+            + "). "
+            "Budget accounting follows the executor configuration."
+        )
+    return lines
+
+
+def _chunk_table(allc, shown, rt):
     lines = [
         f"What the arms did in the last {len(shown)} chunk(s)"
         + (
@@ -67,28 +89,31 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
                     ("{} / {}".format(*err) if err else c.get("track_err_rad")),
                 )
             )
-    for c in [] if rt else shown:
-        moved = c.get("moved_cm") or [None, None]
-        grip = c.get("grip") or [None, None]
-        lines.append(
-            "{:<6} {:<12} {:<8} {:<10} {:<10} {:<12} {}".format(
-                c.get("chunk"),
-                f"{c['t'][0]}-{c['t'][1]}",
-                str(moved[0]),
-                str(moved[1]),
-                str(grip[0]),
-                str(grip[1]),
-                (
-                    "{} / {}".format(*c["track_err_arm_rad"])
-                    if c.get("track_err_arm_rad")
-                    else c.get("track_err_rad")
-                ),
+    else:
+        for c in shown:
+            moved = c.get("moved_cm") or [None, None]
+            grip = c.get("grip") or [None, None]
+            lines.append(
+                "{:<6} {:<12} {:<8} {:<10} {:<10} {:<12} {}".format(
+                    c.get("chunk"),
+                    f"{c['t'][0]}-{c['t'][1]}",
+                    str(moved[0]),
+                    str(moved[1]),
+                    str(grip[0]),
+                    str(grip[1]),
+                    (
+                        "{} / {}".format(*c["track_err_arm_rad"])
+                        if c.get("track_err_arm_rad")
+                        else c.get("track_err_rad")
+                    ),
+                )
             )
-        )
 
-    lines.extend("  " + finding.reason for finding in findings)
+    return lines
 
-    lines.append("")
+
+def _empty_closure_lines(tel):
+    lines = []
     empties = tel.get("empty_closures") or []
     if empties:
         lines.append(
@@ -105,6 +130,11 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
     else:
         lines.append("So far this episode neither gripper has closed all the way on nothing.")
 
+    return lines
+
+
+def _arm_pose_lines(tel, allc, active, other):
+    lines = []
     # Name the working hand outright. Which arm the policy uses varies by task
     # AND by layout, so the judge cannot assume and must not have to infer it
     # from the table every window.
@@ -148,33 +178,27 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
             f"wrist quaternion (w,x,y,z) {[round(float(v), 3) for v in pose[3:]]}."
         )
 
-    if rt:
-        mj = tel.get("measured_joints_now") or {}
-        cmd = (allc[-1].get("cmd_end") if allc else None) or tel.get("joints_now")
+    return lines
 
-        def _j(v):
-            return [round(float(x), 3) for x in v] if v else None
 
-        lines.append("Joint state now (rad; 6 arm joints per arm, shoulder to wrist):")
-        lines.append(f"  measured   left {_j(mj.get('left'))}   right {_j(mj.get('right'))}")
-        if cmd and len(cmd) >= 14:
-            lines.append(
-                f"  the policy's last command: left {_j(cmd[0:6])} grip {round(float(cmd[6]), 2)}   "
-                f"right {_j(cmd[7:13])} grip {round(float(cmd[13]), 2)}"
-            )
+def _joint_state_lines(tel, allc):
+    lines = []
+    mj = tel.get("measured_joints_now") or {}
+    cmd = (allc[-1].get("cmd_end") if allc else None) or tel.get("joints_now")
+
+    def _j(v):
+        return [round(float(x), 3) for x in v] if v else None
+
+    lines.append("Joint state now (rad; 6 arm joints per arm, shoulder to wrist):")
+    lines.append(f"  measured   left {_j(mj.get('left'))}   right {_j(mj.get('right'))}")
+    if cmd and len(cmd) >= 14:
         lines.append(
-            "  A large gap between measured and commanded joints is a tracking discrepancy; its cause needs additional evidence."
+            f"  the policy's last command: left {_j(cmd[0:6])} grip {round(float(cmd[6]), 2)}   "
+            f"right {_j(cmd[7:13])} grip {round(float(cmd[13]), 2)}"
         )
-    _ct, _mx = r.get("committed_timestep"), r.get("max_steps")
-    hz = tel.get("horizon")
-    if _ct is not None and _mx:
-        lines.append(
-            f"Policy steps used so far: {int(_ct)} of {int(_mx)} "
-            f"({max(0, int(_mx) - int(_ct))} left"
-            + (f"; one chunk is {int(hz)} steps" if hz else "")
-            + "). "
-            "Budget accounting follows the executor configuration."
-        )
+    lines.append(
+        "  A large gap between measured and commanded joints is a tracking discrepancy; its cause needs additional evidence."
+    )
     return lines
 
 

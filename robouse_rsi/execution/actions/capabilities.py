@@ -144,7 +144,9 @@ class RobotCapabilities(EnvironmentExecution):
 
     def run_policy(self, arguments, context):
         binding = self.policies[arguments["policy"]]
-        executed, status, reason = 0, "completed", "step_budget"
+        executed = 0
+        status = "completed"
+        reason = "step_budget"
         binding.reset()
         try:
             while executed < arguments["max_steps"]:

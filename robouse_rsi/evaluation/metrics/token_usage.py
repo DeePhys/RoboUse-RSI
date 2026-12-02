@@ -35,7 +35,9 @@ def usage_metrics(rows):
         for r in rows
         if r["event"] == "call.started"
     }
-    calls, sessions, native_sessions = {}, {}, {}
+    calls = {}
+    sessions = {}
+    native_sessions = {}
     for row in rows:
         data = row["data"]
         operation = (row["episode_id"], row.get("operation_id") or row["event_id"])

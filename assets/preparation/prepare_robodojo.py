@@ -59,14 +59,72 @@ def prepare(task="align_blocks", seed=0, layout=0):
         _prepare_layout(dest, task, seed, layout)
 
 
+def _download_lfs_asset(path, target, size, revision, valid, mirror_handler):
+    """Resume a pinned LFS download and publish it after digest verification."""
+    import time
+    import urllib.parse
+    import urllib.request
+
+    url = (
+        "https://hf-mirror.com/datasets/RoboDojo-Benchmark/RoboDojo/resolve/"
+        + revision
+        + "/"
+        + urllib.parse.quote(path)
+    )
+    partial = target.with_name(target.name + ".part")
+    pinned_url = (
+        "https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/"
+        f"resolve/{revision}/{urllib.parse.quote(path)}"
+    )
+    resume_download = True
+    for attempt in range(8):
+        try:
+            use_origin = attempt % 2 == 1
+            opener = (
+                urllib.request.build_opener()
+                if use_origin
+                else urllib.request.build_opener(urllib.request.ProxyHandler({}), mirror_handler())
+            )
+            offset = partial.stat().st_size if partial.exists() else 0
+            if not resume_download or offset >= size:
+                offset = 0
+            req = urllib.request.Request(
+                pinned_url if use_origin else url,
+                headers={
+                    "User-Agent": "Mozilla/5.0",
+                    **({"Range": f"bytes={offset}-"} if offset else {}),
+                },
+            )
+            with opener.open(req, timeout=20) as response:
+                resumed = response.status == 206 and response.headers.get(
+                    "Content-Range", ""
+                ).startswith(f"bytes {offset}-")
+                if response.status == 206 and not resumed:
+                    raise ValueError("unexpected content range")
+                with partial.open("ab" if resumed else "wb") as output:
+                    while True:
+                        block = response.read(65536)
+                        if not block:
+                            break
+                        output.write(block)
+
+            if not valid(partial):
+                resume_download = False
+                raise ValueError("hash mismatch " + path)
+            partial.replace(target)
+            break
+        except Exception:
+            if attempt == 7:
+                raise
+            time.sleep(2)
+
+
 def _prepare_layout(dest, task, seed, layout):
     import concurrent.futures
     import hashlib
     import http.client
     import json
     import shutil
-    import time
-    import urllib.parse
     import urllib.request
 
     CACHE = dest.parent / "robodojo-assets-cache"
@@ -110,60 +168,7 @@ def _prepare_layout(dest, task, seed, layout):
                         shutil.copyfile(cache, target)
                         break
                 else:
-                    url = (
-                        "https://hf-mirror.com/datasets/RoboDojo-Benchmark/RoboDojo/resolve/"
-                        + REV
-                        + "/"
-                        + urllib.parse.quote(path)
-                    )
-                    partial = target.with_name(target.name + ".part")
-                    pinned_url = (
-                        "https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/"
-                        f"resolve/{REV}/{urllib.parse.quote(path)}"
-                    )
-                    resume_download = True
-                    for attempt in range(8):
-                        try:
-                            use_origin = attempt % 2 == 1
-                            opener = (
-                                urllib.request.build_opener()
-                                if use_origin
-                                else urllib.request.build_opener(
-                                    urllib.request.ProxyHandler({}), Handler()
-                                )
-                            )
-                            offset = partial.stat().st_size if partial.exists() else 0
-                            if not resume_download or offset >= size:
-                                offset = 0
-                            req = urllib.request.Request(
-                                pinned_url if use_origin else url,
-                                headers={
-                                    "User-Agent": "Mozilla/5.0",
-                                    **({"Range": f"bytes={offset}-"} if offset else {}),
-                                },
-                            )
-                            with opener.open(req, timeout=20) as response:
-                                resumed = response.status == 206 and response.headers.get(
-                                    "Content-Range", ""
-                                ).startswith(f"bytes {offset}-")
-                                if response.status == 206 and not resumed:
-                                    raise ValueError("unexpected content range")
-                                with partial.open("ab" if resumed else "wb") as output:
-                                    while True:
-                                        block = response.read(65536)
-                                        if not block:
-                                            break
-                                        output.write(block)
-
-                            if not valid(partial):
-                                resume_download = False
-                                raise ValueError("hash mismatch " + path)
-                            partial.replace(target)
-                            break
-                        except Exception:
-                            if attempt == 7:
-                                raise
-                            time.sleep(2)
+                    _download_lfs_asset(path, target, size, REV, valid, Handler)
             print("VERIFIED", path, flush=True)
         else:
             target.write_bytes(raw)

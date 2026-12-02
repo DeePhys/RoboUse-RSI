@@ -1344,34 +1344,22 @@ def run_episode(
     )
 
 
-def run_episode_snapshot_branching(
-    cfg: RethinkEvalConfig,
-    env: Any,
-    task_description: str,
-    client: InferenceClient,
-    episode_idx: int,
-    event_log: TextIO,
-    log_file: TextIO,
-) -> RethinkEpisodeArtifacts:
-    """Run one committed trajectory with counterfactual snapshot branches."""
-    obs = _stabilize_environment(env)
+@dataclass
+class _BranchPolicyQueries:
+    """Issue seeded policy requests and account for sibling queries within one episode."""
 
-    primary_images: list[np.ndarray] = []
-    secondary_images: list[np.ndarray] = []
-    wrist_images: list[np.ndarray] = []
-    query_count = oracle_calls = eligible_failure_anchors = 0
-    retry_queries = retry_triggers = 0
-    action_plan_differences = action_plan_collisions = 0
-    branch_state_restores = original_terminal_restores = 0
-    original_terminal_restore_hash_matches = simulated_branch_steps = 0
-    recovery_counts = {1: 0, 2: 0, 3: 0}
-    unrecovered_anchors = censored_oracle_checks = 0
-    committed_timestep = 0
-    success = False
-    forced_observation: dict[str, np.ndarray] | None = None
-    max_steps = TASK_MAX_STEPS[cfg.task_name]
+    config: RethinkEvalConfig
+    client: InferenceClient
+    episode_idx: int
+    task_description: str
+    event_log: TextIO
+    log_file: TextIO
+    count: int = 0
+    branch_queries: int = 0
 
-    def issue_query(
+    def request(
+        self,
+        committed_timestep: int,
         mode: str,
         policy_observation: Mapping[str, np.ndarray],
         *,
@@ -1379,18 +1367,17 @@ def run_episode_snapshot_branching(
         ordinal: int | None = None,
         trigger_request_id: str | None = None,
     ) -> dict[str, Any]:
-        nonlocal query_count, retry_queries, retry_triggers
-        nonlocal action_plan_differences, action_plan_collisions
-        is_branch = mode == "oracle_branch"
+        cfg = self.config
+        is_branch = mode != "normal"
         seed = deterministic_policy_seed(
             cfg,
-            episode_idx=episode_idx,
-            query_index=query_count,
+            episode_idx=self.episode_idx,
+            query_index=self.count,
             retry=is_branch,
         )
-        base_request_id = _request_id(cfg.run_id, episode_idx, committed_timestep)
+        base_request_id = _request_id(cfg.run_id, self.episode_idx, committed_timestep)
         request_id = (
-            f"{base_request_id}-branch-{ordinal:02d}-q{query_count:04d}"
+            f"{base_request_id}-branch-{ordinal:02d}-q{self.count:04d}"
             if is_branch and ordinal is not None
             else base_request_id
         )
@@ -1398,9 +1385,9 @@ def run_episode_snapshot_branching(
         # the way into anchors.jsonl (that's the entire point of T2); normal
         # continuation queries don't need them, so skip the extra payload.
         started = time.monotonic()
-        response = client.infer(
+        response = self.client.infer(
             policy_observation,
-            task_description,
+            self.task_description,
             seed=seed,
             num_queries=1,
             num_denoising_steps_action=cfg.num_denoising_steps_action,
@@ -1424,17 +1411,17 @@ def run_episode_snapshot_branching(
         first16 = np.asarray(plan[: cfg.num_open_loop_steps], dtype=np.float64)
         first16_hash = _array_sha256(first16)
         _write_event(
-            event_log,
+            self.event_log,
             {
                 "event": "policy_query",
-                "episode_index": episode_idx,
-                "query_index": query_count,
+                "episode_index": self.episode_idx,
+                "query_index": self.count,
                 "request_id": request_id,
                 "timestep": committed_timestep,
                 "mode": mode,
                 "anchor_id": anchor_id,
                 "branch_ordinal": ordinal,
-                "policy_task_description": task_description,
+                "policy_task_description": self.task_description,
                 "policy_seed": seed,
                 "returned_seeds": [int(value) for value in seeds],
                 "selected_index": selected_index,
@@ -1451,15 +1438,14 @@ def run_episode_snapshot_branching(
                 "action_dtype": str(actions.dtype),
             },
         )
-        query_count += 1
+        self.count += 1
         if is_branch:
-            retry_queries += 1
-            retry_triggers += 1
-        log_file.write(
+            self.branch_queries += 1
+        self.log_file.write(
             f"t={committed_timestep}: mode={mode} seed={seed} "
             f"selected={int(seeds[selected_index])}\n"
         )
-        log_file.flush()
+        self.log_file.flush()
         return {
             "request_id": request_id,
             "seed": seed,
@@ -1472,6 +1458,36 @@ def run_episode_snapshot_branching(
             # {} for non-branch queries (return_future_images was False).
             "imagined": dict(selected_future),
         }
+
+
+def run_episode_snapshot_branching(
+    cfg: RethinkEvalConfig,
+    env: Any,
+    task_description: str,
+    client: InferenceClient,
+    episode_idx: int,
+    event_log: TextIO,
+    log_file: TextIO,
+) -> RethinkEpisodeArtifacts:
+    """Run one committed trajectory with counterfactual snapshot branches."""
+    obs = _stabilize_environment(env)
+
+    primary_images: list[np.ndarray] = []
+    secondary_images: list[np.ndarray] = []
+    wrist_images: list[np.ndarray] = []
+    queries = _BranchPolicyQueries(
+        cfg, client, episode_idx, task_description, event_log, log_file
+    )
+    oracle_calls = eligible_failure_anchors = 0
+    action_plan_differences = action_plan_collisions = 0
+    branch_state_restores = original_terminal_restores = 0
+    original_terminal_restore_hash_matches = simulated_branch_steps = 0
+    recovery_counts = {1: 0, 2: 0, 3: 0}
+    unrecovered_anchors = censored_oracle_checks = 0
+    committed_timestep = 0
+    success = False
+    forced_observation: dict[str, np.ndarray] | None = None
+    max_steps = TASK_MAX_STEPS[cfg.task_name]
 
     def execute_plan(
         query: Mapping[str, Any],
@@ -1563,7 +1579,9 @@ def run_episode_snapshot_branching(
         t0 = _privileged_snapshot(env, cfg.task_name, observation)
         anchor_snapshot: SimulatorSnapshot = _capture_simulator_snapshot(env)
         frozen_observation = _copy_observation(observation)
-        original_query = issue_query("normal", frozen_observation)
+        original_query = queries.request(
+            committed_timestep, "normal", frozen_observation
+        )
         remaining = max_steps - committed_timestep
         action_limit = min(cfg.num_open_loop_steps, remaining)
         original = execute_plan(original_query, frozen_observation, t0, action_limit)
@@ -1663,7 +1681,8 @@ def run_episode_snapshot_branching(
                     "checks": checks,
                 },
             )
-            branch_query = issue_query(
+            branch_query = queries.request(
+                committed_timestep,
                 "oracle_branch",
                 branch_observation,
                 anchor_id=anchor_id,
@@ -1805,15 +1824,15 @@ def run_episode_snapshot_branching(
             "episode_index": episode_idx,
             "success": success,
             "episode_length": committed_timestep,
-            "query_count": query_count,
+            "query_count": queries.count,
             "oracle_calls": oracle_calls,
             "eligible_failure_anchors": eligible_failure_anchors,
             "recovery_round_1": recovery_counts[1],
             "recovery_round_2": recovery_counts[2],
             "recovery_round_3": recovery_counts[3],
             "unrecovered_anchors": unrecovered_anchors,
-            "retry_triggers": retry_triggers,
-            "retry_queries": retry_queries,
+            "retry_triggers": queries.branch_queries,
+            "retry_queries": queries.branch_queries,
             "censored_oracle_checks": censored_oracle_checks,
             "branch_state_restores": branch_state_restores,
             "original_terminal_restores": original_terminal_restores,
@@ -1828,15 +1847,15 @@ def run_episode_snapshot_branching(
             success=success,
             episode_length=committed_timestep,
             environment_seed=cfg.seed * episode_idx * 256,
-            query_count=query_count,
+            query_count=queries.count,
             oracle_calls=oracle_calls,
             eligible_failure_anchors=eligible_failure_anchors,
             recovery_round_1=recovery_counts[1],
             recovery_round_2=recovery_counts[2],
             recovery_round_3=recovery_counts[3],
             unrecovered_anchors=unrecovered_anchors,
-            retry_queries=retry_queries,
-            retry_triggers=retry_triggers,
+            retry_queries=queries.branch_queries,
+            retry_triggers=queries.branch_queries,
             action_plan_differences=action_plan_differences,
             action_plan_collisions=action_plan_collisions,
             censored_oracle_checks=censored_oracle_checks,
@@ -1908,8 +1927,10 @@ def run_recovery_branches(
 
     obs = _stabilize_environment(env)
 
-    query_count = oracle_calls = eligible_failure_anchors = 0
-    retry_queries = retry_triggers = 0
+    queries = _BranchPolicyQueries(
+        cfg, client, episode_idx, task_description, event_log, log_file
+    )
+    oracle_calls = eligible_failure_anchors = 0
     action_plan_differences = action_plan_collisions = 0
     branch_state_restores = original_terminal_restores = 0
     original_terminal_restore_hash_matches = simulated_branch_steps = 0
@@ -1928,101 +1949,6 @@ def run_recovery_branches(
     post_failure_origin_timesteps: set[int] = set()
     max_steps = TASK_MAX_STEPS[cfg.task_name]
 
-    def issue_query(
-        mode: str,
-        policy_observation: Mapping[str, np.ndarray],
-        *,
-        anchor_id: str | None = None,
-        ordinal: int | None = None,
-        trigger_request_id: str | None = None,
-    ) -> dict[str, Any]:
-        nonlocal query_count, retry_queries, retry_triggers
-        nonlocal action_plan_differences, action_plan_collisions
-        is_branch = mode == "recovery_branch"
-        seed = deterministic_policy_seed(
-            cfg, episode_idx=episode_idx, query_index=query_count, retry=is_branch
-        )
-        base_request_id = _request_id(cfg.run_id, episode_idx, committed_timestep)
-        request_id = (
-            f"{base_request_id}-branch-{ordinal:02d}-q{query_count:04d}"
-            if is_branch and ordinal is not None
-            else base_request_id
-        )
-        started = time.monotonic()
-        response = client.infer(
-            policy_observation,
-            task_description,
-            seed=seed,
-            num_queries=1,
-            num_denoising_steps_action=cfg.num_denoising_steps_action,
-            return_future_images=is_branch,
-            request_id=request_id,
-        )
-        latency = time.monotonic() - started
-        seeds, actions, values, selected_index, selected_future = (
-            _validate_single_response(
-                response,
-                request_id=request_id,
-                base_seed=seed,
-                num_queries=1,
-                chunk_size=cfg.chunk_size,
-                require_future_images=is_branch,
-            )
-        )
-        cosmos_value = float(values[selected_index])
-        plan = np.asarray(actions[selected_index], dtype=np.float64)
-        plan_hash = _array_sha256(plan)
-        first16 = np.asarray(plan[: cfg.num_open_loop_steps], dtype=np.float64)
-        first16_hash = _array_sha256(first16)
-        _write_event(
-            event_log,
-            {
-                "event": "policy_query",
-                "episode_index": episode_idx,
-                "query_index": query_count,
-                "request_id": request_id,
-                "timestep": committed_timestep,
-                "mode": mode,
-                "anchor_id": anchor_id,
-                "branch_ordinal": ordinal,
-                "policy_task_description": task_description,
-                "policy_seed": seed,
-                "returned_seeds": [int(value) for value in seeds],
-                "selected_index": selected_index,
-                "selected_seed": int(seeds[selected_index]),
-                "execution_horizon": cfg.num_open_loop_steps,
-                "retry_trigger_policy_request_id": trigger_request_id,
-                "policy_latency_seconds": latency,
-                "observation_image_hashes": _observation_hashes(policy_observation),
-                "planned_action_sha256": plan_hash,
-                "planned_first16_sha256": first16_hash,
-                "policy_input_fields": ["observation", "task_description", "seed"],
-                "policy_input_contains_privileged_state": False,
-                "value_selection_used": False,
-                "action_dtype": str(actions.dtype),
-            },
-        )
-        query_count += 1
-        if is_branch:
-            retry_queries += 1
-            retry_triggers += 1
-        log_file.write(
-            f"t={committed_timestep}: mode={mode} seed={seed} "
-            f"selected={int(seeds[selected_index])}\n"
-        )
-        log_file.flush()
-        return {
-            "request_id": request_id,
-            "seed": seed,
-            "selected_seed": int(seeds[selected_index]),
-            "plan": plan,
-            "plan_hash": plan_hash,
-            "first16": first16,
-            "first16_hash": first16_hash,
-            "cosmos_value": cosmos_value,
-            "imagined": dict(selected_future),
-        }
-
     while committed_timestep < max_steps:
         observation = (
             forced_observation
@@ -2040,7 +1966,9 @@ def run_recovery_branches(
             "frozen_observation": frozen_observation,
             "origin_timestep": committed_timestep,
         }
-        original_query = issue_query("normal", frozen_observation)
+        original_query = queries.request(
+            committed_timestep, "normal", frozen_observation
+        )
         remaining = max_steps - committed_timestep
         action_limit = min(cfg.num_open_loop_steps, remaining)
         original = _execute_recovery_steps(
@@ -2192,7 +2120,8 @@ def run_recovery_branches(
                         "checks": checks,
                     },
                 )
-                branch_query = issue_query(
+                branch_query = queries.request(
+                    committed_timestep,
                     "recovery_branch",
                     branch_observation,
                     anchor_id=anchor_id,
@@ -2422,12 +2351,12 @@ def run_recovery_branches(
             "episode_index": episode_idx,
             "success": success,
             "episode_length": committed_timestep,
-            "query_count": query_count,
+            "query_count": queries.count,
             "oracle_calls": oracle_calls,
             "eligible_failure_anchors": eligible_failure_anchors,
             "unrecovered_anchors": unrecovered_anchors,
-            "retry_triggers": retry_triggers,
-            "retry_queries": retry_queries,
+            "retry_triggers": queries.branch_queries,
+            "retry_queries": queries.branch_queries,
             "censored_oracle_checks": censored_oracle_checks,
             "branch_state_restores": branch_state_restores,
             "original_terminal_restores": original_terminal_restores,
@@ -2442,15 +2371,15 @@ def run_recovery_branches(
             success=success,
             episode_length=committed_timestep,
             environment_seed=cfg.seed * episode_idx * 256,
-            query_count=query_count,
+            query_count=queries.count,
             oracle_calls=oracle_calls,
             eligible_failure_anchors=eligible_failure_anchors,
             recovery_round_1=recovery_counts.get(1, 0),
             recovery_round_2=recovery_counts.get(2, 0),
             recovery_round_3=recovery_counts.get(3, 0),
             unrecovered_anchors=unrecovered_anchors,
-            retry_queries=retry_queries,
-            retry_triggers=retry_triggers,
+            retry_queries=queries.branch_queries,
+            retry_triggers=queries.branch_queries,
             action_plan_differences=action_plan_differences,
             action_plan_collisions=action_plan_collisions,
             censored_oracle_checks=censored_oracle_checks,

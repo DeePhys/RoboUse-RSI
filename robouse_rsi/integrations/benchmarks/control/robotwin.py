@@ -350,7 +350,10 @@ class RoboTwinControlMixin:
         vec = target_xyz - start
         requested = float(np.linalg.norm(vec))
         n = self._n_segments(requested)
-        travelled, steps, seg_overshoot, done = 0.0, 0, False, 0
+        travelled = 0.0
+        steps = 0
+        seg_overshoot = False
+        done = 0
         out: dict[str, Any] = {}
         for k in range(1, n + 1):
             last = k == n
@@ -557,7 +560,9 @@ class RoboTwinControlMixin:
         travelled = dict.fromkeys(sides, 0.0)
         aim: dict[str, Any] = dict.fromkeys(sides)
         last_dist = max(requested.values()) if sides else 0.0
-        stalled, steps, fine_steps = 0, 0, 0
+        stalled = 0
+        steps = 0
+        fine_steps = 0
         reason, failed_arm = "arrived", None
         for _ in range(int(max_steps)):
             cur = {s: self._ee_pose(s) for s in sides}

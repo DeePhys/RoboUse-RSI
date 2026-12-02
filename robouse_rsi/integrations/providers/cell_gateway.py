@@ -667,7 +667,10 @@ class _MessagePieces:
     def answer(self) -> tuple[int, Any, str | None]:
         if self.stop is None:
             return 0, None, "the answer broke off before it was complete"
-        blocks, text, thoughts, calls = [], [], [], []
+        blocks = []
+        text = []
+        thoughts = []
+        calls = []
         for index in sorted(self.blocks):
             block = self.blocks[index]
             kind = block.get("type")

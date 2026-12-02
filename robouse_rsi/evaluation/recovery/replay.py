@@ -22,6 +22,7 @@ from robouse_rsi.evaluation.runners.branching import (
     _array_sha256,
     _attempt_evidence,
     _privileged_snapshot,
+    _update_tracker,
     create_robocasa_env,
     official_layout_style_pair,
 )
@@ -161,37 +162,6 @@ def replay_branch_labels(
     task_name = cfg.task_name
     max_steps = TASK_MAX_STEPS[task_name]
 
-    def update_tracker(
-        tracker: PendingExpectation, privileged: Mapping[str, Any], relative_step: int
-    ) -> None:
-        distance = privileged.get("target_object_eef_distance")
-        if isinstance(distance, (int, float)) and not isinstance(distance, bool):
-            tracker.min_target_object_eef_distance = (
-                float(distance)
-                if tracker.min_target_object_eef_distance is None
-                else min(tracker.min_target_object_eef_distance, float(distance))
-            )
-        aperture = float(privileged["gripper_aperture"])
-        tracker.min_gripper_aperture = min(tracker.min_gripper_aperture, aperture)
-        tracker.max_gripper_aperture = max(tracker.max_gripper_aperture, aperture)
-        control_distance = privileged.get("control_eef_distance")
-        if isinstance(control_distance, (int, float)) and not isinstance(control_distance, bool):
-            tracker.min_control_eef_distance = (
-                float(control_distance)
-                if tracker.min_control_eef_distance is None
-                else min(tracker.min_control_eef_distance, float(control_distance))
-            )
-        tracker.control_contact_seen = (
-            tracker.control_contact_seen or privileged.get("control_contact") is True
-        )
-        eef = np.asarray(privileged["eef_position"], dtype=np.float64)
-        tracker.max_eef_displacement = max(
-            tracker.max_eef_displacement,
-            float(np.linalg.norm(eef - np.asarray(tracker.eef_position_t0))),
-        )
-        if relative_step == 8:
-            tracker.task_state_t8 = dict(privileged)
-
     def execute_steps(
         actions: np.ndarray,
         current_observation: Mapping[str, np.ndarray],
@@ -245,7 +215,7 @@ def replay_branch_labels(
             )
             prepared = prepare_observation(raw_observation, cfg.flip_images)
             privileged = _privileged_snapshot(env, task_name, prepared)
-            update_tracker(tracker, privileged, index + 1)
+            _update_tracker(tracker, privileged, index + 1)
             if env._check_success():
                 task_succeeded = True
                 if stop_on_success:

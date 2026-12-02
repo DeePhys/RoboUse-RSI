@@ -56,7 +56,10 @@ def _verify(directory, document):
 def _catalog(root):
     from robouse_rsi.utils.io.json import atomic_json
 
-    sources, registry, robot, robot_instruction = [], {}, [], []
+    sources = []
+    registry = {}
+    robot = []
+    robot_instruction = []
     for path in sorted((root / "sources").glob("*/source.json")):
         source = _read(path)
         prefix = path.parent.relative_to(root)

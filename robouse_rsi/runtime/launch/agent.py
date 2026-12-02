@@ -67,7 +67,10 @@ def execute_agent(config, services, output, *, workflow=None, reset=None, cancel
     )
     episode = recording.episode()
     services.recorder = episode
-    reason, verdict, result, runner = "error", None, None, None
+    reason = "error"
+    verdict = None
+    result = None
+    runner = None
     try:
         environment, runner = assemble(config, services, episode.directory, workflow=workflow)
         if cancel is not None:

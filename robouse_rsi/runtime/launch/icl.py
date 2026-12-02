@@ -441,7 +441,7 @@ def acquire_gpu_slot(gpu, requested_slot=None, *, results_root=None):
 
 
 def run_from_options(args):
-
+    """Prepare the ICL episode, launch its processes, and record the outcome."""
     if min(args.seed, args.layout, args.gpu) < 0:
         raise ValueError("seed/layout/gpu must be nonnegative")
     if args.max_steps is not None and args.max_steps < 1:
@@ -648,21 +648,10 @@ def run_from_options(args):
             *cmd,
         ]
 
-    simulator_environment = policy_environment.copy()
-    simulator_environment["PYTHONPATH"] = os.pathsep.join(python_paths("sim"))
+    simulator_environment = _simulator_environment(policy_environment, sim_python)
     policy_environment["PATH"] = (
         str(policy_python.parent) + os.pathsep + policy_environment.get("PATH", "")
     )
-    simulator_environment["PATH"] = (
-        str(sim_python.parent) + os.pathsep + simulator_environment.get("PATH", "")
-    )
-    # Some Isaac Sim installations need an explicit libstdc++ preload; leave
-    # the choice to the installation instead of assuming a Conda layout.
-    if os.environ.get("ROBOUSE_RSI_SIM_LD_PRELOAD"):
-        simulator_environment["LD_PRELOAD"] = os.environ["ROBOUSE_RSI_SIM_LD_PRELOAD"]
-    icd = "/etc/vulkan/icd.d/nvidia_icd.json"
-    if Path(icd).exists():
-        simulator_environment.update(VK_DRIVER_FILES=icd, VK_ICD_FILENAMES=icd)
 
     policy_process = simulator_process = None
     status = "failed"
@@ -798,6 +787,23 @@ def run_from_options(args):
 
     print(f"{status}: {output}", flush=True)
     return returncode
+
+
+def _simulator_environment(policy_environment, sim_python):
+    simulator_environment = policy_environment.copy()
+    simulator_environment["PYTHONPATH"] = os.pathsep.join(python_paths("sim"))
+    simulator_environment["PATH"] = (
+        str(sim_python.parent) + os.pathsep + simulator_environment.get("PATH", "")
+    )
+    # Some Isaac Sim installations need an explicit libstdc++ preload; leave
+    # the choice to the installation instead of assuming a Conda layout.
+    if os.environ.get("ROBOUSE_RSI_SIM_LD_PRELOAD"):
+        simulator_environment["LD_PRELOAD"] = os.environ["ROBOUSE_RSI_SIM_LD_PRELOAD"]
+    icd = "/etc/vulkan/icd.d/nvidia_icd.json"
+    if Path(icd).exists():
+        simulator_environment.update(VK_DRIVER_FILES=icd, VK_ICD_FILENAMES=icd)
+
+    return simulator_environment
 
 
 def _policy_environment(

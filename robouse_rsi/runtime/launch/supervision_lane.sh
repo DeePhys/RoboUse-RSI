@@ -459,24 +459,39 @@ restart_svc(){
 # The step cap must be converted too: the old acc>30 at 8 chunks/call = 240 chunks; keeping 30 would cut the control arm
 # to 60 chunks at WINDOW=2, trading an old bug for a new one. Now counted in total chunks.
 CTRL_MAX_CHUNKS=${CTRL_MAX_CHUNKS:-240}
-run_to_end(){ local acc=0 chunks=0 td=""
-  # For RoboDojo the control arm needs more than success/failure: the official leaderboard score is the mean episode_score, and failed
-  # episodes still earn partial credit on the 35 tasks with staged scoring (run_eval records process_score/100 for them).
-  # truth is written to disk only when --truth-dir is passed. The third argument is passed only for the robodojo family; for the other two
-  # $td is empty and expands to no argument at all, so argv is exactly as before this change.
-  { [ "$FAMILY" = robodojo ] || [ "$FAMILY" = robotwin ]; } && [ -n "${3:-}" ] && td="--truth-dir $3"
+run_to_end() {
+  local window_index=0 executed_chunks=0
+  local frames_dir="$1" tag_prefix="$2" reply success terminal
+  local -a truth_args=()
+  if [[ "$FAMILY" == robodojo || "$FAMILY" == robotwin ]] && [ -n "${3:-}" ]; then
+    truth_args=(--truth-dir "$3")
+  fi
+
   while true; do
-    # advance must have a deadline: once Isaac hits a CUDA crash (cudaErrorIllegalAddress) the RPC never returns;
-    # lane30 of rd380 hung for 48 minutes unnoticed that way. A timeout / no reply ends the episode as a failure,
-    # and restart_svc gives the next episode a clean service.
-    local r; r=$(timeout ${ADV_DEADLINE:-600} $H advance --num-chunks $WINDOW --frames-dir "$1" --tag "$2$acc" $td 2>&1 | tail -1)
-    [ -z "$r" ] && { log "  control advance timed out / no reply (${ADV_DEADLINE:-600}s), ending as failure"; echo False; return; }
-    local done_=$(echo "$r" | jget done); local ok=$(echo "$r" | jget task_success)
-    acc=$((acc+1)); chunks=$((chunks+WINDOW))
-    [ "$ok" = "True" ] && { echo True; return; }
-    [ "$done_" = "True" ] && { echo False; return; }
-    [ $chunks -ge $CTRL_MAX_CHUNKS ] && { echo False; return; }
-  done; }
+    # A stalled simulator may never answer. End this episode so the next can restart it.
+    reply=$(timeout "${ADV_DEADLINE:-600}" $H advance --num-chunks "$WINDOW" \
+      --frames-dir "$frames_dir" --tag "$tag_prefix$window_index" "${truth_args[@]}" 2>&1 | tail -1)
+    if [ -z "$reply" ]; then
+      log "  control advance timed out / no reply (${ADV_DEADLINE:-600}s), ending as failure"
+      echo False
+      return
+    fi
+
+    terminal=$(echo "$reply" | jget done)
+    success=$(echo "$reply" | jget task_success)
+    window_index=$((window_index + 1))
+    executed_chunks=$((executed_chunks + WINDOW))
+
+    if [ "$success" = True ]; then
+      echo True
+      return
+    fi
+    if [ "$terminal" = True ] || [ "$executed_chunks" -ge "$CTRL_MAX_CHUNKS" ]; then
+      echo False
+      return
+    fi
+  done
+}
 
 # Quota-limit detection: both CLIs' wording goes here; better to wait an extra round than to waste a trajectory.
 # Rate-limit detection only looks at structured fields and never greps the model's text for keywords: during the t1 rerun "429"

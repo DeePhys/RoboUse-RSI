@@ -39,7 +39,10 @@ def test_custom_workflow_keeps_native_session_and_memory_through_recovery(tmp_pa
     snapshot = corpus.snapshot()
     cfg["experience"]["root"] = str(memory)
     scene, codec = Scene(), StandardLiberoCodec()
-    stages, requests, finishes, policy_calls = [], [], [], []
+    stages = []
+    requests = []
+    finishes = []
+    policy_calls = []
     calls = iter(
         [
             ("read_text_file", {"path": "memory/global/fixture.md"}),

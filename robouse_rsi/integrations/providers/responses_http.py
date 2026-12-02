@@ -347,6 +347,74 @@ def read_sse_response(reply, record, deadline):
                 )
 
 
+def _http_transport_error(exc, api_key, payload, record, client_id):
+    """Record the bounded error body and classify how the caller may retry."""
+    # Bound and redact error text; never log Authorization or arbitrary headers.
+    try:
+        error_text = exc.read(2048).decode("utf-8", errors="replace").replace(api_key, "[REDACTED]")
+    except Exception:
+        error_text = "[error body unavailable]"
+    provider_code, provider_param = _http_error_details(error_text)
+    retryable = exc.code in (408, 409, 429) or 500 <= exc.code <= 599
+    max_attempts = 2 if exc.code == 409 else None
+    if _provider_error_is_deterministic({"code": provider_code}):
+        retryable = False
+    recovery = None
+    if (
+        exc.code == 400
+        and provider_code == "invalid_encrypted_content"
+        and any(
+            isinstance(item, dict) and item.get("type") == "reasoning"
+            for item in payload.get("input", [])
+        )
+    ):
+        # The server rejected an opaque provider-issued reasoning item.
+        # Retrying identical bytes cannot repair it; DialogueModel may
+        # make one bounded retry without opaque reasoning history.
+        retryable = True
+        recovery = "drop_reasoning_items"
+        max_attempts = 2
+    options = payload.get("prompt_cache_options")
+    comparison_rejected = (
+        provider_code == "invalid_comparison_response_id"
+        or provider_param == "prompt_cache_options.comparison_response_id"
+    )
+    if (
+        exc.code == 400
+        and comparison_rejected
+        and isinstance(options, dict)
+        and options.get("comparison_response_id")
+    ):
+        retryable = True
+        recovery = "drop_comparison_response_id"
+        max_attempts = 2
+    retry_after_s = _retry_after_seconds(exc.headers)
+    record(
+        "http_error",
+        exception_type=type(exc).__name__,
+        http_status=exc.code,
+        error_body=error_text,
+        request_id=exc.headers.get("x-request-id") if exc.headers else None,
+        provider_error_code=provider_code,
+        provider_error_param=provider_param,
+        retryable=retryable,
+        recovery=recovery,
+        retry_after_s=retry_after_s,
+    )
+    from robouse_rsi.integrations.providers.errors import safe_error_code
+
+    code = safe_error_code(f"HTTP {exc.code} {error_text}")
+    disposition = recovery or ("retryable" if retryable else "no retry")
+    return RequestTransportError(
+        f"HTTP {exc.code}; error_code={code}; client_request_id={client_id}; {disposition}",
+        retryable=retryable,
+        error_code=code,
+        recovery=recovery,
+        retry_after_s=retry_after_s,
+        max_attempts=max_attempts,
+    )
+
+
 def send_request(
     payload,
     *,
@@ -432,72 +500,7 @@ def send_request(
                 response = _validate_json_response(from_wire_response(wire_response, api_mode))
         record("completed", response_id=response.get("id"), response_status=response.get("status"))
     except urllib.error.HTTPError as exc:
-        # Bound and redact error text; never log Authorization or arbitrary headers.
-        try:
-            error_text = (
-                exc.read(2048).decode("utf-8", errors="replace").replace(api_key, "[REDACTED]")
-            )
-        except Exception:
-            error_text = "[error body unavailable]"
-        provider_code, provider_param = _http_error_details(error_text)
-        retryable = exc.code in (408, 409, 429) or 500 <= exc.code <= 599
-        max_attempts = 2 if exc.code == 409 else None
-        if _provider_error_is_deterministic({"code": provider_code}):
-            retryable = False
-        recovery = None
-        if (
-            exc.code == 400
-            and provider_code == "invalid_encrypted_content"
-            and any(
-                isinstance(item, dict) and item.get("type") == "reasoning"
-                for item in payload.get("input", [])
-            )
-        ):
-            # The server rejected an opaque provider-issued reasoning item.
-            # Retrying identical bytes cannot repair it; DialogueModel may
-            # make one bounded retry without opaque reasoning history.
-            retryable = True
-            recovery = "drop_reasoning_items"
-            max_attempts = 2
-        options = payload.get("prompt_cache_options")
-        comparison_rejected = (
-            provider_code == "invalid_comparison_response_id"
-            or provider_param == "prompt_cache_options.comparison_response_id"
-        )
-        if (
-            exc.code == 400
-            and comparison_rejected
-            and isinstance(options, dict)
-            and options.get("comparison_response_id")
-        ):
-            retryable = True
-            recovery = "drop_comparison_response_id"
-            max_attempts = 2
-        retry_after_s = _retry_after_seconds(exc.headers)
-        record(
-            "http_error",
-            exception_type=type(exc).__name__,
-            http_status=exc.code,
-            error_body=error_text,
-            request_id=exc.headers.get("x-request-id") if exc.headers else None,
-            provider_error_code=provider_code,
-            provider_error_param=provider_param,
-            retryable=retryable,
-            recovery=recovery,
-            retry_after_s=retry_after_s,
-        )
-        from robouse_rsi.integrations.providers.errors import safe_error_code
-
-        code = safe_error_code(f"HTTP {exc.code} {error_text}")
-        disposition = recovery or ("retryable" if retryable else "no retry")
-        raise RequestTransportError(
-            f"HTTP {exc.code}; error_code={code}; client_request_id={client_id}; {disposition}",
-            retryable=retryable,
-            error_code=code,
-            recovery=recovery,
-            retry_after_s=retry_after_s,
-            max_attempts=max_attempts,
-        ) from None
+        raise _http_transport_error(exc, api_key, payload, record, client_id) from None
     except (OSError, urllib.error.URLError, http.client.HTTPException) as exc:
         timed_out = _is_request_timeout(exc)
         error_code = "timeout" if timed_out else "connection_error"

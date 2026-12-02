@@ -122,6 +122,22 @@ def available(*, root=METHODS_ROOT):
     return tuple(methods)
 
 
+def _rebind_runtime_paths(template, destination, name):
+    """Keep the copied method pointing to the original interpreters and assets."""
+    runtime_path = _document(destination, "runtime")
+    runtime = load_mapping(runtime_path)
+    changes = {}
+    if "experiment" in runtime:
+        changes[("experiment", "method")] = name
+    for key in ("python", "cwd", "policy_python", "sam3_checkpoint"):
+        value = runtime.get(key)
+        if isinstance(value, str) and value and not Path(value).expanduser().is_absolute():
+            if key != "python" or "/" in value:
+                target = os.path.abspath(template / value)
+                changes[(key,)] = os.path.relpath(target, destination.absolute())
+    _rewrite_scalars(runtime_path, changes)
+
+
 def create(name, *, source="harness_vla", root=METHODS_ROOT):
     """Copy settings and method-owned Python, rebinding only this method's imports."""
     if not re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", name) or keyword.iskeyword(name):
@@ -160,18 +176,7 @@ def create(name, *, source="harness_vla", root=METHODS_ROOT):
                 _rewrite_scalars(
                     settings_path, {("extends",): os.path.relpath(target, destination)}
                 )
-        runtime_path = _document(destination, "runtime")
-        runtime = load_mapping(runtime_path)
-        changes = {}
-        if "experiment" in runtime:
-            changes[("experiment", "method")] = name
-        for key in ("python", "cwd", "policy_python", "sam3_checkpoint"):
-            value = runtime.get(key)
-            if isinstance(value, str) and value and not Path(value).expanduser().is_absolute():
-                if key != "python" or "/" in value:
-                    target = os.path.abspath(template / value)
-                    changes[(key,)] = os.path.relpath(target, destination.absolute())
-        _rewrite_scalars(runtime_path, changes)
+        _rebind_runtime_paths(template, destination, name)
         metadata = {
             "title": name,
             "description": f"Method based on {source}; configure or extend its components.",

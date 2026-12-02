@@ -25,24 +25,7 @@ def is_interaction_layout(manifest):
     return storage == LAYOUT
 
 
-def pack_interaction(rows):
-    first = rows[0]
-    document = {
-        "format": LAYOUT,
-        "category": first["category"],
-        "operation": next(
-            (r["data"]["operation"] for r in rows if "operation" in r["data"]), first["event"]
-        ),
-        "role": next((r["role"] for r in rows if r.get("role")), None),
-        "status": "recorded",
-    }
-    payloads, fingerprints, history = {}, {}, []
-
-    def digest_of(value):
-        return hashlib.sha256(
-            json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()
-        ).hexdigest()
-
+def _preferred_payloads(rows):
     # Prefer the public request and returned output for the reading surface. Keep
     # adapter input separately only when it really differs from the wire request.
     adapter = next((r["data"]["input_ref"] for r in rows if "input_ref" in r["data"]), None)
@@ -62,7 +45,30 @@ def pack_interaction(rows):
     outputs = [r["data"]["output_ref"] for r in rows if "output_ref" in r["data"]]
     if outputs:
         preferred["output"] = outputs[-1]
-    for name, value in preferred.items():
+    return preferred
+
+
+def pack_interaction(rows):
+    first = rows[0]
+    document = {
+        "format": LAYOUT,
+        "category": first["category"],
+        "operation": next(
+            (r["data"]["operation"] for r in rows if "operation" in r["data"]), first["event"]
+        ),
+        "role": next((r["role"] for r in rows if r.get("role")), None),
+        "status": "recorded",
+    }
+    payloads = {}
+    fingerprints = {}
+    history = []
+
+    def digest_of(value):
+        return hashlib.sha256(
+            json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()
+        ).hexdigest()
+
+    for name, value in _preferred_payloads(rows).items():
         digest = digest_of(value)
         payloads[name] = value
         fingerprints.setdefault(digest, name)

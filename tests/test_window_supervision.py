@@ -63,7 +63,9 @@ def make(tmp_path, monkeypatch, *, screen_error=False, repair_steps=1, **extensi
         "save_observation",
         lambda obs, root: (replace(obs, images={"montage": f"{obs.step}.jpg"}), {"step": obs.step}),
     )
-    screens, judgments, repair_at = [], [], []
+    screens = []
+    judgments = []
+    repair_at = []
 
     def screen(payload, **kwargs):
         screens.append(payload)

@@ -12,7 +12,9 @@ def completed_chunks(rows, frames):
     Outside policies, an acknowledged benchmark execute is the native batch.
     Every accepted frame needs a matching successful execution receipt.
     """
-    call_starts, call_ends, by_sequence = {}, {}, {}
+    call_starts = {}
+    call_ends = {}
+    by_sequence = {}
     for row in rows:
         by_sequence[row["sequence"]] = row
         operation_id = row.get("operation_id")

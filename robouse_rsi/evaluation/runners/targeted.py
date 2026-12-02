@@ -21,10 +21,14 @@ from typing import Any, TextIO
 
 import numpy as np
 
+from robouse_rsi.evaluation.runners import robocasa_batch
+from robouse_rsi.evaluation.runners.robocasa import PendingQuery as RolloutPendingQuery
+from robouse_rsi.evaluation.runners.robocasa import _save_query_sample
 from robouse_rsi.evaluation.runners.robocasa_batch import (
     InferenceClient,
     _default_run_id,
     _request_id,
+    _save_episode_videos,
     _target_object_eef_distance,
     _write_query_record,
 )
@@ -38,7 +42,9 @@ from robouse_rsi.integrations.benchmarks.observations.robocasa import (
     prepare_arm_observation as prepare_observation,
 )
 from robouse_rsi.integrations.benchmarks.robocasa_factory import (
-    CONTROLLER_CONFIGS_PATH,
+    CONTROLLER_CONFIGS_PATH as CONTROLLER_CONFIGS_PATH,
+)
+from robouse_rsi.integrations.benchmarks.robocasa_factory import (
     TASK_MAX_STEPS,
     create_robocasa_env,
 )
@@ -59,29 +65,9 @@ FUTURE_IMAGE_KEYS = ("future_image", "future_image2", "future_wrist_image")
 
 
 @dataclass(frozen=True)
-class RemoteEvalConfig:
+class RemoteEvalConfig(robocasa_batch.RemoteEvalConfig):
     """Set rollout horizons and the seed and sampling budgets for branches at a failed grasp."""
 
-    task_name: str
-    seed: int
-    num_trials_per_task: int
-    server_url: str
-    output_dir: Path
-    run_id: str
-    num_queries_best_of_n: int = 1
-    query_seed_stride: int = 0
-    chunk_size: int = 32
-    num_open_loop_steps: int = 16
-    num_denoising_steps_action: int = 5
-    request_future_images: bool = False
-    flip_images: bool = True
-    env_img_res: int = 224
-    robots: str = "PandaMobile"
-    controllers: str = "OSC_POSE"
-    obj_instance_split: str = "A"
-    layout_and_style_ids: str = "TRAIN_NONTEST"
-    randomize_cameras: bool = False
-    controller_configs_path: Path = CONTROLLER_CONFIGS_PATH
     targeted_branches: int = 4
     max_positive_branches_per_anchor: int = 2
     branch_seed_offset: int = 10_000_000
@@ -92,57 +78,24 @@ class RemoteEvalConfig:
 
 
 @dataclass
-class EpisodeResult:
+class EpisodeResult(robocasa_batch.EpisodeResult):
     """Count attempts and positive branches separately from the main episode verdict."""
 
-    episode_index: int
-    task_description: str
-    success: bool
-    episode_length: int
-    environment_seed: int
-    query_count: int
     targeted_branch_points: int = 0
     targeted_branch_attempts: int = 0
     targeted_positive_branches: int = 0
 
 
 @dataclass
-class EpisodeArtifacts:
+class EpisodeArtifacts(robocasa_batch.EpisodeArtifacts):
     """Attach rollout frames and predicted views to the episode and branch counts."""
 
     result: EpisodeResult
-    primary_images: list[np.ndarray]
-    secondary_images: list[np.ndarray]
-    wrist_images: list[np.ndarray]
-    future_predictions: list[dict[str, np.ndarray]]
 
 
 @dataclass
-class PendingQuery:
+class PendingQuery(RolloutPendingQuery):
     """Accumulate observations and grasp evidence for a query on the main trajectory."""
-
-    query_index: int
-    request_id: str
-    timestep: int
-    selected_seed: int
-    selected_value: float
-    pre_observation: dict[str, np.ndarray]
-    imagined_observation: dict[str, np.ndarray]
-    planned_actions: np.ndarray
-    grasped_0: list[str]
-    min_target_object_eef_distance: float
-    min_gripper_aperture: float
-    max_gripper_aperture: float
-    min_target_object_eef_distance_t0_t8: float
-    min_gripper_aperture_t0_t8: float
-    max_gripper_aperture_t0_t8: float
-    min_target_object_eef_distance_t0_t16: float
-    min_gripper_aperture_t0_t16: float
-    max_gripper_aperture_t0_t16: float
-    actual_8: dict[str, np.ndarray] | None = None
-    grasped_8: list[str] | None = None
-    actual_16: dict[str, np.ndarray] | None = None
-    grasped_16: list[str] | None = None
 
 
 TEST_LAYOUT_STYLE_PAIRS = {(1, 1), (2, 2), (4, 4), (6, 9), (7, 10)}
@@ -186,110 +139,6 @@ def _gripper_aperture(observation: Mapping[str, np.ndarray]) -> float:
     return float(
         np.linalg.norm(np.asarray(observation["proprio"], dtype=np.float64)[:2])
     )
-
-
-def _save_query_sample(
-    sample_root: Path,
-    cfg: RemoteEvalConfig,
-    episode_idx: int,
-    pending: PendingQuery,
-    actual_32: Mapping[str, np.ndarray],
-    grasped_0: list[str],
-    grasped_32: list[str],
-    executed_actions: list[np.ndarray],
-    *,
-    layout_id: int | None,
-    style_id: int | None,
-) -> None:
-    if (
-        pending.actual_8 is None
-        or pending.grasped_8 is None
-        or pending.actual_16 is None
-        or pending.grasped_16 is None
-    ):
-        return
-    episode_root = sample_root / f"episode_{episode_idx:04d}"
-    episode_root.mkdir(parents=True, exist_ok=True)
-    stem = f"query_{pending.query_index:05d}_t{pending.timestep:04d}"
-    array_path = episode_root / f"{stem}.npz"
-    metadata_path = episode_root / f"{stem}.json"
-    actual_32_copy = _copy_observation(actual_32)
-    action_stop = min(len(executed_actions), pending.timestep + cfg.chunk_size)
-    actual_actions = np.asarray(
-        executed_actions[pending.timestep : action_stop], dtype=np.float64
-    )
-    arrays = {
-        "pre_primary": pending.pre_observation["primary_image"],
-        "pre_secondary": pending.pre_observation["secondary_image"],
-        "pre_wrist": pending.pre_observation["wrist_image"],
-        "pre_proprio": pending.pre_observation["proprio"],
-        "imagined_primary_t32": pending.imagined_observation["future_image"],
-        "imagined_secondary_t32": pending.imagined_observation["future_image2"],
-        "imagined_wrist_t32": pending.imagined_observation["future_wrist_image"],
-        "actual_primary_t8": pending.actual_8["primary_image"],
-        "actual_secondary_t8": pending.actual_8["secondary_image"],
-        "actual_wrist_t8": pending.actual_8["wrist_image"],
-        "actual_proprio_t8": pending.actual_8["proprio"],
-        "actual_primary_t16": pending.actual_16["primary_image"],
-        "actual_secondary_t16": pending.actual_16["secondary_image"],
-        "actual_wrist_t16": pending.actual_16["wrist_image"],
-        "actual_proprio_t16": pending.actual_16["proprio"],
-        "actual_primary_t32": actual_32_copy["primary_image"],
-        "actual_secondary_t32": actual_32_copy["secondary_image"],
-        "actual_wrist_t32": actual_32_copy["wrist_image"],
-        "actual_proprio_t32": actual_32_copy["proprio"],
-        "planned_actions_t0_t32": np.asarray(pending.planned_actions, dtype=np.float64),
-        "executed_actions_t0_t32": actual_actions,
-    }
-    temporary = array_path.with_suffix(".npz.tmp")
-    with temporary.open("wb") as stream:
-        np.savez_compressed(stream, **arrays)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(temporary, array_path)
-    gripper = pending.planned_actions[:, -1]
-    metadata = {
-        "schema": "cosmos_rethink_query/v1",
-        "array_file": array_path.name,
-        "episode_index": episode_idx,
-        "query_index": pending.query_index,
-        "request_id": pending.request_id,
-        "query_timestep": pending.timestep,
-        "selected_seed": pending.selected_seed,
-        "selected_value": pending.selected_value,
-        "task_name": cfg.task_name,
-        "environment_seed": (cfg.seed + episode_idx) * 256,
-        "obj_instance_split": cfg.obj_instance_split,
-        "layout_id": layout_id,
-        "style_id": style_id,
-        "imagined_horizon_actions": cfg.chunk_size,
-        "first_actual_horizon_actions": cfg.num_open_loop_steps,
-        "actual_actions_recorded": int(actual_actions.shape[0]),
-        "planned_gripper_min": float(np.min(gripper)),
-        "planned_gripper_max": float(np.max(gripper)),
-        "grasped_objects_t0": grasped_0,
-        "grasped_objects_t8": pending.grasped_8,
-        "grasped_objects_t16": pending.grasped_16,
-        "grasped_objects_t32": grasped_32,
-        "any_grasp_t0": bool(grasped_0),
-        "any_grasp_t8": bool(pending.grasped_8),
-        "any_grasp_t16": bool(pending.grasped_16),
-        "any_grasp_t32": bool(grasped_32),
-        "target_grasp_t0": "obj" in grasped_0,
-        "target_grasp_t8": "obj" in pending.grasped_8,
-        "target_grasp_t16": "obj" in pending.grasped_16,
-        "target_grasp_t32": "obj" in grasped_32,
-        "min_target_object_eef_distance_t0_t8": pending.min_target_object_eef_distance_t0_t8,
-        "min_gripper_aperture_t0_t8": pending.min_gripper_aperture_t0_t8,
-        "max_gripper_aperture_t0_t8": pending.max_gripper_aperture_t0_t8,
-        "min_target_object_eef_distance_t0_t16": pending.min_target_object_eef_distance_t0_t16,
-        "min_gripper_aperture_t0_t16": pending.min_gripper_aperture_t0_t16,
-        "max_gripper_aperture_t0_t16": pending.max_gripper_aperture_t0_t16,
-        "min_target_object_eef_distance_t0_t32": pending.min_target_object_eef_distance,
-        "min_gripper_aperture_t0_t32": pending.min_gripper_aperture,
-        "max_gripper_aperture_t0_t32": pending.max_gripper_aperture,
-    }
-    _atomic_write_json(metadata_path, metadata)
 
 
 @dataclass(frozen=True)
@@ -894,52 +743,6 @@ def run_episode(
         secondary_images=secondary_images,
         wrist_images=wrist_images,
         future_predictions=future_predictions,
-    )
-
-
-def _save_episode_videos(
-    cfg: RemoteEvalConfig,
-    artifacts: EpisodeArtifacts,
-    rollout_dir: Path,
-    log_file: TextIO,
-    video_saver: Callable[..., Any],
-    future_video_saver: Callable[..., Any],
-) -> None:
-    result = artifacts.result
-    video_saver(
-        artifacts.primary_images,
-        artifacts.secondary_images,
-        artifacts.wrist_images,
-        result.episode_index,
-        success=result.success,
-        task_description=result.task_description,
-        rollout_data_dir=str(rollout_dir),
-        log_file=log_file,
-    )
-    if not artifacts.future_predictions:
-        return
-    future_video_saver(
-        artifacts.primary_images,
-        artifacts.secondary_images,
-        artifacts.wrist_images,
-        result.episode_index,
-        success=result.success,
-        task_description=result.task_description,
-        rollout_data_dir=str(rollout_dir),
-        chunk_size=cfg.chunk_size,
-        num_open_loop_steps=cfg.num_open_loop_steps,
-        future_primary_image_predictions=[
-            item["future_image"] for item in artifacts.future_predictions
-        ],
-        future_secondary_image_predictions=[
-            item["future_image2"] for item in artifacts.future_predictions
-        ],
-        future_wrist_image_predictions=[
-            item["future_wrist_image"] for item in artifacts.future_predictions
-        ],
-        show_diff=False,
-        log_file=log_file,
-        show_timestep=True,
     )
 
 

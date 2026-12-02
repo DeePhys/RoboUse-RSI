@@ -617,40 +617,9 @@ class Driver:
         speed = ik.SPEEDS["v1"] if gentle else self.speed
         q_now = self.now.arms[arm].joints.copy()
         pose_now = self.grasp_pose(arm)
-        # angles left out keep those the arm's last motion was asked for, not where a reach limit or a
-        # contact left the hand (R0 kept the read-back pose, so a twist was carried into later moves);
-        # before the first motion and after home(), those of the pose it is in, as the results print it.
-        # Asking for no other angles keeps the exact orientation: after a half-turn at pitch 85 the
-        # folded angles (85, yaw + 180, 0) are 10 degrees off it.
-        cur = self.asked[arm] if self.asked[arm] is not None else display_angles(pose_now[:3, :3])
-        point = pose_now[:3, 3].copy() if xyz is None else _vec3(xyz, "xyz")
-        if by is not None:
-            point = point + _vec3(by, "by")
-        want = (
-            cur[0] if pitch is None else float(pitch),
-            cur[1] if yaw is None else float(yaw),
-            cur[2] if roll is None else float(roll),
+        point, want, target, goal_grip, kept = self._resolve_move_target(
+            arm, pose_now, xyz, by, pitch, yaw, roll, grip
         )
-        goal_grip = None if grip is None else parse_opening(grip)
-        # a closed gripper whose fingers sit half a turn from the yaw an empty approach asked for keeps
-        # their heading when asked for that yaw again (see ALIAS_DEG); roll=0 as well turns them there
-        alias, kept = self.alias[arm], None
-        if (
-            alias is not None
-            and yaw is not None
-            and roll is None
-            and self.squeezing(arm)
-            and (goal_grip is None or goal_grip <= 0.05)
-            and abs(want[0]) >= FLIP_PITCH
-            and abs(wrap_deg(want[1] - alias[0])) <= ALIAS_DEG
-        ):
-            kept = want[1]
-            want = (want[0], wrap_deg(alias[1] + want[1] - alias[0]), want[2])
-        if all(abs(wrap_deg(a - b)) <= SAME_DEG for a, b in zip(want, cur)):
-            held = self.aim[arm] if self.aim[arm] is not None else pose_now[:3, :3]
-            target = homogeneous(held, point)
-        else:
-            target = homogeneous(rotation_of(*want), point)
         table_z = self.rig.table_z
         if point[2] < table_z + 0.003:
             return self._refused(
@@ -1054,6 +1023,39 @@ class Driver:
             }
         )
         return move
+
+    def _resolve_move_target(self, arm, pose_now, xyz, by, pitch, yaw, roll, grip):
+        """Inherit omitted angles and preserve the exact heading for an equivalent grasp."""
+        cur = self.asked[arm] if self.asked[arm] is not None else display_angles(pose_now[:3, :3])
+        point = pose_now[:3, 3].copy() if xyz is None else _vec3(xyz, "xyz")
+        if by is not None:
+            point = point + _vec3(by, "by")
+        want = (
+            cur[0] if pitch is None else float(pitch),
+            cur[1] if yaw is None else float(yaw),
+            cur[2] if roll is None else float(roll),
+        )
+        goal_grip = None if grip is None else parse_opening(grip)
+        # a closed gripper whose fingers sit half a turn from the yaw an empty approach asked for keeps
+        # their heading when asked for that yaw again (see ALIAS_DEG); roll=0 as well turns them there
+        alias, kept = self.alias[arm], None
+        if (
+            alias is not None
+            and yaw is not None
+            and roll is None
+            and self.squeezing(arm)
+            and (goal_grip is None or goal_grip <= 0.05)
+            and abs(want[0]) >= FLIP_PITCH
+            and abs(wrap_deg(want[1] - alias[0])) <= ALIAS_DEG
+        ):
+            kept = want[1]
+            want = (want[0], wrap_deg(alias[1] + want[1] - alias[0]), want[2])
+        if all(abs(wrap_deg(a - b)) <= SAME_DEG for a, b in zip(want, cur)):
+            held = self.aim[arm] if self.aim[arm] is not None else pose_now[:3, :3]
+            target = homogeneous(held, point)
+        else:
+            target = homogeneous(rotation_of(*want), point)
+        return point, want, target, goal_grip, kept
 
     def _solve(self, arm: str, target: np.ndarray, q_now, flip: bool):
         """The best solution for ``target`` - with ``flip``, also for it with the fingers half a turn

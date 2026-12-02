@@ -55,14 +55,41 @@ usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 need_value() { [ "$#" -ge 2 ] && [ -n "$2" ] || die "option $1 requires a value"; }
 positive_int() { [[ "$2" =~ ^[1-9][0-9]*$ ]] || die "$1 must be a positive integer"; }
 
-policy_port() { case "$1" in cosmos) echo 8800 ;; pi05) echo 8900 ;; robotwin) echo 9100 ;; *) die "family must be pi05, cosmos or robotwin, got '$1'" ;; esac; }
-# The RoboCasa servers answer GET /health; the RoboTwin server is openpi's websocket server, which answers GET /healthz.
-policy_ready() { case "$1" in robotwin) python3 -m robouse_rsi.cli.main health http "$2/healthz" ;; *) python3 -m robouse_rsi.cli.main health http "$2/health" ;; esac; }
+policy_port() {
+  case "$1" in
+    cosmos) echo 8800 ;;
+    pi05) echo 8900 ;;
+    robotwin) echo 9100 ;;
+    *) die "family must be pi05, cosmos or robotwin, got '$1'" ;;
+  esac
+}
+
+policy_ready() {
+  local health_path=health
+  if [ "$1" = robotwin ]; then
+    health_path=healthz
+  fi
+  python3 -m robouse_rsi.cli.main health http "$2/$health_path"
+}
 
 # ---------------------------------------------------------------- judge
 cmd_judge() {
   local gpus="0,1,2,3" dry=0
-  while [ $# -gt 0 ]; do case "$1" in --gpus) need_value "$@"; gpus=$2; shift 2 ;; --dry-run) dry=1; shift ;; -h|--help) usage ;; *) die "unknown option $1" ;; esac; done
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --gpus)
+        need_value "$@"
+        gpus=$2
+        shift 2
+        ;;
+      --dry-run)
+        dry=1
+        shift
+        ;;
+      -h|--help) usage ;;
+      *) die "unknown option $1" ;;
+    esac
+  done
   if [ "$dry" = 1 ]; then
     local gpu_id port=8300
     for gpu_id in ${gpus//,/ }; do
@@ -111,7 +138,25 @@ cmd_judge() {
 cmd_policy() {
   local fam=${1:-}; [ -n "$fam" ] || die "usage: robouse_rsi/runtime/launch/supervision.sh policy <pi05|cosmos|robotwin> [--gpu N]"; shift
   local gpu=0 port dry=0; port=$(policy_port "$fam")
-  while [ $# -gt 0 ]; do case "$1" in --gpu) need_value "$@"; gpu=$2; shift 2 ;; --port) need_value "$@"; port=$2; shift 2 ;; --dry-run) dry=1; shift ;; *) die "unknown option $1" ;; esac; done
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --gpu)
+        need_value "$@"
+        gpu=$2
+        shift 2
+        ;;
+      --port)
+        need_value "$@"
+        port=$2
+        shift 2
+        ;;
+      --dry-run)
+        dry=1
+        shift
+        ;;
+      *) die "unknown option $1" ;;
+    esac
+  done
   if [ "$dry" = 1 ]; then
     case "$fam" in
       pi05) printf 'CUDA_VISIBLE_DEVICES=%q %q -m robouse_rsi.cli.main serve pi05 --host 0.0.0.0 --port %q --checkpoint %q\n' "$gpu" "${PI05_PYTHON:-<PI05_PYTHON>}" "$port" "${PI05_CHECKPOINT:-<PI05_CHECKPOINT>}" ;;
@@ -158,9 +203,40 @@ cmd_run() {
   local set=smoke direct_episode=""
   if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then set=$1; shift; fi
   local lanes=1 simgpus="" arm=both run="" dry=0 oneshot=0 experiment_name=""
-  while [ $# -gt 0 ]; do case "$1" in
-    --lanes) need_value "$@"; lanes=$2; shift 2 ;; --sim-gpus) need_value "$@"; simgpus=$2; shift 2 ;; --arm) need_value "$@"; arm=$2; shift 2 ;;
-    --experiment-name) need_value "$@"; experiment_name=$2; shift 2 ;; --one-shot) oneshot=1; shift ;; --dry-run) dry=1; shift ;; -h|--help) usage ;; *) die "unknown option $1" ;; esac; done
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --lanes)
+        need_value "$@"
+        lanes=$2
+        shift 2
+        ;;
+      --sim-gpus)
+        need_value "$@"
+        simgpus=$2
+        shift 2
+        ;;
+      --arm)
+        need_value "$@"
+        arm=$2
+        shift 2
+        ;;
+      --experiment-name)
+        need_value "$@"
+        experiment_name=$2
+        shift 2
+        ;;
+      --one-shot)
+        oneshot=1
+        shift
+        ;;
+      --dry-run)
+        dry=1
+        shift
+        ;;
+      -h|--help) usage ;;
+      *) die "unknown option $1" ;;
+    esac
+  done
 
   positive_int --lanes "$lanes"
   [ -z "$simgpus" ] || positive_int --sim-gpus "$simgpus"

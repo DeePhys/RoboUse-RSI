@@ -142,7 +142,10 @@ class ResearchCampaigns:
         }
 
     def discover(self):
-        campaigns, errors, visited, truncated = [], [], 0, False
+        campaigns = []
+        errors = []
+        visited = 0
+        truncated = False
         for directory, children, files in os.walk(self.root, followlinks=False):
             visited += 1
             if visited > MAX_DIRECTORIES or len(campaigns) >= MAX_CAMPAIGNS:

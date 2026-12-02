@@ -100,7 +100,9 @@ def test_code_dialogue_executes_and_replays_real_tool_feedback(tmp_path):
 def test_code_dialogue_flow_does_not_own_transport(mode, expected):
     from robouse_rsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
 
-    calls, nudges, warnings = [], [], []
+    calls = []
+    nudges = []
+    warnings = []
     context = SimpleNamespace(
         remaining=lambda: 0 if mode == "timeout" else 10,
         over=lambda: False,

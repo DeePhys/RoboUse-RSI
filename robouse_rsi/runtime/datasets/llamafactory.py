@@ -51,7 +51,9 @@ def sharegpt(sample, root):
     messages = sample["messages"]
     if sample["training"]["target_message_index"] != len(messages) - 1:
         raise ValueError("Training target must be the final assistant message")
-    images, conversations, system = [], [], []
+    images = []
+    conversations = []
+    system = []
     tags = {"user": "human", "assistant": "gpt", "tool": "observation"}
     for index, message in enumerate(messages):
         role = message.get("role")

@@ -743,7 +743,9 @@ def _stand(space, sights, floor, cols, per_view, top_view=None):
     if not tops:
         return None
     top = max(tops[c] for c in (slanted or tops))
-    pts_all, by_view, explained = [], [], {}
+    pts_all = []
+    by_view = []
+    explained = {}
     for s, (pix, dirs, t, z, lv, st, en), solid in zip(sights, per_view, inside):
         if not len(pix):
             explained[s.cam] = 0.0

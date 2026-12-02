@@ -29,7 +29,10 @@ def register_policy_skill(registry, robot, definition, *, instruction_source="mo
         if stop is not None:
             stop.update(robot.observe())
         instruction = arguments.get("prompt") or robot.observe().instruction
-        chunks, executed, detected, status = 0, 0, False, "completed"
+        chunks = 0
+        executed = 0
+        detected = False
+        status = "completed"
         reason = "chunk_budget"
         budget = definition.get("max_steps", 1000)
         binding.reset()

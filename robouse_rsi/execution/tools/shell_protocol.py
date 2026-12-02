@@ -17,7 +17,9 @@ def parse_command(argv, commands):
     specs = commands[name].get("args", [])
     positions = [arg for arg in specs if arg.get("positional")]
     options = {"--" + arg["name"]: arg for arg in specs if not arg.get("positional")}
-    values, index, positional = {}, 0, 0
+    values = {}
+    index = 0
+    positional = 0
     while index < len(tokens):
         token = tokens[index]
         if token.startswith("--"):

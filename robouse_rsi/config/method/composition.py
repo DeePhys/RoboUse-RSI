@@ -90,7 +90,9 @@ def compile_composition(recipe):
     used = {name for names in bindings.values() for name in names}
     if used != set(components):
         raise ValueError(f"Unbound components: {sorted(set(components) - used)}")
-    result, owners, descriptions = {"schema_version": 1}, {}, {}
+    result = {"schema_version": 1}
+    owners = {}
+    descriptions = {}
     kind = recipe.get("runtime", {}).get("kind")
     for name, spec in components.items():
         if not isinstance(name, str) or not name.isidentifier():
