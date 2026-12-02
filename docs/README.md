@@ -1,20 +1,33 @@
 # RoboUse-RSI 文档
 
-从[项目首页](../README.md)回放一个随库实验，或运行自己的第一条 RoboICL 轨迹。以下入口按研究和开发中要完成的任务排列。
+RoboUse-RSI 用同一套运行器连接具身方法、模型和仿真环境，保存每个回合的观测、调用和任务结果。第一次使用，可以从[回放一条轨迹](quickstart.md)开始。
 
-| 我要做什么 | 从哪里开始 |
-| --- | --- |
-| 准备模型、权重和仿真环境 | [环境与依赖](../environment/README.md) · [模型接入](../robouse_rsi/integrations/models/README.md) · [基准接入](../robouse_rsi/integrations/benchmarks/README.md) |
-| 选择参考方法、改提示词或替换组件 | [参考方法与扩展](../robouse_rsi/methods/README.md) · [代码架构](../robouse_rsi/README.md) |
-| 配置服务地址、绑定模型或保存启动命令 | [服务配置](../robouse_rsi/runtime/services/README.md) · [启动配置](../robouse_rsi/recipes/launch/README.md) · [CLI](../robouse_rsi/cli/README.md) |
-| 回放实验，核对模型输入、执行反馈和评分 | [轨迹查看器](../robouse_rsi/ui/README.md) · [运行目录命名](../robouse_rsi/runtime/NAMING.md) · [记录格式](../robouse_rsi/runtime/RECORDING.md) |
-| 查看项目主页、公开评测结果与演示轨迹 | [网站与展示数据](../website/README.md) |
-| 整理训练样本或微调模型 | [训练数据导出](../robouse_rsi/runtime/DATASETS.md) · [多模态微调](finetuning.md) |
+## 入门
 
-## 专项实验
+- [快速开始](quickstart.md) · 回放随库的拾剪刀实验，或运行自己的第一个 RoboDojo 回合。
+- [安装与环境](../environment/README.md) · 按基准安装仿真器，准备策略权重和场景资产。
 
-- **探索与独立测试**。分配探索预算，冻结知识，在新会话中测试。[跨回合实验](research-workflows.md)
-- **连接特定环境**。配置 RoboDojo 的原生工具，或准备 LIBERO-PRO 的任务与初始状态。[RoboDojo 原生工具](native-tool-setup.md) · [LIBERO-PRO](libero-pro.md)
-- **比较推理部署**。复用模型服务，记录吞吐和延迟。[推理服务复用](inference-acceleration.md)
+## 实验示例
 
-开发新能力前可查阅[贡献规范](../CONTRIBUTING.md)。外部代码和资产的版本、许可与归属见[来源索引](provenance/README.md)。
+- [RoboDojo 原生工具](native-tool-setup.md) · 为规划器配置工具并启动仿真。
+- [LIBERO-PRO 策略评测](libero-pro.md) · 设置扰动任务、初始状态和 π₀.₅ 策略。
+- [冻结经验的配对实验](paired-knowledge.md) · 在相同布局上比较有无探索经验的两次执行。
+
+## 评测结果
+
+[成绩总览](benchmark-results.md)汇总已公开的任务集、成功率和计分口径。
+
+- [RoboDojo · Generalization Random](evaluation/robodojo.md) · 查看逐任务成功数，下载回合记录并复算成功率。
+- [RoboCasa365 · Composite-Seen](evaluation/robocasa365.md) · 查看 16 个厨房任务的逐项结果与方法汇总。
+- [已验证的运行配置](validated-configurations.md) · 按基准查找策略、规划器、后端及验证记录。
+
+## 使用指南
+
+- **运行实验** · [启动配置](../robouse_rsi/recipes/launch/README.md) / [跨回合探索与测试](research-workflows.md) / [并发评测](inference-acceleration.md)
+- **检查回合** · [轨迹查看器](../robouse_rsi/ui/README.md) / [运行目录](../robouse_rsi/runtime/NAMING.md) / [记录格式](../robouse_rsi/runtime/RECORDING.md)
+- **使用训练数据** · [导出数据](../robouse_rsi/runtime/DATASETS.md) / [多模态微调](finetuning.md)
+
+## 开发参考
+
+- [代码架构](../robouse_rsi/README.md) · [方法与组件](../robouse_rsi/methods/README.md) · [模型适配](../robouse_rsi/integrations/models/README.md) · [基准适配](../robouse_rsi/integrations/benchmarks/README.md)
+- [服务配置](../robouse_rsi/runtime/services/README.md) · [命令行](../robouse_rsi/cli/README.md) · [贡献指南](../CONTRIBUTING.md) · [第三方来源](provenance/README.md)

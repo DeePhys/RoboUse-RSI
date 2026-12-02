@@ -8,6 +8,8 @@
 | 主页媒体 | [assets/](static/assets/) | 架构图、预览图和视频按用途命名，本地字体附带许可证 |
 | 演示回合 | [ui/recordings/](static/ui/recordings/) | 一个回合一个目录，包含事件与评分 `episode.json`、三路相机帧 `frames/` 和同步视频 |
 
+公开成绩的统计口径、已计分回合和复算命令见[评测文档](../docs/benchmark-results.md)。
+
 回放选用三个完整回合，原生判定随回合展示。
 
 | 方法与任务 | 基准 | 控制步 | 结果 | 可查看的记录 |
