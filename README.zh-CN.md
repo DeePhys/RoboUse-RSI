@@ -70,7 +70,7 @@ python -m robouse_rsi ui ./runs/quickstart
         <ul>
           <li><a href="docs/evaluation/robodojo.md">RoboDojo</a> ✅</li>
           <li><a href="docs/evaluation/robocasa365.md">RoboCasa365</a> ✅</li>
-          <li><a href="docs/validated-configurations.md#按环境选择安装路径">RoboTwin 2.0</a> ✅</li>
+          <li><a href="environment/README.md">RoboTwin 2.0</a> ✅</li>
           <li><a href="robouse_rsi/integrations/benchmarks/README.md">LIBERO</a> ✅</li>
           <li><a href="docs/libero-pro.md">LIBERO-PRO</a> ✅</li>
         </ul>
@@ -78,8 +78,6 @@ python -m robouse_rsi ui ./runs/quickstart
     </tr>
   </tbody>
 </table>
-
-[已验证的运行配置](docs/validated-configurations.md)
 
 ## 贡献指南
 

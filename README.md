@@ -70,7 +70,7 @@ The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect 
         <ul>
           <li><a href="docs/evaluation/robodojo.md">RoboDojo</a> ✅</li>
           <li><a href="docs/evaluation/robocasa365.md">RoboCasa365</a> ✅</li>
-          <li><a href="docs/validated-configurations.md#按环境选择安装路径">RoboTwin 2.0</a> ✅</li>
+          <li><a href="environment/README.md">RoboTwin 2.0</a> ✅</li>
           <li><a href="robouse_rsi/integrations/benchmarks/README.md">LIBERO</a> ✅</li>
           <li><a href="docs/libero-pro.md">LIBERO-PRO</a> ✅</li>
         </ul>
@@ -78,8 +78,6 @@ The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect 
     </tr>
   </tbody>
 </table>
-
-[Tested configurations](docs/validated-configurations.md)
 
 ## Contributing
 
