@@ -45,7 +45,7 @@ python -m robouse_rsi campaign \
   --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/embodied_evo.campaign.yaml"
 ```
 
-这个有界示例依次执行 LIBERO task 0、task 1 的 Playground，冻结共同知识，再以 task 0 的新 seed 启动 Test。实际任务成功由 benchmark 评分；示例不保证任务成功，也不证明知识提高了成功率。模型、仿真及资产按原有方式另行配置。
+此示例在 LIBERO 的 task 0 和 task 1 中依次探索，冻结两者共有的知识，再用 task 0 的新 seed 开始测试。运行前准备模型、仿真器和任务资产。完成后从 Test 回合读取环境给出的任务评分。
 
 每个 stage 使用 `config_file` 指定内层方案，路径相对 campaign YAML；`overrides` 递归合并字典，列表整体替换。内层配置中的其他路径沿用原有解析方式。也可直接使用内联 `config`。
 
@@ -56,7 +56,7 @@ python -m robouse_rsi campaign \
 - `reset`：传给环境的明确重置参数。场景/任务切换由各 stage 的 benchmark 配置控制。
 - `knowledge: {name: shared, access: write/read}`：显式共享工作知识或只读快照。
 
-默认 Campaign 按配置顺序选择场景。自适应场景选择可作为可替换的外层方法，但不是所核对 EmbodiedEvo 版本的原版要求：其协议是固定 Playground 学习、冻结后才采样并封存 Test 场景，当前尚未接齐。Trial 内部的 reset 仍遵守该方法自己的限制；Campaign 的新 Trial 不等于 EmbodiedEvo Playground 原版的同场景 reset。
+Campaign 按配置顺序选择场景。每个新 Trial 会创建一次独立尝试，Trial 内能否 reset 由方法决定。若需自适应选场景，请实现自定义外层方法。EmbodiedEVO 原版在固定 Playground 学习，冻结后才采样并封存 Test 场景；默认 Campaign 需预先配置场景。
 
 ## 两种知识协议
 
@@ -65,9 +65,9 @@ python -m robouse_rsi campaign \
 | `skills_lessons` | EmbodiedEvo Agent 调用 `knowledge.write` | `skills/`、`lessons/` 文本和内容哈希 | 新 Python namespace，通过 `knowledge.read` 读取 |
 | `experience_corpus` | 现有探索器提炼和发布经验 | 已发布文档、配方及引用资产的快照；排除 `_internal`、`.cache` | `experience.mode=evaluate`，校验固定快照 |
 
-两者共享“生产—冻结—读取”的生命周期，内容格式不相互冒充。学习产物在本轮输出目录生成。冻结由 Campaign 管理：它会移除内层 `knowledge.freeze` 能力；Test 不注册知识写入工具。冻结前没有产物就报错，不能把空知识测试算成迁移。测试前后均校验快照，冻结后禁止继续写入同一知识槽。
+两个协议都将探索产物写入运行目录，并保留各自的文件格式。Campaign 负责冻结，会从内层移除 `knowledge.freeze`。若冻结时没有产物，流程在该阶段报错。冻结后的知识槽为只读，Test 不注册写入工具，测试前后都会检查快照。
 
-冻结表示版本固定，**不表示该知识已经有效**。失败尝试可贡献失败教训；效果必须通过独立测试与对照实验判断。当前不自动生成无知识对照组，也不把任务成功归因于知识。
+比较同一份经验的效果时，固定快照版本，并为每个测试场景显式配置一组空快照对照。快照中也可包含从失败回合提炼的经验。
 
 ## 显式计划和想象候选
 
@@ -102,9 +102,9 @@ planning:
     max_candidates: 4
 ```
 
-对应服务必须实现 `{observation, candidate} → prediction` 和 `{observation, candidate, prediction} → {score, reason?}`。同时开放 `plan.imagine`。它逐个预测、评分，返回最高分候选，**不会执行候选**；结果带 `predicted: true`，控制步为 0。服务请求走统一记录链路，不能把预测图像当作真实机器人训练帧。
+对应服务必须实现 `{observation, candidate} → prediction` 和 `{observation, candidate, prediction} → {score, reason?}`。同时开放 `plan.imagine`。它逐个预测、评分，返回最高分候选，**不会执行候选**；结果带 `predicted: true`，控制步为 0。服务请求保存在运行记录中。训练机器人动作时，使用实际执行阶段采集的相机帧。
 
-这里是通用候选评估接口，尚未接入 EMERGE 官方 Cosmos/Robometer 的条件输入和评分来源约束；其已核对 WAM 核心是 best-of-N 候选择优，不应将通用接口或多步树搜索视为等价复现。未配置模型服务时该工具不会出现。原有 WAM 候选 rollout 保留自己的动作协议；比较候选选择机制时，需要同时核对输入、评分和实际执行协议。
+要使用候选评分，请配置预测和评分两个服务，配置生效后才会提供该工具。EMERGE 原版用 Cosmos/Robometer 在 N 个候选中择优，其条件输入和评分接口尚未接入。与 WAM rollout 比较时，记录各自的观测输入、评分来源和动作协议。
 
 ## 扩展方法与执行器
 
@@ -119,7 +119,7 @@ my_cells = "my_package.runtime:CellsTrial"
 
 执行器实现 `validate(config)` 与 `run(config, directory, *, reset, cancel)`，必须负责生命周期、统一交互记录和原生评分，并返回含布尔 `success` 的结果。只有被配置选中的插件会加载。可以在 Python 中通过 `CampaignRunner(..., executors={...})` 注入执行器。
 
-现有独立 PyRUA/HexaShell 仿真宿主尚未提供内置 Campaign 执行器，不能把名称填入 `executor` 就视为已接通。PyRUA 离线候选程序的生成、筛选、改写算法仍需依据其公开实现核对；外层 Campaign 接口本身不实现该算法。
+要从 Campaign 运行独立的 PyRUA 或 HexaShell 仿真宿主，须先为宿主实现并注册 TrialExecutor。PyRUA 的离线候选程序生成、筛选和改写也需要单独实现。
 
 ## 输出与结果检查
 
@@ -136,9 +136,9 @@ runs/<实验>/<运行>/
       method-state/plan.json  开启 planning 时保存
 ```
 
-LLM 图文训练数据、LeRobot 数据继续由原有导出器集中保存，不复制进 Campaign 索引。UI 可读取各 Trial 的原有日志；目前没有新增 Campaign 总览页面。禁止覆盖已有 Campaign 输出，也不提供自动断点重执行，以免重复机器人动作。
+在轨迹查看器中打开 `trials/` 下的运行目录可逐回合回放，Campaign 总览和各阶段状态从 `campaign.json` 读取。图文训练样本和 LeRobot 轨迹由统一导出器另存。重新运行时请指定新目录，Campaign 不支持从中断处自动续跑。
 
-`tests/test_campaign.py` 使用确定性执行器及真实 Agent/记录链路检查跨场景知识共享、新测试会话、冻结校验、取消与模型声明不能冒充成功；`tests/test_planning.py` 检查恢复分支、计划状态恢复及预测不会执行动作。这些测试验证程序行为；知识是否有效仍需独立任务和对照实验。
+分析经验的效果时，从 `trials` 中选取同一测试布局的有经验组和空快照组，比较环境评分和调用成本。[配对实验与结果读取](paired-knowledge.md#读取结果与成本)
 
 ## 组合方法与知识协议
 
@@ -146,4 +146,4 @@ LLM 图文训练数据、LeRobot 数据继续由原有导出器集中保存，�
 
 `context/knowledge/providers.py::KnowledgeProvider` 定义 `bind / freeze / verify`，内置 `skills_lessons` 和 `experience_corpus` 保留各自内容格式。Campaign 只调这些生命周期操作，不知道具体文档布局。Python 接口可通过 `CampaignRunner(..., knowledge_providers={"my_protocol": MyProvider})` 注入实现；配置中的 `knowledge` 选择同名协议。CLI 内置提供上述两种协议。
 
-每个已启动的 trial 都有 `trial-result.json`。服务异常保留为 `status: error`、`success: null`，既不会消失，也不会被自动视作任务失败。原生 benchmark 返回的 `success: false` 则是有评分的失败。Campaign 默认仍在异常时停止；自动恢复与重试属于独立的外层流程设计。
+在每个已启动 trial 的 `trial-result.json` 中，`success: false` 表示环境已评分且任务失败。服务异常则记录 `status: error` 和 `success: null`，Campaign 默认在此停止。统计成功率时单列这些中断回合。

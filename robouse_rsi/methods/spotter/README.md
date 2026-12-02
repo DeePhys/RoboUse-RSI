@@ -4,7 +4,7 @@
 
 方法 ID：`spotter`。配置入口：[settings.yaml](settings.yaml)；部署配置：[runtime.yaml](runtime.yaml)。
 
-策略持续执行，监督链路进行轻量筛查、专家确认、接管修复和修复后验证。此处设置是 RoboDojo 适配，不代表 RoboCasa 原论文实验。
+Spotter 在策略执行期间筛查风险。专家模型确认需要接管时，运行器执行修复动作，随后将控制交回策略并检查下一窗口。本页使用 RoboDojo；RoboCasa 与 RoboTwin 的启动方式见[成对监督实验](../../orchestration/supervision/README.md)。
 
 ## 准备与运行
 
@@ -55,7 +55,7 @@ robouse-rsi ui
 
 沿阶段事件查看策略窗口，再定位筛查、专家确认、接管、修复、交还与复核记录。异步结果保留被审查的窗口；收到结果时机器人可能已进入下一窗口，不能用结果返回时间代替观测时间。
 
-修复后先执行一个新窗口再验证。验证阶段只观察，不再次立即修复；没有剩余验证窗口时记录不可验证。未触发干预的正常轨迹只能说明执行和筛查路径运行，不能证明修复路径已发生。任务成功由原生评分确定。
+查看修复效果时，选择接管后的第一个策略窗口，比较修复前后的观测。这个窗口只做验证。若回合已结束且没有下一窗口，记录会标为无法验证。查看接管事件可统计实际干预次数，查看环境评分可统计任务成功率。
 
 ## Prompt 与历史
 
@@ -73,6 +73,6 @@ robouse-rsi ui
 | RoboUse-RSI 实现 | 迁入并适配筛查、专家确认、监督记忆和恢复流程；默认 RoboDojo 配置使用共享策略与控制接口，不等同于原论文 RoboCasa 设置 |
 | 许可 | [MIT](../../../licenses/Spotter-MIT.txt) · [修改说明](../../../THIRD_PARTY_NOTICES.md#spotter) · [第三方声明](../../../THIRD_PARTY_NOTICES.md#spotter)；其中 RPent 派生部分仍适用 [Apache-2.0](../../../LICENSE) |
 
-使用本方法开展研究时请引用原工作。模型、示范库与评测条件需显式记录，不能用一次筛查路径运行代替完整监督干预验收。
+发表结果时请引用 Spotter，并记录监督模型、示范库版本、窗口长度和干预预算。
 
 启用 one-shot 复核时，`components.yaml` 的 `review_history.verification.supervision.example_loader` 指向[样例选择实现](examples.py)。该实现优先匹配任务，再按任务组与策略族回退，并交替选择修复与成功样例。自定义加载函数接收 `bank, *, family, task, count`，返回带图像附件的有序示范条目。

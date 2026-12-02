@@ -85,8 +85,8 @@ RoboDojo 的实验配置快照包含 `supervision_backend: window_supervision`�
 
 多条件统计使用 `python -m robouse_rsi analysis supervision-compare --manifest comparison.json`，清单为 `{"runs": ["run-a", "run-b"]}`。逐轮交互、图片和动作统一通过 `python -m robouse_rsi ui runs` 查看，详见 [实验条件](EXPERIMENTS.md)。
 
-## 验证范围
+## 比较有无监督的回合
 
-`tests/test_supervision.py` 通过本地 HTTP 测试端点运行真实 driver。此处仍使用成对实验 shell 驱动，不接受 `methods` 的 `window_supervision` 配置；后者用于 RoboDojo 原生 Python 窗口监督。
+用 `--arm both` 在相同任务、seed 和 episode 上运行策略基线与监督组。从两组的 `results.jsonl` 读取原生结果，再根据逐窗口记录查看触发了哪些筛查、接管和修复，以及这些调用花了多少时间。
 
-这些测试覆盖正常放行、连续报警、接管修复、验证时阻止重复动作、无效判定报错、异步超前边界和模型输入的真值隔离。HTTP 测试端点是确定性替身；它们验证程序行为，不能证明真实模型质量或论文成功率。真实实验应另外保留模型来源、环境、预算与原生评分，见 [实验比较](EXPERIMENTS.md)。
+比较多组运行时，同时记录模型来源、环境、窗口与动作预算，并单列其中一组未完成的回合。[监督预设与统计口径](EXPERIMENTS.md)

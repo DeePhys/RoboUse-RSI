@@ -2,8 +2,9 @@
 
 <p align="center">
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-6A46A5?logo=readthedocs&logoColor=white" alt="Documentation"></a>
-  <a href="docs/benchmark-results.md"><img src="https://img.shields.io/badge/Benchmark_results-176B87" alt="Benchmark results"></a>
-  <a href="website/README.md"><img src="https://img.shields.io/badge/Trajectory_viewer-217A60" alt="Trajectory viewer"></a>
+  <a><img src="https://img.shields.io/badge/Hugging_Face-777777" alt="Hugging Face (not yet available)" title="Hugging Face (not yet available)"></a>
+  <a><img src="https://img.shields.io/badge/ModelScope-777777" alt="ModelScope (not yet available)" title="ModelScope (not yet available)"></a>
+  <a><img src="https://img.shields.io/badge/arXiv-777777" alt="arXiv (not yet available)" title="arXiv (not yet available)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 license"></a>
 </p>
 

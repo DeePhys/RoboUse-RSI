@@ -65,7 +65,7 @@ RoboUse-RSI 提供两种知识格式，共用绑定、冻结和校验的生命�
 
 [经验库与快照导入](knowledge/corpus.py) 统一管理已发布的文档、探索草稿和内容快照。文件经验库的探索模式只写当前尝试的 inbox；发布时保留来源证据和冲突版本。测试使用只读库与固定快照。基础经验检索采用词项匹配，不提供默认向量检索。
 
-[WorkspaceKnowledge](knowledge/workspace.py) 的写模式允许修订知识并保留版本；读模式核验冻结文件并拒绝写入。冻结只固定内容，不冻结 Python 变量、模型会话或仿真状态，也不证明知识正确。文本 Skill 的保存与可执行 Skill 的调用是两件事，执行能力由 [Execution](../execution/README.md) 提供。
+在探索阶段，使用 [WorkspaceKnowledge](knowledge/workspace.py) 的写模式修订技能和经验，每次修改都会保留版本。测试阶段以只读模式加载并校验冻结文件，在新会话和新仿真环境中测量效果。快照保存文本，Python 变量和模型历史只属于原会话；执行技能时需要相应的[执行组件](../execution/README.md)。
 
 ```bash
 python -m robouse_rsi memory corpus import --root /path/to/corpus --output data/memory/imported

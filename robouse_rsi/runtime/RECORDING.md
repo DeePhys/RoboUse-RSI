@@ -6,7 +6,7 @@
 
 运行中，模型调用、动作和反馈持续写入 JSON，图像等附件独立保存。默认在回合结束后尝试从有效交互导出训练样本。`manifest.json` 记录导出位置或失败原因，查看器始终读取原始交互。[训练格式与导出条件](DATASETS.md)
 
-原始记录保留 IK 拒绝、恢复和框架保持步骤；可复用训练数据按[样本筛选规则](DATASETS.md#原始日志与可复用样本的边界)排除未执行命令及已确认的框架保持动作，不伪造 LLM 对话。
+原始记录保留 IK 拒绝、恢复和框架保持步骤；可复用训练数据按[样本筛选规则](DATASETS.md#原始日志与可复用样本的边界)排除未执行命令及已确认的框架保持动作。模型对话样本来自已记录的请求和回答。
 
 `recording.primary: both` 为默认值；`interactions` 仅保存本页交互布局，`training` 则在校验后只保留训练数据与精简诊断。`debug` 模式不自动生成训练数据。交互文件仍是一次调用一个格式化 JSON，不额外生成 JSONL 或 formatted 副本。
 
@@ -38,7 +38,7 @@ runs/<run_id>/
 
 ## 查看一次交互
 
-直接打开 `episodes/<episode_id>/llm/*.json`。主要内容在文件顶部，关联与审计信息放在末尾的 `events` 中。
+直接打开 `episodes/<episode_id>/llm/*.json`。文件顶部是模型输入和输出，末尾的 `events` 记录调用过程及关联事件。
 
 | 字段 | 内容 |
 | --- | --- |
@@ -110,7 +110,7 @@ ICL 与专项评测入口可使用 `ROBOUSE_RSI_RECORDING_MODE=standard|replay|d
 | `links` | 扩展关联，如观测和记忆选择引用 |
 | `data` | 各事件特有字段 |
 
-`call.started` 在调用前落盘，`call.completed` 或 `call.failed` 在返回后落盘。统一事件 API 仍使用 `input_ref / output_ref` 字段名；新记录返回内联值，图片等二进制内容才使用附件引用。服务调用还保存服务名、模型配置、会话与调用参数。流式 SDK 的模型内部上下文不可见，记录中标明可见性；不把适配器输入冒充内部完整提示。
+`call.started` 在调用前落盘，`call.completed` 或 `call.failed` 在返回后落盘。统一事件 API 仍使用 `input_ref / output_ref` 字段名；新记录返回内联值，图片等二进制内容才使用附件引用。服务调用还保存服务名、模型配置、会话与调用参数。查看流式 SDK 请求时，请按记录中的可见性标记区分适配器输入和 SDK 公开的模型请求。
 
 通过 `request.submitted` 保存 Chat HTTP、Structured Chat 和 Codex CLI 实际公开提交的输入。原生工具会话保存初始输入、逐次工具反馈和 SDK 公开的完成事件。ICL 保留其完整有序请求和实际动作回执，图片去重、文本完整内联；gap 不会删除底层的执行证据。ICL 启动器捕获异常时还会记录 `runtime/experiment.failed`，包含脱敏后的异常信息、堆栈和子进程返回码。
 

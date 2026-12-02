@@ -1,6 +1,6 @@
 # 共享策略服务与并发评测
 
-RoboUse-RSI 通过 [RoboScope Kit](https://github.com/MINT-SJTU/RoboScope-Kit) 复用策略进程，并以有界队列调度多个实验。本指南介绍安装、比较配置和报告含义；测量对象是模型生命周期、传输与端到端吞吐，不是模型内核、量化或精度变化。
+多个 RoboDojo 实验可以共用一个策略进程。使用 `compare` 模式，可在同一批任务上比较串行独立加载策略与并发复用策略的耗时、吞吐和成功率。两组使用相同的传输组件。[RoboScope Kit](https://github.com/MINT-SJTU/RoboScope-Kit)
 
 ## 安装
 
@@ -16,7 +16,7 @@ ROBOUSE_RSI_SETUP_NATIVE_FFMPEG=1 bash environment/setup-roboscope.sh .venvs/rob
 
 默认使用 `.venv/bin/python`。脚本要求已有虚拟环境，以 `--no-deps` 安装 Kit，仅在缺少时补装 MessagePack，并检查 Torch、torchvision、NumPy、Triton 和 NVIDIA 包版本没有改变。FFmpeg 选项仅在缺少可执行文件时链接已有的 `imageio-ffmpeg` 二进制。
 
-RoboUse-RSI 保留自己的 RoboDojo 宿主与原生评分；安装此传输组件不等于安装上游 Kit 的 benchmark runner，也不会应用其仿真器补丁。
+仿真和任务评分由 RoboUse-RSI 的 RoboDojo 宿主执行。这里安装 Kit 的传输组件，沿用现有仿真器。
 
 ## 比较的含义
 
@@ -28,9 +28,9 @@ RoboUse-RSI 保留自己的 RoboDojo 宿主与原生评分；安装此传输组�
 | `on` | 有界并发 | 每个方法阶段共享一个 Pi0.5 服务 |
 | `compare` | 两组配对，方法之间交替组别顺序 | 分别采用上述设置 |
 
-因此比较的是共享模型与并发调度的组合效果，不是 Kit RPC 相对旧传输的单因素比较。`workers`、`policy_workers` 和 `sam3_workers` 限制实际并发；若显存只允许一个仿真器，就不能声称获得仿真重叠收益。
+两组同时改变策略的生命周期和调度方式，RPC 保持相同。根据可用显存设置 `workers`、`policy_workers` 和 `sam3_workers`。如果机器只能容纳一个仿真器，两组的仿真部分都会串行执行。
 
-共享策略不共享 episode 状态。任务指令、随机状态、reset 和请求身份仍按调用者隔离，同一 episode 内的动作不能乱序。批量请求接口本身也不证明模型进行了向量化推理。
+每个回合独立维护任务指令、随机状态、reset 和请求标识，同一回合的动作按顺序执行。批量请求是否向量化取决于模型后端。
 
 ## 配置方法与资源
 
@@ -60,7 +60,7 @@ python -m robouse_rsi evaluate acceleration --config runs/acceleration-config.js
 python -m robouse_rsi evaluate acceleration --config runs/acceleration-config.json --acceleration compare
 ```
 
-预览会在所选解释器中检查方法依赖、Isaac 包、FFmpeg 和源码位置，但不启动模型或仿真。预览通过仅表示启动条件通过检查。真正执行前应确保 GPU 容量足够，避免与已有仿真争用资源。
+使用 `--dry-run` 可在所选解释器中检查方法依赖、Isaac 包、FFmpeg 和源码路径。启动模型和仿真前，按空闲 GPU 容量设置并发数。
 
 只运行一个条件时，使用 `--acceleration on` 或 `--acceleration off`，并为其指定独立的 `--output`。CLI 覆盖配置；省略时默认 `compare`。YAML 中必须写字符串 `acceleration: "on"` 或 `"off"`，避免被解析为布尔值。两种模式均需安装 Kit。
 

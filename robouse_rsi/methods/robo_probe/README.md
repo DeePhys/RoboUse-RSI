@@ -52,7 +52,7 @@ robouse-rsi evaluate motion --mode eef --data-root data/robodojo --output runs/m
 robouse-rsi ui
 ```
 
-在阶段事件中展开模型调用查看目标，再对照规划结果、实际运动和环境反馈。任务成功以原生评分为准；一次目标到达不等于整个任务完成。
+在查看器的阶段事件中选择一次模型调用，先读它生成的控制目标，再查看规划是否接受该目标、机械臂到达的位置以及下一帧观测。整个回合的结果取自环境的原生评分。
 
 [来源与修改说明](../../../THIRD_PARTY_NOTICES.md#roboprobe) · [Memory](../../context/README.md) · [方法扩展](../README.md)
 
@@ -64,6 +64,6 @@ robouse-rsi ui
 | RoboUse-RSI 实现 | 迁入并适配控制目标、运动规划、观测上下文和反馈逻辑，使用共享服务、记录与 UI；不保留上游专用 transcript 系统 |
 | 许可 | [Apache-2.0](../../../LICENSE) · [第三方归属](../../../THIRD_PARTY_NOTICES.md#roboprobe) · [上游通知](../../../NOTICE) · [适配说明](../../../docs/provenance/integration-sources.json) |
 
-使用本方法开展研究时请引用原工作。原论文成绩与 RoboUse-RSI 的运行结果分别报告。
+发表结果时请引用 RoboProbe，并注明任务布局和动作表示，便于读者与原论文的设置比较。
 
 [历史选择](memory.py) 定义保留哪些交互，以及限制图像窗口时需保留哪些示范帧和观察帧。窗口只影响送给模型的消息副本。

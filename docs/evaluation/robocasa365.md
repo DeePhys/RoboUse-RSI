@@ -32,4 +32,4 @@
 | StoreLeftoversInBowl | 83.3% | 32% | 33.3% | 8% |
 | WashLettuce | 86.7% | 60% | 66.7% | 44% |
 
-准备咖啡的[示例回合](../../website/static/ui/recordings/prepare_coffee/episode.json)记录了 HarnessVLA 的 OpenWAM 调用、925 个仿真步和成功判定。复现实验前请核对 365 版任务、资产与场景 split。[已验证的运行配置](../validated-configurations.md)
+要查看一次完整执行，可回放 HarnessVLA 在 seed 12 上调用 OpenWAM、用 925 步完成准备咖啡的过程。复现榜单时请使用 365 版任务、资产和场景划分。[准备咖啡回合](../../website/static/ui/recordings/prepare_coffee/episode.json) · [实验配置](../validated-configurations.md#robocasa365)

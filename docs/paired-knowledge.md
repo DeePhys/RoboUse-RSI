@@ -60,8 +60,8 @@ for trial in report["trials"]:
 PY
 ```
 
-- **检查是否真的传入经验。** 比较 `empty-snapshot/knowledge.json` 和 `run/knowledge/shared/frozen/knowledge.json` 的 `files` 与 `sha256`。再打开两组 trial 的第一条模型请求，核对传入的 `frozen_knowledge`。探索会话的变量和历史不会随快照传入测试。
+- **查看两组收到的经验。** 在每组第一条模型请求中展开 `frozen_knowledge`。用 `empty-snapshot/knowledge.json` 和 `run/knowledge/shared/frozen/knowledge.json` 里的 `files`、`sha256` 确认快照版本。两组测试都从新会话开始，只传入快照中的文件。
 - **比较效果。** 先核对两组的 suite、task、seed、初始场景标识和预算，再比较原生判定。换用其他未参与探索的初始状态时，使用新的输出目录。若要衡量**同一份经验**在多场景上的效果，应固定一次探索的快照及哈希，对每个测试场景配一个空快照对照；重复运行整个示例会重新产生经验。
 - **比较成本。** 在每个 trial 的运行目录查看回合耗时、LLM/VLM 请求数、输入 Token、缓存输入 Token、输出 Token。分别报告两组测试成本，并单列 `explore` 的成本。模型未报告的用量记为缺失，累计会话用量按记录规则去重。[运行记录格式](../robouse_rsi/runtime/RECORDING.md)
 
-这个例子验证同一任务跨初始状态的经验复用。若研究跨任务迁移，探索任务与测试任务也应分别列出。
+要研究跨任务迁移，请另外指定探索任务和测试任务。本例比较同一任务的不同初始状态。

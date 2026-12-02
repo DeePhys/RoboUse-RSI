@@ -70,9 +70,9 @@ PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m robouse_rsi serve robodojo \
   --max-steps 700 --headless --enable_cameras
 ```
 
-`max-steps` 是上限，仍服从任务自己的限制。`general_pickup` 原生上限为 200 步。新运行使用新的结果目录，避免覆盖审计文件。
+实际控制步数受 `max-steps` 与任务原生上限共同约束。例如 `general_pickup` 的原生上限是 200 步。每次运行请使用新的结果目录，保留各次尝试的轨迹和评分。
 
-只读复用：取探索配置中的 `run` 内容，设 `experience.mode: evaluate`，不加外层探索流程。运行前后会核对经验库快照。下文给出冻结计划与重放示例；探索开关和双层记忆配置见 [HarnessVLA](../robouse_rsi/methods/harness_vla/README.md)。
+要复用已有经验，将探索配置中的 `run` 单独作为运行配置，设置 `experience.mode: evaluate`。运行器会在测试前后比较经验库快照。要重放一次成功尝试，使用下文的冻结与重放命令。[探索和记忆配置](../robouse_rsi/methods/harness_vla/README.md)
 
 ## 服务边界
 
@@ -82,9 +82,9 @@ PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m robouse_rsi serve robodojo \
 | `local_policy / pi05_rlinf` | 隔离 RLinf/OpenPI 依赖，接收观测，返回动作 chunk |
 | `local_adapter / sam3` | 隔离分割模型环境，通过通用 RPC 暴露 `segment` |
 | `attached_benchmark` + `steppable` | 在仿真主线程执行基准控制、观测、重置与评分 |
-| `codex_structured` reflection | 外层根据已保存证据提炼经验，不控制仿真 |
+| `codex_structured` reflection | 从已保存的观测、动作和反馈中提炼经验，供后续回合读取 |
 
-现有 OpenAI-compatible / Qwen structured 服务仍可用于其他角色；它们与 Codex 原生会话的压缩策略不等价。Claude/API 的原生持续会话尚未在本配置中开放。外部服务不能绕过 capability 注册直接操作机器人。
+此配置使用 Codex 的原生持续会话。其他角色可选 OpenAI-compatible 或 Qwen structured 服务，其历史压缩方式取决于后端。Claude 和通用 API 的原生持续会话暂未接入。机器人操作须通过已注册的 capability 调用。
 
 
 复用成功轨迹生成只读重放配置：

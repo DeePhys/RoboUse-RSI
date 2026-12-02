@@ -63,7 +63,7 @@ RoboDojo 需要对应的双臂动作或策略委托接口。VLA 委托示例见 
 
 状态和证据保存于 episode 的 `method-state/emerge/`，可按回合核对计划、验证结论和恢复栈。验证是模型判断，整体成功以 benchmark 评分为准。独立专家调用是等待式调用；当前历史整理是程序处理，不额外建立一个记忆模型。
 
-可选感知角色使用实际分割与几何测量。RoboDojo 的 RGB-D 反投影与 VGGT 不是同一实现，使用时应在配置和实验中注明。当前不提供 Cosmos/Robometer 候选评分链；通用 imagination 接口不能替代该模型链。
+启用感知角色后，RoboDojo 使用分割和 RGB-D 反投影测量几何位置。与原论文比较时，请注明这里使用的感知方式。VGGT 和 Cosmos/Robometer 候选评分链需另行接入。
 
 ## 提示词修改入口
 
@@ -77,4 +77,4 @@ RoboDojo 需要对应的双臂动作或策略委托接口。VLA 委托示例见 
 | RoboUse-RSI 实现 | 适配知识文档、计划协调、验证和通用提示；通过公共组件组织恢复与可选感知委托，不包含 Cosmos/Robometer 完整候选评分链 |
 | 许可 | 保留上游 [`docs/LICENSE` 的 Apache-2.0 副本](../../../LICENSE)；同版本包元数据声明 MIT，差异与修改范围见 [NOTICE](../../../THIRD_PARTY_NOTICES.md#emerge-policy) |
 
-使用本方法开展研究时请引用原工作。未将许可元数据差异改写成统一授权，未将可选替代模型链标为原论文实现。
+引用 EMERGE-Policy 时，请注明使用的感知模型、验证角色和恢复策略。上游许可文件与软件包元数据的差异见表中说明。

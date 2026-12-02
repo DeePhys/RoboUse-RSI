@@ -1,13 +1,13 @@
 # 公开评测结果
 
-| 基准与任务集 | HarnessVLA 任务平均成功率 | 可核对的数据 |
+| 基准与任务集 | HarnessVLA 任务平均成功率 | 公开数据 |
 | --- | ---: | --- |
 | [RoboDojo · Generalization Random](evaluation/robodojo.md) | 39.1% | 12 项任务，246 个计分回合，含逐回合 CSV 和复算命令 |
 | [RoboCasa365 · Composite-Seen](evaluation/robocasa365.md) | 31.8% | 16 项任务的公布比例及方法汇总 |
 
 任务平均成功率给每项任务相同的权重。若任务的计分回合数不同，合并所有回合会得到另一个值。例如 RoboDojo 合并后是 116 / 246（47.2%）。
 
-各方法的策略、运行后端与现有验证记录见[已验证的运行配置](validated-configurations.md)。[完整榜单数据](../website/static/benchmark-results.json)
+复现实验可查阅各基准的权重、后端和环境版本。下载榜单 JSON 可以比较其他方法的成绩。[实验配置](validated-configurations.md) · [完整榜单数据](../website/static/benchmark-results.json)
 
 ## 发布新成绩
 

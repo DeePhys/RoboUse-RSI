@@ -1,6 +1,6 @@
 # Execution：策略与代码执行
 
-本子系统将工具请求、程序或策略输出落实为实际动作，保留权限、预算、异常和真实执行回执。执行完成不等于任务成功；目标是否完成由评估器或 benchmark 判断。
+Execution 将工具请求、控制程序或策略输出转换为机器人动作。执行器按工具权限和动作预算运行。可从回执查看实际执行情况和异常，从评估器或环境结果查看任务是否完成。
 
 | 目录 | 职责 |
 | --- | --- |
@@ -23,7 +23,7 @@
 
 [EpisodeRunner](../runtime/runners/episode.py) 协调动作提议、评估和恢复；[ActionChunkRunner](../runtime/runners/action_chunks.py) 管理动作块的决策轮数。单环境和批量环境的策略调用及逐步执行见 [PolicyRollout](policies/rollout.py)。
 
-理解持久代码执行可以从 `code/session.py` 或 `code/kernel/host.py` 开始。两种原生代码协议仍保留各自输入输出约定，共用的会话和能力集中在本目录；不为目录统一而改变 PyRUA-Lean 的选择性反馈或 HexaShell 的 API。
+理解持久代码执行可以从 `code/session.py` 或 `code/kernel/host.py` 开始。PyRUA-Lean 和 HexaShell 共用会话管理，各自定义模型可见的接口。调整 PyRUA-Lean 的选择性反馈或 HexaShell 的机器人 API 时，从相应的方法页进入。
 
 模型和 benchmark 的原生连接在 Integrations，公共感知/运动算法在 Robotics。代码的局部重试属于正在执行的程序；模型何时生成下一段代码由 Orchestration 或具体 Method 决定。服务、记录和进程启动设施复用 Runtime。
 

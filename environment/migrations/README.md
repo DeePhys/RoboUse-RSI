@@ -1,6 +1,12 @@
-# 已退役补丁迁移
+# 升级已有的 RoboDojo 环境
 
-迁移脚本通过 SHA-256 识别两份历史 RoboDojo 服务文件，用固定版本恢复原文。其余三项修改通过反向补丁移除。[迁移脚本](restore-benchmark-sources.py) 会先检查所有相关文件，确认没有冲突才执行迁移。迁移完成后重复运行不会再次修改文件。
+如果你的 RoboDojo 或 IsaacLab 源码使用过旧版补丁，在仓库根目录运行以下命令。全新安装请按[环境安装](../README.md)选择基准。
+
+```bash
+python3 environment/setup-benchmarks.py --prepare
+```
+
+[迁移脚本](restore-benchmark-sources.py) 先检查相关文件，按 SHA-256 识别两份旧服务文件并恢复到固定版本，再用反向补丁移除其余三项修改。若源码包含其他改动，脚本会停止，请先查看第三方目录的差异。已完成迁移的目录可以重复运行。
 
 | 旧补丁 | 现有实现 |
 | --- | --- |
@@ -8,6 +14,4 @@
 | `isaaclab-disable-hang-dialog.patch` | `robouse_rsi/runtime/hosts/kit_args.py` 提供默认启动参数并尊重用户显式设置 |
 | `isaaclab-sim6.patch` / `robodojo-sim6.patch` | 使用匹配的 Python 3.11 / Sim 5.1 独立环境；Sim 6 暂不支持 |
 
-没有继续应用的 RoboDojo / IsaacLab 补丁。环境差异通过 RoboUse-RSI 的版本检查、启动配置和适配层处理，保持第三方源码干净。
-
-从项目根目录运行 `python3 environment/setup-benchmarks.py --prepare` 准备源码并执行必要迁移。脚本遇到非已知修改时停止，请先检查第三方目录的差异；新安装和依赖版本见 [环境安装](../README.md)。
+升级后，动作、观测和启动参数由上表对应的 RoboUse-RSI 模块处理。

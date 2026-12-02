@@ -42,6 +42,6 @@ python -m robouse_rsi analysis supervision /path/to/run --audit --reviewer-confi
 
 ## 统一实验记录
 
-含 `manifest.json` 的新版实验使用 `experiments.py`：按类别与 episode 读取事件、校验并展开附件、输出时间线索引。`status`、`summarize`、`visualize` 同时识别旧 ICL 和新版目录；新版 visualize 生成 `visualization/timeline.json`，保留已录制视频的引用，不伪造缺失画面。见 [实验记录格式](../../runtime/RECORDING.md)。
+含 `manifest.json` 的新版实验使用 `experiments.py`：按类别与 episode 读取事件、校验并展开附件、输出时间线索引。`status`、`summarize`、`visualize` 同时识别旧 ICL 和新版目录；新版 visualize 生成 `visualization/timeline.json`，链接到已录制的视频；缺少录制帧时，可从事件时间线查看执行过程。见 [实验记录格式](../../runtime/RECORDING.md)。
 
 运行时的四栏界面使用 `python -m robouse_rsi ui runs` 启动，详见 [实时实验界面](../../ui/README.md)。HTTP 服务和页面属于 `ui/`；本目录只提供读取能力，不依赖 UI 或执行层。

@@ -19,7 +19,7 @@ RoboUse-RSI 用同一套运行器连接具身方法、模型和仿真环境，�
 
 - [RoboDojo · Generalization Random](evaluation/robodojo.md) · 查看逐任务成功数，下载回合记录并复算成功率。
 - [RoboCasa365 · Composite-Seen](evaluation/robocasa365.md) · 查看 16 个厨房任务的逐项结果与方法汇总。
-- [已验证的运行配置](validated-configurations.md) · 按基准查找策略、规划器、后端及验证记录。
+- [按基准选择实验配置](validated-configurations.md) · 查找策略权重、规划器后端和仿真版本。
 
 ## 使用指南
 

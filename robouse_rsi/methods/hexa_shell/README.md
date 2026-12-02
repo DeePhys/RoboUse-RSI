@@ -42,9 +42,9 @@ Prompt 分为 [rules](prompts/rules.md)、[world](prompts/world.md)、[api](prom
 
 ## 图像与技能文本
 
-初始图像固定保留，超出窗口时移除较早的非固定图片并留下文字占位；完整图片与调用证据仍保存在记录中。图像数量和字节限制由执行配置控制，固定图片不会被悄悄删除来满足预算。
+调整图像窗口时可设置图片数量和字节上限。模型始终看到固定的初始图像，较早的普通图片移出窗口后会留下文字占位。完整图像和对应调用可在回合记录中查看。
 
-可选 `skill_file` 指向显式选择的文本指导，`score_file` 指向显式提供的评分说明；二者记录来源与 SHA-256。不会按任务名自动检索历史 runs。由运行证据总结的草稿应先检查内容，再在下一次运行显式选用；保存文本不等于获得可执行技能进化。
+要复用一段技能说明，用 `skill_file` 指定文本文件，用 `score_file` 指定可选的评分说明。运行记录保存文件来源和 SHA-256。复用以前回合总结的草稿时，先选定文件，再在新配置中引用它。模型将这些文件作为文本指导读取。
 
 ## 扩展与记录
 
@@ -72,4 +72,4 @@ robouse-rsi hexashell --mode shell --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/c
 | RoboUse-RSI 实现 | 迁入并适配通用机器人 API、感知、运动和图像窗口；旧 shell 使用单独入口及可选外部工具包，不包含原版完整工具进化循环 |
 | 许可 | [Apache-2.0](../../../LICENSE) · [第三方归属](../../../THIRD_PARTY_NOTICES.md#hexashell) · [上游通知](../../../NOTICE) · [来源与文件映射](../../../docs/provenance/integration-sources.json) |
 
-使用本方法开展研究时请引用对应工作并注明版本。通用 cells 与榜单 Preview 不视为同一配置，任务 skill 和历史运行记录不随核心代码提供。
+引用 HexaShell 时请注明所用版本。复现榜单 Preview 还需要相应的任务 skill 和运行配置，通用 cells 提供基础机器人接口。任务 skill 和历史回合需另行准备。

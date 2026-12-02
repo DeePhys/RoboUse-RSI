@@ -1,6 +1,6 @@
 # 用 LLaMA-Factory 微调 RoboUse-RSI 对话数据
 
-RoboUse-RSI 导出的标准 ShareGPT 样本可以直接交给 LLaMA-Factory。训练读取独立的 `data/datasets/default/` 集合，不读取原实验日志，也不将机器人 Parquet 当作语言模型训练输入。
+用 LLaMA-Factory 微调视觉语言模型时，从 `data/datasets/default/` 选择导出的多模态 ShareGPT 对话。机器人动作与观测另存为 LeRobot 轨迹，供策略训练使用。
 
 本文以 `Qwen/Qwen3-VL-2B-Instruct` 的 LoRA 配置为例。先按 [训练数据指南](../robouse_rsi/runtime/DATASETS.md) 导出自己的集合；是否保留失败轨迹、如何划分训练与验证集，由实验目标决定。
 
@@ -82,8 +82,8 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
 
 ## 验证模型效果
 
-预检和 adapter 重载证明数据与训练链路可用，不证明机器人控制能力提高。还应检查输出动作 Schema、工具参数和预算，再在未参与训练的任务或场景中执行。
+先查看 `adapter-verification.json` 中重新加载后的生成结果，确认模型输出符合动作格式、工具参数和预算要求。要评估控制能力，在未参与训练的任务或布局上分别运行基础模型和微调模型，比较原生成功率与调用成本。
 
-同一轨迹的多个对话上下文高度重叠。应按源运行或任务划分数据，避免把相邻轮次随机分入训练和验证集。报告任务结果与调用成本，不以训练 loss 代替闭环评测。
+按源运行或任务划分训练集与验证集。同一轨迹中相邻轮次共享大量历史上下文，随机拆分会使相同的输入片段出现在两边。
 
 参考：[LLaMA-Factory 官方 LoRA 示例](https://github.com/hiyouga/LLaMA-Factory/blob/a3e7f60ae68a9a836fd878a9745a28b62ad33881/examples/train_lora/qwen3vl_lora_sft.yaml)。

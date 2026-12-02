@@ -59,7 +59,7 @@ python -m robouse_rsi methods run --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/me
 python -m robouse_rsi methods run --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/methods/examples/context_agent_managed.yaml" --dry-run
 ```
 
-真实运行前配置环境与模型服务，并在 `allowed_tools` 中开放需要的工具。WorkingContext 使用 full 档案，不能同时启用其他历史截断；它和独立的模型历史选择构造器 是不同构造器，不叠加。程序 Agent 也可调用这些接口；需要统一审计记录时使用工具调用路径。
+在 `allowed_tools` 中开放所需工具，并配置模型与环境服务。WorkingContext 读取 full 档案，请单独启用这一输入构造器，关闭其他历史截断和模型历史选择构造器。程序 Agent 也可以通过工具接口修改上下文，这些调用会出现在回合时间线中。
 
 ## 图像与公开请求
 

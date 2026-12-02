@@ -30,7 +30,7 @@ robouse-rsi ui
 | 物理步、决策和工具预算 | `components.executor.execution` |
 | 探索、总结与次数 | `components.exploration.learning` |
 
-[prompts/controller.md](prompts/controller.md) 是主 Agent 指令。`pi0_pick` 等 Skill 是已有策略调用与停止规则的组合；停止启发式不证明抓对物体或完成任务，Agent 仍需读取观测。
+模型根据[主 Agent 指令](prompts/controller.md)选择原语或策略。`pi0_pick` 等技能将策略调用与停止规则组合起来。技能返回后，读取新观测判断物体是否在夹爪中，再选择下一步。
 
 ## 当前记忆与跨轮知识
 
@@ -40,7 +40,7 @@ robouse-rsi ui
 MEMORY.md                       全局和任务类索引
  global/*.md                    通用操作、感知、失败经验
  task-family/*.md               任务类经验
- task-specific/<cell>.json      成功尝试的审计
+ task-specific/<cell>.json      对应任务的成功尝试记录
  task-specific/<cell>_recipe.jsonl
  _internal/inbox/<cell>/*.md     当前探索的草稿
 ```
@@ -89,4 +89,4 @@ RoboCasa 适配使用 [build_runner](robocasa/controller.py) 组装 RoboUse-RSI 
 | RoboUse-RSI 实现 | 适配经验管理、机器人原语、VLA 停止规则及冻结相对计划，使用共享组件组织探索、提炼与测试；不在运行时导入 RPent 框架 |
 | 许可 | [Apache-2.0](../../../LICENSE) · [来源与修改说明](../../../THIRD_PARTY_NOTICES.md#rpent) |
 
-使用本方法开展研究时请引用原工作。模型与资产分别准备，原方法经验库不作为默认输入，复现实验需单独对齐这些条件。
+复现 HarnessVLA 时，请记录所用策略权重、场景资产及经验库版本，默认配置从空经验库开始。发表结果时引用原工作。

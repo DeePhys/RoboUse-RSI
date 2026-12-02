@@ -2,7 +2,7 @@
 
 实验记录和训练样本分别存放。默认结果根目录为外部资产目录下的 `runs/`，训练集合位于同一资产根目录下的 `data/datasets/default/`。可分别用 `ROBOUSE_RSI_RESULTS_ROOT` 和 `ROBOUSE_RSI_DATASET_ROOT` 指定位置，也可在实验配置中设置 `recording.dataset_root`。
 
-本指南面向需要从实验收集训练样本的用户。先准备下文的独立数据环境，再启动实验或恢复导出。按训练目标提供三类产品。它们共享同一套原始交互与控制证据，导出使用两种标准格式：
+先按下文准备独立的数据环境，再启动实验或恢复导出。根据训练目标，从同一回合中选择模型对话、任务动作或带策略指令的动作片段。
 
 | 训练目标 | 保存形式 | 学习的对应关系 |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ Harness-VLA / RPent 的策略技能（例如 `pi0_pick(prompt=...)`）也会记�
 
 这里仅说明索引关系；实际文件保存完整指令，不保存表格中的说明文字。`instruction.json` 提供 `teacher_model`、`teacher_role`、模型响应事件、策略预测调用、原事件序号、控制步起止与整条任务结果，便于追溯。原始调用 ID 属于溯源信息，用户用顺序命名的 `segment_000` 等目录选择数据即可。
 
-**执行过某条指令不等于正确完成这条指令。** 当前没有独立的子任务验收证据，因此 `subtask_success` 为 `null`、`quality` 为 `executed_not_semantically_verified`；整条任务成功与否另存于 `episode_task`。失败轨迹可用于分析或另行标注，不能直接当成优质模仿示范。
+**选择模仿学习样本时，请查看评分层级。** `episode_task` 保存整回合结果。指令片段记录已经执行的动作，没有独立的子任务评分，因此 `subtask_success` 为 `null`，`quality` 为 `executed_not_semantically_verified`。需要成功子任务示范时，请根据轨迹另行标注。
 
 集合根目录的 `catalog.json` 分别提供 `robot` 和 `robot_instruction` 索引及帧数，`dataset_info.json` 提供模型蒸馏入口。两类机器人产品可能重复使用同一批物理控制帧，帧数不可相加作为独立示范数量；划分训练集与验证集时按来源 `run_id` 分组，避免泄漏。两个产品各自包含完整的视频、数值和元数据，可以单独交给标准 LeRobot 读取器。
 
@@ -166,7 +166,7 @@ Robot 的过滤依据是显式 `action_source: harness_safety_hold`，或能够�
 | `robouse_rsi.control_step` | 原实验控制步号；历史单步服务记录使用已确认执行序列索引 |
 | `episode_index / frame_index / index / task_index` | LeRobot 的轨迹、帧和任务索引 |
 
-动作字段顺序、形状由实际接口确定。关节命令与末端位姿命令不会填零混成同一种动作：发生表示切换时生成独立 segment，保留所属轨迹与控制步偏移。`manifest.datasets` 保存动作接口说明；不会把测得的关节位置冒充 IK 后实际下发的关节目标。
+从 `manifest.datasets` 查看动作字段的顺序、形状和控制接口。关节命令与末端位姿命令分段保存；动作表示切换时，新的 segment 会保留原轨迹标识与控制步偏移。关节实测位置属于状态，IK 下发的关节目标属于动作。
 
 当前使用[官方 LeRobot v3](https://huggingface.co/docs/lerobot/lerobot-dataset-v3) 写入器，**每个相机保存 MP4，动作与状态保存 Parquet**：
 

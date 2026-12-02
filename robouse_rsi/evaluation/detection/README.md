@@ -8,7 +8,7 @@
 | `types.py` | `DetectionInput → DetectionOutput`；结论、风险、置信度与调用状态分开表达。 |
 | `pipeline.py` | `DetectorMonitor` 把检测器接入 `MonitorPipeline`，生成供工作流处理的建议；支持 off/passive/active。 |
 | `screener.py` | 遥测规则与注入模型的风险筛查。 |
-| `vlm.py` | 已确认失败后的原因诊断；有效 JSON 不等于发现失败。 |
+| `vlm.py` | 对已经确认的失败生成诊断。返回状态表示诊断调用是否完成。 |
 | `telemetry.py` | 从遥测计算停滞、空抓等观测证据。 |
 | `action_tracking.py` | 根据目标与真实机器人状态计算跟踪回执和中断依据。 |
 | `ik_continuity.py` | 检查 IK 关节目标连续性；记录通过注入的回调交给 runtime。 |
@@ -17,7 +17,7 @@
 `detected=True/False` 是该检测类别的结论，`None` 表示没有结论。
 `status=ok/unknown/error` 分别表示正常返回、无法判断、调用异常。
 `risk` 是 0–10 的风险评分，`confidence` 是可选的 0–1 置信度，二者不相互换算。
-筛查类别为 `failure_risk`，不是已确认失败。诊断类别为 `diagnosis`，成功时也不重新声称检测到了失败。
+用 `failure_risk` 决定哪些窗口需要复查。失败已确认后，再从 `diagnosis` 读取原因分析。
 
 `monitor_result()` 默认将检测命中转为 recover、未知/异常转为 interrupt。
 active 模式由工作流交给恢复执行器；passive 仅记录，不改变执行。是否在执行前/后检查、多久筛查一次、连续几次报警才升级，属于 `methods` 的流程配置。

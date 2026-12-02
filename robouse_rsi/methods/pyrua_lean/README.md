@@ -55,7 +55,7 @@ print(result)
 robo.show("cam_head")
 ```
 
-省略 `prompt` 时沿用原任务指令；显式 `prompt` 可以委托子任务。该调用有独立的 chunk/step 预算，返回后由模型检查结果，抓取停止启发式不等于任务成功。
+省略 `prompt` 时，策略接收原任务指令。要委托子任务，请传入子任务文本。每次委托有独立的 chunk 和步数预算。抓取停止规则触发后，查看下一帧观测决定是否继续，最终评分由环境给出。
 
 ```bash
 robouse-rsi launch --config robouse_rsi/recipes/launch/pyrualean_policy_robodojo.yaml --dry-run
@@ -67,7 +67,7 @@ robouse-rsi launch --config robouse_rsi/recipes/launch/pyrualean_policy_robodojo
 
 `robouse-rsi ui` 可按 cell 查看代码、标准输出、异常、图片和真实控制区间，并关联到对应模型请求。模型自述 `finish` 不覆盖 benchmark 判定。
 
-本实现覆盖 RoboDojo 在线 cells 流程，不包含离线候选程序自进化或 Coder 训练。Python 导入与 builtin 限制也不是运行恶意代码的安全隔离保证。
+此入口运行 RoboDojo 在线 cells。离线候选程序进化和 Coder 训练需使用其他流程。只运行来自可信来源的代码，Python 导入和 builtin 限制仅约束可用接口。
 
 [来源与许可](../../../THIRD_PARTY_NOTICES.md#pyrua-lean) · [记录格式](../../runtime/RECORDING.md)
 
@@ -79,4 +79,4 @@ robouse-rsi launch --config robouse_rsi/recipes/launch/pyrualean_policy_robodojo
 | RoboUse-RSI 实现 | 迁入并适配在线 cells、RoboDojo RGB 原语及可选策略委托；不包含 PyRUA-RSI 离线自进化或 Coder 训练 |
 | 许可 | [Apache-2.0](../../../LICENSE) · [NOTICE 与修改说明](../../../THIRD_PARTY_NOTICES.md#pyrua-lean)，包括适用的 RPent 派生归属 |
 
-使用本方法开展研究时请引用原工作。在线 Lean、离线固定程序与训练后的 Coder 是不同实验条件，分别报告。
+引用 PyRUA-Lean 时请注明执行方式，分别报告在线 Lean、离线固定程序和训练后 Coder 的结果。

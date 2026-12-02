@@ -58,7 +58,7 @@ robouse-rsi campaign --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/embodied
 
 可比较无知识、提炼知识和完整 Playground 公开历史，保持任务、模型、场景与 Test 预算一致。完整公开历史可由 `robouse_rsi.evaluation.records.embodied_evo_history.export_public_history` 导出，在 Test 的 `code_session.context_file/context_sha256` 中显式加载；该条件使用空的 Skills/Lessons 快照，不混用两种经验来源。
 
-公开历史导出不包含隐藏仿真真值或模型系统消息。执行过的控制代码与推测性教训可以保存，但必须如实说明验证程度。知识冻结证明版本固定，效果提升需独立场景和对照结果支持。
+导出的公开历史包含执行过的控制代码和智能体写下的经验，隐藏仿真状态与模型系统消息不在导出内容中。要衡量一份快照是否有帮助，在未参与探索的布局上分别运行空快照组和该快照组。[配对实验](../../../docs/paired-knowledge.md)
 
 代码执行复用 `execution/code/session.py`，知识权限与版本在 `context/knowledge/`，阶段调度在 `orchestration/campaign/`。不提供原项目 Docker 编排、非刚体 reset 或自动大规模迁移评测。来源范围见[集成说明](../../../docs/provenance/integration-sources.json)。
 
@@ -66,8 +66,8 @@ robouse-rsi campaign --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/embodied
 
 | 项目 | 说明 |
 | --- | --- |
-| 调研版本 | [`689a09b419d2`](https://github.com/Einsia/EmbodiedEvo/tree/689a09b419d2555bf94f7345f58c62969a43739e)；用于记录方法来源，不是迁入源码版本 |
+| 方法参考版本 | [EmbodiedEvo `689a09b419d2`](https://github.com/Einsia/EmbodiedEvo/tree/689a09b419d2555bf94f7345f58c62969a43739e) |
 | RoboUse-RSI 实现 | 依据公开方法独立实现 Playground、知识快照与新 Test 会话，复用共享代码执行和阶段调度 |
 | 许可边界 | 上游项目级许可未确定；不迁入其源码、Prompt、任务 recipe 或已学习 Skills/Lessons，保留项与排除项见[集成记录](../../../docs/provenance/integration-sources.json) |
 
-使用本方法开展研究时请引用原工作，并注明 RoboUse-RSI 独立实现及实验条件；方法致谢不表示获得上游源码的使用授权。
+引用 EmbodiedEvo 时，请注明使用 RoboUse-RSI 的独立实现，以及 Playground 和 Test 的场景、预算和快照版本。上游代码的使用条件见上表。

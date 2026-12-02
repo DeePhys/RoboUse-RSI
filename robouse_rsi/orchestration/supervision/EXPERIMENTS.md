@@ -64,7 +64,7 @@ gpt:
 - `screening: false, judge_without_screen: true` 跳过 screen，逐窗进入 judge；修复后仍验证。仅设置 `screening: false` 保留关闭监督的旧语义。
 - `supervision.one_shot: true` 注入一个示范，`fewshot_bank` 相对于 reviewer 配置文件解析；任务来自启动命令的 `--task`。示范只提供给 judge及修复验证，screen不接收。
 
-**这些配置是六种对照条件在 RoboDojo 上的适配，不是原论文协议的逐项复刻。** 机器人、动作原语、judge schema、策略 chunk 长度与原 RoboCasa 不同。原生历史由统一记忆重组，不是原 Qwen provider 的对话会话，也没有冒用其按真实 token usage 触发的 `COMPACT_AT`。原生修复继续使用现有最多4个原语、40个控制步的限制。严格原协议实验使用上面的 `supervise --preset`。
+**RoboDojo 的六组对照配置**使用该机器人的动作原语、judge 输出格式和策略 chunk 长度。评审历史从运行记录重组。原 RoboCasa Qwen 会话按 token 用量触发的 `COMPACT_AT` 不适用于此入口。每次修复最多使用 4 个原语、40 个控制步。要使用 RoboCasa 的实验协议，请选择上文的 `supervise --preset`。
 
 ## 1-shot 数据与验证
 
@@ -72,7 +72,7 @@ gpt:
 
 示范放在 `data/fewshot_bank/<family>/<task>/<example>/`，沿用原格式：`notes.json` 中 `approved: true`，`exemplar.txt` 含 `[[IMAGE:...]]`，相对图片路径以 bank 根目录为基准。RoboDojo 使用 `family=robodojo` 的独立示范，不借用 RoboCasa/RoboTwin 的坐标和动作。
 
-六组预设的1-shot与原生1-shot都严格检查数量、审批及图片可读性。缺少或损坏示范时报错，不会把0-shot结果记作1-shot。选择仍保留原 Spotter 的同任务→同类→同family回退；同任务缺少示范时可能选相关任务，因此实验应固定库版本并核对实际来源。
+1-shot 模式在启动时检查示范数量、审批标记和图片。若图片缺失或损坏，请修复示范库后重试。同任务样例不足时，选择器依次查找同类任务和同一策略族。因此，复现实验需固定库版本，并从回合记录中读取实际选中的示范。
 
 每轮请求、图片和模型输出保存到统一实验记录；生效的监督参数和示范来源写入 episode 的 `result.json` 的 `metrics.supervision`。训练数据按公共导出规则生成，运行时界面读取同一套记录。
 

@@ -35,13 +35,13 @@ MUJOCO_GL=egl PYOPENGL_PLATFORM=egl .venvs/libero-pro/bin/python -m robouse_rsi 
 python -m robouse_rsi assets download --manifest assets/manifests/libero_reference_memory.json --destination . --receipt runs/libero-memory-assets.json
 ```
 
-有经验与无经验运行应分别记录来源。参考库中出现过的任务或 seed 不能作为未见任务的证据；只读评测前后应核对知识快照。
+比较有无经验的配置时，记录经验库的来源和快照哈希。评估新场景时，请选用经验库中未出现的任务或 seed，测试前后使用同一快照。
 
 ## 控制与结果
 
 LIBERO-PRO 适配器提供图像、状态、标定反投影与 OSC 原语。模型图像和标定图像有各自的方向约定，不能直接把显示像素当作另一视图中的像素。输入转换由适配器负责。
 
-任务成功以原生环境判定为准；Agent 的 `finish` 或正常退出不等于成功。环境终止时会立即停止动作，即使模型没有再写总结。查看 `benchmark-result.json`、运行结果、工具回执和图像，并通过 [实验界面](../robouse_rsi/ui/README.md) 检查过程。
+从 `benchmark-result.json` 读取环境给出的任务结果。Agent 的 `finish` 表示它请求结束，环境终止后动作执行立即停止。可在查看器中按时间对照工具回执、相机图像和最终评分。[轨迹查看器](../robouse_rsi/ui/README.md)
 
 | 实现 | 入口 |
 | --- | --- |
