@@ -14,7 +14,7 @@
 
 RoboUse-RSI 是一个研究机器人智能体如何从交互经验中改进的开源框架。它将工作流编排与上下文、决策、执行和评估组件解耦。研究者可以沿用同一个工作流，只替换一个组件，在相同任务和预算下测量这项改动对成功率与成本的影响。
 
-<p align="center"><img src="website/static/assets/robouse-rsi-framework.webp" width="900" alt="RoboUse-RSI 工作流及其可替换组件"></p>
+<p align="center"><img src="docs/assets/robouse-rsi-framework.webp" width="900" alt="RoboUse-RSI 工作流及其可替换组件"></p>
 
 ## 快速开始
 

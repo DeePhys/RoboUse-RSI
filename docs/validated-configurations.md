@@ -7,12 +7,12 @@ Choose the task set first, then a policy and checkpoint compatible with the robo
 | Method | Model and Execution Method | Tasks and Results |
 | --- | --- | --- |
 | HarnessVLA | GPT-6 Astra plans through Codex with high reasoning effort. The VPP2 policy uses `joint2b_s100000`. | 246 scored episodes across 12 Generalization Random tasks. [Action budgets and per-episode data](evaluation/robodojo.md) |
-| RoboICL | GPT-6 Astra generates actions directly | Example of folding clothes executed 60 steps, task failed. [Episode record](../website/static/ui/recordings/fold_clothes/episode.json) |
-| HexaShell | GPT-6 Astra generates control code | The scissors example executed 44 steps and succeeded. [Episode record](../website/static/ui/recordings/scissors_pickup/episode.json) |
+| RoboICL | GPT-6 Astra generates actions directly | Example of folding clothes executed 60 steps, task failed. |
+| HexaShell | GPT-6 Astra generates control code | The scissors example executed 44 steps and succeeded. |
 
 ## RoboCasa365
 
-Compare methods using per-task results for all 16 **Composite-Seen** kitchen tasks. To inspect a policy call, replay the HarnessVLA coffee preparation episode. On seed 12, the planner called OpenWAM and the robot completed the task in 925 steps. The recording omits the planner version and checkpoint revision. [Per-task results](evaluation/robocasa365.md) · [Coffee preparation episode](../website/static/ui/recordings/prepare_coffee/episode.json)
+Compare methods using per-task results for all 16 **Composite-Seen** kitchen tasks. In a recorded coffee preparation episode on seed 12, the planner called OpenWAM and the robot completed the task in 925 steps. The recording omits the planner version and checkpoint revision. [Per-task results](evaluation/robocasa365.md)
 
 ## LIBERO-PRO
 

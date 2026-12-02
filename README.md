@@ -14,7 +14,7 @@
 
 RoboUse-RSI is an open-source framework for studying how robot agents improve through experience. It separates workflow orchestration from the components that supply context, choose actions, execute them, and evaluate outcomes. Researchers can reuse a workflow, change one component, and measure how that change affects task success and cost under the same budget.
 
-<p align="center"><img src="website/static/assets/robouse-rsi-framework.webp" width="900" alt="RoboUse-RSI workflows and their interchangeable components"></p>
+<p align="center"><img src="docs/assets/robouse-rsi-framework.webp" width="900" alt="RoboUse-RSI workflows and their interchangeable components"></p>
 
 ## Quick Start
 

@@ -8,7 +8,7 @@ robouse-rsi ui
 robouse-rsi ui /path/to/runs --port 8765
 ```
 
-Open `http://127.0.0.1:8765`, select a trajectory by benchmark, method, or task. An empty directory will display a "waiting" prompt. The **Demo replay** button in the top-right corner opens the three demonstration trajectories provided with the package, sharing the same recorded observations as the project website. The `run` and `episode` parameters in the sharing address can be used to locate the same record.
+Open `http://127.0.0.1:8765`, select a trajectory by benchmark, method, or task. An empty directory will display a "waiting" prompt. The `run` and `episode` parameters in the sharing address can be used to locate the same record.
 
 ## Inspect a decision
 
@@ -44,6 +44,6 @@ The launcher manages a single job. Closing the browser allows the job to continu
 
 ## Code entry points
 
-[server.py](server.py) provides local HTTP routing, file access, and media playback. It reads experiment records from [evaluation/records/](../evaluation/records/), organizes events, model dialogues, method configurations, and cross-episode results via [views/](views/), and passes them to [static/ui5/](static/ui5/) for frontend display. It also includes static resources from the project website.
+[server.py](server.py) provides local HTTP routing, file access, and media playback. It reads experiment records from [evaluation/records/](../evaluation/records/), organizes events, model dialogues, method configurations, and cross-episode results via [views/](views/), and passes them to [static/ui5/](static/ui5/) for frontend display.
 
 When the experiment list is enabled, the CLI passes the [Experiment Launcher](../runtime/launch/experiments.py) to the server. Process startup, cancellation, and timeout handling are managed by the launcher.

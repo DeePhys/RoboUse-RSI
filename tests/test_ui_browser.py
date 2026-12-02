@@ -6,7 +6,6 @@ Uses an installed Chromium and websockets; no model or simulator calls.
 import json
 import shutil
 import subprocess
-import sys
 import threading
 import time
 from urllib.request import urlopen
@@ -121,7 +120,6 @@ def test_default_viewer_displays_real_records_and_polls(browser):
     )
     client.wait("document.querySelectorAll('.ev-item').length >= 2")
     assert client.evaluate("document.title") == "RoboUse-RSI · Trajectory Viewer"
-    assert client.evaluate("!document.querySelector('#demo-btn')")
     client.evaluate(
         "document.querySelectorAll('.ev-item')[document.querySelectorAll('.ev-item').length-1].click()"
     )
@@ -155,74 +153,3 @@ def test_viewer_scopes_deep_link_and_switches_episodes(browser):
             client.wait(
                 "location.search.includes('episode_000') && document.querySelectorAll('.ev-item').length >= 2"
             )
-
-
-def test_packaged_recording_opens_in_viewer_and_website(browser):
-    from robouse_rsi.utils.paths import bundled_root
-
-    client, _ = browser
-    root = bundled_root() / "website/static/ui/recordings"
-    recordings = [
-        json.loads((root / path).read_bytes())
-        for path in json.loads((root / "index.json").read_bytes())
-    ]
-    episode = recordings[0]
-    client.evaluate("document.querySelector('.demo-link').click()")
-    client.wait("document.getElementById('cam-img-1')?.naturalWidth > 0")
-    assert client.evaluate("document.querySelectorAll('.ev-item').length") == len(episode["events"])
-    assert "Failed" in client.evaluate("document.getElementById('meta-result').textContent")
-    client.evaluate("document.querySelector('.ev-item:last-child').click()")
-    client.wait("document.getElementById('cam-img-1').src.includes('059-head.jpg')")
-
-    assert client.evaluate("document.querySelectorAll('.traj-card').length") == len(recordings)
-    for replay in recordings[1:]:
-        run_id = replay["id"]
-        camera = replay["cameras"][1]
-        last_frame = f"{replay['frameSteps'][-1]:03}-{camera['key']}"
-        client.evaluate(f"document.querySelector('[data-run-id={run_id}]').click()")
-        assert client.evaluate("document.getElementById('cam-img-1').alt") == camera["label"]
-        client.evaluate("document.querySelector('.ev-item:last-child').click()")
-        client.wait(
-            f"document.getElementById('cam-img-1').src.includes('{last_frame}')"
-            " && document.getElementById('cam-img-1').naturalWidth > 0"
-        )
-        assert replay["outcome"]["label"] in client.evaluate(
-            "document.getElementById('meta-result').textContent"
-        )
-        client.evaluate("document.getElementById('open-video-btn').click()")
-        client.wait("document.getElementById('modal-video').readyState >= 1")
-        client.evaluate("document.getElementById('video-dialog').close()")
-        if replay.get("timeBase") == "simulation":
-            assert "sim" in client.evaluate("document.getElementById('time-readout').textContent")
-        if run_id == "prepare_coffee":
-            assert client.evaluate("document.querySelector('.token-card').hidden")
-
-    with subprocess.Popen(
-        [sys.executable, "-m", "robouse_rsi", "website", "--port", "0"],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL,
-        text=True,
-    ) as website:
-        try:
-            url = website.stdout.readline().strip().split()[-1]
-            client.evaluate(f"location.href = {json.dumps(url)}")
-            client.wait("document.querySelector('#benchmark-results tr') !== null")
-            client.evaluate("document.getElementById('benchmark-tab-robocasa').click()")
-            client.wait(
-                "document.getElementById('benchmark-name').textContent.includes('RoboCasa')"
-            )
-            client.evaluate("document.querySelector('#interface iframe').scrollIntoView()")
-            client.wait(
-                "document.querySelector('#interface iframe').contentDocument"
-                "?.getElementById('cam-img-1')?.naturalWidth > 0"
-            )
-            client.evaluate(
-                "document.querySelector('#interface iframe').contentDocument"
-                ".querySelector('.ev-item:last-child').click()"
-            )
-            client.wait(
-                "document.querySelector('#interface iframe').contentDocument"
-                ".getElementById('cam-img-1').src.includes('059-head.jpg')"
-            )
-        finally:
-            website.terminate()

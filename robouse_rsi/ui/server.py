@@ -15,7 +15,6 @@ from urllib.parse import parse_qs, urlsplit
 from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
 from robouse_rsi.ui.views.conversations import conversations
 from robouse_rsi.ui.views.presentation import EventPresentation
-from robouse_rsi.utils.paths import bundled_root
 
 STATIC = Path(__file__).with_name("static")
 VIEWER_FILES = {
@@ -74,13 +73,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
             if self.server.allow_editor_embedding
             else "'none'"
         )
-        # The packaged replay lays out its timeline and charts with inline styles.
-        styles = (
-            "'self' 'unsafe-inline'" if urlsplit(self.path).path.startswith("/demo/") else "'self'"
-        )
         self.send_header(
             "Content-Security-Policy",
-            f"default-src 'self'; img-src 'self' blob:; style-src {styles}; "
+            "default-src 'self'; img-src 'self' blob:; style-src 'self'; "
             f"script-src 'self'; object-src 'none'; frame-ancestors {ancestors}",
         )
         super().end_headers()
@@ -272,14 +267,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
         elif url.path == "/api/file":
             self.send_file(store.attachment(get("run", "."), get("path", "")))
-        elif url.path.startswith("/demo/"):
-            root = bundled_root() / "website/static/ui"
-            relative = url.path.removeprefix("/demo/") or "index.html"
-            path = (root / relative).resolve()
-            if path.is_relative_to(root.resolve()) and path.is_file():
-                self.send_file(path)
-            else:
-                self.json_response({"error": "Demo file not found"}, 404)
         elif url.path in VIEWER_ROUTES:
             self.send_file(VIEWER_ROUTES[url.path])
         else:

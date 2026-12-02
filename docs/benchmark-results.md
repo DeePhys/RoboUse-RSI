@@ -7,7 +7,7 @@
 
 The mean per-task success rate gives each task equal weight. Pooling the episodes gives more weight to tasks with more scored episodes. For RoboDojo, the pooled rate is 116 successes in 246 episodes (47.2%).
 
-For reproduction, look up the policy weights, planner backend, and environment version for each benchmark. The downloadable leaderboard also includes results for other methods. [Experiment configurations](validated-configurations.md) · [Leaderboard JSON](../website/static/benchmark-results.json)
+For reproduction, look up the policy weights, planner backend, and environment version for each benchmark. The downloadable leaderboard also includes results for other methods. [Experiment configurations](validated-configurations.md) · [Leaderboard JSON](results/benchmark-results.json)
 
 ## Publishing new results
 

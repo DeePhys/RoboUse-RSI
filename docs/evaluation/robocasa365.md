@@ -1,6 +1,6 @@
 # RoboCasa365 · Composite-Seen
 
-The leaderboard reports success rates for 16 kitchen tasks. A dash marks a task for which the method has no published result. The public records give percentages only, so the number of successes and scored episodes cannot be recovered from this table. [Leaderboard data](../../website/static/benchmark-results.json)
+The leaderboard reports success rates for 16 kitchen tasks. A dash marks a task for which the method has no published result. The public records give percentages only, so the number of successes and scored episodes cannot be recovered from this table. [Leaderboard data](../results/benchmark-results.json)
 
 ## Results by method
 
@@ -32,4 +32,4 @@ The leaderboard reports success rates for 16 kitchen tasks. A dash marks a task 
 | StoreLeftoversInBowl | 83.3% | 32% | 33.3% | 8% |
 | WashLettuce | 86.7% | 60% | 66.7% | 44% |
 
-To view a complete execution, replay HarnessVLA's call to OpenWAM on seed 12, which completes the coffee preparation process in 925 steps. When reproducing the leaderboard, use the 365 version of the task, assets, and scenario split. [Coffee preparation episode](../../website/static/ui/recordings/prepare_coffee/episode.json) · [Experiment configuration](../validated-configurations.md#robocasa365)
+To reproduce these results, use the RoboCasa365 tasks, assets, and scene split. [Experiment configuration](../validated-configurations.md#robocasa365)

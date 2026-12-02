@@ -8,7 +8,7 @@ To change a method’s prompts, history selection, or hyperparameters, start in 
 - Validate types, values, and required fields when reading configuration. For an unsupported operation, raise `NotImplementedError` with the capability name before causing side effects. Preserve the specific cause of missing dependencies, invalid parameters, and runtime failures.
 - The code that creates a process, thread, file, or service connection is responsible for closing it. When changing execution logic, cover partial failures, cancellation, and retries. Preserve the original execution result and environment score.
 - Model instructions define behavior. When changing prompts, defaults, output formats, or history selection, check the impact on callers and on existing recordings.
-- Store model weights, training demonstrations, full experiment directories, and test fixtures separately. Public website and viewer examples ship with the package as described in the [display data guide](website/README.md). For third-party adaptations, record the source, version, changes, and license. [Source records](docs/provenance/README.md)
+- Store model weights, training demonstrations, full experiment directories, and test fixtures separately. For third-party adaptations, record the source, version, changes, and license. [Source records](docs/provenance/README.md)
 
 ## Local checks
 
