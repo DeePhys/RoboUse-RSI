@@ -4,9 +4,9 @@ Select the directory to read YAML files from. Commands, experiment parameters, a
 
 | Table of Contents | Purpose | Use the entry |
 | --- | --- | --- |
-| [launch/](launch/README.md) | Save the complete CLI command, interpreter, and parameters | `robouse-rsi launch --config FILE` |
+| [launch/](launch/README.md) | Save the complete CLI command, interpreter, and parameters | `python -m robouse_rsi launch --config FILE` |
 | [experiments/](experiments/) | Agent, policy, or exploration settings used for the specified task | corresponding to the `--config` or RoboDojo's `--agent-config` |
-| [supervision/](supervision/) | Configure the Spotter's supervision model, history window, and intervention conditions in RoboDojo | `robouse-rsi serve robodojo --rollout supervised --reviewer-config FILE` |
+| [supervision/](supervision/) | Configure the Spotter's supervision model, history window, and intervention conditions in RoboDojo | `python -m robouse_rsi serve robodojo --rollout supervised --reviewer-config FILE` |
 | [training/](training/) | Specify the data, model, and training parameters for offline fine-tuning | `llamafactory-cli train FILE` |
 
 The [RoboDojo EMERGE launch recipe](launch/emerge_policy_robodojo.yaml) selects the task and references [component and service settings](experiments/emerge_policy_robodojo.yaml) through `agent_config`. Edit the corresponding method under [methods/](../methods/README.md) to change its workflow, components, or prompts.

@@ -8,8 +8,15 @@ from threading import get_ident
 from typing import Any
 
 from robouse_rsi.context.assembly.strategies import ContextStrategy
-from robouse_rsi.context.assembly.types import ContextRequest, Demonstration, ModelContext
-from robouse_rsi.context.memory.episode import EpisodeInteractionMemory, InteractionMemory
+from robouse_rsi.context.assembly.types import (
+    ContextRequest,
+    Demonstration,
+    ModelContext,
+)
+from robouse_rsi.context.memory.episode import (
+    EpisodeInteractionMemory,
+    InteractionMemory,
+)
 from robouse_rsi.core.ports import ActionPolicy, EnvironmentCodec
 from robouse_rsi.core.types import (
     ActionChunk,
@@ -17,10 +24,12 @@ from robouse_rsi.core.types import (
     ExecutionReceipt,
     Interaction,
     InterventionEvent,
+    MonitorResult,
 )
 from robouse_rsi.evaluation.detection.pipeline import MonitorInput, MonitorPipeline
 from robouse_rsi.execution.actions.environment import EnvironmentExecution
 from robouse_rsi.orchestration.recovery.planning.pipeline import (
+    InterventionDecision,
     InterventionPipeline,
     InterventionRequest,
 )
@@ -49,7 +58,9 @@ class EpisodeRunner:
         self.recorder = recorder
         if execution is None:
             if codec is None:
-                raise ValueError("Supply an execution component or an environment with its codec")
+                raise ValueError(
+                    "Supply an execution component or an environment with its codec"
+                )
             execution = EnvironmentExecution(environment, codec)
         elif environment is not None or codec is not None:
             raise ValueError("Choose either execution or environment/codec")
@@ -66,16 +77,19 @@ class EpisodeRunner:
         self.workflow = workflow if workflow is not None else EpisodeWorkflow()
         if self.workflow.context_kind != "episode":
             raise ValueError("EpisodeRunner requires an episode workflow")
-        self._owner, self._running = get_ident(), False
+        self._owner = get_ident()
+        self._running = False
         self._pending = None
         self._replans = 0
 
     @property
-    def environment(self):
+    def environment(self) -> Any:
+        """Return the native environment owned by the caller."""
         return self.execution.environment
 
     @property
-    def codec(self):
+    def codec(self) -> EnvironmentCodec:
+        """Return the adapter used to observe and execute against the environment."""
         return self.execution.codec
 
     def _call(self, category, operation, function, payload=None):
@@ -118,7 +132,10 @@ class EpisodeRunner:
 
     def _intervene(self, request):
         decision = self._call(
-            "runtime", "intervention.decide", lambda: self.intervention.handle(request), request
+            "runtime",
+            "intervention.decide",
+            lambda: self.intervention.handle(request),
+            request,
         )
         event = decision.event or InterventionEvent(
             "pipeline",
@@ -131,8 +148,12 @@ class EpisodeRunner:
         self.memory.append(
             Interaction(
                 request.observation,
-                ActionChunk((), source="intervention", execution_note=json.dumps(asdict(event))),
-                ExecutionReceipt(0, 0, "completed", final_step=request.observation.step),
+                ActionChunk(
+                    (), source="intervention", execution_note=json.dumps(asdict(event))
+                ),
+                ExecutionReceipt(
+                    0, 0, "completed", final_step=request.observation.step
+                ),
                 request.observation,
                 monitor_events=(request.trigger,),
                 intervention_events=(event,),
@@ -141,20 +162,23 @@ class EpisodeRunner:
         )
         return decision
 
-    def _check_active(self):
+    def _check_active(self) -> None:
         if not self._running or get_ident() != self._owner:
             raise RuntimeError("Episode execution requires its active owning thread")
 
-    def ended(self):
+    def ended(self) -> bool:
+        """Check the native termination condition on the active runner thread."""
         self._check_active()
         return self.execution.done()
 
-    def finish(self, status=None):
+    def finish(self, status: str | None = None) -> EpisodeResult:
+        """Read the environment verdict and attach an intervention status if supplied."""
         self._check_active()
         result = self.execution.result()
         return replace(result, status="intervention_" + status) if status else result
 
-    def propose(self):
+    def propose(self) -> ActionChunk:
+        """Build context from the current observation and ask the policy for one chunk."""
         self._check_active()
         if self._pending is not None:
             raise RuntimeError("Record pending execution before another proposal")
@@ -182,7 +206,13 @@ class EpisodeRunner:
             model_context,
         )
 
-    def check(self, phase, proposed, interaction=None):
+    def check(
+        self,
+        phase: str,
+        proposed: ActionChunk | None,
+        interaction: Interaction | None = None,
+    ) -> tuple[MonitorResult, ...]:
+        """Evaluate monitors against the proposal and any observed execution result."""
         self._check_active()
         request = MonitorInput(
             phase=phase,
@@ -192,13 +222,20 @@ class EpisodeRunner:
             history=self.memory.records(),
         )
         return self._call(
-            "runtime", "detection.evaluate", lambda: self.monitor.evaluate(request), request
+            "runtime",
+            "detection.evaluate",
+            lambda: self.monitor.evaluate(request),
+            request,
         )
 
-    def actionable(self, results):
+    def actionable(self, results: tuple[MonitorResult, ...]) -> MonitorResult | None:
+        """Select the highest-priority active monitor recommendation."""
         return self.monitor.actionable(results)
 
-    def intervene(self, trigger, proposed):
+    def intervene(
+        self, trigger: MonitorResult, proposed: ActionChunk | None
+    ) -> InterventionDecision:
+        """Choose a response to a monitor trigger and record the intervention in memory."""
         self._check_active()
         return self._intervene(
             InterventionRequest(
@@ -210,12 +247,20 @@ class EpisodeRunner:
             )
         )
 
-    def request_replan(self):
+    def request_replan(self) -> bool:
+        """Count a replan and report whether another proposal is allowed before execution."""
         self._check_active()
         self._replans += 1
         return self._replans < self.max_replans
 
-    def execute(self, proposed, *, monitor_events=(), provenance="agent"):
+    def execute(
+        self,
+        proposed: ActionChunk,
+        *,
+        monitor_events: tuple[MonitorResult, ...] = (),
+        provenance: str = "agent",
+    ) -> Interaction:
+        """Execute once and hold the resulting interaction for post-execution checks."""
         self._check_active()
         if self._pending is not None:
             raise RuntimeError("Record pending execution before another action")
@@ -237,7 +282,10 @@ class EpisodeRunner:
         )
         return self._pending
 
-    def record(self, interaction, post_results=()):
+    def record(
+        self, interaction: Interaction, post_results: tuple[MonitorResult, ...] = ()
+    ) -> None:
+        """Commit the pending interaction with its post-execution monitor results."""
         self._check_active()
         if interaction is not self._pending or interaction is None:
             raise ValueError("Only the pending interaction can be recorded once")
@@ -253,13 +301,22 @@ class EpisodeRunner:
                 "memory.appended",
                 data={
                     "interaction": replace(
-                        interaction, monitor_events=interaction.monitor_events + post_results
+                        interaction,
+                        monitor_events=interaction.monitor_events + post_results,
                     )
                 },
             )
         self._pending = None
 
     def run(self, **reset_options) -> EpisodeResult:
+        """Reset and run one episode on the owning thread.
+
+        Args:
+            **reset_options: Options forwarded to the environment on reset.
+
+        Returns:
+            The workflow result after all executed interactions have been recorded.
+        """
         if self._running or get_ident() != self._owner:
             raise RuntimeError("EpisodeRunner requires its idle owning thread")
         self._running = True
@@ -272,7 +329,9 @@ class EpisodeRunner:
                 lambda: self.execution.reset(**reset_options),
                 reset_options,
             )
-            self._observation = self._call("benchmark", "observe", self.execution.observe)
+            self._observation = self._call(
+                "benchmark", "observe", self.execution.observe
+            )
             self.memory.reset(maximum=self._observation.episode_step_limit)
             result = self.workflow.run(self)
             if self._pending is not None:
@@ -293,5 +352,7 @@ class EpisodeRunner:
                 self._running = False
                 if self.recorder is not None:
                     self.recorder.finish(
-                        reason, verdict=result, source="benchmark.result" if result else None
+                        reason,
+                        verdict=result,
+                        source="benchmark.result" if result else None,
                     )

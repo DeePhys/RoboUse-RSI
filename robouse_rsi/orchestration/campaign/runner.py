@@ -56,6 +56,8 @@ class ExplorationTrial:
 
 
 class CampaignRunner:
+    """Validate campaign stages, allocate trial directories, and track results and knowledge snapshots."""
+
     def __init__(
         self,
         config,

@@ -64,24 +64,24 @@ cmd_judge() {
   local gpus="0,1,2,3" dry=0
   while [ $# -gt 0 ]; do case "$1" in --gpus) need_value "$@"; gpus=$2; shift 2 ;; --dry-run) dry=1; shift ;; -h|--help) usage ;; *) die "unknown option $1" ;; esac; done
   if [ "$dry" = 1 ]; then
-    local g port=8300
-    for g in ${gpus//,/ }; do
+    local gpu_id port=8300
+    for gpu_id in ${gpus//,/ }; do
       port=$((port + 1))
-      printf 'CUDA_VISIBLE_DEVICES=%q %q serve %q --served-model-name qwen38 --port %q --max-model-len 131072 --max-num-seqs 64 --limit-mm-per-prompt %q --gpu-memory-utilization 0.70 --seed 0\n' "$g" "${VLLM_VENV:+$VLLM_VENV/bin/}vllm" "${QWEN_MODEL:-<QWEN_MODEL>}" "$port" '{"image":60,"video":2}'
+      printf 'CUDA_VISIBLE_DEVICES=%q %q serve %q --served-model-name qwen38 --port %q --max-model-len 131072 --max-num-seqs 64 --limit-mm-per-prompt %q --gpu-memory-utilization 0.70 --seed 0\n' "$gpu_id" "${VLLM_VENV:+$VLLM_VENV/bin/}vllm" "${QWEN_MODEL:-<QWEN_MODEL>}" "$port" '{"image":60,"video":2}'
     done
     return 0
   fi
   [ -n "${QWEN_MODEL:-}" ] || die "set QWEN_MODEL in environment/env.sh (path or HF id of Qwen3.8-27B-FP8)"
-  local vllm="${VLLM_VENV:+$VLLM_VENV/bin/}vllm" port=8300 ports="" g
+  local vllm="${VLLM_VENV:+$VLLM_VENV/bin/}vllm" port=8300 ports="" gpu_id
   mkdir -p logs
   local -a judge_pids=()
   trap 'for child in "${judge_pids[@]}"; do stop_child "$child"; done' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  for g in ${gpus//,/ }; do
+  for gpu_id in ${gpus//,/ }; do
     port=$((port + 1)); ports="${ports:+$ports,}$port"
-    echo "starting Qwen replica on GPU $g -> port $port (log: logs/qwen_$port.log)"
-    CUDA_VISIBLE_DEVICES=$g "$vllm" serve "$QWEN_MODEL" \
+    echo "starting Qwen replica on GPU $gpu_id -> port $port (log: logs/qwen_$port.log)"
+    CUDA_VISIBLE_DEVICES=$gpu_id "$vllm" serve "$QWEN_MODEL" \
       --served-model-name qwen38 --port "$port" \
       --max-model-len 131072 --max-num-seqs 64 \
       --limit-mm-per-prompt '{"image":60,"video":2}' \
@@ -89,18 +89,18 @@ cmd_judge() {
     judge_pids+=($!)
   done
   echo "waiting for the replicas to come up (this can take a few minutes) ..."
-  local p
-  for p in ${ports//,/ }; do
+  local replica_port
+  for replica_port in ${ports//,/ }; do
     local deadline=$((SECONDS + ${JUDGE_START_TIMEOUT:-600}))
-    until python3 -m robouse_rsi.cli.main health http "http://127.0.0.1:$p/v1/models"; do
+    until python3 -m robouse_rsi.cli.main health http "http://127.0.0.1:$replica_port/v1/models"; do
       for child in "${judge_pids[@]}"; do kill -0 "$child" 2>/dev/null || die "judge replica exited before ready"; done
       [ "$SECONDS" -lt "$deadline" ] || die "judge readiness timed out"
       sleep 2
     done
-    echo "  port $p ready"
+    echo "  port $replica_port ready"
   done
   echo "Qwen is up on ports $ports. Keep this terminal open; Ctrl-C stops all replicas."
-  [ "$ports" = "8301,8302,8303,8304" ] || echo "Before 'robouse-rsi supervise', export QWEN_PORTS=$ports"
+  [ "$ports" = "8301,8302,8303,8304" ] || echo "Before 'python -m robouse_rsi supervise', export QWEN_PORTS=$ports"
   local failed=0
   for child in "${judge_pids[@]}"; do wait "$child" || failed=1; done
   trap - EXIT INT TERM
@@ -259,9 +259,9 @@ cmd_run() {
       [ "$fam" != robotwin ] || smoke_episode=adjust_bottle:0:35
       printf "printf '%%s\\n' %q > %q\n" "$smoke_episode" "$qdir/episodes_$fam.txt"
     fi
-    local l; for l in $(seq 0 $((lanes - 1))); do
-      echo; echo "# lane $l (simulation port $((${SIM_PORT_BASE:-8450} + l)), GPU $((l % simgpus)))"
-      printf '%q ' env "${envs[@]}" "TARGET=$n" bash robouse_rsi/runtime/launch/supervision_lane.sh "$l"
+    local lane_index; for lane_index in $(seq 0 $((lanes - 1))); do
+      echo; echo "# lane $lane_index (simulation port $((${SIM_PORT_BASE:-8450} + lane_index)), GPU $((lane_index % simgpus)))"
+      printf '%q ' env "${envs[@]}" "TARGET=$n" bash robouse_rsi/runtime/launch/supervision_lane.sh "$lane_index"
       printf '\n'
     done
     return 0
@@ -298,12 +298,12 @@ cmd_run() {
   trap cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  local l
-  for l in $(seq 0 $((lanes - 1))); do
+  local lane_index
+  for lane_index in $(seq 0 $((lanes - 1))); do
     mkdir -p "$out"
-    env "${envs[@]}" TARGET="$n" bash robouse_rsi/runtime/launch/supervision_lane.sh "$l" > "$out/lane$l.out" 2>&1 &
+    env "${envs[@]}" TARGET="$n" bash robouse_rsi/runtime/launch/supervision_lane.sh "$lane_index" > "$out/lane$lane_index.out" 2>&1 &
     pids+=($!)
-    echo "  lane $l started (log: $out/lane$l.out, progress: $out/lane$l/driver.log)"
+    echo "  lane $lane_index started (log: $out/lane$lane_index.out, progress: $out/lane$lane_index/driver.log)"
     sleep 5
   done
   echo "running; Ctrl-C stops every lane. Progress: python3 -m robouse_rsi.cli.main summary $run"

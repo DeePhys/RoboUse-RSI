@@ -70,14 +70,19 @@ def _catalog(root):
                 "tasks": {
                     episode: data.get("task") for episode, data in source["datasets"].items()
                 },
-                "llm_samples": sum(d["llm_samples"] for d in source["datasets"].values()),
+                "llm_samples": sum(
+                    episode_dataset["llm_samples"]
+                    for episode_dataset in source["datasets"].values()
+                ),
                 "robot_frames": sum(
-                    r["frames"] for d in source["datasets"].values() for r in d["robot"]
+                    robot_segment["frames"]
+                    for episode_dataset in source["datasets"].values()
+                    for robot_segment in episode_dataset["robot"]
                 ),
                 "robot_instruction_frames": sum(
-                    r["frames"]
-                    for d in source["datasets"].values()
-                    for r in d.get("robot_instruction", [])
+                    robot_segment["frames"]
+                    for episode_dataset in source["datasets"].values()
+                    for robot_segment in episode_dataset.get("robot_instruction", [])
                 ),
             }
         )

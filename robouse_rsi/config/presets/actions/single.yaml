@@ -1,4 +1,4 @@
-# 单次归一化动作接口；数量、范围和类型仍由工具注册表严格校验。
+# Accept one normalized action. The tool registry validates the action count, ranges, and types.
 schema_version: 2
 execution:
   actions:

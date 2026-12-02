@@ -1063,32 +1063,44 @@ class RobotwinEnvService(
         while real holds read 0.25-0.48.
         """
         robot = self._require_env().robot
-        out: dict[str, Any] = {}
+        measurements: dict[str, Any] = {}
         for side in ("left", "right"):
             entity = getattr(robot, f"{side}_entity")
             qpos = np.asarray(entity.get_qpos(), dtype=np.float64)
             active = entity.get_active_joints()
-            arm = [float(qpos[active.index(j)]) for j in getattr(robot, f"{side}_arm_joints")]
+            arm = [
+                float(qpos[active.index(joint)]) for joint in getattr(robot, f"{side}_arm_joints")
+            ]
             base = getattr(robot, f"{side}_gripper")[0][0]
             try:
-                lo, hi = (
+                lower_limit, upper_limit = (
                     float(v)
                     for v in np.asarray(base.get_limits(), dtype=np.float64).reshape(-1)[:2]
                 )
-                if not (np.isfinite(lo) and np.isfinite(hi) and hi - lo > 1e-9):  # no usable limits
-                    lo, hi = (float(v) for v in getattr(robot, f"{side}_gripper_scale")[:2])
-                opening = (float(qpos[active.index(base)]) - lo) / (hi - lo)
+                if not (
+                    np.isfinite(lower_limit)
+                    and np.isfinite(upper_limit)
+                    and upper_limit - lower_limit > 1e-9
+                ):  # no usable limits
+                    lower_limit, upper_limit = (
+                        float(v) for v in getattr(robot, f"{side}_gripper_scale")[:2]
+                    )
+                opening = (float(qpos[active.index(base)]) - lower_limit) / (
+                    upper_limit - lower_limit
+                )
             except Exception:
                 opening = None
-            out[f"{side}_arm"] = arm
-            out[f"{side}_opening"] = None if opening is None else float(np.clip(opening, 0.0, 1.0))
-        return out
+            measurements[f"{side}_arm"] = arm
+            measurements[f"{side}_opening"] = (
+                None if opening is None else float(np.clip(opening, 0.0, 1.0))
+            )
+        return measurements
 
     def _proprio_state(self, obs: Mapping[str, Any] | None = None) -> dict[str, Any]:
         obs = obs if obs is not None else self._observation()
-        ja = obs.get("joint_action", {}) or {}
-        ep = obs.get("endpose", {}) or {}
-        vector = _to_list(ja.get("vector"))
+        joint_action = obs.get("joint_action", {}) or {}
+        end_poses = obs.get("endpose", {}) or {}
+        vector = _to_list(joint_action.get("vector"))
         measured: dict[str, Any] = {}
         try:
             measured = self._measured()
@@ -1096,19 +1108,21 @@ class RobotwinEnvService(
             measured = {}
         episode = self._episode or {}
         env = self._env
-        left_pose = _to_list(ep.get("left_endpose")) or None
-        right_pose = _to_list(ep.get("right_endpose")) or None
+        left_pose = _to_list(end_poses.get("left_endpose")) or None
+        right_pose = _to_list(end_poses.get("right_endpose")) or None
         return {
             # 14-dim [left_arm(6), left_grip(1), right_arm(6), right_grip(1)],
             # exactly the policy's input_state (drive targets + commanded grip).
             "joint_positions": vector,
-            "left_arm_joint_state": _to_list(ja.get("left_arm")),
-            "right_arm_joint_state": _to_list(ja.get("right_arm")),
+            "left_arm_joint_state": _to_list(joint_action.get("left_arm")),
+            "right_arm_joint_state": _to_list(joint_action.get("right_arm")),
             # Commanded 0..1 opening (1 = open), what the policy reads.
             "gripper": {
-                "left": float(ja["left_gripper"]) if ja.get("left_gripper") is not None else None,
-                "right": float(ja["right_gripper"])
-                if ja.get("right_gripper") is not None
+                "left": float(joint_action["left_gripper"])
+                if joint_action.get("left_gripper") is not None
+                else None,
+                "right": float(joint_action["right_gripper"])
+                if joint_action.get("right_gripper") is not None
                 else None,
             },
             # Simulated state (see _measured).
@@ -1438,11 +1452,14 @@ class RobotwinEnvService(
             end = self._proprio_state(end_obs)
             moved_cm: list[float | None] = []
             for side in ("left", "right"):
-                a, b = start.get(f"{side}_ee_pose"), end.get(f"{side}_ee_pose")
-                if a and b:
-                    d = float(np.linalg.norm(np.asarray(b[:3]) - np.asarray(a[:3]))) * 100.0
-                    self._travel_cm[side] += d
-                    moved_cm.append(round(d, 2))
+                start_pose, end_pose = start.get(f"{side}_ee_pose"), end.get(f"{side}_ee_pose")
+                if start_pose and end_pose:
+                    distance_cm = (
+                        float(np.linalg.norm(np.asarray(end_pose[:3]) - np.asarray(start_pose[:3])))
+                        * 100.0
+                    )
+                    self._travel_cm[side] += distance_cm
+                    moved_cm.append(round(distance_cm, 2))
                 else:
                     moved_cm.append(None)
             # Stall signal: last EXECUTED joint target vs simulated joints.
@@ -1450,27 +1467,53 @@ class RobotwinEnvService(
             track_err_arm = None
             grip_err = None
             if executed > 0:
-                want = np.asarray(actions[executed - 1], dtype=np.float64)
-                la, ra = (
+                target_action = np.asarray(actions[executed - 1], dtype=np.float64)
+                left_joints, right_joints = (
                     (end["measured_arm_joints"] or {}).get("left"),
                     (end["measured_arm_joints"] or {}).get("right"),
                 )
-                if la and ra and len(la) == 6 and len(ra) == 6:
-                    got = np.asarray(la + ra, dtype=np.float64)
+                if (
+                    left_joints
+                    and right_joints
+                    and len(left_joints) == 6
+                    and len(right_joints) == 6
+                ):
+                    measured_joints = np.asarray(left_joints + right_joints, dtype=np.float64)
                     track_err = round(
-                        float(np.max(np.abs(np.concatenate([want[0:6], want[7:13]]) - got))), 3
+                        float(
+                            np.max(
+                                np.abs(
+                                    np.concatenate([target_action[0:6], target_action[7:13]])
+                                    - measured_joints
+                                )
+                            )
+                        ),
+                        3,
                     )
                     # per arm [left, right]: with two arms the single max cannot say WHICH arm is held
                     # back (rtj12: screener blamed the left arm, judge the right, same number).
                     track_err_arm = [
-                        round(float(np.max(np.abs(want[0:6] - got[0:6]))), 3),
-                        round(float(np.max(np.abs(want[7:13] - got[6:12]))), 3),
+                        round(float(np.max(np.abs(target_action[0:6] - measured_joints[0:6]))), 3),
+                        round(
+                            float(np.max(np.abs(target_action[7:13] - measured_joints[6:12]))), 3
+                        ),
                     ]
-                op = end["opening"]
-                if op.get("left") is not None and op.get("right") is not None:
+                measured_openings = end["opening"]
+                if (
+                    measured_openings.get("left") is not None
+                    and measured_openings.get("right") is not None
+                ):
                     grip_err = [
-                        round(float(np.clip(want[6], 0, 1)) - float(op["left"]), 3),
-                        round(float(np.clip(want[13], 0, 1)) - float(op["right"]), 3),
+                        round(
+                            float(np.clip(target_action[6], 0, 1))
+                            - float(measured_openings["left"]),
+                            3,
+                        ),
+                        round(
+                            float(np.clip(target_action[13], 0, 1))
+                            - float(measured_openings["right"]),
+                            3,
+                        ),
                     ]
             opening = end["opening"]
             grip_cmd = end["gripper"]
@@ -1542,12 +1585,12 @@ class RobotwinEnvService(
             for side in ("left", "right"):
                 op_side = opening.get(side)
                 pose = end.get(f"{side}_ee_pose")
-                cmd = grip_cmd.get(side)
+                gripper_command = grip_cmd.get(side)
                 if op_side is None or pose is None:
                     continue
                 was_empty = self._empty_now.get(side, False)
                 now_empty = float(op_side) <= EMPTY_CLOSURE_NORM and (
-                    cmd is None or float(cmd) <= GRIP_CMD_SHUT
+                    gripper_command is None or float(gripper_command) <= GRIP_CMD_SHUT
                 )
                 self._empty_now[side] = now_empty
                 if now_empty and not was_empty:

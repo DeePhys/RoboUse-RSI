@@ -20,7 +20,9 @@ def run_from_options(args):
 
         prepared = prepare_method(args.config)
         if prepared.kind != "agent":
-            raise ValueError("Use robouse-rsi methods run for a recipe with learning stages")
+            raise ValueError(
+                "Use python -m robouse_rsi methods run for a recipe with learning stages"
+            )
         config = prepared.config
     definitions, bindings = validate_config(config)
     from robouse_rsi.runtime.launch.run_paths import configured_output
@@ -29,7 +31,9 @@ def run_from_options(args):
     workflow = builtin_workflows().build(config.get("method"), context_kind="agent")
     validate_workflow_capabilities(config, workflow)
     registry = builtin_registry()
-    if args.dry_run and any(s.adapter == "attached_benchmark" for s in definitions.values()):
+    if args.dry_run and any(
+        service_spec.adapter == "attached_benchmark" for service_spec in definitions.values()
+    ):
         from robouse_rsi.runtime.hosts.robodojo_agent import preview_adapter
 
         registry.register("attached_benchmark", preview_adapter)
@@ -132,8 +136,8 @@ def save_environment_artifacts(environment, services, config, episode):
             "timebase": "recorded_control_steps_not_wall_clock",
             "frames": [{"frame": 0, "control_step": 0}]
             + [
-                {"frame": i + 1, "control_step": t.get("step", i + 1)}
-                for i, t in enumerate(transitions)
+                {"frame": frame_index + 1, "control_step": transition.get("step", frame_index + 1)}
+                for frame_index, transition in enumerate(transitions)
             ],
         },
     )

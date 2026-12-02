@@ -469,6 +469,8 @@ class Stall:
 
 
 class Driver:
+    """Plan arm motions and track commanded and measured poses across environment steps."""
+
     def __init__(
         self,
         link: Link,
@@ -487,17 +489,12 @@ class Driver:
         self.start_pose = {arm: slide(first.arms[arm].flange, rig.grasp_reach) for arm in arms}
         self.command = {arm: first.arms[arm].joints.copy() for arm in arms}
         self.grip_goal = {arm: float(np.clip(first.arms[arm].gripper, 0.0, 1.0)) for arm in arms}
-        # per arm, the orientation its last motion went to (None: that of the pose it is in): the angles
-        # that name it (those asked for; after a half-turn, the folded ones its note gives), which fill
-        # in the angles a request leaves out, and its exact rotation, which a request that asks for no
-        # other angles keeps.  Folded angles lose the tilt: within 10 degrees of straight down they
-        # name a hand tilted the other way, up to 20 degrees off, unless pointing exactly down.
+        # Partial orientation requests inherit the previous target angles. An unchanged
+        # orientation reuses its exact rotation matrix because folded angles lose tilt.
         self.asked: dict[str, tuple[float, float, float] | None] = dict.fromkeys(arms)
         self.aim: dict[str, np.ndarray | None] = dict.fromkeys(arms)
-        # per arm: whether it holds what a close caught (set by a close that stopped on something,
-        # cleared by opening and by a reported slip: a closed, empty gripper pried open by a press
-        # reads like a hold, and R1 called 9 such presses "slipped out"), the lowest gripper reading
-        # since its last motion began, and whether its last motion ended BLOCKED
+        # A close that stops on an object marks a grasp. Opening or a detected slip
+        # clears it. A gripper reading alone can also indicate contact during a press.
         self.grasped = dict.fromkeys(arms, False)
         self.grip_low = {arm: float(first.arms[arm].gripper) for arm in arms}
         self.blocked = dict.fromkeys(arms, False)
@@ -596,17 +593,18 @@ class Driver:
         contact: bool = False,
         gentle: bool = False,
     ) -> Move:
-        """``things``: the measured Things, to say when the path goes into one (never a refusal).
-        ``gentle=True`` moves at the end pace all the way (ik.SPEEDS["v1"]) instead of ``self.speed``.
+        """Plan and optionally execute a move to a grasp pose.
 
-        The plan stops early when the arm stalls against something (see STOP_LAG_M) and when what it
-        carries slips out (see DROP_READING; not in the last DESCENT_M of a descent); such a move, one
-        that ends BLOCKED by more than RAISE_LAG_M, and a release that leaves the fingers on what they
-        held (see FREE_GAP_M) set ``Move.halt``.  A descent with the gripper open and empty held up by
-        more than OPEN_RAISE_LAG_M (but no more than RAISE_LAG_M) does not: the next close on that arm is
-        refused once (see SUSPECT_LAG_MM).  ``contact=True`` (a press, push or insertion meant to meet
-        resistance) turns all of that off and settles for the full SETTLE_ACTIONS.  A target only a
-        little too low for the fingertips to clear the table is raised (see CLEAR_RAISE_M)."""
+        Position starts at ``xyz`` or the current grasp point, then adds ``by``.
+        Omitted angles inherit the previous target. Measured solids in ``things``
+        provide path warnings. Gentle moves use the end-of-motion speed throughout.
+
+        A stall, a slip outside the final descent, a large endpoint error, or a
+        release that leaves the fingers on the object can set ``Move.halt``. For a
+        smaller blocked descent with an open, empty gripper, the next close is
+        refused once. Contact moves allow resistance and use all settling steps.
+        Targets just below fingertip clearance are raised to clear the table.
+        """
         arm = check_arm(arm)
         if path not in ("auto", "line", "swing"):
             raise MotionError(
@@ -1075,7 +1073,13 @@ class Driver:
                 and sol.pos_err <= NEAR_MISS_M
                 and sol.rot_err <= math.radians(NEAR_MISS_DEG)
             )
-            rank = (0 if sol.reached and sol.clear else 1 if near else 2, ik.travel(q_now, sol.q))
+            if sol.reached and sol.clear:
+                priority = 0
+            elif near:
+                priority = 1
+            else:
+                priority = 2
+            rank = (priority, ik.travel(q_now, sol.q))
             if best is None or rank < best[0]:
                 best = (rank, label, goal, sol)
         return best, found

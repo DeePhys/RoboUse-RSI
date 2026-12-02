@@ -1,1 +1,1 @@
-"""robouse_rsi.evaluation.runners package."""
+"""Benchmark evaluation, trajectory collection, and offline replay runners."""

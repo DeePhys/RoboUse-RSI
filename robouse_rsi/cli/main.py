@@ -87,7 +87,7 @@ LEGACY_COMMANDS = ("run", "policy", "judge", "summary")
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="robouse-rsi", description=__doc__)
+    parser = argparse.ArgumentParser(prog="python -m robouse_rsi", description=__doc__)
     parser.add_argument("command", choices=(*COMMANDS, *GROUPS, *LEGACY_COMMANDS))
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
@@ -96,7 +96,7 @@ def main(argv=None) -> int:
 
         return run(args.command, args.arguments)
     if args.command in GROUPS:
-        group = argparse.ArgumentParser(prog=f"robouse-rsi {args.command}")
+        group = argparse.ArgumentParser(prog=f"python -m robouse_rsi {args.command}")
         group.add_argument("operation", choices=GROUPS[args.command])
         group.add_argument("arguments", nargs=argparse.REMAINDER)
         selected = group.parse_args(args.arguments)

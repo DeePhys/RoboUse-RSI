@@ -31,7 +31,9 @@ def _boolean(mapping: Mapping[str, Any], *keys: str) -> bool | None:
     return None
 
 
-def _state(snapshot: Mapping[str, Any]) -> tuple[str, Mapping[str, Any], Mapping[str, Any]]:
+def _state(
+    snapshot: Mapping[str, Any],
+) -> tuple[str, Mapping[str, Any], Mapping[str, Any]]:
     nested = snapshot.get("task_state")
     state = nested if isinstance(nested, Mapping) else snapshot
     family = state.get("family", "")
@@ -52,7 +54,9 @@ def _clip01(value: float) -> float:
     return min(1.0, max(0.0, value))
 
 
-def _selected_joint_values(values: Mapping[str, Any], context: Mapping[str, Any]) -> list[float]:
+def _selected_joint_values(
+    values: Mapping[str, Any], context: Mapping[str, Any]
+) -> list[float]:
     keys: list[str] = []
     configured = context.get("progress_keys")
     if isinstance(configured, Sequence) and not isinstance(configured, (str, bytes)):
@@ -169,8 +173,13 @@ def _pnp_attempt(
 ) -> tuple[bool, str]:
     if _target_grasped(t8) is True and _target_grasped(t16) is False:
         return True, "target_grasped_at_t8_then_dropped_by_t16"
-    distances = [_number(snapshot.get("target_object_eef_distance")) for snapshot in (t0, t8, t16)]
-    apertures = [_number(snapshot.get("gripper_aperture")) for snapshot in (t0, t8, t16)]
+    distances = [
+        _number(snapshot.get("target_object_eef_distance"))
+        for snapshot in (t0, t8, t16)
+    ]
+    apertures = [
+        _number(snapshot.get("gripper_aperture")) for snapshot in (t0, t8, t16)
+    ]
     valid_distances = [value for value in distances if value is not None]
     valid_apertures = [value for value in apertures if value is not None]
     distance = _number(evidence.get("min_target_object_eef_distance"))
@@ -238,7 +247,13 @@ def evaluate_initial_failure(
     evidence = attempt_evidence or {}
     family = _state(t16)[0] or _state(t0)[0]
     if family == "pnp":
-        progress = {"t0": None, "t8": None, "t16": None, "gain_t0_t16": None, "delta_t8_t16": None}
+        progress = {
+            "t0": None,
+            "t8": None,
+            "t16": None,
+            "gain_t0_t16": None,
+            "delta_t8_t16": None,
+        }
         if _target_grasped(t16) is True:
             return _result(
                 phase="initial",
@@ -335,7 +350,13 @@ def evaluate_retry_recovery(
     evidence = attempt_evidence or {}
     family = _state(t16)[0] or _state(t0)[0]
     if family == "pnp":
-        progress = {"t0": None, "t8": None, "t16": None, "gain_t0_t16": None, "delta_t8_t16": None}
+        progress = {
+            "t0": None,
+            "t8": None,
+            "t16": None,
+            "gain_t0_t16": None,
+            "delta_t8_t16": None,
+        }
         if _target_grasped(t16) is True:
             return _result(
                 phase="retry",
@@ -415,7 +436,9 @@ def evaluate_retry_recovery(
         phase="retry",
         family=family,
         decision="retry_again" if failed_again else "wait",
-        reason="retry_progress_stalled_or_regressed" if failed_again else "retry_not_yet_decisive",
+        reason="retry_progress_stalled_or_regressed"
+        if failed_again
+        else "retry_not_yet_decisive",
         eligible=failed_again,
         recovered=False,
         progress=progress,

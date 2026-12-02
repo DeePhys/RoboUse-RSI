@@ -111,14 +111,14 @@ def run(args, *, preset, config, source, check):
     }
     environment.pop("PYTHONHOME", None)
     started = time.monotonic()
-    code = None
+    return_code = None
     error = None
     try:
         with (output / "diagnostics/simulator.log").open("w") as log:
             with owned_process(
                 command, cwd=PROJECT_ROOT, env=environment, stdout=log, stderr=log
             ) as process:
-                code = process.wait(timeout=config.max_wall_seconds + 300)
+                return_code = process.wait(timeout=config.max_wall_seconds + 300)
     except BaseException as exc:
         error = exc
         raise
@@ -127,24 +127,24 @@ def run(args, *, preset, config, source, check):
 
         attached = (output / "manifest.json").exists()
         recorder = ExperimentRecorder(output, config_data, attach=attached)
-        current = json.loads((output / "result.json").read_text())["execution"]["status"]
+        execution_status = json.loads((output / "result.json").read_text())["execution"]["status"]
         # Do not overwrite the child's final result or repeat its successful dataset export.
-        if not attached or current in {"running", "not_started"}:
-            ep = recorder.episode()
-            ep.event(
+        if not attached or execution_status in {"running", "not_started"}:
+            episode_recorder = recorder.episode()
+            episode_recorder.event(
                 "runtime",
                 "launch.failed",
-                data={"returncode": code, "error": type(error).__name__ if error else None},
+                data={"returncode": return_code, "error": type(error).__name__ if error else None},
             )
-            ep.finish("infrastructure_error")
+            episode_recorder.finish("infrastructure_error")
             recorder.finish("infrastructure_error")
         recorder.close()
     result = json.loads((output / "result.json").read_text())
     return {
         "output": str(output),
-        "returncode": code,
+        "returncode": return_code,
         "wall_seconds": time.monotonic() - started,
-        "completed": code == 0
+        "completed": return_code == 0
         and result["execution"]["status"] in {"completed", "budget_exhausted"},
         "result": result,
     }

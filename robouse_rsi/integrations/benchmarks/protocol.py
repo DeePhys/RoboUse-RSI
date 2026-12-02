@@ -19,6 +19,8 @@ class BenchmarkTools(Protocol):
 
 
 class BenchmarkSession:
+    """Own a native environment and its optional tools on the thread that created the session."""
+
     def __init__(
         self, name, environment, codec: EnvironmentCodec, *, tools: BenchmarkTools | None = None
     ):

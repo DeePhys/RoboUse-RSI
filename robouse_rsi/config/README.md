@@ -17,9 +17,9 @@
 For example, modify RoboICL's default history selection rule by editing [RoboICL components.yaml](../methods/robo_icl/components.yaml). Adjust the action block length for a single experiment directly to preview the startup parameters:
 
 ```bash
-robouse-rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --set action_horizon=20 --dry-run
+python -m robouse_rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --set action_horizon=20 --dry-run
 ```
 
 Model weights, demonstration trajectories, and experiment outputs are saved in an external asset directory. See [Environment Installation Guide](../../environment/README.md) for installing dependencies and third-party source code versions.
 
-When migrating an existing script, use `robouse-rsi` in the command line and `robouse_rsi` in Python imports. The entry points for custom plugins are `robouse_rsi.methods` and `robouse_rsi.trial_executors`.
+When migrating an existing script, use `python -m robouse_rsi` on the command line and `robouse_rsi` in Python imports. The entry points for custom plugins are `robouse_rsi.methods` and `robouse_rsi.trial_executors`.

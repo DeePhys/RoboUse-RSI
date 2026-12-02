@@ -45,6 +45,7 @@ def now():
 
 
 def task_result(verdict=None, source=None):
+    """Normalize the environment verdict, leaving success unknown for nonterminal episodes."""
     value = asdict(verdict) if is_dataclass(verdict) else dict(verdict or {})
     success = value.get("success")
     if (
@@ -274,17 +275,16 @@ class ExperimentRecorder:
         return episode
 
     def finish(self, reason, *, metrics=None):
+        """Aggregate episode results. Success stays unknown until one succeeds or all have failed."""
         episodes = []
         for path in sorted((self.root / "episodes").glob("*/result.json")):
             episodes.append(json.loads(path.read_text()))
         successes = [r["task"]["success"] for r in episodes]
-        success = (
-            True
-            if True in successes
-            else False
-            if successes and all(v is False for v in successes)
-            else None
-        )
+        success = None
+        if True in successes:
+            success = True
+        elif successes and all(value is False for value in successes):
+            success = False
         value = {
             "schema_version": SCHEMA_VERSION,
             "run_id": self.manifest["run_id"],
@@ -363,6 +363,8 @@ class ExperimentRecorder:
 
 
 class EpisodeRecorder:
+    """Record calls, observations, and the environment verdict for one episode of a run."""
+
     def __init__(self, experiment, episode_id):
         self.experiment, self.episode_id = experiment, episode_id
         self.directory = experiment.root / "episodes" / episode_id
@@ -478,6 +480,7 @@ class EpisodeRecorder:
             return result
 
     def metrics(self):
+        """Count calls and failures by category and aggregate the usage reported in episode events."""
         totals = {}
         rows = read_episode_events(
             self.directory, storage=self.experiment.manifest["recording"].get("storage")
@@ -490,28 +493,22 @@ class EpisodeRecorder:
         return totals
 
     def finish(self, reason, *, verdict=None, source=None, metrics=None):
+        """Write the episode result. Explicit metrics take precedence over recorded metrics and steps."""
+        task = task_result(verdict, source)
+        encoded_task = self.experiment.encode(task)
+        episode_metrics = self.metrics()
+        step_source = task["details"] if is_dataclass(verdict) else verdict
+        if step_source is not None and "steps" in step_source:
+            episode_metrics["control_steps"] = step_source.get("steps")
+        episode_metrics.update(metrics or {})
+
         value = {
             "schema_version": SCHEMA_VERSION,
             "run_id": self.experiment.manifest["run_id"],
             "episode_id": self.episode_id,
             "execution": {"status": execution_status(reason), "reason": reason},
-            "task": self.experiment.encode(task_result(verdict, source)),
-            "metrics": self.experiment.encode(
-                {
-                    **self.metrics(),
-                    **(
-                        {
-                            "control_steps": (
-                                asdict(verdict) if is_dataclass(verdict) else verdict
-                            ).get("steps")
-                        }
-                        if verdict is not None
-                        and "steps" in (asdict(verdict) if is_dataclass(verdict) else verdict)
-                        else {}
-                    ),
-                    **(metrics or {}),
-                }
-            ),
+            "task": encoded_task,
+            "metrics": self.experiment.encode(episode_metrics),
             "updated_at": now(),
         }
         with self.experiment.locked():

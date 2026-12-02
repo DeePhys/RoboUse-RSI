@@ -48,7 +48,9 @@ def run_recorded_evaluation(function, cfg, *, client, **kwargs):
     The native driver's result dictionary is returned unchanged to its caller.
     """
     recording = ExperimentRecorder(
-        cfg.output_dir, asdict(cfg), mode=os.environ.get("ROBOUSE_RSI_RECORDING_MODE", "standard")
+        cfg.output_dir,
+        asdict(cfg),
+        mode=os.environ.get("ROBOUSE_RSI_RECORDING_MODE", "standard"),
     )
     product_root = recording.root / "products" / "native"
     product_root.mkdir(parents=True, exist_ok=True)
@@ -56,13 +58,14 @@ def run_recorded_evaluation(function, cfg, *, client, **kwargs):
     factory = kwargs.pop(
         "env_factory", inspect.signature(function).parameters["env_factory"].default
     )
-    active = [None]
+    active_episode = None
     episodes = []
 
     def create(*args, **settings):
+        nonlocal active_episode
         episode = recording.episode(f"episode_{len(episodes):03d}", metadata=settings)
         episodes.append(episode)
-        active[0] = episode
+        active_episode = episode
         env = factory(*args, **settings)
         return RecordedObject(
             env,
@@ -73,26 +76,36 @@ def run_recorded_evaluation(function, cfg, *, client, **kwargs):
         )
 
     policy = RecordedObject(
-        client, lambda: active[0], "policy", {"infer", "predict_actions", "reset"}, "executor"
+        client,
+        lambda: active_episode,
+        "policy",
+        {"infer", "predict_actions", "reset"},
+        "executor",
     )
     reason = "error"
     try:
         result = function(local_cfg, client=policy, env_factory=create, **kwargs)
         for episode, verdict in zip(episodes, result.get("episodes", [])):
-            episode.event("benchmark", "result.received", data={"native_result": verdict})
+            episode.event(
+                "benchmark", "result.received", data={"native_result": verdict}
+            )
             episode.finish(
                 "completed",
                 verdict=verdict,
                 source="native_evaluator",
-                metrics={"control_steps": verdict.get("episode_length", verdict.get("steps"))},
+                metrics={
+                    "control_steps": verdict.get("episode_length", verdict.get("steps"))
+                },
             )
         reason = "completed" if result.get("complete", False) else "incomplete"
         return result
     except BaseException as exc:
         reason = "interrupted" if isinstance(exc, KeyboardInterrupt) else "error"
-        if active[0] is not None:
-            active[0].event("runtime", "execution.failed", data={"error_type": type(exc).__name__})
-            active[0].finish(reason)
+        if active_episode is not None:
+            active_episode.event(
+                "runtime", "execution.failed", data={"error_type": type(exc).__name__}
+            )
+            active_episode.finish(reason)
         raise
     finally:
         for path in list(product_root.rglob("*.mp4")):

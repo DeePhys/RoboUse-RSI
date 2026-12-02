@@ -380,8 +380,7 @@ def test_claude_reply_and_history():
 
 
 def test_chinese_empty_account_waits_only_on_claude():
-    """The Claude relays say "预扣费额度失败" when the account is empty: the Claude gateway waits and
-    retries; the chat-completions gateway keeps treating such a 403 as a refusal, as before."""
+    """The Claude gateway retries a Chinese quota error. The chat-completions gateway treats the 403 as a refusal."""
     fake = FakeGateway()
     claude = llm.AnthropicGateway(fake.url, "k", "claude-opus-5-5")
     chat = llm.Gateway(fake.url, "k", "m")

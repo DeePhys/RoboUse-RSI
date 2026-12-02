@@ -1,4 +1,4 @@
-# LIBERO 解析原语的共享接口：描述、参数约束及副作用。
+# Shared interface definitions for LIBERO control primitives, including argument constraints and side effects.
 schema_version: 2
 execution:
   service_tools:

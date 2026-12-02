@@ -147,7 +147,7 @@ class RoboCasaObservationMixin:
     def harness_read_state_privileged(self) -> dict[str, Any]:
         """HARNESS ONLY: proprio state PLUS the oracle block.
 
-        Never routed through ``robouse-rsi tools``. This is the scoring read the paired
+        Never routed through ``python -m robouse_rsi tools``. This is the scoring read the paired
         trial needs (did the intervention move the object? was it grasped?), and
         it is logged like every other call so a privileged read always leaves a
         trace in the audit trail.
@@ -297,7 +297,7 @@ class RoboCasaObservationMixin:
 
         HARNESS-ONLY, and not because it is privileged -- it is not. A model that
         can unproject a whole grid in one call is doing dense reconstruction, not
-        the point-and-ask a VLM does; ``robouse-rsi tools`` exposes only single-pixel
+        the point-and-ask a VLM does; ``python -m robouse_rsi tools`` exposes only single-pixel
         ``unproject`` so that exploration costs a look per point.
         """
         size = int(self._render_size)

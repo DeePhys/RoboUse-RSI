@@ -1,4 +1,4 @@
-# Runner 后端配置。工作流见 settings.yaml，算法组件见 components.yaml。
+# Runner backend settings. See settings.yaml for the workflow and components.yaml for component definitions.
 services:
   model:
     adapter: codex_structured

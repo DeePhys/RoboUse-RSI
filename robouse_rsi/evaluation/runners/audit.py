@@ -5,7 +5,12 @@ from pathlib import Path
 
 from robouse_rsi.config.services import parse_services
 from robouse_rsi.context.assembly.posthoc import audit_payload
-from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
+from robouse_rsi.runtime.services import (
+    RoleBinding,
+    ServiceRuntime,
+    ServiceSpec,
+    builtin_registry,
+)
 from robouse_rsi.runtime.services.generation import generate_structured
 
 
@@ -18,7 +23,9 @@ def audit(batch, *, model="gpt-6-astra", reviewer_config=None, reviewer=None):
     root = Path(batch).resolve()
     evidence = root / "trajectory/supervision/observations"
     observations = [json.loads(p.read_text()) for p in sorted(evidence.glob("*.json"))]
-    unified = root if (root / "manifest.json").exists() else root / "trajectory/supervision"
+    unified = (
+        root if (root / "manifest.json").exists() else root / "trajectory/supervision"
+    )
     if (unified / "manifest.json").exists():
         from robouse_rsi.evaluation.records.experiments import events
 
@@ -41,7 +48,9 @@ def audit(batch, *, model="gpt-6-astra", reviewer_config=None, reviewer=None):
         return result
 
     if reviewer is not None:
-        return review(lambda payload, **options: reviewer.decide(payload, **options).result)
+        return review(
+            lambda payload, **options: reviewer.decide(payload, **options).result
+        )
     if reviewer_config is None:
         definitions = {"review": ServiceSpec("codex_structured", {"model": model})}
         bindings = {"judge": RoleBinding("review", ("generate",), {"effort": "xhigh"})}
@@ -49,7 +58,9 @@ def audit(batch, *, model="gpt-6-astra", reviewer_config=None, reviewer=None):
         config = json.loads(Path(reviewer_config).read_text())
         definitions, bindings = parse_services(config["services"], config["bindings"])
         if "judge" not in bindings or "generate" not in bindings["judge"].operations:
-            raise ValueError("Post-hoc review requires a judge binding supporting generate")
+            raise ValueError(
+                "Post-hoc review requires a judge binding supporting generate"
+            )
     with ServiceRuntime(definitions, bindings, builtin_registry()) as services:
         return review(
             lambda payload, **options: generate_structured(

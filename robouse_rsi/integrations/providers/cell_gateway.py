@@ -308,8 +308,10 @@ def _out_of_credit(problem: str | None) -> bool:
 
 
 def _claude_out_of_credit(problem: str | None) -> bool:
-    """The Claude gateways (new-api relays) also report an empty account in Chinese: "预扣费额度失败"
-    (``_whole`` passes the body on as ASCII JSON, so the word may come escaped)."""
+    """Match Chinese quota errors from Claude relays in plain or JSON-escaped text.
+
+    ``_whole`` serializes the response as ASCII JSON, which escapes the Chinese characters.
+    """
     text = problem or ""
     return _out_of_credit(text) or "额度" in text or "\\u989d\\u5ea6" in text
 

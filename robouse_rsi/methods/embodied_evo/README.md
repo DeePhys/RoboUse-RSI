@@ -9,8 +9,8 @@
 The default [settings.yaml](settings.yaml) is the short Playground configuration for LIBERO spatial task 0, requiring corresponding simulation assets and a vision-language model service. Set the service in [runtime.yaml](runtime.yaml) and select the knowledge directory and budget in [components.yaml](components.yaml).
 
 ```bash
-robouse-rsi methods run embodied_evo --dry-run
-robouse-rsi methods run embodied_evo
+python -m robouse_rsi methods run embodied_evo --dry-run
+python -m robouse_rsi methods run embodied_evo
 ```
 
 Preview does not start the environment or model; actual execution requires the [environment](../../../environment/README.md) to be fully prepared. RoboDojo uses the attached host configuration embodied_evo.robodojo.example.json (external resource `robouse_rsi/config/embodied_evo.robodojo.example.json`), which is used to start `serve robodojo --rollout agent` via a matching simulator interpreter, rather than running the attached configuration as an independent environment.
@@ -49,7 +49,7 @@ Knowledge snapshots do not carry variables, model history, or physical state fro
 After setting `ROBOUSE_RSI_ASSETS`, you can preview multi-stage configurations from external assets:
 
 ```bash
-robouse-rsi campaign --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/embodied_evo.campaign.yaml" --dry-run
+python -m robouse_rsi campaign --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/embodied_evo.campaign.yaml" --dry-run
 ```
 
 After preparing the scene and service, remove --dry-run. Stage settings and output directory refer to [Research Workflow](../../../docs/research-workflows.md).

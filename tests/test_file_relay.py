@@ -121,3 +121,51 @@ def test_wrong_response_is_not_accepted(tmp_path):
         adapter.call(
             "generate", {"prompt": "probe", "schema": {}}, {}, SimpleNamespace(role="planner")
         )
+
+
+def test_worker_claims_only_unhandled_requests_within_budget(tmp_path):
+    from robouse_rsi.core.services import AdapterRegistry, BaseAdapter
+    from robouse_rsi.runtime.services.file_relay import serve_exchange
+
+    class UnreachableProvider(BaseAdapter):
+        operations = frozenset({"generate"})
+
+        def call(self, *args, **kwargs):
+            pytest.fail("An expired request reached the provider")
+
+    registry = AdapterRegistry()
+    registry.register("test", lambda spec: UnreachableProvider())
+    config = {
+        "directory": str(tmp_path),
+        "services": {"m": {"adapter": "test"}},
+        "bindings": {"model": {"service": "m", "operation": "generate"}},
+        "max_requests": 1,
+    }
+
+    session = tmp_path / "session-test"
+    session.mkdir()
+    for number in range(1, 6):
+        request_id = f"call-{number:06d}"
+        (session / f"{request_id}.request.json").write_text(
+            json.dumps({"id": request_id, "deadline": 0, "role": "planner", "payload": {}})
+        )
+    existing_response = session / "call-000001.response.json"
+    existing_response.write_text('{"result": "previous"}')
+    (session / "call-000002.cancel").touch()
+    (session / "call-000003.claim").touch()
+
+    assert serve_exchange(config, registry=registry) == {"requests": 1}
+    assert existing_response.read_text() == '{"result": "previous"}'
+    assert sorted(p.name for p in session.glob("*.claim")) == [
+        "call-000003.claim",
+        "call-000004.claim",
+    ]
+    assert sorted(p.name for p in session.glob("*.response.json")) == [
+        "call-000001.response.json",
+        "call-000004.response.json",
+    ]
+    assert json.loads((session / "call-000004.response.json").read_text()) == {
+        "id": "call-000004",
+        "error": "TimeoutError: Request expired before dispatch",
+        "evidence": [],
+    }

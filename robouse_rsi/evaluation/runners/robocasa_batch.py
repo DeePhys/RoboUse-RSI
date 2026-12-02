@@ -24,16 +24,22 @@ from robouse_rsi.utils.random import seed_everywhere
 
 
 class InferenceClient(Protocol):
+    """Predict a policy response from camera observations and a task instruction."""
+
     def infer(
         self,
         observation: Mapping[str, np.ndarray],
         task_description: str,
         **kwargs: Any,
-    ) -> Any: ...
+    ) -> Any:
+        """Return the policy response for the current observation and instruction."""
+        ...
 
 
 @dataclass(frozen=True)
 class RemoteEvalConfig:
+    """Configure the scene, query horizon, executed prefix, and output of a rollout batch."""
+
     task_name: str
     seed: int
     num_trials_per_task: int
@@ -58,6 +64,8 @@ class RemoteEvalConfig:
 
 @dataclass
 class EpisodeResult:
+    """Record the native verdict, executed episode length, seed, and policy query count."""
+
     episode_index: int
     task_description: str
     success: bool
@@ -68,6 +76,8 @@ class EpisodeResult:
 
 @dataclass
 class EpisodeArtifacts:
+    """Pair an episode result with camera frames and optional predicted views for video export."""
+
     result: EpisodeResult
     primary_images: list[np.ndarray]
     secondary_images: list[np.ndarray]
@@ -76,6 +86,7 @@ class EpisodeArtifacts:
 
 
 def validate_config(cfg: RemoteEvalConfig) -> None:
+    """Validate the task, action horizons, and constraints of the remote inference protocol."""
     if cfg.task_name not in TASK_MAX_STEPS:
         raise ValueError(f"unsupported official RoboCasa task: {cfg.task_name!r}")
     if cfg.num_trials_per_task < 1:
@@ -94,13 +105,17 @@ def validate_config(cfg: RemoteEvalConfig) -> None:
         raise ValueError("run_id is empty or too long for auditable RPC request IDs")
 
 
-def _target_object_eef_distance(env: Any, observation: Mapping[str, np.ndarray]) -> float:
+def _target_object_eef_distance(
+    env: Any, observation: Mapping[str, np.ndarray]
+) -> float:
     body_ids = getattr(env, "obj_body_id", {})
     if not isinstance(body_ids, Mapping) or "obj" not in body_ids:
         return float("inf")
     eef_position = np.asarray(observation["proprio"], dtype=np.float64)[2:5]
     try:
-        object_position = np.asarray(env.sim.data.body_xpos[int(body_ids["obj"])], dtype=np.float64)
+        object_position = np.asarray(
+            env.sim.data.body_xpos[int(body_ids["obj"])], dtype=np.float64
+        )
     except (AttributeError, IndexError, TypeError, ValueError):
         return float("inf")
     return float(np.linalg.norm(object_position - eef_position))
@@ -165,13 +180,27 @@ def run_batch(
     cfg: RemoteEvalConfig,
     *,
     run_episode: Callable[
-        [RemoteEvalConfig, Any, str, InferenceClient, int, TextIO, TextIO], EpisodeArtifacts
+        [RemoteEvalConfig, Any, str, InferenceClient, int, TextIO, TextIO],
+        EpisodeArtifacts,
     ],
     client: InferenceClient,
     env_factory: Callable[..., Any] = create_robocasa_env,
     video_saver: Callable[..., Any] | None = None,
     future_video_saver: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
+    """Run independent episodes and write their records, videos, and aggregate result.
+
+    Args:
+        cfg: Scene, policy query, and output settings shared by the episodes.
+        run_episode: Collector called with a reset environment and its sampled instruction.
+        client: Policy client shared across episodes.
+        env_factory: Creates the environment that the batch closes after each episode.
+        video_saver: Writer for observed frames. Defaults to the RoboCasa video helper.
+        future_video_saver: Writer for videos that include predicted views.
+
+    Returns:
+        The aggregate result with per-episode verdicts and counts.
+    """
     validate_config(cfg)
     seed_everywhere(cfg.seed)
     if video_saver is None or future_video_saver is None:
@@ -181,9 +210,13 @@ def run_batch(
                 save_rollout_video_with_future_image_predictions,
             )
         except ImportError as exc:
-            raise RuntimeError("official RoboCasa video helpers are unavailable") from exc
+            raise RuntimeError(
+                "official RoboCasa video helpers are unavailable"
+            ) from exc
         video_saver = video_saver or save_rollout_video
-        future_video_saver = future_video_saver or save_rollout_video_with_future_image_predictions
+        future_video_saver = (
+            future_video_saver or save_rollout_video_with_future_image_predictions
+        )
 
     cfg.output_dir.mkdir(parents=True, exist_ok=True)
     rollout_dir = cfg.output_dir / "rollout_data" / f"{cfg.task_name}--{cfg.run_id}"
@@ -192,8 +225,12 @@ def run_batch(
     episodes: list[EpisodeResult] = []
 
     with (
-        (cfg.output_dir / "eval.log").open("a", encoding="utf-8", buffering=1) as log_file,
-        (cfg.output_dir / "queries.jsonl").open("a", encoding="utf-8", buffering=1) as query_log,
+        (cfg.output_dir / "eval.log").open(
+            "a", encoding="utf-8", buffering=1
+        ) as log_file,
+        (cfg.output_dir / "queries.jsonl").open(
+            "a", encoding="utf-8", buffering=1
+        ) as query_log,
     ):
         for episode_idx in range(cfg.num_trials_per_task):
             environment_seed = (cfg.seed + episode_idx) * 256
@@ -234,7 +271,9 @@ def run_batch(
             atomic_write_json(result_path, partial)
             log_file.write(f"Success: {episodes[-1].success}\n")
             log_file.write(f"# episodes completed so far: {len(episodes)}\n")
-            log_file.write(f"# successes: {successes} ({successes / len(episodes) * 100:.1f}%)\n")
+            log_file.write(
+                f"# successes: {successes} ({successes / len(episodes) * 100:.1f}%)\n"
+            )
 
     result = _result_document(cfg, episodes, complete=True)
     atomic_write_json(result_path, result)
@@ -270,7 +309,8 @@ def _default_run_id(task_name: str, seed: int) -> str:
     return f"{task_slug}-seed{seed}-{stamp}-{digest}"
 
 
-def run_batch_from_options(args, run_evaluation):
+def run_batch_from_options(args, run_evaluation: Callable) -> int:
+    """Build the batch configuration, check server health, and run the recorded evaluation."""
     run_id = args.run_id or _default_run_id(args.task_name, args.seed)
     cfg = RemoteEvalConfig(
         task_name=args.task_name,

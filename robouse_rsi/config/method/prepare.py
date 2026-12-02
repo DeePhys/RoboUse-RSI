@@ -13,6 +13,8 @@ from robouse_rsi.utils.plugins import load_factory
 
 @dataclass(frozen=True)
 class PreparedMethod:
+    """Resolved runner command and configuration produced from a method recipe."""
+
     kind: str
     command: tuple[str, ...]
     config_option: str
@@ -21,6 +23,7 @@ class PreparedMethod:
 
 
 def prepare_method(path):
+    """Resolve the recipe, validate its runner, and prepare paths relative to the source configuration."""
     from robouse_rsi.config.method.composition import compile_composition
 
     recipe, composition = compile_composition(_load_method(path))

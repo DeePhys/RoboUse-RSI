@@ -30,7 +30,10 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
         required.append("robouse_rsi/config/prompts/BRIEF_RT.md")
     if environment.get("SCREEN", "1") == "1":
         required.append("robouse_rsi/cli/commands/supervision.py")
-    checks = [{"path": str(root / p), "ok": (root / p).is_file()} for p in required]
+    checks = [
+        {"path": str(root / required_path), "ok": (root / required_path).is_file()}
+        for required_path in required
+    ]
     if environment.get("SCREEN", "1") == "1":
         screener = (
             Path(environment.get("SCREENER_DIR") or root / "robouse_rsi/evaluation/detection")

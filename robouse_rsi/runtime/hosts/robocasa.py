@@ -10,8 +10,8 @@ on the creating thread through MainThreadServeMixin because MuJoCo's EGL context
 is thread-bound. Transport lives in robouse_rsi.integrations.transport.http_rpc.
 
 Environment construction uses PandaMobile, the recorded layout and object split,
-and the shared recovery replay helpers. Model-facing commands use ``robouse-rsi tools``;
-privileged scoring, failure generation and episode control use ``robouse-rsi harness``.
+and the shared recovery replay helpers. Model-facing commands use ``python -m robouse_rsi tools``;
+privileged scoring, failure generation and episode control use ``python -m robouse_rsi harness``.
 The service enforces this boundary while a model holds control.
 
 Model observations contain proprioception and camera evidence. Object positions,
@@ -424,9 +424,11 @@ class RecoveryEnvService(
             return str(self._restored.task)
         if self._failure is not None:
             return str(self._failure.task)
-        ep = getattr(self, "_episode", None)
-        if ep and ep.get("task"):  # harness_episode_begin path sets only _episode
-            return str(ep["task"])
+        episode_state = getattr(self, "_episode", None)
+        if episode_state and episode_state.get(
+            "task"
+        ):  # harness_episode_begin path sets only _episode
+            return str(episode_state["task"])
         raise RuntimeError("no state loaded: call make_failure or restore_snapshot")
 
     def _origin_timestep(self) -> int:
@@ -508,11 +510,13 @@ class RecoveryEnvService(
 
     def _episode_steps_left(self) -> int | None:
         """Steps left on the episode's clock (the budget harness_advance enforces); None without one."""
-        ep = self._episode
-        if not ep:
+        episode_state = self._episode
+        if not episode_state:
             return None
-        budget = int(ep.get("max_steps") or self._task_max_steps(str(ep["task"])))
-        return budget - int(ep["failure_committed_timestep"])
+        budget = int(
+            episode_state.get("max_steps") or self._task_max_steps(str(episode_state["task"]))
+        )
+        return budget - int(episode_state["failure_committed_timestep"])
 
     def _raw_step(self, flat_action: np.ndarray) -> Any:
         """Step the env with an ALREADY env-dimensioned action, keeping caches.
@@ -528,10 +532,10 @@ class RecoveryEnvService(
         if charge:
             left = self._episode_steps_left()
             if left is not None and left <= 0:
-                ep = self._episode
+                episode_state = self._episode
                 raise EpisodeStepBudgetExhausted(
-                    f"the episode's step budget is used up ({int(ep['failure_committed_timestep'])} of "
-                    f"{int(ep['failure_committed_timestep']) + left} steps, your own moves included); "
+                    f"the episode's step budget is used up ({int(episode_state['failure_committed_timestep'])} of "
+                    f"{int(episode_state['failure_committed_timestep']) + left} steps, your own moves included); "
                     "nothing more can run in this episode"
                 )
         cap = getattr(self, "_aim_cap_at", None)
@@ -549,21 +553,23 @@ class RecoveryEnvService(
             raw = self._raw_obs  # re-rendered (same simulator state; only the images changed)
         self._step_count += 1
         if charge:
-            ep = self._episode
-            ep["failure_committed_timestep"] = int(ep["failure_committed_timestep"]) + 1
+            episode_state = self._episode
+            episode_state["failure_committed_timestep"] = (
+                int(episode_state["failure_committed_timestep"]) + 1
+            )
             # harness_advance keeps these two equal at the end of every call; so does this.
-            self._failure_origin_timestep = int(ep["failure_committed_timestep"])
+            self._failure_origin_timestep = int(episode_state["failure_committed_timestep"])
         return raw
 
     # render guard glue (benchmark/render_guard.py)
     def _guard_meta(self) -> dict[str, Any]:
-        ep = self._episode or {}
+        episode_state = self._episode or {}
         return {
-            "episode": f"{ep.get('task')}:{ep.get('seed')}:{ep.get('episode_index')}"
-            if ep
+            "episode": f"{episode_state.get('task')}:{episode_state.get('seed')}:{episode_state.get('episode_index')}"
+            if episode_state
             else None,
-            "t": int(ep.get("failure_committed_timestep", self._step_count))
-            if ep
+            "t": int(episode_state.get("failure_committed_timestep", self._step_count))
+            if episode_state
             else int(self._step_count),
         }
 
@@ -935,15 +941,15 @@ class RecoveryEnvService(
         self._charge_clock = self._episode is not None
         from robouse_rsi.evaluation.recovery import failure as ff
 
-        ep = self._episode or {}
+        episode_state = self._episode or {}
         try:
             self._window_snapshot = {
                 "action": "window_open",
                 "snapshot": ff.capture(
                     self._require_env(),
                     self._cfg,
-                    task=str(ep.get("task", "")),
-                    instruction=str(ep.get("instruction", "")),
+                    task=str(episode_state.get("task", "")),
+                    instruction=str(episode_state.get("instruction", "")),
                     object_name=None,
                     mode="reset",
                     detail={"action": "window_open"},
@@ -1326,7 +1332,7 @@ class RecoveryEnvService(
     #     run_episode_to_failure(...)        -> snapshot at the failure
     #     resume_episode()                   -> CONTROL: success with no help
     #     reset_to_failure()                 -> rewind to the same instant
-    #     <explorer uses robouse-rsi tools>      -> TREATMENT
+    #     <explorer uses python -m robouse_rsi tools>      -> TREATMENT
     #     resume_episode()                   -> success after the intervention
     #
     # Both arms resume from the same episode clock, so the comparison is fair.
@@ -1342,21 +1348,21 @@ class RecoveryEnvService(
     def _policy_clock(self) -> dict[str, Any]:
         """Policy step clock: this episode's limit, used and remaining. All None when no state is loaded."""
         try:
-            ep = getattr(self, "_episode", None)
-            if ep:
+            episode_state = getattr(self, "_episode", None)
+            if episode_state:
                 # The harness path sets only _episode, not _failure: _current_task() raises,
                 # so in the first round s24p18's exec state all three fields were null. harness_advance
                 # uses these two keys; reading the same place keeps the numbers consistent with the telemetry line.
-                task = str(ep["task"])
-                mx = int(ep.get("max_steps") or self._task_max_steps(task))
-                used = int(ep["failure_committed_timestep"])
+                task = str(episode_state["task"])
+                step_limit = int(episode_state.get("max_steps") or self._task_max_steps(task))
+                steps_used = int(episode_state["failure_committed_timestep"])
             else:
-                mx = int(self._task_max_steps(self._current_task()))
-                used = int(self._origin_timestep())
+                step_limit = int(self._task_max_steps(self._current_task()))
+                steps_used = int(self._origin_timestep())
             return {
-                "policy_steps_max": mx,
-                "policy_steps_used": used,
-                "policy_steps_left": max(0, mx - used),
+                "policy_steps_max": step_limit,
+                "policy_steps_used": steps_used,
+                "policy_steps_left": max(0, step_limit - steps_used),
             }
         except Exception:
             return {"policy_steps_max": None, "policy_steps_used": None, "policy_steps_left": None}

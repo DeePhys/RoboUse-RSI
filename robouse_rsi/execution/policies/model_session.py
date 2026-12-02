@@ -26,6 +26,8 @@ from robouse_rsi.runtime.recording.policy import PolicyRecording
 
 
 class ModelSession(PolicyRecording):
+    """Send dialogue requests within the configured time and token budgets and record provider usage."""
+
     def __init__(self, model_cfg, dialogue_config):
         self.dialogue_config = dialogue_config
         self.cfg = model_cfg
@@ -129,33 +131,32 @@ class ModelSession(PolicyRecording):
             "reservation_note": "Estimate assumes no cache discount; not monetary guarantee",
         }
 
+    def _reasoning_replay_status(self, outgoing):
+        """Classify replayed reasoning items by comparing their content and original order."""
+        expected = self.returned_reasoning_items
+        if not outgoing:
+            if self.reasoning_replay_disabled:
+                return "disabled_after_provider_rejection"
+            if not expected:
+                return "no_reasoning_items_provided"
+        if outgoing == expected:
+            return "exact_replay"
+        if self.live_memory:
+            # Compaction may drop whole chunks. Retained items must match in order.
+            remaining = iter(expected)
+            if all(any(candidate == item for candidate in remaining) for item in outgoing):
+                return "intentional_chunk_compaction"
+        return "replay_mismatch"
+
     def _request(self, payload):
         outgoing_reasoning = [item for item in payload["input"] if item.get("type") == "reasoning"]
-        expected_reasoning = self.returned_reasoning_items
-        # Whole-chunk compression intentionally removes its opaque reasoning too.
-        # Retained items must remain an exact, ordered subsequence of originals.
-        remaining = iter(expected_reasoning)
-        exact_subsequence = all(
-            any(candidate == item for candidate in remaining) for item in outgoing_reasoning
-        )
-        replay_status = (
-            "disabled_after_provider_rejection"
-            if self.reasoning_replay_disabled and not outgoing_reasoning
-            else "no_reasoning_items_provided"
-            if not expected_reasoning and not outgoing_reasoning
-            else "exact_replay"
-            if outgoing_reasoning == expected_reasoning
-            else "intentional_chunk_compaction"
-            if self.live_memory and exact_subsequence
-            else "replay_mismatch"
-        )
         self._log(
             "reasoning_replay.jsonl",
             {
                 "turn": self.turns + 1,
                 "expected_items": len(self.returned_reasoning_items),
                 "outgoing_items": len(outgoing_reasoning),
-                "status": replay_status,
+                "status": self._reasoning_replay_status(outgoing_reasoning),
                 "expected_item_sha256": [
                     hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
                     for item in self.returned_reasoning_items

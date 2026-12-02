@@ -1,6 +1,6 @@
 """Bounded decision/tool loop. One owner executes, cancellation is cooperative."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from copy import deepcopy
 from threading import Event, get_ident
 
@@ -13,24 +13,27 @@ from robouse_rsi.core.decisions import (
     ToolOutcome,
     ToolResult,
 )
-from robouse_rsi.core.workflows import AgentRunResult
+from robouse_rsi.core.types import Observation
+from robouse_rsi.core.workflows import AgentRunResult, DecisionPreparation
 from robouse_rsi.execution.interfaces import ToolAccess
 from robouse_rsi.orchestration.interfaces import Agent, Workflow
 
 
 class AgentRunner:
+    """Execute an agent workflow on its owning thread and enforce decision and tool-call budgets."""
+
     def __init__(
         self,
         *,
         agent: Agent,
         tools: ToolAccess,
-        observe,
-        episode_done=lambda: False,
+        observe: Callable[[], Observation],
+        episode_done: Callable[[], bool] = lambda: False,
         memory: InteractionMemory | None = None,
         context_builder: ContextBuilder | None = None,
-        max_decisions=100,
-        max_tool_calls=100,
-        cancel=None,
+        max_decisions: int | None = 100,
+        max_tool_calls: int | None = 100,
+        cancel: Event | None = None,
         call_options=None,
         workflow: Workflow | None = None,
         recorder=None,
@@ -40,12 +43,10 @@ class AgentRunner:
                 raise ValueError("Agent run bounds must be positive")
         self.recorder = recorder
         self._decision_id = None
-        self.agent, self.tools, self.observe, self.episode_done = (
-            agent,
-            tools,
-            observe,
-            episode_done,
-        )
+        self.agent = agent
+        self.tools = tools
+        self.observe = observe
+        self.episode_done = episode_done
         if memory is None:
             from robouse_rsi.context.memory.tool_memory import ToolMemory
 
@@ -58,7 +59,7 @@ class AgentRunner:
         self.cancel = cancel if cancel is not None else Event()
         self.call_options = call_options or (lambda turn: {})
         self._owner = get_ident()
-        self._seen = set()
+        self._seen_call_ids = set()
         self._running = False
         if workflow is None:
             from robouse_rsi.orchestration.workflows.agent import AgentWorkflow
@@ -76,14 +77,16 @@ class AgentRunner:
         if get_ident() != self._owner or not self._running:
             raise RuntimeError("Execution requires the active owning thread")
 
-    def finish(self, status="method_complete"):
+    def finish(self, status: str = "method_complete") -> AgentRunResult:
+        """Return the termination reason and the decisions and tool calls charged so far."""
         self._check_active()
-        return AgentRunResult(status, self._turn, self._count)
+        return AgentRunResult(status, self._decision_count, self._tool_call_count)
 
-    def run(self, *, trigger=None):
+    def run(self, *, trigger=None) -> AgentRunResult:
+        """Run the workflow on its owning thread and finalize the agent session on exit."""
         self._check_owner()
         self._running = True
-        self._feedback, self._count, self._turn = (), 0, 0
+        self._feedback, self._tool_call_count, self._decision_count = (), 0, 0
         self._pending = None
         self._trigger = deepcopy(trigger or {})
         status = "error"
@@ -91,7 +94,10 @@ class AgentRunner:
             result = self.workflow.run(self)
             if not isinstance(result, AgentRunResult):
                 raise TypeError("Agent workflow must return AgentRunResult")
-            if (result.decisions, result.tool_calls) != (self._turn, self._count):
+            if (result.decisions, result.tool_calls) != (
+                self._decision_count,
+                self._tool_call_count,
+            ):
                 raise ValueError("Workflow result disagrees with runtime accounting")
             status = result.status
             return result
@@ -104,7 +110,10 @@ class AgentRunner:
                 self._pending = None
                 self._running = False
 
-    def decide(self, *, prepare=None):
+    def decide(
+        self, *, prepare: DecisionPreparation | None = None
+    ) -> Decision | AgentRunResult:
+        """Produce one pending decision, or return a terminal result when the run must stop."""
         self._check_active()
         if self._pending is not None:
             raise RuntimeError("Execute the pending decision before requesting another")
@@ -112,7 +121,10 @@ class AgentRunner:
             return self.finish("cancelled")
         if self.episode_done():
             return self.finish("environment_terminal")
-        if self.max_decisions is not None and self._turn >= self.max_decisions:
+        if (
+            self.max_decisions is not None
+            and self._decision_count >= self.max_decisions
+        ):
             return self.finish("decision_budget")
         observation = self.observe()
         request = self.context_builder.build(
@@ -128,12 +140,14 @@ class AgentRunner:
             request = enrich(request)
             if not isinstance(request, DecisionInput):
                 raise TypeError("Agent preparation must return DecisionInput")
-        self._turn += 1
-        self._decision_id = f"decision_{self._turn:06d}"
-        options = dict(self.call_options(self._turn))
+        self._decision_count += 1
+        self._decision_id = f"decision_{self._decision_count:06d}"
+        options = dict(self.call_options(self._decision_count))
 
         def decide():
-            prepared = prepare(request, dict(options)) if prepare is not None else request
+            prepared = (
+                prepare(request, dict(options)) if prepare is not None else request
+            )
             # Verification may wait on a service; cancellation must prevent another call.
             if self.cancel.is_set() or self.episode_done():
                 return Decision(
@@ -142,7 +156,9 @@ class AgentRunner:
             if isinstance(prepared, Decision):
                 return prepared
             if not isinstance(prepared, DecisionInput):
-                raise TypeError("Decision preparation must return DecisionInput or Decision")
+                raise TypeError(
+                    "Decision preparation must return DecisionInput or Decision"
+                )
             return self.agent.decide(prepared, **options)
 
         if self.recorder is None:
@@ -171,7 +187,8 @@ class AgentRunner:
         self._pending = decision
         return decision
 
-    def execute(self, decision):
+    def execute(self, decision: Decision) -> AgentRunResult | None:
+        """Consume the pending decision once. Validate all tool calls before executing the batch."""
         self._check_active()
         if self._pending is None or decision is not self._pending:
             raise ValueError("Execute only the current decision once")
@@ -183,22 +200,29 @@ class AgentRunner:
         if decision.kind in ("result", "finish"):
             if decision.calls or not isinstance(decision.result, Mapping):
                 raise ValueError("Result decision must contain only a result")
-            return AgentRunResult(decision.kind, self._turn, self._count, decision.result)
+            return AgentRunResult(
+                decision.kind,
+                self._decision_count,
+                self._tool_call_count,
+                decision.result,
+            )
         if decision.kind != "call" or not decision.calls or decision.result is not None:
             raise ValueError("Invalid call decision")
         if (
             self.max_tool_calls is not None
-            and self._count + len(decision.calls) > self.max_tool_calls
+            and self._tool_call_count + len(decision.calls) > self.max_tool_calls
         ):
-            return AgentRunResult("tool_budget", self._turn, self._count)
-        ids = [c.id for c in decision.calls]
-        if len(set(ids)) != len(ids) or set(ids) & self._seen:
+            return AgentRunResult(
+                "tool_budget", self._decision_count, self._tool_call_count
+            )
+        call_ids = [tool_call.id for tool_call in decision.calls]
+        if len(set(call_ids)) != len(call_ids) or set(call_ids) & self._seen_call_ids:
             raise ValueError("Duplicate tool call; execution will not be replayed")
         # Validate the entire batch before any side effect.
-        resolved = [self.tools.resolve(c) for c in decision.calls]
-        self._seen.update(ids)
+        resolved_calls = [self.tools.resolve(tool_call) for tool_call in decision.calls]
+        self._seen_call_ids.update(call_ids)
         completed = []
-        for call, (spec, handler) in zip(decision.calls, resolved):
+        for call, (spec, handler) in zip(decision.calls, resolved_calls):
             if self.cancel.is_set() or self.episode_done():
                 break
             result = self._execute_call(call, spec, handler)
@@ -223,7 +247,7 @@ class AgentRunner:
             )
 
         execution = ToolExecutionContext(call.id, before, self.cancel.is_set, record)
-        self._count += 1
+        self._tool_call_count += 1
         try:
             if self.recorder is None:
                 outcome = handler(deepcopy(dict(call.arguments)), execution)
@@ -248,24 +272,26 @@ class AgentRunner:
             )
         else:
             after = self.observe()
-        violation = None
+        contract_error = None
         if (
             type(outcome.executed_steps) is not int
             or outcome.executed_steps != after.step - before.step
             or outcome.executed_steps < 0
         ):
-            violation = "Tool receipt disagrees with observed execution"
+            contract_error = "Tool receipt disagrees with observed execution"
         if spec.effect == "read" and after.step != before.step:
-            violation = "Read capability advanced the environment"
+            contract_error = "Read capability advanced the environment"
         if outcome.status not in ("completed", "interrupted", "error", "cancelled"):
-            violation = "Invalid tool outcome status"
-        if violation:
+            contract_error = "Invalid tool outcome status"
+        if contract_error:
             outcome = ToolOutcome(
                 "error",
                 after.step - before.step,
-                {"contract_error": violation, "reported": outcome.data},
+                {"contract_error": contract_error, "reported": outcome.data},
             )
-        outcome = ToolOutcome(outcome.status, outcome.executed_steps, outcome.data, tuple(trace))
+        outcome = ToolOutcome(
+            outcome.status, outcome.executed_steps, outcome.data, tuple(trace)
+        )
         result = ToolResult(call, outcome, before, after)
         self.memory.append(result)
         if self.recorder is not None:
@@ -274,17 +300,24 @@ class AgentRunner:
                 "memory.appended",
                 operation_id=call.id,
                 parent_operation_id=self._decision_id,
-                data={"interaction": result, "unit": self.memory.units()[-1], "trace": trace},
+                data={
+                    "interaction": result,
+                    "unit": self.memory.units()[-1],
+                    "trace": trace,
+                },
             )
-        if violation:
-            raise ValueError(violation)
+        if contract_error:
+            raise ValueError(contract_error)
         # Send summaries, not every child control step, to the next decision.
         return ToolResult(
             call,
             ToolOutcome(
                 outcome.status,
                 outcome.executed_steps,
-                {**outcome.data, "trace_ids": [e["id"] for e in trace]},
+                {
+                    **outcome.data,
+                    "trace_ids": [trace_entry["id"] for trace_entry in trace],
+                },
             ),
             before,
             after,

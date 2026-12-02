@@ -9,9 +9,9 @@ The `harness_vla` agent reads experience on demand and chooses between perceptio
 The default [settings.yaml](settings.yaml) uses LIBERO-PRO, a native model tool session, Pi0.5, and SAM3. Prepare the simulator, weights, and service environments using the [LIBERO-PRO guide](../../../docs/libero-pro.md), then set paths and connections in [runtime.yaml](runtime.yaml).
 
 ```bash
-robouse-rsi methods run harness_vla --dry-run
-robouse-rsi methods run harness_vla
-robouse-rsi ui
+python -m robouse_rsi methods run harness_vla --dry-run
+python -m robouse_rsi methods run harness_vla
+python -m robouse_rsi ui
 ```
 
 The default experience directory is outside the source tree and starts empty. Set the directory explicitly to use existing experience. For RoboDojo, configure primitives and policy weights that match its action interface. [Native tool setup](../../../docs/native-tool-setup.md)
@@ -69,7 +69,7 @@ Summarization must be bound to a `distiller` model role, or provide an implement
 
 ## Freeze plans and inspect results
 
-Trajectories containing real segmentation, localization, and successful execution evidence can be generated for relative action plans using `robouse-rsi memory freeze`; during replay, relocalization is performed using relative offsets, avoiding repetition of old absolute coordinates. See the [Native Tool Guide](../../../docs/native-tool-setup.md) for preparation and replay configuration.
+Trajectories containing real segmentation, localization, and successful execution evidence can be generated for relative action plans using `python -m robouse_rsi memory freeze`; during replay, relocalization is performed using relative offsets, avoiding repetition of old absolute coordinates. See the [Native Tool Guide](../../../docs/native-tool-setup.md) for preparation and replay configuration.
 
 In the viewer, follow knowledge reads, tool selections, VLA inputs and outputs, and execution feedback. Use the environment score for the outcome and the recorded knowledge snapshot to check which version the test used.
 

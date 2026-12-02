@@ -10,12 +10,12 @@ Requires RoboDojo ARX X5 simulation, independent policy interpreter, SAM3 weight
 
 ```bash
 python -m pip install -e '.[runtime,hexashell]'
-robouse-rsi assets download --manifest assets/manifests/robodojo_robot_geometry.json --destination data/robot_models/robodojo-x5 --receipt data/robot_models/robodojo-x5/download.json
-robouse-rsi methods run hexa_shell --dry-run
-robouse-rsi methods run hexa_shell
+python -m robouse_rsi assets download --manifest assets/manifests/robodojo_robot_geometry.json --destination data/robot_models/robodojo-x5 --receipt data/robot_models/robodojo-x5/download.json
+python -m robouse_rsi methods run hexa_shell --dry-run
+python -m robouse_rsi methods run hexa_shell
 ```
 
-Modify the policy interpreter, SAM3 path, and model channels in [runtime.yaml](runtime.yaml) before running; install required dependencies in the strategy environment. For simulation and model deployment, see the [environment guide](../../../environment/README.md). Use `robouse-rsi hexashell --check` to import and verify availability; tasks can be selected via the underlying entrypoint with the `--task` flag.
+Modify the policy interpreter, SAM3 path, and model channels in [runtime.yaml](runtime.yaml) before running; install required dependencies in the strategy environment. For simulation and model deployment, see the [environment guide](../../../environment/README.md). Use `python -m robouse_rsi hexashell --check` to import and verify availability; tasks can be selected via the underlying entrypoint with the `--task` flag.
 
 ## Configuration reference
 
@@ -50,14 +50,14 @@ To reuse a skill description, specify a `skill_file` for the text file, and opti
 
 The shared workflow is in `orchestration/workflows/robot_cells.py`, the assembly execution is in `execution/code/cells/`, the API is in `execution/tools/robot_cells.py`, motion and perception are in `robotics/`, and the image window is in `context/assembly/image_window.py`. Only these capabilities are configured.
 
-`robouse-rsi ui` displays the code, output, exceptions, API calls, and control interval for each cell. The requested image is recorded separately from the image submitted to the model. The `finish` flag indicates stopping the attempt; task success is determined by the benchmark.
+`python -m robouse_rsi ui` displays the code, output, exceptions, API calls, and control interval for each cell. The requested image is recorded separately from the image submitted to the model. The `finish` flag indicates stopping the attempt; task success is determined by the benchmark.
 
 ## Shell mode
 
 Another entry point is managed by an external coding agent, which controls the shell, files, and tool cycles.
 
 ```bash
-robouse-rsi hexashell --mode shell --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/hexashell.example.json" --task general_pickup
+python -m robouse_rsi hexashell --mode shell --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/hexashell.example.json" --task general_pickup
 ```
 
 It requires Codex CLI and bubblewrap, accessed via the `robo` command to interact with the robot; unlike the Python namespace cells protocol with a persistent namespace, the SDK does not treat public session events as complete training dialogues when the internal complete model context is not visible. Task-specific toolkits must be explicitly downloaded and configured with `source_root`.

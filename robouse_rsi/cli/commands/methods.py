@@ -10,7 +10,10 @@ from robouse_rsi.methods.catalog import available, create, describe
 
 
 def list_methods(argv=None):
-    parser = argparse.ArgumentParser(description="List method packages without starting services.")
+    parser = argparse.ArgumentParser(
+        prog="python -m robouse_rsi methods list",
+        description="List method packages without starting services.",
+    )
     parser.parse_args(argv)
     for method in available():
         print(f"{method.name:16} {method.description}")
@@ -18,7 +21,10 @@ def list_methods(argv=None):
 
 
 def show(argv=None):
-    parser = argparse.ArgumentParser(description="Show a method's settings and existing CLI entry.")
+    parser = argparse.ArgumentParser(
+        prog="python -m robouse_rsi methods show",
+        description="Show a method's settings and existing CLI entry.",
+    )
     parser.add_argument("name")
     args = parser.parse_args(argv)
     try:
@@ -28,7 +34,7 @@ def show(argv=None):
                 {
                     "name": method.name,
                     "description": method.description,
-                    "command": shlex.join(["robouse-rsi", *method.arguments()]),
+                    "command": shlex.join(["python", "-m", "robouse_rsi", *method.arguments()]),
                     "settings_path": str(method.settings_path),
                     "settings": with_component_file(
                         load_mapping(method.settings_path), method.directory
@@ -45,7 +51,8 @@ def show(argv=None):
 
 def create_method(argv=None):
     parser = argparse.ArgumentParser(
-        description="Create robouse_rsi/methods/NAME by composing existing components."
+        prog="python -m robouse_rsi methods create",
+        description="Create robouse_rsi/methods/NAME by composing existing components.",
     )
     parser.add_argument("name")
     parser.add_argument("--from", dest="source", default="harness_vla", help="Source method preset")
@@ -56,7 +63,7 @@ def create_method(argv=None):
         parser.error(str(exc))
     print(directory)
     method = describe(args.name, root=directory.parent)
-    print(shlex.join(["robouse-rsi", *method.arguments()]))
+    print(shlex.join(["python", "-m", "robouse_rsi", *method.arguments()]))
     return 0
 
 
@@ -67,7 +74,8 @@ def run(argv=None):
     from robouse_rsi.runtime.launch.method import run_method
 
     parser = argparse.ArgumentParser(
-        description="Run a method's shared recipe and selected extensions."
+        prog="python -m robouse_rsi methods run",
+        description="Run a method's shared recipe and selected extensions.",
     )
     parser.add_argument("name", nargs="?")
     parser.add_argument("--config", type=Path)

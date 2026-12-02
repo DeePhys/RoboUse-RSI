@@ -1,14 +1,14 @@
 # Save a launch command in YAML
 
-`robouse-rsi launch` saves the selected CLI command, parameters, interpreter, and working directory into a file. To modify the algorithm, responsibility binding, or prompt, use [method configuration](../../methods/README.md).
+`python -m robouse_rsi launch` saves the selected CLI command, parameters, interpreter, and working directory into a file. To modify the algorithm, responsibility binding, or prompt, use [method configuration](../../methods/README.md).
 
 The first run can be configured using [RoboICL Quick Start Setup](roboicl_quickstart.yaml). It executes up to 10 control steps on RoboDojo and saves the new episode to `runs/quickstart`. Follow the [quick start](../../../docs/quickstart.md#run-your-first-episode) to prepare the environment, launch the task, and inspect your run.
 
 Preview existing startup files in the repository root directory, and check the commands after expansion. Removing the `--dry-run` flag will start the actual process.
 
 ```bash
-robouse-rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --dry-run
-robouse-rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --set action_horizon=20 --dry-run
+python -m robouse_rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --dry-run
+python -m robouse_rsi launch --config robouse_rsi/recipes/launch/icl_anchored.yaml --set action_horizon=20 --dry-run
 ```
 
 [icl_anchored.yaml](icl_anchored.yaml) selects `icl align_blocks`, with default values of zero demonstrations, historical capacity 25, and action window 10. The reference method `methods run robo_icl` has its own independent default values.

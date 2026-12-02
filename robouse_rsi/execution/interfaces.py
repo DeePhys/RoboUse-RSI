@@ -9,6 +9,8 @@ ToolHandler = Callable[[dict, ToolExecutionContext], ToolOutcome]
 
 
 class ToolAccess(Protocol):
+    """Expose callable tool signatures and resolve a requested call to its validated handler."""
+
     def specifications(self) -> tuple[Capability, ...]: ...
     def resolve(self, call: ToolCall) -> tuple[Capability, ToolHandler]: ...
 

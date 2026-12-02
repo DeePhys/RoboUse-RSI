@@ -67,7 +67,7 @@ class SupervisionConfig:
         return values
 
 
-# Spotter README_zh.md, "复现论文结果" and "配置参考", source revision
+# See the sections on reproducing paper results and configuration in Spotter README_zh.md at
 # e90090cbbd625d27f140b771cf72dfe0110b4a9d. The six ablations were reported
 # on RoboCasa; RoboTwin uses that release's separate family defaults.
 SPOTTER_PRESETS = (

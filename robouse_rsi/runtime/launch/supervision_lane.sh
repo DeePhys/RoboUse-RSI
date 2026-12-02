@@ -236,7 +236,7 @@ if [ "${ROBOUSE_RSI_SUPERVISION_PREFLIGHT:-0}" = 1 ]; then
   printf '{"ok":true,"family":"%s","async_mode":%s}\n' "$FAMILY" "$ASYNC"
   exit 0
 fi
-OUT=${ROBOUSE_RSI_RUN_DIRECTORY:?launch through robouse-rsi supervise to allocate a run directory}
+OUT=${ROBOUSE_RSI_RUN_DIRECTORY:?launch through python -m robouse_rsi supervise to allocate a run directory}
 RESULTS=$OUT/results.jsonl
 QUEUE=${ROBOUSE_RSI_QUEUE_DIRECTORY:?missing experiment queue directory}/episodes_$FAMILY.txt
 mkdir -p "$OUT/lane$LANE" "$OUT/claims"

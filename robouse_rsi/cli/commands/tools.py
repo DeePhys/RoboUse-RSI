@@ -16,7 +16,7 @@ def harness(argv=None) -> None:
     from robouse_rsi.runtime.recording.evidence import save_advance, save_resume
 
     ap = argparse.ArgumentParser(
-        prog="harness",
+        prog="python -m robouse_rsi harness",
         description="Operator commands for recovery experiments and privileged scoring.\n\nModel-facing commands use tools.ModelAPI; this separate entrypoint exposes\noperator RPCs. Runtime owns evidence persistence and context formatting.".split(
             "\n"
         )[0],
@@ -350,8 +350,8 @@ def model(argv=None) -> None:
     DEFAULT_ENDPOINT = "http://127.0.0.1:8420"
 
     ap = argparse.ArgumentParser(
-        prog="robouse-rsi tools",
-        description="Model-facing command adapter for tools.ModelAPI.\n\nThe tool registry owns permissions and parameter validation. Operator-only\ncommands live in robouse-rsi harness. Image helpers save compact tool evidence.".split(
+        prog="python -m robouse_rsi tools",
+        description="Model-facing command adapter for tools.ModelAPI.\n\nThe tool registry owns permissions and parameter validation. Operator-only\ncommands live in python -m robouse_rsi harness. Image helpers save compact tool evidence.".split(
             "\n"
         )[0],
     )

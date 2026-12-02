@@ -106,10 +106,28 @@ def _answer(value):
     return {"role": "assistant", "content": value}
 
 
+def _tool_call_ids(ends):
+    """Read call IDs from recorded adapter outputs in completion order."""
+    if not ends or not isinstance(ends[-1]["data"].get("output_ref"), dict):
+        return []
+    call_ids = []
+    for event in ends:
+        output = event["data"].get("output_ref") or {}
+        for item in output.get("output", []):
+            if (
+                isinstance(item, dict)
+                and item.get("type") == "function_call"
+                and item.get("call_id")
+            ):
+                call_ids.append(item["call_id"])
+    return call_ids
+
+
 def dialogue(rows, outcome):
-    starts = [r for r in rows if r["event"] == "call.started"]
+    """Reconstruct one model exchange, or return None when the events lack model evidence."""
+    call_starts = [event for event in rows if event["event"] == "call.started"]
     standalone = (
-        [r["event"] for r in rows] == ["request.submitted", "response.received"]
+        [event["event"] for event in rows] == ["request.submitted", "response.received"]
         and rows[0].get("category") == rows[1].get("category") == "llm"
         and rows[0].get("operation_id") is not None
         and all(rows[0].get(k) == rows[1].get(k) for k in ("run_id", "episode_id", "operation_id"))
@@ -118,13 +136,13 @@ def dialogue(rows, outcome):
         and rows[1]["data"]["body"].get("object") == "response"
     )
     if not standalone and (
-        not starts or starts[0]["data"].get("operation") not in {"generate", "next"}
+        not call_starts or call_starts[0]["data"].get("operation") not in {"generate", "next"}
     ):
         return None
-    start = rows[0] if standalone else starts[0]
-    requests = [r for r in rows if r["event"] == "request.submitted"]
-    responses = [r for r in rows if r["event"] == "response.received"]
-    ends = [r for r in rows if r["event"] in {"call.completed", "call.failed"}]
+    start = rows[0] if standalone else call_starts[0]
+    requests = [event for event in rows if event["event"] == "request.submitted"]
+    responses = [event for event in rows if event["event"] == "response.received"]
+    call_ends = [event for event in rows if event["event"] in {"call.completed", "call.failed"}]
     # A local adapter/harness result alone is not evidence of a model exchange.
     # Native sessions expose only their public next()/feedback boundary; keep
     # those partial records with context_complete=False, as before.
@@ -133,8 +151,8 @@ def dialogue(rows, outcome):
     request = requests[-1]["data"] if requests else start["data"].get("input_ref")
     if isinstance(request, dict):
         request = request.get("body", request.get("request", request))
-    raw = responses[-1]["data"] if responses else None
-    provider_body = raw.get("body", raw) if raw else None
+    response_data = responses[-1]["data"] if responses else None
+    provider_body = response_data.get("body", response_data) if response_data else None
     public_responses = (
         isinstance(provider_body, dict)
         and provider_body.get("object") == "response"
@@ -145,8 +163,12 @@ def dialogue(rows, outcome):
     if not messages:
         # Preserve partial native-session feedback without claiming SDK-internal context.
         messages = [{"role": "user", "content": request}]
-    answer = provider_body if responses else ends[-1]["data"].get("output_ref") if ends else None
-    provenance = "provider_response" if responses else "adapter_output"
+    if responses:
+        answer = provider_body
+        provenance = "provider_response"
+    else:
+        answer = call_ends[-1]["data"].get("output_ref") if call_ends else None
+        provenance = "adapter_output"
     if (
         provenance == "adapter_output"
         and isinstance(answer, dict)
@@ -160,18 +182,20 @@ def dialogue(rows, outcome):
     if answer is not None:
         messages.append(_answer(answer))
     usage = next(
-        (r["data"]["usage"] for r in reversed(rows) if r["data"].get("usage") is not None), None
-    )
-    state = (
-        "completed"
-        if ends and ends[-1]["event"] == "call.completed"
-        else "failed"
-        if ends
-        else "incomplete"
+        (
+            event["data"]["usage"]
+            for event in reversed(rows)
+            if event["data"].get("usage") is not None
+        ),
+        None,
     )
     if standalone:
         state = answer.get("status", "incomplete")
         usage = answer.get("usage")
+    elif call_ends:
+        state = "completed" if call_ends[-1]["event"] == "call.completed" else "failed"
+    else:
+        state = "incomplete"
     projection = {}
     visible_target = True
     if public_responses:
@@ -194,10 +218,10 @@ def dialogue(rows, outcome):
             visible_target &= "message" not in visible[visible.index("function_call") :]
         visible_target &= provider_body.get("status") == "completed"
     # Keep only small event headers for UI ordering/causality; no request/output copy.
-    headers = [
-        {k: v for k, v in r.items() if k != "data"}
-        for r in rows
-        if r["event"]
+    event_headers = [
+        {k: v for k, v in event.items() if k != "data"}
+        for event in rows
+        if event["event"]
         in {
             "call.started",
             "request.submitted",
@@ -234,20 +258,11 @@ def dialogue(rows, outcome):
             or (request.get("model") if isinstance(request, dict) else None),
             "status": state,
             "execution": deepcopy(outcome.get("execution")),
-            "error_type": ends[-1]["data"].get("error_type") if ends else None,
+            "error_type": call_ends[-1]["data"].get("error_type") if call_ends else None,
             "usage": usage,
-            "duration_ms": ends[-1]["data"].get("duration_ms") if ends else None,
+            "duration_ms": call_ends[-1]["data"].get("duration_ms") if call_ends else None,
             "task": {k: outcome.get("task", {}).get(k) for k in ("success", "score", "source")},
-            "tool_call_ids": [
-                item["call_id"]
-                for r in ends
-                for item in (r["data"].get("output_ref") or {}).get("output", [])
-                if isinstance(item, dict)
-                and item.get("type") == "function_call"
-                and item.get("call_id")
-            ]
-            if ends and isinstance(ends[-1]["data"].get("output_ref"), dict)
-            else [],
-            "events": headers,
+            "tool_call_ids": _tool_call_ids(call_ends),
+            "events": event_headers,
         },
     }

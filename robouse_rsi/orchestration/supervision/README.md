@@ -1,6 +1,6 @@
 # Run supervised episodes on RoboCasa and RoboTwin
 
-This page describes the RoboCasa / RoboTwin experiment entry point for `robouse-rsi supervise`. **RoboDojo uses a separate native Python path**, with configuration and model input/output details see [RoboDojo Supervised Execution](NATIVE.md). Parameters, enumeration of conditions, and budget are defined for both entry points.
+This page describes the RoboCasa / RoboTwin experiment entry point for `python -m robouse_rsi supervise`. **RoboDojo uses a separate native Python path**, with configuration and model input/output details see [RoboDojo Supervised Execution](NATIVE.md). Parameters, enumeration of conditions, and budget are defined for both entry points.
 
 Spotter's six experiments currently have explicit `--preset` options; see the original parameters, RoboDojo-compatible configuration, and demonstration requirements in [Six Experiments Configuration](EXPERIMENTS.md).
 
@@ -37,7 +37,7 @@ export QWEN_PORTS=8301
 
 `pi05` and `cosmos` correspond to RoboCasa; `robotwin` corresponds to RoboTwin. RoboDojo supervision uses `serve robodojo --rollout supervised`; the `supervise` host does not accept RoboDojo family and cannot be used directly.
 
-Services are started using `robouse-rsi policy <family>`, `robouse-rsi judge`, or a pre-existing service compatible with the framework. Model paths, Python environment, and API credentials are still configured in the original service layer or on the local `environment/env.sh`. New entry points do not install models, do not download weights, and do not request models during pre-check. The `--preflight` flag only verifies local resources; actual validation of the service in online or real simulation environments must be performed by running the service.
+Services are started using `python -m robouse_rsi policy <family>`, `python -m robouse_rsi judge`, or a pre-existing service compatible with the framework. Model paths, Python environment, and API credentials are still configured in the original service layer or on the local `environment/env.sh`. New entry points do not install models, do not download weights, and do not request models during pre-check. The `--preflight` flag only verifies local resources; actual validation of the service in online or real simulation environments must be performed by running the service.
 
 ## Supervision records
 

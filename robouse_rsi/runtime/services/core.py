@@ -69,8 +69,8 @@ class ServiceRuntime:
     def describe(self) -> dict[str, Any]:
         # Deliberately excludes connection settings, credentials and profile data.
         return {
-            role: {"service": b.service, "operations": list(b.operations)}
-            for role, b in self.bindings.items()
+            role: {"service": binding.service, "operations": list(binding.operations)}
+            for role, binding in self.bindings.items()
         }
 
     def invoke(self, role, session, operation, payload, options):

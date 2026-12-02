@@ -20,7 +20,7 @@ def _frame_size() -> int:
 
 class RoboDojoObservationMixin:
     def render(self) -> dict[str, Any]:
-        """Return fixed-size camera pixels and metadata for ``robouse-rsi tools render``.
+        """Return fixed-size camera pixels and metadata for ``python -m robouse_rsi tools render``.
 
         The CLI writes images from the rgb arrays. Returning filesystem paths here
         would violate that contract. Render size is fixed by the observation adapter.

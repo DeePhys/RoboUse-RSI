@@ -114,7 +114,8 @@ def ui(argv=None):
     from robouse_rsi.ui.server import serve
 
     parser = argparse.ArgumentParser(
-        description="Inspect experiments in the RoboUse-RSI workspace; optionally launch presets."
+        prog="python -m robouse_rsi ui",
+        description="Inspect experiments in the RoboUse-RSI workspace; optionally launch presets.",
     )
     parser.add_argument(
         "root",

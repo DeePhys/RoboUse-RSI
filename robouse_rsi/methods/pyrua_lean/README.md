@@ -11,8 +11,8 @@ Requires RoboDojo, a matching Isaac Sim environment, an independent code policy 
 Prepare the simulator using the [environment guide](../../../environment/README.md). Install the `runtime,pyrualean` extras and compatible PyTorch and SAM3 versions in the policy environment. See the [model manifest](../../../environment/sources/model-sources.json) for pinned sources.
 
 ```bash
-robouse-rsi methods run pyrua_lean --dry-run
-robouse-rsi methods run pyrua_lean
+python -m robouse_rsi methods run pyrua_lean --dry-run
+python -m robouse_rsi methods run pyrua_lean
 ```
 
 Set `policy_python`, `sam3_checkpoint`, the model endpoint, and the name of the API-key environment variable in [runtime.yaml](runtime.yaml). Use `model_transport: codex` with a signed-in CLI, or configure an HTTP model service. Relative interpreter and SAM3 paths resolve against the configuration file. Keep the key itself in the environment.
@@ -20,8 +20,8 @@ Set `policy_python`, `sam3_checkpoint`, the model endpoint, and the name of the 
 The low-level entry provides startup checks and task coverage.
 
 ```bash
-robouse-rsi pyrualean --check
-robouse-rsi pyrualean --task general_pickup --capture-only --sim-python .venvs/robodojo/bin/python --data-root data/robodojo
+python -m robouse_rsi pyrualean --check
+python -m robouse_rsi pyrualean --task general_pickup --capture-only --sim-python .venvs/robodojo/bin/python --data-root data/robodojo
 ```
 
 `--check` checks import; `--capture-only` starts simulation with initial observation capture without calling the decision model. The two cannot replace full task execution.
@@ -58,14 +58,14 @@ robo.show("cam_head")
 When the `prompt` is omitted, the strategy receives the original task instruction. To delegate subtasks, pass the subtask text. Each delegation has its own chunk and step budget. After the capture stop rule is triggered, check the next frame observation to determine whether to continue, and the final score is provided by the environment.
 
 ```bash
-robouse-rsi launch --config robouse_rsi/recipes/launch/pyrualean_policy_robodojo.yaml --dry-run
+python -m robouse_rsi launch --config robouse_rsi/recipes/launch/pyrualean_policy_robodojo.yaml --dry-run
 ```
 
 This example also requires Pi0.5 weights and policy service. Default no-VLA settings should be reported separately from settings that enable delegation.
 
 ## Inspect results and supported features
 
-`robouse-rsi ui` can view code, standard output, exceptions, images, and real control intervals per cell, and associate them with corresponding model requests. Model self-descriptions such as `finish` do not override benchmark evaluation.
+`python -m robouse_rsi ui` can view code, standard output, exceptions, images, and real control intervals per cell, and associate them with corresponding model requests. Model self-descriptions such as `finish` do not override benchmark evaluation.
 
 This entry runs RoboDojo online cells. Offline candidate programs evolve and Coder training require other workflows. Only run code from trusted sources; Python imports and built-in restrictions only constrain available interfaces.
 

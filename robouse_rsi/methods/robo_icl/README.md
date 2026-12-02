@@ -9,9 +9,9 @@
 Requires RoboDojo, a compatible simulation environment, available vision-language model service, and expert trajectories with consistent action protocols. First, prepare the resources according to the [Environment Guide](../../../environment/README.md), then run from the repository root directory:
 
 ```bash
-robouse-rsi methods run robo_icl --dry-run
-robouse-rsi methods run robo_icl
-robouse-rsi ui
+python -m robouse_rsi methods run robo_icl --dry-run
+python -m robouse_rsi methods run robo_icl
+python -m robouse_rsi ui
 ```
 
 Preview only checks the configuration. The default task is `align_blocks`; when running other tasks, it also checks the demonstration source, camera information, action length, and task configuration, and cannot directly inject demonstrations into different control protocols.

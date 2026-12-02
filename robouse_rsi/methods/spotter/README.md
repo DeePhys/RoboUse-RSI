@@ -11,9 +11,9 @@ Spotter screens for risk while the policy executes. When the expert model confir
 Prepare RoboDojo simulation, the matched policy service, and the screen/judge model service. Configure service connections in [runtime.yaml](runtime.yaml), set tasks in settings.yaml, and define intervention budget in components.yaml.
 
 ```bash
-robouse-rsi methods run spotter --dry-run
-robouse-rsi methods run spotter
-robouse-rsi ui
+python -m robouse_rsi methods run spotter --dry-run
+python -m robouse_rsi methods run spotter
+python -m robouse_rsi ui
 ```
 
 Preview checks only the configuration. For the complete command of the underlying host and policy service, see [RoboDojo Supervised Deployment](../../orchestration/supervision/NATIVE.md).

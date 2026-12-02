@@ -266,10 +266,14 @@ def write_robot(root, episode_id, frames, *, control_offset=0, product="robot"):
             if product == "robot_instruction":
                 task = frame["instruction"]
             next_state, _, _ = observation_parts(frame["next_observation"])
-            state, sn = flatten(state)
-            action, an = flatten(frame["action"])
-            next_state, nn = flatten(next_state)
-            if sn != state_names or nn != state_names or an != action_names:
+            state, frame_state_names = flatten(state)
+            action, frame_action_names = flatten(frame["action"])
+            next_state, next_state_names = flatten(next_state)
+            if (
+                frame_state_names != state_names
+                or next_state_names != state_names
+                or frame_action_names != action_names
+            ):
                 raise ValueError("State/action schema changed; use separate LeRobot datasets")
             if frame.get("action_schema") != first.get("action_schema"):
                 raise ValueError("Action semantics changed within the trajectory")
@@ -356,6 +360,6 @@ def validate_videos(dataset):
         for index in sorted({0, len(dataset) // 2, len(dataset) - 1}):
             sample = dataset[index]
             for key in dataset.meta.video_keys:
-                h, w, c = dataset.meta.features[key]["shape"]
-                if tuple(sample[key].shape) != (c, h, w):
+                height, width, channels = dataset.meta.features[key]["shape"]
+                if tuple(sample[key].shape) != (channels, height, width):
                     raise ValueError(f"Camera {key} failed official reader validation")

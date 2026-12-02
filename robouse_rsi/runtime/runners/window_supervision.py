@@ -13,12 +13,20 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, replace
 from pathlib import Path
 from threading import get_ident
+from typing import Any
 
 from robouse_rsi.config.context import ReviewHistory, ReviewPresentation
 from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.context.selection.reviews import review_history
-from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, MonitorResult
+from robouse_rsi.core.types import (
+    Action,
+    ActionChunk,
+    ExecutionReceipt,
+    Interaction,
+    MonitorResult,
+    Observation,
+)
 from robouse_rsi.execution.policies.supervised import SupervisedPolicy
 from robouse_rsi.execution.tools import ModelAPI
 from robouse_rsi.orchestration.agents import StructuredAgent
@@ -31,12 +39,20 @@ from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.orchestration.rules import ConsecutiveRisk
 from robouse_rsi.orchestration.supervision.context import review_payload
 from robouse_rsi.runtime.recording import ExperimentRecorder
-from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
+from robouse_rsi.runtime.services import (
+    RoleBinding,
+    ServiceRuntime,
+    ServiceSpec,
+    builtin_registry,
+)
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 from robouse_rsi.utils.serialization import plain
 
 
-def save_observation(observation, root):
+def save_observation(
+    observation: Observation, root: str | Path
+) -> tuple[Observation, dict]:
+    """Save the labeled camera montage and return its observation and review metadata."""
     from PIL import Image, ImageDraw
 
     root = Path(root)
@@ -65,11 +81,15 @@ def save_observation(observation, root):
         "robot_state": plain(observation.robot_state),
         "image": str(image_path),
     }
-    (root / f"step-{observation.step:06d}.json").write_text(json.dumps(metadata, indent=2))
+    (root / f"step-{observation.step:06d}.json").write_text(
+        json.dumps(metadata, indent=2)
+    )
     return replace(observation, images={"montage": str(image_path)}), metadata
 
 
 class WindowSupervisor:
+    """Execute policy windows on the owning thread while one reviewer screens snapshots."""
+
     def __init__(
         self,
         *,
@@ -158,18 +178,22 @@ class WindowSupervisor:
         self.confirm_windows, self.risk_threshold = confirm_windows, risk_threshold
         self.max_interventions, self.bounded = max_interventions, bounded
         self.memory = InteractionMemory()
-        self.history_config = history_config if history_config is not None else ReviewHistory()
+        self.history_config = (
+            history_config if history_config is not None else ReviewHistory()
+        )
         self.examples = examples
         self.windows = self.interventions = self.calls = 0
         self.verification_due = False
         self.reason = "benchmark_terminal"
 
-    def event(self, kind, **values):
+    def event(self, kind: str, **values) -> None:
+        """Write a timestamped supervision event to the recording and console."""
         value = {"time": time.time(), "event": kind, **plain(values)}
         self.recorder.event("runtime", kind, data=value)
         print("[supervision] " + json.dumps(value), flush=True)
 
-    def observe(self):
+    def observe(self) -> tuple[Observation, dict]:
+        """Capture and record the current observation in the format sent to reviewers."""
         observation = self.recorder.call(
             "benchmark", "observe", self.bridge.observe, role="environment"
         )
@@ -196,28 +220,44 @@ class WindowSupervisor:
             with self.recorder.scope(f"review_{self.calls:06d}", role):
                 return client.decide(payload, **options).result
         return self.recorder.call(
-            "llm", "generate", lambda: client.decide(payload, **options).result, payload, role=role
+            "llm",
+            "generate",
+            lambda: client.decide(payload, **options).result,
+            payload,
+            role=role,
         )
 
     def history_view(self):
+        """Select the execution history exposed to reviewers."""
         # Context comes from canonical memory units, not rereading artifact files.
         return review_history(self.memory.records(), **asdict(self.history_config))[0]
 
     def make_gate(self):
+        """Build the criteria that decide when screening warrants expert review."""
         from robouse_rsi.config.window_supervision import build_criteria
 
         return build_criteria(
-            self.criteria, threshold=self.risk_threshold, confirmations=self.confirm_windows
+            self.criteria,
+            threshold=self.risk_threshold,
+            confirmations=self.confirm_windows,
         )
 
     def _check_active(self):
         if not self._running or get_ident() != self._owner:
-            raise RuntimeError("Supervision execution requires its active owning thread")
+            raise RuntimeError(
+                "Supervision execution requires its active owning thread"
+            )
 
-    def window(self):
+    def window(self) -> dict:
+        """Execute up to window_chunks policy proposals and capture both endpoints."""
         self._check_active()
-        if self._pending is not None and self.windows > self._pending[1]["metadata"]["window"]:
-            raise RuntimeError("Await the pending screen before another look-ahead window")
+        if (
+            self._pending is not None
+            and self.windows > self._pending[1]["metadata"]["window"]
+        ):
+            raise RuntimeError(
+                "Await the pending screen before another look-ahead window"
+            )
         before, before_meta = self.observe()
         actions = []
         for _ in range(self.window_chunks):
@@ -238,7 +278,9 @@ class WindowSupervisor:
                     role="environment",
                 )
                 if receipt.executed != 1:
-                    raise RuntimeError("Policy command did not execute one control step")
+                    raise RuntimeError(
+                        "Policy command did not execute one control step"
+                    )
                 actions.append(Action("robot", "native_policy", plain(action)))
         after, after_meta = self.observe()
         if not actions:
@@ -247,7 +289,9 @@ class WindowSupervisor:
             Interaction(
                 before,
                 ActionChunk(tuple(actions), source="policy"),
-                ExecutionReceipt(len(actions), len(actions), "completed", final_step=after.step),
+                ExecutionReceipt(
+                    len(actions), len(actions), "completed", final_step=after.step
+                ),
                 after,
                 provenance="policy",
             )
@@ -261,9 +305,15 @@ class WindowSupervisor:
             end=after.step,
             actions=len(actions),
         )
-        return {"metadata": metadata, "images": [before.images["montage"], after.images["montage"]]}
+        return {
+            "metadata": metadata,
+            "images": [before.images["montage"], after.images["montage"]],
+        }
 
-    def review(self, role, snapshot, *, trigger=None, verification=False):
+    def review(
+        self, role: str, snapshot: dict, *, trigger=None, verification: bool = False
+    ):
+        """Prepare a reviewer request using the evidence available at this window."""
         self.calls += 1
         telemetry, past_reviews = review_history(
             self.memory.records(), **asdict(self.history_config)
@@ -281,13 +331,20 @@ class WindowSupervisor:
         )
         # Background worker never touches the simulator or mutable memory.
         client = self.screen if role == "screen" else self.judge
-        options = {"directory": str(self.root / f"{self.calls:03d}-{role}"), "timeout": 360}
+        options = {
+            "directory": str(self.root / f"{self.calls:03d}-{role}"),
+            "timeout": 360,
+        }
         return client, payload, options
 
-    def ended(self):
+    def ended(self) -> bool:
+        """Return whether the underlying environment has terminated."""
         return self.executor.done()
 
-    def start_screen(self, snapshot, *, asynchronous):
+    def start_screen(
+        self, snapshot: dict, *, asynchronous: bool
+    ) -> tuple[Future, dict]:
+        """Submit one snapshot for review and return the ticket consumed by await_screen."""
         self._check_active()
         if self._pending is not None:
             raise RuntimeError("Only one screen may be in flight")
@@ -295,14 +352,17 @@ class WindowSupervisor:
             raise RuntimeError("Screens require an active supervision run")
         client, payload, options = self.review("screen", snapshot)
         if asynchronous:
-            future = self._workers.submit(lambda: self._review("screen", client, payload, options))
+            future = self._workers.submit(
+                lambda: self._review("screen", client, payload, options)
+            )
         else:
             future = Future()
             future.set_result(self._review("screen", client, payload, options))
         self._pending = (future, snapshot)
         return self._pending
 
-    def await_screen(self, ticket):
+    def await_screen(self, ticket: tuple[Future, dict]) -> tuple[Any, dict]:
+        """Consume the pending ticket and return its verdict with the original snapshot."""
         self._check_active()
         if ticket is not self._pending or ticket is None:
             raise ValueError("Screen ticket is not pending")
@@ -310,42 +370,27 @@ class WindowSupervisor:
         self._pending = None
         return future.result(), snapshot
 
-    def record_screen(self, verdict, snapshot):
+    def record_screen(self, verdict: dict, snapshot: dict) -> None:
+        """Associate the screen verdict with the window from which its images came."""
         self.event("screen", screened_window=snapshot["metadata"]["window"], **verdict)
 
-    def expert(self, *, trigger=None, verification=False):
+    def expert(self, *, trigger=None, verification: bool = False) -> bool:
+        """Review fresh evidence and return True if the judge stops or repairs the episode."""
         self._check_active()
         obs, meta = self.observe()
         executed = [i for i in self.memory.records() if i.provenance != "judge"]
         previous = executed[-1].observation if executed else obs
-        snapshot = {"metadata": meta, "images": [previous.images["montage"], obs.images["montage"]]}
+        snapshot = {
+            "metadata": meta,
+            "images": [previous.images["montage"], obs.images["montage"]],
+        }
         client, payload, options = self.review(
             "judge", snapshot, trigger=trigger, verification=verification
         )
         result = validate_judgment(
             self._review("judge", client, payload, options), verification=verification
         )
-        # A judgment is a zero-action annotation in the same canonical memory.
-        # Only public snapshot evidence is retained; prompts are not nested.
-        review_observation = replace(
-            obs, images={f"review_{i}": image for i, image in enumerate(snapshot["images"])}
-        )
-        self.memory.append(
-            Interaction(
-                review_observation,
-                ActionChunk((), source="judge"),
-                ExecutionReceipt(0, 0, "observed", final_step=obs.step),
-                review_observation,
-                monitor_events=(
-                    MonitorResult(
-                        source="judge",
-                        reason=result["reason"],
-                        evidence={"snapshot": snapshot["metadata"], "decision": result},
-                    ),
-                ),
-                provenance="judge",
-            )
-        )
+        self._record_judgment(obs, snapshot, result)
         from robouse_rsi.config.window_supervision import build_recovery
 
         strategy = build_recovery(
@@ -355,13 +400,16 @@ class WindowSupervisor:
         decision = pipeline.handle(
             InterventionRequest(
                 MonitorResult(
-                    reason=(trigger or {}).get("reason", "review"), recommended_action="recover"
+                    reason=(trigger or {}).get("reason", "review"),
+                    recommended_action="recover",
                 ),
                 obs,
                 None,
             )
         )
-        self.event("verification" if verification else "judgment", step=obs.step, **result)
+        self.event(
+            "verification" if verification else "judgment", step=obs.step, **result
+        )
         if decision.replan:
             raise ValueError(
                 "Window supervision supports continue, stop or bounded repair, not replan"
@@ -389,6 +437,35 @@ class WindowSupervisor:
         if self.interventions >= self.max_interventions:
             self.event("repair_budget_exhausted", step=obs.step)
             return False
+        self._execute_repair(obs, plan, trigger, decision.event)
+        return True
+
+    def _record_judgment(self, obs: Observation, snapshot: dict, result: dict) -> None:
+        # A judgment is a zero-action annotation in the same canonical memory.
+        # Only public snapshot evidence is retained; prompts are not nested.
+        review_observation = replace(
+            obs,
+            images={f"review_{i}": image for i, image in enumerate(snapshot["images"])},
+        )
+        self.memory.append(
+            Interaction(
+                review_observation,
+                ActionChunk((), source="judge"),
+                ExecutionReceipt(0, 0, "observed", final_step=obs.step),
+                review_observation,
+                monitor_events=(
+                    MonitorResult(
+                        source="judge",
+                        reason=result["reason"],
+                        evidence={"snapshot": snapshot["metadata"], "decision": result},
+                    ),
+                ),
+                provenance="judge",
+            )
+        )
+
+    def _execute_repair(self, obs: Observation, plan, trigger, event) -> None:
+        """Record the repair outcome and reset policy predictions before resuming."""
         self.bridge.begin_repair()
         feedback = self.recorder.call(
             "runtime",
@@ -416,29 +493,33 @@ class WindowSupervisor:
                 ),
                 after,
                 provenance="repair",
-                intervention_events=(decision.event,),
+                intervention_events=(event,),
             )
         )
         self.interventions += 1
         self.event("repair", step=after.step, feedback=feedback)
         self._policy("reset")  # discard all pre-repair queued predictions
         self.verification_due = True
-        return True
 
-    def run(self):
+    def run(self) -> dict:
+        """Run the workflow and finalize the benchmark verdict and supervision counters."""
         if get_ident() != self._owner or self._running:
             raise RuntimeError("WindowSupervisor requires its idle owning thread")
         self._running = True
         try:
             self._policy("reset")
-            with ThreadPoolExecutor(max_workers=1, thread_name_prefix="screen") as workers:
+            with ThreadPoolExecutor(
+                max_workers=1, thread_name_prefix="screen"
+            ) as workers:
                 self._workers = workers
                 self.workflow.run(self)
                 if self._pending is not None:
                     raise RuntimeError("Workflow returned with an unresolved screen")
         except BaseException as exc:
             self.reason = (
-                "interrupted" if isinstance(exc, KeyboardInterrupt) else "infrastructure_error"
+                "interrupted"
+                if isinstance(exc, KeyboardInterrupt)
+                else "infrastructure_error"
             )
             self.event("error", type=type(exc).__name__, reason=str(exc))
             self.executor.mark_failure(exc)
@@ -484,7 +565,9 @@ class WindowSupervisor:
                         "windows": self.windows,
                         "interventions": self.interventions,
                         "review_calls": self.calls,
-                        "supervision": report["supervision"] if "report" in locals() else {},
+                        "supervision": report["supervision"]
+                        if "report" in locals()
+                        else {},
                     },
                 )
                 self.recorder.experiment.finish(self.reason)
@@ -505,6 +588,7 @@ def run_episode(
     experiment=None,
     task=None,
 ):
+    """Set up reviewer services and run one supervised episode against the supplied bridge."""
     # Reviewer runtime is separate from main-thread environment transport: a
     # blocking network request must not acquire the simulator's service lock.
     method_spec = None
@@ -530,7 +614,9 @@ def run_episode(
 
     recording_mode = validate_recording(recording_settings)
     workflow = builtin_workflows().build(method_spec, context_kind="window_supervision")
-    required_roles = {"judge"} | ({"screen"} if getattr(workflow, "screening", True) else set())
+    required_roles = {"judge"} | (
+        {"screen"} if getattr(workflow, "screening", True) else set()
+    )
     if not required_roles <= bindings.keys():
         raise ValueError(f"Reviewer bindings require {sorted(required_roles)}")
     if not isinstance(supervision, dict) or set(supervision) - {
@@ -629,7 +715,12 @@ def run_episode(
                 examples=examples,
                 **{
                     key: supervision[key]
-                    for key in ("bounded", "confirm_windows", "risk_threshold", "max_interventions")
+                    for key in (
+                        "bounded",
+                        "confirm_windows",
+                        "risk_threshold",
+                        "max_interventions",
+                    )
                     if key in supervision
                 },
             ).run()

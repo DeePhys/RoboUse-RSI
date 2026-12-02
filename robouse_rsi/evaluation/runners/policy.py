@@ -10,14 +10,15 @@ from robouse_rsi.integrations.transport.policy import PolicyClient
 from robouse_rsi.runtime.runners.action_chunks import ActionChunkRunner
 
 
-def run(config, *, recorder=None, workflow=None):
+def run(config: dict, *, recorder=None, workflow=None) -> dict:
+    """Run one policy episode and close the policy client and benchmark session on exit."""
     name = config["benchmark"]
     entry = definition(config["model"])
     if name not in entry.benchmarks:
         raise ValueError(f"Model {config['model']} is incompatible with {name}")
     if name == "robodojo":
         raise ValueError(
-            "Use robouse-rsi serve robodojo to initialize SimulationApp before creating the scene"
+            "Use python -m robouse_rsi serve robodojo to initialize SimulationApp before creating the scene"
         )
     if name == "robotwin":
         from robouse_rsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
@@ -36,7 +37,9 @@ def run(config, *, recorder=None, workflow=None):
             client, lambda: recorder, "policy", {"reset", "predict_actions"}, "executor"
         )
     try:
-        with load_benchmark(name, settings=config.get("settings"), codec=codec) as session:
+        with load_benchmark(
+            name, settings=config.get("settings"), codec=codec
+        ) as session:
             if recorder is not None:
                 session = RecordedObject(
                     session,
@@ -51,7 +54,8 @@ def run(config, *, recorder=None, workflow=None):
         client.close()
 
 
-def run_from_options(args):
+def run_from_options(args) -> int:
+    """Resolve the output directory and finalize episode records even on interruption."""
     config = load_mapping(args.config)
     if args.benchmark and config["benchmark"] != args.benchmark:
         raise ValueError("Requested benchmark differs from episode config")
@@ -75,7 +79,9 @@ def run_from_options(args):
         reason = "interrupted"
         raise
     finally:
-        episode.finish(reason, verdict=result, source="benchmark.result" if result else None)
+        episode.finish(
+            reason, verdict=result, source="benchmark.result" if result else None
+        )
         recording.finish(reason)
         recording.close()
     return 0

@@ -25,8 +25,12 @@ from robouse_rsi.evaluation.runners.robocasa_batch import (
 from robouse_rsi.evaluation.runners.robocasa_batch import (
     validate_config as validate_config,
 )
-from robouse_rsi.integrations.benchmarks.codecs.robocasa import arm_to_environment_action
-from robouse_rsi.integrations.benchmarks.observations.robocasa import _grasped_object_names
+from robouse_rsi.integrations.benchmarks.codecs.robocasa import (
+    arm_to_environment_action,
+)
+from robouse_rsi.integrations.benchmarks.observations.robocasa import (
+    _grasped_object_names,
+)
 from robouse_rsi.integrations.benchmarks.observations.robocasa import (
     prepare_arm_observation as prepare_observation,
 )
@@ -46,6 +50,8 @@ from robouse_rsi.utils.io.json import atomic_write_json as _atomic_write_json
 
 @dataclass
 class PendingQuery:
+    """Track a prediction, grasp state, and task progress at successive rollout checkpoints."""
+
     query_index: int
     request_id: str
     timestep: int
@@ -78,7 +84,9 @@ class PendingQuery:
 
 
 def _gripper_aperture(observation: Mapping[str, np.ndarray]) -> float:
-    return float(np.linalg.norm(np.asarray(observation["proprio"], dtype=np.float64)[:2]))
+    return float(
+        np.linalg.norm(np.asarray(observation["proprio"], dtype=np.float64)[:2])
+    )
 
 
 def _finite_or_none(value: float) -> float | None:
@@ -166,7 +174,9 @@ def _save_query_sample(
     metadata_path = episode_root / f"{stem}.json"
     actual_32_copy = _copy_observation(actual_32)
     action_stop = min(len(executed_actions), pending.timestep + cfg.chunk_size)
-    actual_actions = np.asarray(executed_actions[pending.timestep : action_stop], dtype=np.float64)
+    actual_actions = np.asarray(
+        executed_actions[pending.timestep : action_stop], dtype=np.float64
+    )
     arrays = {
         "pre_primary": pending.pre_observation["primary_image"],
         "pre_secondary": pending.pre_observation["secondary_image"],
@@ -300,8 +310,12 @@ def run_episode(
             pending.min_target_object_eef_distance = min(
                 pending.min_target_object_eef_distance, target_object_eef_distance
             )
-            pending.min_gripper_aperture = min(pending.min_gripper_aperture, gripper_aperture)
-            pending.max_gripper_aperture = max(pending.max_gripper_aperture, gripper_aperture)
+            pending.min_gripper_aperture = min(
+                pending.min_gripper_aperture, gripper_aperture
+            )
+            pending.max_gripper_aperture = max(
+                pending.max_gripper_aperture, gripper_aperture
+            )
             elapsed = timestep - pending.timestep
             if elapsed <= 8:
                 pending.min_target_object_eef_distance_t0_t8 = min(
@@ -364,16 +378,20 @@ def run_episode(
                 return_future_images=cfg.request_future_images,
                 request_id=request_id,
             )
-            seeds, actions, values, selected_index, selected_future = _validate_single_response(
-                response,
-                request_id=request_id,
-                base_seed=query_seed,
-                num_queries=cfg.num_queries_best_of_n,
-                chunk_size=cfg.chunk_size,
-                require_future_images=cfg.request_future_images,
+            seeds, actions, values, selected_index, selected_future = (
+                _validate_single_response(
+                    response,
+                    request_id=request_id,
+                    base_seed=query_seed,
+                    num_queries=cfg.num_queries_best_of_n,
+                    chunk_size=cfg.chunk_size,
+                    require_future_images=cfg.request_future_images,
+                )
             )
             selected_actions = actions[selected_index, : cfg.num_open_loop_steps]
-            action_queue.extend(selected_actions[index] for index in range(len(selected_actions)))
+            action_queue.extend(
+                selected_actions[index] for index in range(len(selected_actions))
+            )
             if selected_future:
                 future_predictions.append(selected_future)
                 pending_queries.append(
@@ -457,6 +475,7 @@ def run_evaluation(
     video_saver: Callable[..., Any] | None = None,
     future_video_saver: Callable[..., Any] | None = None,
 ) -> dict[str, Any]:
+    """Collect per-query task state alongside observed and predicted views for each episode."""
     return run_batch(
         cfg,
         run_episode=run_episode,
@@ -467,5 +486,6 @@ def run_evaluation(
     )
 
 
-def run_from_options(args):
+def run_from_options(args) -> int:
+    """Run the task-state collector from parsed CLI options."""
     return run_batch_from_options(args, run_evaluation)

@@ -44,7 +44,7 @@ class RoboTwinObservationMixin:
         return None
 
     def render(self) -> dict[str, Any]:
-        """Camera views in the shape ``robouse-rsi tools render`` expects (pixels, not paths)."""
+        """Camera views in the shape ``python -m robouse_rsi tools render`` expects (pixels, not paths)."""
         obs = self._observation()
         shot = self._frames_from_obs(obs)
         return {

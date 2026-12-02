@@ -11,6 +11,8 @@ from robouse_rsi.core.types import Observation
 
 @dataclass(frozen=True)
 class Capability:
+    """Tool signature exposed to the agent. The effect distinguishes reads, motion, and policy calls."""
+
     name: str
     description: str
     parameters: Mapping[str, Any]
@@ -19,6 +21,8 @@ class Capability:
 
 @dataclass(frozen=True)
 class ToolCall:
+    """A request whose ID links execution feedback to the decision that issued it."""
+
     id: str
     name: str
     arguments: Mapping[str, Any] = field(default_factory=dict)
@@ -27,6 +31,8 @@ class ToolCall:
 
 @dataclass(frozen=True)
 class Decision:
+    """One agent turn containing a batch of tool calls or a terminal result."""
+
     kind: Literal["call", "result", "finish"]
     calls: tuple[ToolCall, ...] = ()
     result: Mapping[str, Any] | None = None
@@ -45,6 +51,8 @@ class ToolOutcome:
 
 @dataclass(frozen=True)
 class ToolResult:
+    """Pair a tool receipt with the observations taken before and after the call."""
+
     call: ToolCall
     outcome: ToolOutcome
     before: Observation
@@ -53,6 +61,8 @@ class ToolResult:
 
 @dataclass(frozen=True)
 class DecisionInput:
+    """The current observation, selected history, available tools, and feedback for one decision."""
+
     observation: Observation
     history: tuple[Mapping[str, Any], ...] = ()
     capabilities: tuple[Capability, ...] = ()
@@ -62,6 +72,8 @@ class DecisionInput:
 
 @dataclass(frozen=True)
 class ToolExecutionContext:
+    """Callbacks for checking cancellation and recording evidence while a tool call runs."""
+
     call_id: str
     observation: Observation
     cancelled: Callable[[], bool]

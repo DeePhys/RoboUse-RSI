@@ -3,9 +3,9 @@
 Trajectory Viewer reads the real experiment directory, allowing tracking of ongoing episodes and replaying recorded trajectories. By default, it reads the results root directory, which can be specified via the `ROBOUSE_RSI_RESULTS_ROOT` environment variable or passed as a parent directory in the command line for multiple runs.
 
 ```bash
-robouse-rsi ui
+python -m robouse_rsi ui
 # Open the specified run directory.
-robouse-rsi ui /path/to/runs --port 8765
+python -m robouse_rsi ui /path/to/runs --port 8765
 ```
 
 Open `http://127.0.0.1:8765`, select a trajectory by benchmark, method, or task. An empty directory will display a "waiting" prompt. The `run` and `episode` parameters in the sharing address can be used to locate the same record.
@@ -31,7 +31,7 @@ ssh -N -L 28765:127.0.0.1:8765 user@server
 
 ## Launch a configured experiment
 
-The default viewer is read-only. To load a local preset list, use `robouse-rsi ui /path/to/runs --launch-manifest /path/to/experiments.json` when starting the experiment from the page. The command and its environment are defined on the server side.
+The default viewer is read-only. To load a local preset list, use `python -m robouse_rsi ui /path/to/runs --launch-manifest /path/to/experiments.json` when starting the experiment from the page. The command and its environment are defined on the server side.
 
 | JSON field | Purpose |
 | --- | --- |

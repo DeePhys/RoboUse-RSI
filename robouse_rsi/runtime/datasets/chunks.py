@@ -12,46 +12,46 @@ def completed_chunks(rows, frames):
     Outside policies, an acknowledged benchmark execute is the native batch.
     Every accepted frame needs a matching successful execution receipt.
     """
-    starts, ends, by_sequence = {}, {}, {}
+    call_starts, call_ends, by_sequence = {}, {}, {}
     for row in rows:
         by_sequence[row["sequence"]] = row
-        op = row.get("operation_id")
-        if op and row["event"] == "call.started":
-            starts[op] = row
-        elif op and row["event"] in {"call.completed", "call.failed"}:
-            ends[op] = row
+        operation_id = row.get("operation_id")
+        if operation_id and row["event"] == "call.started":
+            call_starts[operation_id] = row
+        elif operation_id and row["event"] in {"call.completed", "call.failed"}:
+            call_ends[operation_id] = row
 
-    def chain(op):
+    def chain(operation_id):
         seen = set()
-        while op and op not in seen:
-            seen.add(op)
-            yield op
-            op = starts.get(op, {}).get("parent_operation_id")
+        while operation_id and operation_id not in seen:
+            seen.add(operation_id)
+            yield operation_id
+            operation_id = call_starts.get(operation_id, {}).get("parent_operation_id")
 
-    policy_scopes = {
-        op
-        for op, row in starts.items()
+    policy_scope_ids = {
+        operation_id
+        for operation_id, row in call_starts.items()
         if row["category"] == "runtime"
         and row["data"].get("operation") in {"policy.run", "policy.delegate"}
     }
     predictions = defaultdict(list)
-    for op, row in starts.items():
+    for operation_id, row in call_starts.items():
         if row["category"] != "policy" or row["data"].get("operation") != "predict_actions":
             continue
         # Independent policy hosts may not have a delegation wrapper.
         scope = next(
-            (p for p in chain(row.get("parent_operation_id")) if p in policy_scopes),
+            (p for p in chain(row.get("parent_operation_id")) if p in policy_scope_ids),
             row.get("parent_operation_id"),
         )
-        predictions[scope].append((op, row, ends.get(op)))
+        predictions[scope].append((operation_id, row, call_ends.get(operation_id)))
 
-    controls = defaultdict(list)
+    frames_by_operation = defaultdict(list)
     for frame in frames:
         row = by_sequence.get(frame["sequence"], {})
-        controls[row.get("operation_id")].append(frame)
+        frames_by_operation[row.get("operation_id")].append(frame)
     receipts, candidates = {}, []
-    for op, group in controls.items():
-        start, end = starts.get(op), ends.get(op)
+    for operation_id, group in frames_by_operation.items():
+        start, end = call_starts.get(operation_id), call_ends.get(operation_id)
         if not start or not end or end["event"] != "call.completed":
             continue
         if start["category"] != "benchmark" or start["data"].get("operation") != "execute":
@@ -64,14 +64,18 @@ def completed_chunks(rows, frames):
             continue
         if output.get("status", "completed") != "completed":
             continue
-        if not all(start["sequence"] < f["sequence"] < end["sequence"] for f in group):
+        if not all(
+            start["sequence"] < control_frame["sequence"] < end["sequence"]
+            for control_frame in group
+        ):
             continue
-        receipts[op] = (start, end, group)
+        receipts[operation_id] = (start, end, group)
 
     def add(group, finish, evidence, source):
-        group = sorted(group, key=lambda f: f["sequence"])
+        group = sorted(group, key=lambda control_frame: control_frame["sequence"])
         if not group or any(
-            b["control_step"] != a["control_step"] + 1 for a, b in zip(group, group[1:])
+            next_frame["control_step"] != previous_frame["control_step"] + 1
+            for previous_frame, next_frame in zip(group, group[1:])
         ):
             return
         candidates.append(
@@ -81,13 +85,13 @@ def completed_chunks(rows, frames):
                 "end_sequence": finish,
                 "control_start": group[0]["control_step"],
                 "control_end_exclusive": group[-1]["control_step"] + 1,
-                "source_event_sequences": [f["sequence"] for f in group],
+                "source_event_sequences": [control_frame["sequence"] for control_frame in group],
             }
         )
 
     # New runtimes record the actual execution horizon (which can be shorter
     # than the model prediction horizon). Use these boundaries when available.
-    chunk_starts, closed, covered = {}, set(), set()
+    chunk_starts, finished_chunk_ids, covered_sequences = {}, set(), set()
     for row in rows:
         if row["category"] != "runtime":
             continue
@@ -98,15 +102,20 @@ def completed_chunks(rows, frames):
             start = chunk_starts.get(data.get("chunk_id"))
             if not start or start.get("operation_id") != row.get("operation_id"):
                 continue
-            closed.add(data.get("chunk_id"))
+            finished_chunk_ids.add(data.get("chunk_id"))
             group = [
-                f
-                for _, (a, b, fs) in receipts.items()
-                if start["sequence"] < a["sequence"] < b["sequence"] < row["sequence"]
-                and (row.get("operation_id") in set(chain(a.get("parent_operation_id"))))
-                for f in fs
+                control_frame
+                for _, (receipt_start, receipt_end, receipt_frames) in receipts.items()
+                if start["sequence"]
+                < receipt_start["sequence"]
+                < receipt_end["sequence"]
+                < row["sequence"]
+                and (
+                    row.get("operation_id") in set(chain(receipt_start.get("parent_operation_id")))
+                )
+                for control_frame in receipt_frames
             ]
-            covered.update(f["sequence"] for f in group)
+            covered_sequences.update(control_frame["sequence"] for control_frame in group)
             requested = start["data"].get("requested_steps")
             if (
                 data.get("status") == "completed"
@@ -122,28 +131,29 @@ def completed_chunks(rows, frames):
                 add(group, row["sequence"], data["chunk_id"], "action_chunk")
 
     for chunk_id, start in chunk_starts.items():
-        if chunk_id in closed:
+        if chunk_id in finished_chunk_ids:
             continue
         operation = start.get("operation_id")
-        boundary = ends.get(operation, {}).get("sequence", float("inf"))
+        boundary = call_ends.get(operation, {}).get("sequence", float("inf"))
         boundary = min(
             [boundary]
             + [
-                r["sequence"]
-                for r in chunk_starts.values()
-                if r.get("operation_id") == operation and r["sequence"] > start["sequence"]
+                other_start["sequence"]
+                for other_start in chunk_starts.values()
+                if other_start.get("operation_id") == operation
+                and other_start["sequence"] > start["sequence"]
             ]
         )
-        for a, b, group in receipts.values():
-            if start["sequence"] < a["sequence"] < b["sequence"] < boundary and operation in set(
-                chain(a.get("parent_operation_id"))
-            ):
-                covered.update(f["sequence"] for f in group)
+        for receipt_start, receipt_end, group in receipts.values():
+            if start["sequence"] < receipt_start["sequence"] < receipt_end[
+                "sequence"
+            ] < boundary and operation in set(chain(receipt_start.get("parent_operation_id"))):
+                covered_sequences.update(control_frame["sequence"] for control_frame in group)
 
     policy_controls = set()
     for scope, predicted in predictions.items():
         predicted.sort(key=lambda p: p[1]["sequence"])
-        scope_end = ends.get(scope)
+        scope_end = call_ends.get(scope)
         scope_output = (scope_end or {}).get("data", {}).get("output_ref")
         scope_ok = bool(
             scope_end
@@ -152,24 +162,24 @@ def completed_chunks(rows, frames):
             and scope_output.get("status") == "completed"
         )
         scope_controls = [
-            f
-            for _, (a, _, fs) in receipts.items()
-            if scope in set(chain(a.get("parent_operation_id")))
-            for f in fs
+            control_frame
+            for _, (receipt_start, _, receipt_frames) in receipts.items()
+            if scope in set(chain(receipt_start.get("parent_operation_id")))
+            for control_frame in receipt_frames
         ]
         scope_ok = scope_ok and scope_output.get("executed_steps") == len(scope_controls)
-        for index, (op, start, end) in enumerate(predicted):
+        for index, (operation_id, start, end) in enumerate(predicted):
             stop = (
                 predicted[index + 1][1]["sequence"]
                 if index + 1 < len(predicted)
                 else (scope_end["sequence"] if scope_end else float("inf"))
             )
             batch = []
-            for control_op, (control_start, control_end, group) in receipts.items():
+            for control_id, (control_start, control_end, group) in receipts.items():
                 parents = set(chain(control_start.get("parent_operation_id")))
                 same_scope = scope in parents if scope is not None else not parents
                 if same_scope and start["sequence"] < control_start["sequence"] < stop:
-                    policy_controls.add(control_op)
+                    policy_controls.add(control_id)
                     if (
                         end
                         and end["event"] == "call.completed"
@@ -185,7 +195,7 @@ def completed_chunks(rows, frames):
                 not end
                 or end["event"] != "call.completed"
                 or not batch
-                or any(f["sequence"] in covered for f in batch)
+                or any(control_frame["sequence"] in covered_sequences for control_frame in batch)
             ):
                 continue
             output = end["data"].get("output_ref")
@@ -203,16 +213,17 @@ def completed_chunks(rows, frames):
                 scope_ok and horizon and len(batch) <= horizon
             ):
                 finish = max(
-                    ends[by_sequence[f["sequence"]]["operation_id"]]["sequence"] for f in batch
+                    call_ends[by_sequence[control_frame["sequence"]]["operation_id"]]["sequence"]
+                    for control_frame in batch
                 )
-                add(batch, finish, op, "policy_prediction")
+                add(batch, finish, operation_id, "policy_prediction")
 
-    for op, (start, end, group) in receipts.items():
+    for operation_id, (start, end, group) in receipts.items():
         parents = set(chain(start.get("parent_operation_id")))
         if (
-            op in policy_controls
-            or parents & policy_scopes
-            or any(f["sequence"] in covered for f in group)
+            operation_id in policy_controls
+            or parents & policy_scope_ids
+            or any(control_frame["sequence"] in covered_sequences for control_frame in group)
         ):
             continue  # A one-step transport call is not a policy chunk.
         request = start["data"].get("input_ref")
@@ -220,10 +231,10 @@ def completed_chunks(rows, frames):
         if isinstance(request, dict) and isinstance(request.get("actions"), list):
             requested = len(request["actions"])
         if requested == len(group):
-            add(group, end["sequence"], op, "benchmark_execute")
+            add(group, end["sequence"], operation_id, "benchmark_execute")
 
-    accepted = {s for chunk in candidates for s in chunk["source_event_sequences"]}
-    selected = [f for f in frames if f["sequence"] in accepted]
+    accepted = {sequence for chunk in candidates for sequence in chunk["source_event_sequences"]}
+    selected = [control_frame for control_frame in frames if control_frame["sequence"] in accepted]
     return selected, {
         "rule": "completed_execution_chunks_v1",
         "minimum_unit": "one_executed_chunk",
@@ -232,11 +243,11 @@ def completed_chunks(rows, frames):
         "chunks": sorted(candidates, key=lambda c: c["end_sequence"]),
         "excluded": [
             {
-                "source_event_sequence": f["sequence"],
-                "control_step": f["control_step"],
+                "source_event_sequence": control_frame["sequence"],
+                "control_step": control_frame["control_step"],
                 "reason": "incomplete_or_unverified_chunk",
             }
-            for f in frames
-            if f["sequence"] not in accepted
+            for control_frame in frames
+            if control_frame["sequence"] not in accepted
         ],
     }

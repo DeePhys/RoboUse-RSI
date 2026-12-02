@@ -10,12 +10,16 @@ from typing import Any, Protocol
 
 @dataclass(frozen=True)
 class ServiceSpec:
+    """Select an adapter factory and supply its instance settings."""
+
     adapter: str
     settings: Mapping[str, Any] = field(default_factory=dict, repr=False)
 
 
 @dataclass(frozen=True)
 class RoleBinding:
+    """Map a workflow role to a named service, its allowed operations, and call options."""
+
     service: str
     operations: tuple[str, ...]
     profile: Mapping[str, Any] = field(default_factory=dict)
@@ -23,6 +27,8 @@ class RoleBinding:
 
 @dataclass(frozen=True)
 class CallContext:
+    """Identify the caller and session and carry the cancellation signal for one request."""
+
     role: str
     session: str
     request_id: str
@@ -30,6 +36,8 @@ class CallContext:
 
 
 class ServiceAdapter(Protocol):
+    """Lifecycle and call interface implemented by services managed by the runtime."""
+
     operations: frozenset[str]
     # Exclusive services are owned by one session. Read operations may be shared.
     exclusive: bool
@@ -44,6 +52,8 @@ class ServiceAdapter(Protocol):
 
 
 class AdapterRegistry:
+    """Build service adapters by name from the factories registered in this runtime."""
+
     def __init__(self) -> None:
         self._factories: dict[str, Callable[[ServiceSpec], ServiceAdapter]] = {}
 
@@ -59,6 +69,8 @@ class AdapterRegistry:
 
 
 class BaseAdapter:
+    """Lifecycle defaults for adapters that only need to implement their service operations."""
+
     operations = frozenset()
     read_operations = frozenset()
     exclusive = False
