@@ -3,7 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 benchmark=${1:?Usage: bash environment/install-benchmark.sh robotwin|robocasa}
 case "$benchmark" in robotwin|robocasa) ;; *) echo "Unknown benchmark: $benchmark" >&2; exit 2 ;; esac
-uv_bin=${UV_BIN:-$HOME/.local/bin/uv}
+python3 environment/prepare_sources.py "$benchmark"
+uv_bin=${UV_BIN:-uv}
+if [[ -z ${UV_BIN:-} ]] && ! command -v uv >/dev/null; then
+  uv_bin="$HOME/.local/bin/uv"
+fi
 export UV_HTTP_TIMEOUT=120 UV_LOCK_TIMEOUT=7200
 python=".venvs/$benchmark/bin/python"
 if [[ ! -x "$python" ]]; then

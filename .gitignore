@@ -1,4 +1,6 @@
-third_party/RoboDojo
+/third_party/RoboDojo/
+/third_party/OpenWAM/
+/third_party/RoboTwin/
 git.sh
 __pycache__/
 *.py[cod]

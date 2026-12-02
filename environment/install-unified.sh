@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 environment/setup-benchmarks.py --prepare
+python3 environment/prepare_sources.py openwam
 export PATH="$HOME/.local/bin:$PATH"
 export UV_HTTP_TIMEOUT=600 UV_CONCURRENT_DOWNLOADS=8 UV_LOCK_TIMEOUT=7200
 mkdir -p "$HOME/.cache/robouse-rsi-wheels/ready"

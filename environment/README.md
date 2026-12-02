@@ -2,12 +2,23 @@
 
 从仓库根目录执行下列命令。查看配置或回放已有实验只需要[快速开始](../README.md#快速开始)中的基础安装。运行机器人任务时，按所选策略和仿真器准备对应环境。
 
+首次搭建时，先按快速开始安装基础 Python 包，再选择实验需要的组件。例如：
+
+```bash
+bash environment/install.sh --env robodojo
+bash environment/install.sh --env robocasa --policy openwam
+```
+
+可选基准为 `robodojo`、`robotwin`、`robocasa` 和 `libero-pro`。单独安装策略可运行 `bash environment/install.sh --policy openwam`，默认服务解释器为 `.venvs/openwam/bin/python`。安装使用上游推荐的 CUDA 12.8 PyTorch 轮子，需要兼容的 NVIDIA 驱动和 C 编译器。已有可运行 RoboUse-RSI 服务的 OpenWAM 环境可加 `--openwam-python /path/to/bin/python` 校验并复用，在实验配置中将策略服务解释器设为同一路径。按需在模型配置中用 `openwam_root` 指定包含 `configs/deploy.yaml` 的源码目录。基准和策略分别安装，运行时还需选用与该基准动作空间匹配的适配器和权重。
+
+只准备源码可加 `--sources-only`。安装器按清单中的 commit 获取源码，优先复用 `third_party/` 下的同版本 checkout（包括指向已有 checkout 的目录软链接）。遇到版本不符会报告差异并保留原目录。RoboDojo 的嵌套依赖按上游固定版本初始化。以下是各组件的安装入口。
+
 | 用途 | 安装入口 | 默认环境 |
 | --- | --- | --- |
 | 控制器与 Pi0.5、OpenWAM 模型组件 | `bash environment/install-unified.sh` | `.venv`，Python 3.12 |
-| RoboDojo 刚体与布料仿真 | `bash environment/install-robodojo.sh` | `.venvs/robodojo`，Python 3.11 / Isaac Sim 5.1 |
-| RoboTwin 仿真 | `bash environment/install-benchmark.sh robotwin` | `.venvs/robotwin`，Python 3.10，编译 cuRobo 需要 CUDA 12.1 的 nvcc |
-| RoboCasa v0.2 仿真 | `bash environment/install-benchmark.sh robocasa` | `.venvs/robocasa`，Python 3.10，需配套 v0.2 资产 |
+| RoboDojo 刚体与布料仿真 | `bash environment/install.sh --env robodojo` | `.venvs/robodojo`，Python 3.11 / Isaac Sim 5.1 |
+| RoboTwin 仿真 | `bash environment/install.sh --env robotwin` | `.venvs/robotwin`，Python 3.10，编译 cuRobo 需要 CUDA 12.1 的 nvcc |
+| RoboCasa v0.2 仿真 | `bash environment/install.sh --env robocasa` | `.venvs/robocasa`，Python 3.10，需配套 v0.2 资产 |
 | LIBERO-PRO 仿真与参考策略 | [安装与启动](../docs/libero-pro.md) | `.venvs/libero-pro` 与 `.venvs/libero-policy` |
 | 独立 Pi0.5 策略服务 | `bash environment/install-pi05.sh` | `.venvs/pi05`，复用已安装的控制器环境，需先准备 FlashVLA 源码 |
 | RoboScope 推理通信 | `bash environment/setup-roboscope.sh <虚拟环境的 Python 路径>` | 安装到已有的虚拟环境，默认使用 `.venv` |
@@ -43,4 +54,4 @@ python3 environment/setup-benchmarks.py
 
 维护依赖时，修改对应的 `*-requirements.in`。提供 `*-overrides.txt` 的环境应带上该约束重新生成 `*-resolved.txt`，安装脚本使用解析后的快照恢复环境。
 
-首次准备 RoboDojo 源码或升级旧 checkout 时，运行 `python3 environment/setup-benchmarks.py --prepare`。它会初始化子模块、反向移除已知历史补丁，遇到冲突时停止。省略 `--prepare` 即可只读检查。
+首次准备 RoboDojo 源码或升级旧 checkout 时，运行 `python3 environment/setup-benchmarks.py --prepare`。它会获取固定版本的 RoboDojo 源码和嵌套依赖、反向移除已知历史补丁，遇到冲突时停止。省略 `--prepare` 即可只读检查。

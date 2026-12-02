@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Mapping
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +41,7 @@ from robouse_rsi.integrations.models.state import get_robot_action_dim_info
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 POLICY_DIR = Path(__file__).resolve().parent
-# Vendored OpenWAM source tree (weights excluded).
+# Default checkout prepared by the environment installer.
 VENDORED_OPENWAM_ROOT = PROJECT_ROOT / "third_party/OpenWAM"
 CHECKPOINTS_DIR = POLICY_DIR / "checkpoints"
 
@@ -82,16 +83,16 @@ def _resolve_ckpt_dir(model_cfg):
 def _resolve_openwam_root(openwam_root: Any) -> Path:
     """Resolve the OpenWAM source root and make it win the import resolution.
 
-    Default is the vendored copy next to this file. The root is prepended to
-    sys.path unconditionally: the policy conda env typically carries an
-    editable install pointing at the external dev repo, and the vendored /
-    explicitly-configured tree must take precedence over it.
+    Prefer the configured or project checkout. An existing policy interpreter
+    may instead provide its own editable OpenWAM installation.
     """
-    root = (
-        VENDORED_OPENWAM_ROOT
-        if _is_none_like(openwam_root)
-        else Path(str(openwam_root)).expanduser()
-    )
+    root = VENDORED_OPENWAM_ROOT
+    if not _is_none_like(openwam_root):
+        root = Path(str(openwam_root)).expanduser()
+    elif not (root / "openwam" / "__init__.py").is_file():
+        spec = find_spec("openwam")
+        if spec and spec.origin:
+            root = Path(spec.origin).resolve().parents[1]
     if not (root / "openwam" / "__init__.py").is_file():
         raise FileNotFoundError(f"openwam package not found under openwam_root: {root}")
     root_str = str(root)

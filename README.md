@@ -28,7 +28,7 @@ Composable Infrastructure for Embodied Recursive Self-Improvement</p>
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[runtime]'
-bash environment/install-robodojo.sh
+bash environment/install.sh --env robodojo
 robouse-rsi assets robodojo --task align_blocks
 ```
 

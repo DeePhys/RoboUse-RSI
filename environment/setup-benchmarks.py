@@ -16,12 +16,12 @@ def main(argv=None):
     parser.add_argument(
         "--prepare",
         action="store_true",
-        help="Initialize submodules and remove known legacy patches",
+        help="Prepare pinned checkouts and remove known legacy patches",
     )
     args = parser.parse_args(argv)
     if args.prepare:
         subprocess.run(
-            ["git", "submodule", "update", "--init", "--recursive", "third_party/RoboDojo"],
+            [sys.executable, str(ROOT / "environment/prepare_sources.py"), "robodojo"],
             cwd=ROOT,
             check=True,
         )

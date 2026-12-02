@@ -8,6 +8,6 @@
 | 模型与推理 | OpenWAM、π0.5（FlashVLA、OpenPI 和 RLinf 推理接口）、SAM3 |
 | 模型微调 | LLaMA-Factory |
 
-RoboDojo、RoboTwin 和 OpenWAM 通过 Git 子模块管理，可以单独初始化。例如，运行 `git submodule update --init --depth 1 --filter=blob:none third_party/RoboTwin` 安装 RoboTwin 源码。其他依赖按需安装，版本见[环境配置](../environment/README.md)；模型权重和数据由[资产清单](../assets/manifests/)管理。
+根据要运行的基准和策略准备源码。例如，`bash environment/install.sh --env robotwin --sources-only` 会获取固定版本的 RoboTwin 和 cuRobo。已有同版本 checkout 会直接复用。完整安装命令见[环境配置](../environment/README.md)；模型权重和数据由[资产清单](../assets/manifests/)管理。
 
 集成方法的原作者、版本、许可证与适配范围见[第三方许可说明](../THIRD_PARTY_NOTICES.md)。

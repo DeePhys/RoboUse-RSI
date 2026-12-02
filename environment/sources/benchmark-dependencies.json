@@ -3,6 +3,7 @@
   "packages": [
     {
       "name": "RoboDojo",
+      "url": "https://github.com/robodojo-benchmark/RoboDojo.git",
       "path": "third_party/RoboDojo",
       "commit": "f57e1633ffed59761bc8e568cfe7530c4b33381c",
       "file_sha256": {
