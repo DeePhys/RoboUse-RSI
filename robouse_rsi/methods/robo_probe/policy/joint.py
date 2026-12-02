@@ -23,12 +23,6 @@ from robouse_rsi.config.motion_planning import (
     client_config_from_env,
     validate_rgb_only_depth,
 )
-from robouse_rsi.config.motion_prompts import (
-    _general_pickup_bimanual_enabled,
-    _general_pickup_bimanual_lift_enabled,
-    _tool_schemas,
-    use_task_recipe,
-)
 from robouse_rsi.context.assembly.motion_images import (
     camera_is_masked,
     encode_jpeg_data_uri,
@@ -52,15 +46,21 @@ from robouse_rsi.core.motion import (
     MotionPlan,
     Observation,
 )
-from robouse_rsi.methods.robo_probe.memory import HistorySelection
-from robouse_rsi.methods.robo_probe.prompt_rendering import joint_system, task_goal
+from robouse_rsi.methods.robo_probe.memory import HistorySelection, protect_image_turn
+from robouse_rsi.methods.robo_probe.policy.source_revision import source_revision
+from robouse_rsi.methods.robo_probe.policy.tool_schema import tool_schemas
+from robouse_rsi.methods.robo_probe.prompts.recipes import (
+    general_pickup_bimanual_enabled,
+    general_pickup_bimanual_lift_enabled,
+    use_task_recipe,
+)
+from robouse_rsi.methods.robo_probe.prompts.render import joint_system, task_goal
 from robouse_rsi.robotics.motion.joint_targets import (
     _interpolate_chunk,
     _named_targets_to_vector,
     _state_dict_from_vector,
     _vector_from_state,
 )
-from robouse_rsi.utils.source_revision import source_revision
 
 
 def _state_text(labels: Sequence[str], values: Sequence[float], instruction: str | None) -> str:
@@ -88,7 +88,7 @@ class JointAgentPolicy:
         self._prompt_files = json.loads(self._env.get("ROBOUSE_RSI_POLICY_PROMPT_FILES", "null"))
         self._history_selection = HistorySelection()
         if self._env.get("ROBOUSE_RSI_MOTION_MEMORY_SELECTOR"):
-            from robouse_rsi.config.memory_selection import build_index_selector
+            from robouse_rsi.context.selection.factory import build_index_selector
 
             self._history_selection = build_index_selector(
                 json.loads(self._env["ROBOUSE_RSI_MOTION_MEMORY_SELECTOR"])
@@ -142,7 +142,7 @@ class JointAgentPolicy:
         self.reset()
 
     def _build_tools(self, action_spec: ActionSpec) -> list[dict[str, Any]]:
-        return _tool_schemas(action_spec, env=self._env)
+        return tool_schemas(action_spec, env=self._env)
 
     def _system_message(self) -> str:
         return joint_system(self.action_spec.docs, self._prompt_files)
@@ -214,6 +214,7 @@ class JointAgentPolicy:
                 return self._give_up_chunk("LLM call budget exhausted", observation)
             messages = recent_image_messages(
                 self._messages.context(self._history_selection),
+                protect=protect_image_turn,
                 image_horizon=None if self._keep_all_images else self._image_horizon,
             )
             started = time.monotonic()
@@ -466,8 +467,8 @@ class JointAgentPolicy:
                 "flip_vision_ud": _optional_bool(self._env, "L3_INSPECT_FLIP_VISION_UD", False),
                 "flip_vision_lr": _optional_bool(self._env, "L3_INSPECT_FLIP_VISION_LR", False),
                 "mask_cameras": sorted(masked_camera_names(self._env)),
-                "general_pickup_bimanual": _general_pickup_bimanual_enabled(self._env),
-                "general_pickup_bimanual_lift": _general_pickup_bimanual_lift_enabled(self._env),
+                "general_pickup_bimanual": general_pickup_bimanual_enabled(self._env),
+                "general_pickup_bimanual_lift": general_pickup_bimanual_lift_enabled(self._env),
                 "allow_done": _optional_bool(self._env, "L3_INSPECT_ALLOW_DONE", False),
                 "disable_give_up": _optional_bool(self._env, "L3_INSPECT_DISABLE_GIVE_UP", False),
                 "env_step_limit_override": _optional_int(self._env, "L3_INSPECT_ENV_STEP_LIMIT", 0)

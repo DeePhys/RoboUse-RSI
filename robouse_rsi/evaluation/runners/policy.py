@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.execution.policies.benchmark import BenchmarkPolicyExecution
-from robouse_rsi.execution.policies.rollout import ActionChunkRunner
 from robouse_rsi.integrations.benchmarks.loading import load_benchmark
 from robouse_rsi.integrations.models.loading import definition
 from robouse_rsi.integrations.transport.policy import PolicyClient
+from robouse_rsi.runtime.runners.action_chunks import ActionChunkRunner
 
 
 def run(config, *, recorder=None, workflow=None):
@@ -55,10 +55,9 @@ def run_from_options(args):
     config = load_mapping(args.config)
     if args.benchmark and config["benchmark"] != args.benchmark:
         raise ValueError("Requested benchmark differs from episode config")
-    from robouse_rsi.runtime.recording import ExperimentRecorder
-
     # Accept the existing --output result.json spelling, but use its parent as the run root.
-    from robouse_rsi.runtime.run_paths import configured_output
+    from robouse_rsi.runtime.launch.run_paths import configured_output
+    from robouse_rsi.runtime.recording import ExperimentRecorder
 
     config.setdefault("experiment", {}).setdefault("method", "policy")
     output = configured_output(config, args)

@@ -41,7 +41,7 @@ import types
 
 import numpy as np
 
-from robouse_rsi.core.policy import BasePolicy
+from robouse_rsi.integrations.models.policy import BasePolicy
 
 log = logging.getLogger("robotwin_policy_server")
 
@@ -221,7 +221,7 @@ def load(config):
             **config,
         }
     )
-    from robouse_rsi.integrations.benchmarks.loading import benchmark_root
+    from robouse_rsi.config.paths import benchmark_root
 
     robotwin_root = str(config.get("root") or benchmark_root("robotwin"))
     pi05_dir = os.path.join(robotwin_root, "policy", "pi05")

@@ -12,12 +12,12 @@ from robouse_rsi.context.memory.definition.unit import (
     MemoryUnit,
     TypedContent,
 )
+from robouse_rsi.context.protocols.encoding import encode_context
 from robouse_rsi.context.protocols.interaction import (
     RoboUseRSIInteractionProtocol,
     StructuredContextProtocol,
 )
 from robouse_rsi.context.protocols.tool_calls import ToolCallProtocol
-from robouse_rsi.context.retrieval.units import encode_context
 from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Interaction, Observation
 from robouse_rsi.methods.robo_icl.memory import AnchoredInteractionMemory, AnchoredTrajectoryMemory
 from robouse_rsi.orchestration.assembly.pipeline import build_memory

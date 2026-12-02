@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from robouse_rsi.runtime.launch.experiments import ExperimentLauncher
 from robouse_rsi.runtime.recording import ExperimentRecorder
-from robouse_rsi.runtime.ui_experiments import ExperimentLauncher
 from robouse_rsi.ui.server import DashboardServer
 
 

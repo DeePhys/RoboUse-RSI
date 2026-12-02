@@ -217,7 +217,7 @@ def test_cells_bind_perception_preserve_state_and_feed_back_tool_results(tmp_pat
         assert len(cells[0]["data"]["requested_images"]) == 1
         assert cells[1]["data"]["requested_images"] == []
         assert receipts[0]["data"]["record"]["cell"] == 1
-        from robouse_rsi.ui.presentation import EventPresentation
+        from robouse_rsi.ui.views.presentation import EventPresentation
 
         view = EventPresentation(recorder.root).describe(cells[0])
         assert view["cell"]["images_known"] and len(view["cell"]["images"]) == 1

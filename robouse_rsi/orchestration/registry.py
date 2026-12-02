@@ -13,7 +13,7 @@ from robouse_rsi.orchestration.workflows.native_policy import NativePolicyWorkfl
 from robouse_rsi.orchestration.workflows.shell_commands import ShellCommandWorkflow
 
 
-class MethodRegistry:
+class WorkflowRegistry:
     def __init__(self) -> None:
         self._factories: dict[str, Callable[..., Workflow] | str] = {}
 
@@ -73,13 +73,13 @@ class MethodRegistry:
         return factory
 
 
-def builtin_methods():
+def builtin_workflows():
     from robouse_rsi.orchestration.workflows.action_chunks import ActionChunkWorkflow
     from robouse_rsi.orchestration.workflows.campaign import CampaignWorkflow
     from robouse_rsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
     from robouse_rsi.orchestration.workflows.motion_planning import MotionPlanningWorkflow
 
-    registry = MethodRegistry()
+    registry = WorkflowRegistry()
     registry.register("action_chunks", ActionChunkWorkflow)
     registry.register("code_dialogue", CodeDialogueWorkflow)
     registry.register("campaign", CampaignWorkflow)
@@ -102,3 +102,8 @@ def builtin_methods():
         "robouse_rsi.orchestration.workflows.window_supervision:WindowSupervisionWorkflow",
     )
     return registry
+
+
+# Public names used by existing workflow plugins.
+MethodRegistry = WorkflowRegistry
+builtin_methods = builtin_workflows

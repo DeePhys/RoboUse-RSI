@@ -1,19 +1,17 @@
 # Runtime：共享运行设施
 
-Runtime 提供跨子系统共用的资源、环境宿主、记录与产物设施。业务执行由所属子系统负责：持久代码在 `execution/code`，Agent 与 Campaign 在 `orchestration`，评测在 `evaluation`。
+Runtime 负责启动实验、提供工作流使用的运行上下文、连接环境并记录结果。Agent 决策、工作流和跨回合阶段设计见 [Orchestration](../orchestration/README.md)。
 
 | 代码组 | 职责 |
 | --- | --- |
-| `services/` | 服务启动/关闭、角色路由、会话独占、取消及对象装配 |
-| `launch/` | 配置启动、解释器选择、端口和所属进程管理 |
+| [services/](services/) | 服务装配、调用、会话与取消。文件中继在 [file_relay.py](services/file_relay.py) |
+| [launch/](launch/) | 分配运行目录、启动实验、管理进程与端口。UI 的预设实验由 [experiments.py](launch/experiments.py) 启停 |
+| [runners/](runners/) | 提供 Agent、动作回合、动作块和窗口监督四种工作流所需的运行上下文 |
 | `hosts/` | 仿真主线程及 benchmark 生命周期的组合边界，将方法接到原生环境 |
 | `validation/` | 启动前资产、相机、代码策略和监督配置检查 |
-| `recording/` | 真实交互、附件、命名、finalize 及上下文证据 |
+| [recording/](recording/) | 写入回合与交互，保存证据、附件和视频，整理已有记录 |
 | `datasets/` | 从记录生成符合条件的训练数据和参考资产 |
-| `artifacts.py`、`run_paths.py` | 产物写入及并发运行目录分配 |
-| `media.py`、`evidence.py` | 记录所需的媒体和证据产物 |
-| `file_relay.py` | 共享目录的模型 worker 调度 |
-| `ui_experiments.py` | CLI 注入 UI 的实验启动、状态和取消接口 |
+| [artifacts.py](artifacts.py) | 为执行器和探索流程保存数组快照，支持按引用还原 |
 
 `hosts` 是组合边界，因此可以引用方法和子系统。普通算法、记忆存储和工作流不能借此直接操作仿真。各宿主仍保留自己的原生初始化/评分语义，调用方必须使用对应环境的重置和评分协议。
 

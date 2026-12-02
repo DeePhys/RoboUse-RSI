@@ -79,7 +79,7 @@ def test_dependency_direction_and_cli_ownership():
                 "cli",
                 "ui",
             },
-            "integrations": {"orchestration", "methods", "runtime", "cli", "ui"},
+            "integrations": {"execution", "orchestration", "methods", "runtime", "cli", "ui"},
             "config": {"methods", "runtime", "cli", "ui"},
             "ui": {
                 "orchestration",

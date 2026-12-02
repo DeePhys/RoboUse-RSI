@@ -31,7 +31,7 @@ class RoboDojoExecution(EnvironmentExecution):
         return self.environment.get_obs()
 
     def motion_observation(self, decision_index):
-        from robouse_rsi.integrations.benchmarks.motion.adapter import _observation
+        from robouse_rsi.integrations.benchmarks.robodojo.motion.adapter import _observation
 
         return _observation(self.environment, decision_index)
 

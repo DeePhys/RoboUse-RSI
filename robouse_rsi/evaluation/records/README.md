@@ -27,7 +27,9 @@ python -m robouse_rsi analysis supervision /path/to/supervised-run
 
 `status` 和 `summarize` 接受含 `run.json` 的运行目录，或其上一级批次目录。当前读者适配 ICL 日志与原生监督日志，并非任意 benchmark 的统一日志协议；可视化仍要求保存头部、左右腕三个视角，以及 ICL 的双臂末端状态。缺少模型或任务元信息时保留未知，不用历史实验的固定名称替代。关键帧编号表示保存的视频帧索引，不代表实际执行步数或墙钟时间。
 
-在线监督的输入组织位于 `context/assembly/telemetry.py`，遥测规则位于 `evaluation/detection/telemetry.py`，通用图片拼接位于 `utils/image/montage.py`。`runtime/evidence.py` 组合这些功能，供 `cli/tools_commands.py` 调用，沿用原产物名称。
+`python -m robouse_rsi analysis paired` 分别给出两组在各自已评分回合上的成功率。`paired` 表示同一条记录中两组都有评分的回合数及记录总数。配对成功率只使用这些完整回合，`gains` 和 `losses` 分别统计由失败转为成功和由成功转为失败的回合。
+
+在线监督的输入组织位于 `context/assembly/telemetry.py`，遥测规则位于 `evaluation/detection/telemetry.py`，通用图片拼接位于 `utils/image/montage.py`。`runtime/recording/evidence.py` 组合这些功能，供 `cli/commands/tools.py` 调用，沿用原产物名称。
 
 事后模型复审由 `evaluation/runners/audit.py` 编排，使用 `context/assembly/posthoc.py` 构造输入，经 `orchestration.agents.StructuredAgent`、`runtime.services` 和 `integrations.providers` 调用模型。只有显式指定 `--audit` 才调用模型：
 

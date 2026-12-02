@@ -12,3 +12,9 @@
 | 回放实验或整理训练样本 | `robouse-rsi ui /path/to/run`、`robouse-rsi datasets finalize /path/to/run` |
 
 `methods run --dry-run` 解析方法和组件，`launch --dry-run` 展开将要执行的命令。执行真实任务前，请按基准准备解释器、资产和服务，结束后从运行目录查看原生评分与执行记录。[方法配置](../methods/README.md) · [启动配置](../recipes/launch/README.md) · [轨迹查看器](../ui/README.md) · [数据导出](../runtime/DATASETS.md)
+
+## 代码入口
+
+[main.py](main.py) 将命令名映射到 [commands/](commands/) 下的处理函数。添加子命令时，在对应主题的模块里定义参数和处理函数，再登记路由。运行方法的入口在 [commands/run.py](commands/run.py)，管理方法定义的入口在 [commands/methods.py](commands/methods.py)。
+
+[dispatch.py](dispatch.py) 处理早期命令语法。顶层的 `tool_worker`、`roboscope_bridge` 和 `roboscope_policy` 是可通过 `python -m` 单独启动的进程入口；[scripts/](scripts/) 提供 Shell 启动脚本。

@@ -7,13 +7,13 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from robouse_rsi.config.paths import CONFIG
+from robouse_rsi.config.paths import ICL_CONFIG_DIR
 
 
 def load_reference_setting(path: str | Path) -> dict:
     manifest_path = Path(path)
     if not manifest_path.is_absolute():
-        manifest_path = CONFIG / manifest_path
+        manifest_path = ICL_CONFIG_DIR / manifest_path
     value = json.loads(manifest_path.read_text(encoding="utf-8"))
     schema = value.get("schema")
     if schema not in (

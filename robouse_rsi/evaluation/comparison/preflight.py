@@ -12,7 +12,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from robouse_rsi.config.acceleration import (
+from robouse_rsi.evaluation.comparison.acceleration_cases import (
     METHODS,
     POLICY_METHODS,
     SAM3_METHODS,
@@ -43,7 +43,7 @@ _POLICY_METHOD = {
 }
 _SIM_METHOD = {
     "roboicl": ("robouse_rsi.execution.policies.icl.rollout",),
-    "spotter": ("robouse_rsi.orchestration.supervision.runner", "roboscope_kit.client"),
+    "spotter": ("robouse_rsi.runtime.runners.window_supervision", "roboscope_kit.client"),
     "rpent": ("robouse_rsi.runtime.hosts.robodojo_agent", "roboscope_kit.client"),
     "roboprobe": ("robouse_rsi.runtime.hosts.motion.eef",),
     "hexashell": ("robouse_rsi.execution.code.cells.controller",),

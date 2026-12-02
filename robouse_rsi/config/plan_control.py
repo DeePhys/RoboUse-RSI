@@ -185,14 +185,8 @@ def validate_control_runtime(config, settings):
         raise ValueError("Plan control requires an interactive tool agent without code_session")
     if config.get("planning", {}).get("imagination"):
         raise ValueError("Plan control does not bind imagination")
-    if settings["context"]:
-        from robouse_rsi.config.memory_selection import build_selector
-        from robouse_rsi.context.selection.trajectory import FullTrajectoryView
-
-        if config["agent"].get("kind") == "native_tools":
-            raise ValueError("Native sessions own history; omit control.context")
-        if not isinstance(build_selector(config.get("memory", {})), FullTrajectoryView):
-            raise ValueError("Control context compaction requires full memory input")
+    if settings["context"] and config["agent"].get("kind") == "native_tools":
+        raise ValueError("Native sessions own history; omit control.context")
     perception = settings["perception"]
     if perception:
         if "perception" not in config:

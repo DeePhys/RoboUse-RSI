@@ -105,12 +105,12 @@ def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(
     from robouse_rsi.core.services import BaseAdapter
     from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
     from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
-    from robouse_rsi.orchestration.assembly.agent import execute_agent
+    from robouse_rsi.runtime.launch.agent import execute_agent
     from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
     scene = Scene()
     monkeypatch.setattr(
-        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.service.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
     cfg = json.loads(asset_file("robouse_rsi/config/emerge.example.json").read_text())

@@ -4,7 +4,7 @@ import json
 import subprocess
 from types import SimpleNamespace
 
-from robouse_rsi.config.acceleration import METHODS, prepare_case
+from robouse_rsi.evaluation.comparison.acceleration_cases import METHODS, prepare_case
 from robouse_rsi.evaluation.comparison.preflight import check_runtime_dependencies
 
 

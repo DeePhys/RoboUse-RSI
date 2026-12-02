@@ -1,6 +1,6 @@
 # 模型适配
 
-`loading.load_model()` 根据 `config/policies.py` 延迟加载原生模型，并检查声明的 benchmark 兼容性。生命周期契约在 `core/policy.py`，包括 reset、update_obs、get_action 和 close。
+`loading.load_model()` 根据 `config/policies.py` 延迟加载原生模型，并检查声明的 benchmark 兼容性。生命周期契约在 `integrations/models/policy.py`，包括 reset、update_obs、get_action 和 close。
 
 Pi0.5、OpenWAM 及 RoboTwin 模型适配放在本目录；`observation.py` 等文件转换输入格式；`service.py`、`http.py` 负责进程或远程策略连接；`servers/` 提供协议服务端。
 
@@ -10,6 +10,7 @@ Pi0.5、OpenWAM 及 RoboTwin 模型适配放在本目录；`observation.py` 等�
 
 | 注册名 | benchmark | 实现 |
 | --- | --- | --- |
+| `pi05_libero_rlinf` | LIBERO-PRO | `pi05_libero.py` |
 | `pi05_flash` | RoboDojo | `pi05_flash.py` |
 | `pi05_openpi` | RoboDojo | `pi05_openpi.py` |
 | `pi05_rlinf` | RoboDojo | `pi05_rlinf.py`；指定 `59999` 权重使用 `checkpoint_layout: interleaved` |

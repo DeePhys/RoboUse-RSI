@@ -7,8 +7,8 @@ from dataclasses import replace
 from typing import Any
 
 from robouse_rsi.core.motion import InfrastructureFailure
-from robouse_rsi.integrations.benchmarks.motion.planner import _planner
-from robouse_rsi.robotics.representations.eef_docs import eef_docs_from_joint_docs
+from robouse_rsi.integrations.benchmarks.robodojo.motion.planner import _planner
+from robouse_rsi.robotics.guidance.x5_cartesian import eef_docs_from_joint_docs
 from robouse_rsi.runtime.hosts.motion import joint as joint_deploy
 from robouse_rsi.utils.plugins import load_factory
 

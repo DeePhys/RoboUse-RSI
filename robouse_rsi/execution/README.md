@@ -4,7 +4,7 @@
 
 | 目录 | 职责 |
 | --- | --- |
-| `actions/` | 动作 episode、候选动作执行、能力调用和实际步数记账 |
+| `actions/` | 候选动作执行、能力调用和实际步数记账 |
 | `policies/` | VLA/WAM 绑定、有限预算 rollout、失败反馈 |
 | `policies/action_dialogue.py` | 模型生成动作块、执行回执和下一轮决策的公共运行机制 |
 | `policies/model_session.py` | 模型策略的会话状态和生命周期 |
@@ -17,8 +17,11 @@
 | `code/cells/` | 机器人 cells 的装配、证据捕获与宿主 |
 | `code/primitives/` | 代码可见的机器人 API 和参数/结果契约 |
 | `code/presentation/` | 根据实际代码 API 生成模型可见说明和任务输入 |
+| [recovery/](recovery/) | 执行修复计划，扣减动作预算，将控制权交回策略 |
 | `skills/` | 有界策略 Skill 调用与反馈 |
 | `tools/` | 工具注册、参数校验和注入处理函数 |
+
+[EpisodeRunner](../runtime/runners/episode.py) 协调动作提议、评估和恢复；[ActionChunkRunner](../runtime/runners/action_chunks.py) 管理动作块的决策轮数。单环境和批量环境的策略调用及逐步执行见 [PolicyRollout](policies/rollout.py)。
 
 理解持久代码执行可以从 `code/session.py` 或 `code/kernel/host.py` 开始。两种原生代码协议仍保留各自输入输出约定，共用的会话和能力集中在本目录；不为目录统一而改变 PyRUA-Lean 的选择性反馈或 HexaShell 的 API。
 

@@ -11,7 +11,7 @@ import yaml
 from robouse_rsi.cli.main import main
 from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.config.launch import LaunchConfig
-from robouse_rsi.config.method_experiment import document_path
+from robouse_rsi.config.method.sections import document_path
 from robouse_rsi.runtime.launch.configured import run_configured
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
@@ -198,7 +198,7 @@ def test_yaml_policy_configuration_uses_existing_model_validation(capsys):
 
 
 def test_default_values_are_loaded_from_config_and_choices_still_validated():
-    from robouse_rsi.cli.run_commands import build_icl_parser
+    from robouse_rsi.cli.commands.run import build_icl_parser
     from robouse_rsi.config.cli_defaults import _defaults
 
     with patch(

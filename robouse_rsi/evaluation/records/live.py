@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from robouse_rsi.core.recording import CATEGORIES, SCHEMA_VERSION
-from robouse_rsi.core.recording_format import is_interaction_layout
+from robouse_rsi.core.recording.format import is_interaction_layout
 
 MAX_LINE = 8 * 1024 * 1024
 MAX_JSON = 4 * 1024 * 1024

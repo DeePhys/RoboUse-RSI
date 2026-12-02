@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.context.memory.storage.corpus import CorpusAccess, ExperienceCorpus
+from robouse_rsi.context.knowledge.corpus import CorpusAccess, ExperienceCorpus
 from robouse_rsi.context.memory.tool_memory import ToolMemory
 from robouse_rsi.context.protocols.layered_files import render_document
 from robouse_rsi.context.selection.recent import RecentInteractionView
@@ -464,6 +464,35 @@ def exploration_fixture(tmp_path, reflect):
         },
     }
     return config, registry, corpus, reads, world
+
+
+class MixedEvidenceLearner:
+    def __init__(self, *, services):
+        pass
+
+    def extract(self, evidence, *, cell, **options):
+        return {
+            "drafts": [
+                {"filename": "contact.md", "content": note(cell)},
+                {"filename": "unobserved.md", "content": note("other_attempt")},
+            ],
+            "summary": "Two proposed notes",
+        }
+
+
+def test_invalid_custom_learner_batch_writes_no_drafts(tmp_path):
+    from robouse_rsi.config.exploration import validate_exploration
+    from robouse_rsi.orchestration.campaign.exploration import ExplorationRunner
+    from robouse_rsi.runtime.services import ServiceRuntime
+
+    config, registry, corpus, _, _ = exploration_fixture(tmp_path, reflect=True)
+    config["distiller"] = {"factory": f"{__name__}:MixedEvidenceLearner"}
+    _, definitions, bindings = validate_exploration(config)
+    with ServiceRuntime(definitions, bindings, registry) as services:
+        runner = ExplorationRunner(config, services, tmp_path / "run")
+        with pytest.raises(ValueError, match="observed cell"):
+            runner.run()
+    assert not list((corpus / "_internal/inbox").rglob("*.md"))
 
 
 @pytest.mark.parametrize("reflect", [True, False])

@@ -23,7 +23,7 @@ from robouse_rsi.orchestration.agents import (
     ModelAgent,
     ToolCall,
 )
-from robouse_rsi.orchestration.agents.runner import AgentRunner
+from robouse_rsi.runtime.runners.agent import AgentRunner
 from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 
@@ -595,7 +595,7 @@ def test_agent_can_take_over_an_existing_episode_without_reset(anchored):
 
 
 def test_custom_workflow_uses_runtime_accounting_and_cannot_replay_decision():
-    from robouse_rsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_workflows
 
     class OneDecision:
         context_kind = "agent"
@@ -607,7 +607,7 @@ def test_custom_workflow_uses_runtime_accounting_and_cannot_replay_decision():
                 context.execute(decision)
             return context.finish("single_decision")
 
-    registry = builtin_methods()
+    registry = builtin_workflows()
     registry.register("one_decision", OneDecision)
     world = World()
     runner, _ = build(

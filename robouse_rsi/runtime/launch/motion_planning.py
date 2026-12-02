@@ -85,9 +85,9 @@ def run_batch(
 
         load_factory(policy_factory)
     if memory_selector is not None:
-        from robouse_rsi.config.memory_selection import build_index_selector
+        from robouse_rsi.config.memory_selection import validate_selector
 
-        build_index_selector(memory_selector)
+        validate_selector({"selector": memory_selector}, protocol="indices")
     commands = build_commands(tasks, **settings)
     if dry_run:
         return {

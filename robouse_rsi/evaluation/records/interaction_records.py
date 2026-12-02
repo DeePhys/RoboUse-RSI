@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from robouse_rsi.core.recording_format import LAYOUT, unpack_interaction
+from robouse_rsi.core.recording.format import LAYOUT, unpack_interaction
 
 
 def interaction_paths(directory, category=None):

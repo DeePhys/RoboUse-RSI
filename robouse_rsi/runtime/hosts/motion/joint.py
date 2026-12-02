@@ -12,7 +12,7 @@ from robouse_rsi.config.motion_planning import validate_rgb_only_depth
 from robouse_rsi.core.motion import CapabilityFailure, InfrastructureFailure
 from robouse_rsi.core.types import ActionChunk
 from robouse_rsi.execution.actions.robodojo import RoboDojoExecution
-from robouse_rsi.integrations.benchmarks.motion.adapter import _action_spec
+from robouse_rsi.integrations.benchmarks.robodojo.motion.adapter import _action_spec
 from robouse_rsi.integrations.providers.tool_codex import planner_client_from_env
 from robouse_rsi.orchestration.workflows.motion_planning import MotionPlanningWorkflow
 from robouse_rsi.runtime.recording import ExperimentRecorder
@@ -144,7 +144,7 @@ def eval_one_episode(
     )
     if output is None:
         from robouse_rsi.config.experiment import experiment_identity
-        from robouse_rsi.runtime.run_paths import run_directory
+        from robouse_rsi.runtime.launch.run_paths import run_directory
 
         output = run_directory(
             experiment_identity({"experiment": identity}),

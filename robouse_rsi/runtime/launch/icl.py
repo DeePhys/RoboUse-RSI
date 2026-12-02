@@ -29,7 +29,7 @@ from robouse_rsi.config.icl_tasks import (
 from robouse_rsi.config.icl_tasks import (
     reference_path as configured_reference_path,
 )
-from robouse_rsi.config.paths import CODE, CONFIG
+from robouse_rsi.config.paths import CODE, ICL_CONFIG_DIR
 from robouse_rsi.config.paths import data_root as get_data_root
 from robouse_rsi.config.paths import results_root as get_results_root
 from robouse_rsi.config.reference_setting import load_reference_setting, reference_record
@@ -66,10 +66,10 @@ def policy_socket_ready(port):
 
 
 def asset_preflight(data_root, layout_path):
-    from robouse_rsi.integrations.benchmarks.robodojo_materials import validate_layout_visual_assets
+    from robouse_rsi.integrations.benchmarks.robodojo.materials import validate_layout_visual_assets
 
     visual_paths = validate_layout_visual_assets(data_root, json.loads(layout_path.read_text()))
-    lock = json.loads((CONFIG / "data.lock.json").read_text())["assets"]
+    lock = json.loads((ICL_CONFIG_DIR / "data.lock.json").read_text())["assets"]
     manifest_path = data_root / ".robouse-rsi-assets.json"
     if not manifest_path.is_file():
         # Read-only compatibility with already downloaded asset manifests.
@@ -332,7 +332,7 @@ def check(
     )
     if profile is None:
         profile = load_profile(
-            os.environ.get("ROBOUSE_RSI_PROFILE", CONFIG / "protocols/zero_shot_b25.json")
+            os.environ.get("ROBOUSE_RSI_PROFILE", ICL_CONFIG_DIR / "protocols/zero_shot_b25.json")
         )
     validate_api_mode(profile.get("api_mode", "responses"))
     if "endpoint" in profile:
@@ -352,7 +352,7 @@ def check(
         sim_python,
         policy_python,
     ]
-    config = json.loads((CONFIG / "shared_harness.json").read_text())
+    config = json.loads((ICL_CONFIG_DIR / "shared_harness.json").read_text())
     config.update(profile.get("harness_overrides", {}))
     # Task contracts refine the shared/protocol defaults. Keeping this last
     # makes task-specific constraints authoritative without duplicating the
@@ -460,7 +460,9 @@ def run_from_options(args):
     policy_python = python_path(args.policy_python)
     profile_path = absolute_path(
         args.harness_profile
-        or CONFIG / "protocols" / ("one_shot_j12_b12.json" if args.shots else "zero_shot_b25.json")
+        or ICL_CONFIG_DIR
+        / "protocols"
+        / ("one_shot_j12_b12.json" if args.shots else "zero_shot_b25.json")
     )
     profile = load_profile(profile_path)
     args.model = args.model or os.environ.get("ASTRA_MODEL") or profile.get("model", "gpt-6-astra")
@@ -476,9 +478,9 @@ def run_from_options(args):
         profile["endpoint"] = args.endpoint
     selector = getattr(args, "memory_selector", None)
     if selector is not None:
-        from robouse_rsi.config.memory_selection import build_trajectory_selector
+        from robouse_rsi.config.memory_selection import validate_selector
 
-        build_trajectory_selector({"selector": json.loads(selector)})
+        validate_selector({"selector": json.loads(selector)}, protocol="trajectory")
     api_mode = profile.get("api_mode", "responses")
     if profile.get("launch_blocked_reason") and not (args.dry_run or args.capture_only):
         raise RuntimeError(
@@ -517,7 +519,7 @@ def run_from_options(args):
         port = s.getsockname()[1]
 
     from robouse_rsi.config.experiment import experiment_identity
-    from robouse_rsi.runtime.run_paths import run_directory
+    from robouse_rsi.runtime.launch.run_paths import run_directory
 
     experiment = {
         "benchmark": "robodojo",
@@ -803,9 +805,9 @@ def _policy_environment(
 ):
     selector = getattr(args, "memory_selector", None)
     if selector is not None:
-        from robouse_rsi.config.memory_selection import build_trajectory_selector
+        from robouse_rsi.config.memory_selection import validate_selector
 
-        build_trajectory_selector({"selector": json.loads(selector)})
+        validate_selector({"selector": json.loads(selector)}, protocol="trajectory")
     api_mode = profile.get("api_mode", "responses")
     policy_environment = os.environ.copy()
     policy_environment.pop("ROBOUSE_RSI_POLICY_PROMPT_FILES", None)

@@ -4,9 +4,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from robouse_rsi.cli.commands.run import benchmark as run_benchmark
 from robouse_rsi.cli.dispatch import ROOT, run
 from robouse_rsi.cli.main import main
-from robouse_rsi.cli.run_commands import benchmark as run_benchmark
 from robouse_rsi.evaluation.detection.screener import detect
 from robouse_rsi.evaluation.detection.types import DetectionInput
 
@@ -35,7 +35,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
             text=True,
         )
         self.assertEqual(completed.returncode, 0, completed.stderr)
-        self.assertIn("robouse_rsi/orchestration/supervision/driver.sh", completed.stdout)
+        self.assertIn("robouse_rsi/runtime/launch/supervision_lane.sh", completed.stdout)
 
     def test_failure_detector_uses_standard_contract(self):
         request = DetectionInput(

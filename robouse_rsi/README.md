@@ -9,7 +9,7 @@ Workflow ↔ Runner ↔ Components ↔ Services and Adapters
 | 层 | 接口和职责 | 代码入口 |
 | --- | --- | --- |
 | Workflow | `run(context)` 决定操作顺序、分支和阶段切换 | [工作流与编排](orchestration/README.md) |
-| Runner | 为工作流提供运行上下文，准备输入，约束调用预算，处理取消、执行回执和运行记录 | [AgentRunner](orchestration/agents/runner.py) · [执行系统](execution/README.md) |
+| Runner | 为工作流提供运行上下文，准备输入，约束调用预算，处理取消、执行回执和运行记录 | [AgentRunner](runtime/runners/agent.py) · [执行系统](execution/README.md) |
 | Components | 组装上下文、作出决策、执行动作、验证结果、提炼知识 | [方法与扩展接口](methods/README.md) |
 | Services and Adapters | 管理服务连接及资源生命周期，将组件请求转换为模型、策略和环境的协议 | [共享运行设施](runtime/README.md) · [外部接入](integrations/README.md) |
 

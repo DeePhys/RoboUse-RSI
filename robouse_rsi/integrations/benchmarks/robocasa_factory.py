@@ -3,11 +3,49 @@
 from __future__ import annotations
 
 import ast
+import importlib
 import pickle
 from collections.abc import Sequence
+from pathlib import Path
 from typing import Any
 
+CONTROLLER_CONFIGS_PATH = Path(
+    "cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl"
+)
+
+TASK_MAX_STEPS = {
+    "PnPCounterToCab": 500,
+    "PnPCabToCounter": 500,
+    "PnPCounterToSink": 700,
+    "PnPSinkToCounter": 500,
+    "PnPCounterToMicrowave": 600,
+    "PnPMicrowaveToCounter": 500,
+    "PnPCounterToStove": 500,
+    "PnPStoveToCounter": 500,
+    "OpenSingleDoor": 500,
+    "CloseSingleDoor": 500,
+    "OpenDoubleDoor": 1000,
+    "CloseDoubleDoor": 700,
+    "OpenDrawer": 500,
+    "CloseDrawer": 500,
+    "TurnOnStove": 500,
+    "TurnOffStove": 500,
+    "TurnOnSinkFaucet": 500,
+    "TurnOffSinkFaucet": 500,
+    "TurnSinkSpout": 500,
+    "CoffeeSetupMug": 600,
+    "CoffeeServeMug": 600,
+    "CoffeePressButton": 300,
+    "TurnOnMicrowave": 500,
+    "TurnOffMicrowave": 500,
+}
+
 TEST_LAYOUT_STYLE_PAIRS = {(1, 1), (2, 2), (4, 4), (6, 9), (7, 10)}
+
+
+def create_native_environment(**settings):
+    importlib.import_module("robocasa")  # Registers the native tasks with robosuite.
+    return importlib.import_module("robosuite").make(**settings)
 
 
 def training_layout_style_pairs(

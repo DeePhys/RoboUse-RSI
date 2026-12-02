@@ -23,7 +23,7 @@ robouse_rsi = [
     "ui/static/ui5/*",
     "**/*.sh",
     "config/prompts/*.md",
-    "config/prompts/roboprobe/*.md",
+    "methods/robo_probe/prompts/tasks/*.md",
     "config/references/roboprobe/*.json",
     "config/profiles/*.json",
     "config/references/*.json",
@@ -33,7 +33,7 @@ robouse_rsi = [
     "config/icl/*.json",
     "config/prompts/python_cells/*.md",
     "config/prompts/robot_cells/*.md",
-    "config/prompts/emerge/*/*.md",
+    "methods/emerge_policy/prompts/skills/*/*.md",
 ]
 
 [tool.setuptools.exclude-package-data]

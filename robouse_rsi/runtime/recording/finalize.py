@@ -16,7 +16,7 @@ def finalize_run(root, *, owned, mode):
     result = json.loads((root / "result.json").read_text())
     if owned and result["execution"]["status"] not in {"running", "not_started"}:
         try:
-            from robouse_rsi.runtime.media import finalize_media
+            from robouse_rsi.runtime.recording.media import finalize_media
 
             finalize_media(root)
         except Exception as exc:

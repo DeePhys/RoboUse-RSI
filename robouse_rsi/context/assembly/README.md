@@ -7,10 +7,16 @@
 | 实现 | 谁决定保留什么 | 行为 |
 | --- | --- | --- |
 | 普通 ContextBuilder | 预先配置的程序选择器 | 渲染已选择的历史、当前观测与工具契约 |
-| `context/selection/model.py:ModelContext` | 独立模型调用 | 从给定候选交互中选择原始索引；不改写证据 |
+| `context/selection/model.py:ModelHistoryContextBuilder` | 独立模型调用 | 从给定候选交互中选择原始索引；不改写证据 |
 | `context/working.py:WorkingContext` | 当前 Agent 或调用程序 | 编辑工作文档；未覆盖的交互继续进入下一轮输入 |
 
-同名类型需要按模块区分：`context/assembly/types.py` 的 `ModelContext` 是语义数据；`context/selection/model.py` 的 `ModelContext` 是模型选择构造器。工作流的 `run(context)` 则接收可执行操作接口，服务的 `CallContext` 表示调用身份，它们都不是提示词。
+### 按交互协议选择入口
+
+| 调用方 | 输入组装入口 | 送给模型或策略的内容 |
+| --- | --- | --- |
+| 结构化 Agent | [MemoryContext](builder.py)、[ModelHistoryContextBuilder](../selection/model.py) 或 [WorkingContext](../working.py) | 当前观测、历史、反馈和可调用能力，组成 `DecisionInput` |
+| 动作策略 | [ContextStrategy](strategies.py) | 将选中的交互、轨迹消息和示范组成 `ModelContext` |
+| 窗口监督 | [screening.py](screening.py)、[examples.py](examples.py) | 筛查与复核使用的观测、遥测和参考样例 |
 
 ## 输入和格式
 
@@ -53,7 +59,7 @@ python -m robouse_rsi methods run --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/me
 python -m robouse_rsi methods run --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/methods/examples/context_agent_managed.yaml" --dry-run
 ```
 
-真实运行前配置环境与模型服务，并在 `allowed_tools` 中开放需要的工具。WorkingContext 使用 full 档案，不能同时启用其他历史截断；它和独立 ModelContext 是不同构造器，不叠加。程序 Agent 也可调用这些接口；需要统一审计记录时使用工具调用路径。
+真实运行前配置环境与模型服务，并在 `allowed_tools` 中开放需要的工具。WorkingContext 使用 full 档案，不能同时启用其他历史截断；它和独立的模型历史选择构造器 是不同构造器，不叠加。程序 Agent 也可调用这些接口；需要统一审计记录时使用工具调用路径。
 
 ## 图像与公开请求
 
@@ -63,6 +69,6 @@ python -m robouse_rsi methods run --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/me
 
 ## 使用范围
 
-自定义 ContextBuilder、ModelContext 和 WorkingContext 接入通用结构化 Agent。原生工具 SDK 会话、ICL、native cells 和窗口监督各自维护输入协议，不能直接附加这一构造器；应在相应方法接口中扩展。`--dry-run` 只检查装配，真实模型的选择或摘要质量需通过任务实验判断。
+自定义 ContextBuilder、ModelHistoryContextBuilder 和 WorkingContext 接入通用结构化 Agent。原生工具 SDK 会话、ICL、native cells 和窗口监督各自维护输入协议，不能直接附加这一构造器；应在相应方法接口中扩展。`--dry-run` 只检查装配，真实模型的选择或摘要质量需通过任务实验判断。
 
 [方法配置](../../methods/README.md) · [Context 总览](../README.md) · [服务与角色](../../runtime/services/README.md) · [记录格式](../../runtime/RECORDING.md)

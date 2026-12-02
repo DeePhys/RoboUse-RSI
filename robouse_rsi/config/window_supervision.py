@@ -1,6 +1,20 @@
 """Build supervision rules separately from the loop and robot execution."""
 
+from pathlib import Path
+
+from robouse_rsi.utils.paths import PACKAGE_ROOT
 from robouse_rsi.utils.plugins import load_factory
+
+
+def reviewer_config_path(value):
+    """Resolve a reviewer file, including bundled paths in older launch recipes."""
+    path = Path(value).expanduser().resolve()
+    recipes = PACKAGE_ROOT / "recipes"
+    if path.parent == recipes / "experiments" and not path.exists():
+        moved = recipes / "supervision" / path.name
+        if moved.is_file():
+            return moved
+    return path
 
 
 def _build(spec, default, **inputs):
@@ -38,7 +52,18 @@ def build_recovery(spec=None, *, review, verification=False):
     return strategy
 
 
+def example_loader(supervision):
+    """Resolve the example policy for one-shot review, including saved Spotter settings."""
+    return load_factory(
+        supervision.get(
+            "example_loader", "robouse_rsi.methods.spotter.examples:load_supervision_examples"
+        )
+    )
+
+
 def validate_extensions(supervision):
+    if supervision.get("one_shot") or "example_loader" in supervision:
+        example_loader(supervision)
     build_criteria(
         supervision.get("criteria"),
         threshold=supervision.get("risk_threshold", 7),

@@ -18,7 +18,7 @@ from robouse_rsi.integrations.benchmarks.references.robodojo.dialogue import (
     restore_reference_checks,
 )
 from robouse_rsi.methods.robo_icl.memory import AnchoredTrajectoryMemory
-from robouse_rsi.methods.robo_icl.prompt_rendering import control_prompt
+from robouse_rsi.methods.robo_icl.prompts.render import control_prompt
 from robouse_rsi.robotics.representations.conversion import convert_action_tensor, validate_actions
 from robouse_rsi.utils.serialization import plain
 
@@ -83,7 +83,7 @@ class ICLAgent(ActionDialogue):
             else TrajectoryMemory()
         )
         if self.memory_selector is not None:
-            from robouse_rsi.config.memory_selection import build_trajectory_selector
+            from robouse_rsi.context.selection.factory import build_trajectory_selector
 
             memory = TrajectoryMemory(
                 selection=build_trajectory_selector({"selector": self.memory_selector})

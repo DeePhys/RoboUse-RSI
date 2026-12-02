@@ -3,7 +3,7 @@
 import json
 import re
 
-from robouse_rsi.core.recording_format import LAYOUT
+from robouse_rsi.core.recording.format import LAYOUT
 
 
 def label(value):

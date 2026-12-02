@@ -9,8 +9,8 @@ import pytest
 from external_assets import asset_file
 
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.memory_selection import build_selector
 from robouse_rsi.config.method import load_method, prepare_method
+from robouse_rsi.context.selection.factory import build_selector
 from robouse_rsi.methods.catalog import METHODS_ROOT, available, create
 from robouse_rsi.runtime.launch.method import run_method, validate_prepared
 
@@ -116,6 +116,27 @@ def test_icl_rejects_selector_missing_replay_hooks(tmp_path):
     }
     with pytest.raises(ValueError, match="Trajectory selector"):
         prepare_method(write(tmp_path / "settings.yaml", recipe))
+
+
+def test_custom_selector_is_constructed_only_for_execution(tmp_path, monkeypatch):
+    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.context.selection.trajectory import FullTrajectoryView
+    from robouse_rsi.methods.robo_icl import memory
+
+    calls = []
+
+    def custom_selector():
+        calls.append("construct")
+        return FullTrajectoryView()
+
+    monkeypatch.setattr(memory, "custom_selector", custom_selector, raising=False)
+    recipe = load_method(asset_file("robouse_rsi/methods/example/settings.yaml"))
+    recipe["components"]["memory"] = {"factory": memory.__name__ + ":custom_selector"}
+    prepared = prepare_method(write(tmp_path / "settings.yaml", recipe))
+    validate_config(prepared.config)
+    assert calls == []
+    assert isinstance(build_selector(prepared.config["memory"]), FullTrajectoryView)
+    assert calls == ["construct"]
 
 
 @pytest.mark.parametrize("explore", [False, True])
@@ -226,8 +247,8 @@ def test_emerge_rejects_sampled_context_through_the_selector_interface():
 
 def test_cloned_icl_policy_reaches_the_native_service(tmp_path, monkeypatch):
     import robouse_rsi.methods
+    from robouse_rsi.cli.commands.run import build_icl_parser
     from robouse_rsi.cli.main import main
-    from robouse_rsi.cli.run_commands import build_icl_parser
     from robouse_rsi.runtime.launch.icl import _launch_commands
 
     directory = create("custom_icl", source="robo_icl", root=tmp_path)

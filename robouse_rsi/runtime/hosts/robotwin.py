@@ -4,7 +4,7 @@ One process owns one task environment and exposes it through HTTP-RPC.
 
 The service shares the RoboDojo RPC contract and harness commands. Environment
 and episode lifecycle live here; control and recovery operations are supplied by
-robouse_rsi.orchestration.recovery.execution.robotwin.RoboTwinExecutionMixin.
+robouse_rsi.execution.recovery.robotwin.RoboTwinExecutionMixin.
 Unavailable operations are registered with explicit NotImplementedError replies.
 
 Start with ``python -m robouse_rsi serve robotwin``. Calls are recorded in
@@ -130,7 +130,7 @@ OFFICIAL_TEST_NUM = 100
 #: ``script/eval_policy.py``: ``st_seed = 100000 * (1 + seed)``.
 OFFICIAL_ST_SEED_BASE = 100000
 
-#: RoboTwin camera -> the camera name ``cli/tools_commands.py`` knows. Same convention
+#: RoboTwin camera -> the camera name ``cli/commands/tools.py`` knows. Same convention
 #: as RoboDojo: the scene ("head") camera is primary, left wrist is secondary,
 #: right wrist is "wrist". ``front_camera`` is rendered by RoboTwin but not
 #: used by the policy; it is not shown either.
@@ -157,7 +157,7 @@ GRIP_CMD_SHUT = float(os.environ.get("RT_GRIP_CMD_SHUT", "0.5"))
 
 
 # Import after host constants because the execution mixin may read FRAME_SIZE.
-from robouse_rsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin  # noqa: E402
+from robouse_rsi.execution.recovery.robotwin import RoboTwinExecutionMixin  # noqa: E402
 
 #: Every treatment verb the RoboDojo mixin registers. Whatever the RoboTwin
 #: mixin does not provide is registered as a NotImplementedError stub, so an
@@ -602,7 +602,7 @@ class RobotwinEnvService(
     )
 
     #: Read by the intervention mixin (its own defaults differ; ours follow the
-    #: RoboDojo / cli/tools_commands.py montage convention: primary/secondary/wrist).
+    #: RoboDojo / cli/commands/tools.py montage convention: primary/secondary/wrist).
     CAMERA_ALIASES = CAMERA_ALIASES
     FRAME_SIZE = FRAME_SIZE
     #: ``_act_log[*]["{side}_ee_pose"]`` is ``obs["endpose"]`` =
@@ -710,7 +710,7 @@ class RobotwinEnvService(
                 "(harness_episode_begin / harness_advance / harness_read_state_privileged / "
                 "harness_oracle_grasp / harness_state_digest / harness_release_env / "
                 "harness_quit) is available. Recovery operations are implemented in "
-                "robouse_rsi.orchestration.recovery.execution.robotwin."
+                "robouse_rsi.execution.recovery.robotwin."
             )
 
         _stub.__name__ = f"stub_{name}"

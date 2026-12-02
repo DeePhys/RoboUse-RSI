@@ -13,8 +13,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
-from robouse_rsi.ui.conversations import conversations
-from robouse_rsi.ui.presentation import EventPresentation
+from robouse_rsi.ui.views.conversations import conversations
+from robouse_rsi.ui.views.presentation import EventPresentation
 from robouse_rsi.utils.paths import bundled_root
 
 STATIC = Path(__file__).with_name("static")
@@ -170,14 +170,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif url.path == "/api/runs":
             self.json_response(store.discover())
         elif url.path == "/api/research":
-            from robouse_rsi.ui.research import ResearchCampaigns
+            from robouse_rsi.ui.views.research import ResearchCampaigns
 
             research = ResearchCampaigns(store.root)
             self.json_response(
                 research.detail(get("campaign")) if get("campaign") else research.discover()
             )
         elif url.path == "/api/capabilities":
-            from robouse_rsi.ui.capabilities import capabilities
+            from robouse_rsi.ui.views.capabilities import capabilities
 
             root, manifest = store.run(get("run", "."))
             self.json_response(capabilities(root, manifest, get("episode")))

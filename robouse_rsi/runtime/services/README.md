@@ -98,9 +98,9 @@ with build_services(config) as services:
 ```python
 from robouse_rsi.config.services import parse_services
 from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.orchestration.assembly.pipeline import build_context, build_memory
-from robouse_rsi.execution.actions.episode import EpisodeRunner
+from robouse_rsi.runtime.runners.episode import EpisodeRunner
 from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 from robouse_rsi.runtime.services.objects import EnvironmentAdapter
 
@@ -113,7 +113,7 @@ definitions["sim"] = ServiceSpec("official_environment")
 bindings["environment"] = RoleBinding(
     "sim", ("reset", "observe", "execute", "episode_done", "result", "action_schema")
 )
-workflow = builtin_methods().build({"name": "episode"}, context_kind="episode")
+workflow = builtin_workflows().build({"name": "episode"}, context_kind="episode")
 with ServiceRuntime(definitions, bindings, registry) as services:
     runner = EpisodeRunner.from_services(
         services=services,
@@ -129,7 +129,7 @@ with ServiceRuntime(definitions, bindings, registry) as services:
 
 切换为 VLA 时使用 `policy_role="vla"` 并提供对应编码/解码函数。`ServiceMonitor(client, encode, decode)` 可接入 MonitorPipeline，解码结果须为 MonitorResult。检测和干预可使用独立模型，实际调用时机由 workflow 决定。
 
-原语调用使用 `ModelAPI(service=tools_role)`；直接连接远程原语服务使用 `integrations.transport.tools.connect_tools(endpoint)`。两种方式都经过公共能力白名单和参数校验。
+原语调用使用 `ModelAPI(service=tools_role)`；直接连接远程原语服务使用 `execution.tools.remote.connect_tools(endpoint)`。两种方式都经过公共能力白名单和参数校验。
 
 ## 运行边界
 
@@ -157,4 +157,4 @@ ICL 与监督的实际启动方式见 [配置与启动](../../recipes/launch/REA
 
 `local_policy` 在创建日志、临时配置或子进程前检查所选模型的本地权重与 tokenizer 文件。检查实现位于 `integrations/models/preflight.py`；文件存在不等于 GPU、模型依赖及权重内容已经通过加载验证。
 
-原生会话、参考 Pi0.5 和 SAM3 的完整部署示例见 [原生工具指南](../../../docs/native-tool-setup.md)。文件中转的客户端实现为 `integrations/providers/file_relay.py`，worker 调度为 `runtime/file_relay.py`；二者需访问同一个共享目录，不能仅配置服务名就建立远程网络通道。
+原生会话、参考 Pi0.5 和 SAM3 的完整部署示例见 [原生工具指南](../../../docs/native-tool-setup.md)。文件中转的客户端实现为 `integrations/providers/file_relay.py`，worker 调度为 `runtime/services/file_relay.py`；二者需访问同一个共享目录，不能仅配置服务名就建立远程网络通道。

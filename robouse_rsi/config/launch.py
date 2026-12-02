@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.method_experiment import document_path
+from robouse_rsi.config.method.sections import document_path
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 

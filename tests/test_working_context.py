@@ -141,7 +141,7 @@ def test_context_tools_do_not_reinsert_large_documents_into_pending_history():
             Decision("finish", result={}),
         ]
     )
-    from robouse_rsi.orchestration.agents.runner import AgentRunner
+    from robouse_rsi.runtime.runners.agent import AgentRunner
 
     runner = AgentRunner(
         agent=script, tools=tools, memory=memory, context_builder=context, observe=world.get_obs
@@ -285,8 +285,8 @@ def test_unacknowledged_records_stay_visible_and_new_feedback_is_pinned():
 
 def test_context_revision_and_selected_input_are_saved_in_existing_records(tmp_path):
     from robouse_rsi.evaluation.records.experiments import events
-    from robouse_rsi.orchestration.agents.runner import AgentRunner
     from robouse_rsi.runtime.recording import ExperimentRecorder
+    from robouse_rsi.runtime.runners.agent import AgentRunner
 
     world, memory, tools, context = recorded_context()
     script = Script(

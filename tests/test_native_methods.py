@@ -21,7 +21,7 @@ from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
 from robouse_rsi.execution.code.session import PersistentCodeSession
 from robouse_rsi.orchestration.agents.model_agent import ModelAgent
 from robouse_rsi.orchestration.agents.policies import DecisionPolicy
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
 
@@ -159,13 +159,14 @@ def test_freeze_only_knowledge_fresh_test_and_reset_denied(tmp_path):
 
 @pytest.mark.parametrize("name", ["emerge", "embodied_evo"])
 def test_configuration_assembly_and_preview(name, tmp_path, capsys):
-    from robouse_rsi.orchestration.assembly.agent import assemble, run_from_options
+    from robouse_rsi.orchestration.assembly.agent import assemble
+    from robouse_rsi.runtime.launch.agent import run_from_options
     from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
     path = asset_file(f"robouse_rsi/config/{name}.example.json")
     config = json.loads(path.read_text())
     definitions, bindings = validate_config(config)
-    method = builtin_methods().build(config["method"], context_kind="agent")
+    method = builtin_workflows().build(config["method"], context_kind="agent")
     assert method.context_kind == "agent"
     # Dry run must not load a simulator or invoke a model.
     run_from_options(SimpleNamespace(config=path, output=tmp_path / "unused", dry_run=True))
@@ -195,7 +196,7 @@ def test_step_budget_and_primitive_signature(tmp_path):
 def test_agent_failure_closes_persistent_worker(tmp_path):
     from robouse_rsi.execution.code.session import SessionAgent
     from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
-    from robouse_rsi.orchestration.agents.runner import AgentRunner
+    from robouse_rsi.runtime.runners.agent import AgentRunner
 
     s = session(tmp_path)
     s.execute({"code": "value=1"}, context(s.robot))
@@ -230,8 +231,8 @@ def test_knowledge_rejects_nontransferable_paths(name, tmp_path):
 
 
 def test_emerge_builtin_skills_are_loaded():
-    from robouse_rsi.config.execution_features import EMERGE_PROMPTS
     from robouse_rsi.context.knowledge.documents import SkillsLoader
+    from robouse_rsi.methods.emerge_policy.workflow import EMERGE_PROMPTS
 
     loader = SkillsLoader(None, EMERGE_PROMPTS)
     text = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
@@ -258,8 +259,8 @@ def test_native_numerical_snippets_and_import_boundary(tmp_path):
 
 
 def test_skill_overrides_are_explicit_and_requirements_filter(tmp_path):
-    from robouse_rsi.config.execution_features import EMERGE_PROMPTS
     from robouse_rsi.context.knowledge.documents import SkillsLoader
+    from robouse_rsi.methods.emerge_policy.workflow import EMERGE_PROMPTS
 
     path = tmp_path / "skills/planning/SKILL.md"
     path.parent.mkdir(parents=True)

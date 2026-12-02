@@ -7,7 +7,7 @@
 | `shell_registry.py`、`shell_protocol.py` | Shell 命令契约、参数解析和可选任务工具加载；接收注入的 EpisodeAPI，不启动仿真 |
 | `robot_cells.py`、`robot_cell_schema.py` | Python cell 工具入口和参数契约；执行器位于 `execution/code` |
 | `context.py`、`knowledge.py` | 工作上下文和知识操作，使用注入的存储与权限 |
-| `access.py`、`delegation.py` | 角色工具可见范围和有界子 Agent 委托 |
+| `access.py`、`delegation.py` | 角色工具可见范围、委托工具的参数声明与注册。子 Agent 的构建和调用见[委托装配](../../orchestration/assembly/delegation.py) |
 | `capabilities.py` | 通用 Capability 注册与 JSON Schema 校验，保存注入的处理函数 |
 | `registry.py` | 现有环境 RPC 的公开操作白名单与名称映射 |
 | `api.py` | ModelAPI：校验参数后调用注入服务 |
@@ -25,7 +25,7 @@
 直接连接远程原语服务：
 
 ```python
-from robouse_rsi.integrations.transport.tools import connect_tools
+from robouse_rsi.execution.tools.remote import connect_tools
 from robouse_rsi.execution.tools import PrimitiveTools
 
 api = connect_tools("http://127.0.0.1:8420")

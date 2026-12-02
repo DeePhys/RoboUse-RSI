@@ -17,9 +17,9 @@ from robouse_rsi.core.types import (
     MonitorResult,
     Observation,
 )
-from robouse_rsi.execution.actions.episode import EpisodeRunner
 from robouse_rsi.integrations.models.http import LocalPi05Adapter
 from robouse_rsi.integrations.providers.judge_contracts import SessionInput
+from robouse_rsi.runtime.runners.episode import EpisodeRunner
 from robouse_rsi.runtime.services import (
     AdapterRegistry,
     RoleBinding,

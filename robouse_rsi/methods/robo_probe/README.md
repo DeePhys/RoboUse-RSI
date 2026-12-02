@@ -38,7 +38,7 @@ robouse-rsi evaluate motion --mode eef --data-root data/robodojo --output runs/m
 
 ## 修改 Prompt 与控制逻辑
 
-[prompts/eef.md](prompts/eef.md) 和 [prompts/joint.md](prompts/joint.md) 是主指令；任务补充文档由 `prompt_rendering.py` 按配置选择。工具 schema、坐标与限幅说明来自实际执行接口。
+[prompts/eef.md](prompts/eef.md) 和 [prompts/joint.md](prompts/joint.md) 是主指令；[prompts/render.py](prompts/render.py) 组装模型输入，[prompts/recipes.py](prompts/recipes.py) 按任务读取 [prompts/tasks/](prompts/tasks/) 中的说明。关节控制可调用的工具及参数范围在 [policy/tool_schema.py](policy/tool_schema.py) 中定义。
 
 [policy/eef.py](policy/eef.py) 与 [policy/joint.py](policy/joint.py) 定义目标生成协议，[memory.py](memory.py) 定义方法的历史选择。运动目标编译在 `robotics/motion/`，宿主和真实执行在 `runtime/hosts/motion/`。修改模型选择目标的方式放在方法中，修改机器人可达性与控制约束放在对应公共模块。
 
@@ -65,3 +65,5 @@ robouse-rsi ui
 | 许可 | [Apache-2.0](../../../LICENSE) · [第三方归属](../../../THIRD_PARTY_NOTICES.md#roboprobe) · [上游通知](../../../NOTICE) · [适配说明](../../../docs/provenance/integration-sources.json) |
 
 使用本方法开展研究时请引用原工作。原论文成绩与 RoboUse-RSI 的运行结果分别报告。
+
+[历史选择](memory.py) 定义保留哪些交互，以及限制图像窗口时需保留哪些示范帧和观察帧。窗口只影响送给模型的消息副本。

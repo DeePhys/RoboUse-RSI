@@ -19,7 +19,7 @@ from robouse_rsi.config.runtime import Settings
 from robouse_rsi.config.supervision import SupervisionConfig
 from robouse_rsi.evaluation.detection import screener
 from robouse_rsi.evaluation.detection.types import DetectionInput
-from robouse_rsi.orchestration.supervision.supervisor import SupervisorLoop
+from robouse_rsi.runtime.launch.supervision import SupervisorLoop
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -95,7 +95,7 @@ def test_supervisor_resource_preflight_and_actual_driver_startup(family, tmp_pat
         "FAMILY_OVERRIDE": family,
     }
     completed = subprocess.run(
-        ["bash", str(ROOT / "robouse_rsi/orchestration/supervision/driver.sh"), "0"],
+        ["bash", str(ROOT / "robouse_rsi/runtime/launch/supervision_lane.sh"), "0"],
         env=env,
         text=True,
         capture_output=True,
@@ -333,7 +333,7 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
         "ACT_DEADLINE": "20",
     }
     completed = subprocess.run(
-        ["bash", str(ROOT / "robouse_rsi/orchestration/supervision/driver.sh"), str(lane)],
+        ["bash", str(ROOT / "robouse_rsi/runtime/launch/supervision_lane.sh"), str(lane)],
         env=env,
         cwd=tmp_path,
         capture_output=True,
@@ -346,6 +346,7 @@ def test_real_driver_screen_repair_verify_and_no_oracle_leak(mode, tmp_path, pro
     else:
         assert completed.returncode == 0, completed.stdout + completed.stderr
         result = json.loads((run_root / "results.jsonl").read_text())
+        assert result["supervision_backend"] == "paired_supervision"
         assert result["treatment_success"]
         if mode == "bounded":
             assert state.overlap and state.first_review_windows == 2
@@ -399,7 +400,7 @@ def test_result_summary_counts_model_call_duration_once(tmp_path):
         for suffix in (".json", ".call.json"):
             path.with_suffix(suffix).write_text(json.dumps({"duration_ms": duration}))
     (tmp_path / "screen_w1.json").write_text('{"dt": 0.5}')
-    script = (ROOT / "robouse_rsi/orchestration/supervision/driver.sh").read_text()
+    script = (ROOT / "robouse_rsi/runtime/launch/supervision_lane.sh").read_text()
     writer = script.rsplit("<< 'PY' >> $RESULTS\n", 1)[1].split("\nPY", 1)[0]
     arguments = [
         "cell",

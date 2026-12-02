@@ -218,7 +218,7 @@ def test_canonical_video_preserves_sparse_steps_without_execution_trace(tmp_path
 
     import imageio_ffmpeg
 
-    from robouse_rsi.orchestration.assembly.agent import save_environment_artifacts
+    from robouse_rsi.runtime.launch.agent import save_environment_artifacts
 
     recording = ExperimentRecorder(tmp_path / "run")
     episode = recording.episode()

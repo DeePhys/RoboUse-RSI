@@ -7,11 +7,11 @@ from robouse_rsi.context.memory.definition.unit import ObservationRef, UnitView
 from robouse_rsi.context.memory.ingestion.interaction import prepare_interaction
 from robouse_rsi.context.memory.storage.units import MemoryStore
 from robouse_rsi.context.memory.trajectory import TrajectoryMemory
+from robouse_rsi.context.protocols.encoding import encode_context
 from robouse_rsi.context.protocols.interaction import (
     RoboUseRSIInteractionProtocol,
     StructuredContextProtocol,
 )
-from robouse_rsi.context.retrieval.units import encode_context
 
 
 class EpisodeInteractionMemory:
@@ -49,14 +49,13 @@ class EpisodeInteractionMemory:
         return self.store.records()
 
     def records(self) -> tuple[Interaction, ...]:
-        # Compatibility for monitors/codecs; stored data is always MemoryUnit.
-        return tuple(
-            self.benchmark_protocol.encode_interaction(
-                unit,
-                self.store.observation(unit.observation_before),
-                self.store.observation(unit.observation_after),
-            )
-            for unit in self.store.records()
+        return tuple(self._interaction(unit) for unit in self.store.records())
+
+    def _interaction(self, unit):
+        return self.benchmark_protocol.encode_interaction(
+            unit,
+            self.store.observation(unit.observation_before),
+            self.store.observation(unit.observation_after),
         )
 
     def context(self) -> tuple[Interaction, ...]:
@@ -91,18 +90,25 @@ class InteractionMemory(EpisodeInteractionMemory):
         self._sequence = 0
 
     def context(self) -> tuple[Interaction, ...]:
-        if self.capacity is None:
-            return self.records()
-        view = self.live.context_view(self.store.latest_step)
-        selected = {entry.unit.id for entry in view.entries if isinstance(entry, UnitView)}
+        return self._selected_interactions(self.live.context_view(self.store.latest_step))
+
+    def _selected_interactions(self, view):
         return tuple(
-            record for unit, record in zip(self.units(), self.records()) if unit.id in selected
+            self._interaction(entry.unit) for entry in view.entries if isinstance(entry, UnitView)
         )
+
+    def decision_history(self, observation):
+        """Produce both policy inputs from one selection, including for stateful selectors."""
+        view = self.context_view(observation)
+        return self._selected_interactions(view), self._render(view, observation)
 
     def context_view(self, observation):
         return self.live.context_view(observation.step)
 
     def context_items(self, observation):
+        return self._render(self.context_view(observation), observation)
+
+    def _render(self, view, observation):
         current = ObservationRef(self.episode_id, observation.step)
 
         def resolve(reference):
@@ -110,5 +116,5 @@ class InteractionMemory(EpisodeInteractionMemory):
                 return self.benchmark_protocol.observation(observation)
             return self.store.observation(reference)
 
-        items, _ = encode_context(self.context_view(observation), self.context_protocol, resolve)
+        items, _ = encode_context(view, self.context_protocol, resolve)
         return tuple(items)

@@ -71,11 +71,11 @@ def test_empty_object_retains_settings_while_null_removes_them(tmp_path):
             {"extends": str(parent), "components": {"workflow": {"settings": None}}},
         )
     )
-    from robouse_rsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_workflows
 
     def workflow(recipe):
         spec = recipe["components"]["workflow"]
-        return builtin_methods().build(
+        return builtin_workflows().build(
             {"name": spec["factory"], "settings": spec.get("settings", {})},
             context_kind="window_supervision",
         )
@@ -102,7 +102,7 @@ def test_null_does_not_erase_false_empty_lists_or_backend_nullable_values(tmp_pa
             },
         },
     )
-    from robouse_rsi.config.memory_selection import build_index_selector
+    from robouse_rsi.context.selection.factory import build_index_selector
 
     spec = load_method(path)["components"]["memory"]
     assert spec["settings"] == {"keep": None, "skip": [], "retain_latest": False}
@@ -171,7 +171,7 @@ def test_examples_reach_the_intended_runtime_mechanisms():
     def config(name):
         return prepare_method(asset_file(f"robouse_rsi/methods/examples/{name}.yaml")).config
 
-    from robouse_rsi.config.memory_selection import build_index_selector
+    from robouse_rsi.context.selection.factory import build_index_selector
 
     indices = build_index_selector(config("context_indices")["memory_selector"])
     assert indices.select_indices([{}] * 9) == [0, 6, 8]

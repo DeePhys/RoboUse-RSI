@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 from assets.preparation.prepare_robodojo import ensure_asset_tree, layout_assets
-from robouse_rsi.integrations.benchmarks.robodojo_materials import (
+from robouse_rsi.integrations.benchmarks.robodojo.materials import (
     layout_visual_assets,
     validate_layout_visual_assets,
 )
@@ -72,7 +72,7 @@ def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
     import hashlib
     import json
 
-    from robouse_rsi.config.paths import CONFIG
+    from robouse_rsi.config.paths import ICL_CONFIG_DIR
     from robouse_rsi.runtime.launch.icl import asset_preflight
 
     layout = tmp_path / "Assets/Eval_Layout/RoboDojo/arx_x5/0/fold_clothes_0.json"
@@ -89,7 +89,7 @@ def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         }
 
-    lock = json.loads((CONFIG / "data.lock.json").read_text())["assets"]
+    lock = json.loads((ICL_CONFIG_DIR / "data.lock.json").read_text())["assets"]
     manifest = {
         "repo_id": lock["repo_id"],
         "revision": lock["revision"],

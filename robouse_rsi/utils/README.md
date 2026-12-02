@@ -8,8 +8,8 @@
 | `geometry.py` | WXYZ 四元数、旋转向量和矩阵运算 |
 | `arrays.py`、`serialization.py` | 数组快照与普通数据转换 |
 | `image/` | 图像布局、编解码、缩略图、拼图、PNG 读写、相机矩阵校验 |
-| `artifact_files.py` | JSON 格式化、文件内容分类与摘要路径计算 |
-| `io/` | JSON 原子替换、YAML 读取与通用日志写入 |
+| [io/](io/) | JSON 原子替换、YAML 前置元数据读写、JSONL 日志写入 |
+| `plugins.py`、`redaction.py` | 加载指定的 Python 扩展、遮盖诊断信息中的凭据 |
 | `process.py` | 终止并回收调用方持有的子进程；不查找或清理陌生进程 |
 | `hashing.py`、`paths.py`、`random.py` | 哈希、项目路径及随机种子 |
 

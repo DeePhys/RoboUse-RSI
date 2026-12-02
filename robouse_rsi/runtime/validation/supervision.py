@@ -10,10 +10,10 @@ REQUIRED_FILES = (
     "robouse_rsi/runtime/launch/supervision.sh",
     "robouse_rsi/runtime/launch/environment.sh",
     "robouse_rsi/runtime/launch/children.sh",
-    "robouse_rsi/cli/serve_commands.py",
-    "robouse_rsi/orchestration/supervision/driver.sh",
-    "robouse_rsi/cli/tools_commands.py",
-    "robouse_rsi/cli/memory_commands.py",
+    "robouse_rsi/cli/commands/serve.py",
+    "robouse_rsi/runtime/launch/supervision_lane.sh",
+    "robouse_rsi/cli/commands/tools.py",
+    "robouse_rsi/cli/commands/memory.py",
     "robouse_rsi/cli/scripts/service.sh",
     "robouse_rsi/config/prompts/JUDGE_BRIEF_V7.md",
     "robouse_rsi/config/prompts/BRIEF_PNP.md",
@@ -29,7 +29,7 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
     if settings.family == "robotwin":
         required.append("robouse_rsi/config/prompts/BRIEF_RT.md")
     if environment.get("SCREEN", "1") == "1":
-        required.append("robouse_rsi/cli/supervision_commands.py")
+        required.append("robouse_rsi/cli/commands/supervision.py")
     checks = [{"path": str(root / p), "ok": (root / p).is_file()} for p in required]
     if environment.get("SCREEN", "1") == "1":
         screener = (
@@ -111,6 +111,7 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
         "ok": all(item["ok"] for item in checks),
         "scope": "local resources only; model availability and simulator execution not tested",
         "family": settings.family,
+        "supervision_backend": "paired_supervision",
         "benchmark": "robotwin" if settings.family == "robotwin" else "robocasa",
         "checks": checks,
     }

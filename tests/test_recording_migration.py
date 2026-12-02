@@ -9,7 +9,7 @@ import pytest
 
 from robouse_rsi.evaluation.records.experiments import resolve_artifact
 from robouse_rsi.runtime.recording import ExperimentRecorder
-from robouse_rsi.runtime.recording_migration import organize_artifacts
+from robouse_rsi.runtime.recording.artifact_migration import organize_artifacts
 
 
 def test_new_artifacts_are_readable_typed_and_exact_text_is_recoverable(tmp_path):
@@ -138,8 +138,8 @@ def test_base64_images_are_saved_as_rasters_and_restore_exact_transport(
 
     from PIL import Image
 
-    from robouse_rsi.ui.presentation import EventPresentation
-    from robouse_rsi.utils.artifact_files import decode_base64_image
+    from robouse_rsi.runtime.recording.artifact_format import decode_base64_image
+    from robouse_rsi.ui.views.presentation import EventPresentation
 
     stream = io.BytesIO()
     Image.new("RGB", (4, 3), (32, 64, 128)).save(stream, format=image_format)

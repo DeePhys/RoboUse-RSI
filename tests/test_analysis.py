@@ -125,7 +125,7 @@ def test_posthoc_uses_structured_agent_and_preserves_online_score(tmp_path):
 def test_analysis_cli_only_requests_review_explicitly(tmp_path, monkeypatch):
     import robouse_rsi.evaluation.records.supervision as display
     import robouse_rsi.evaluation.runners.audit as reviews
-    from robouse_rsi.cli.analysis_commands import report as main
+    from robouse_rsi.cli.commands.analysis import report as main
 
     render, audit = Mock(return_value=0), Mock()
     monkeypatch.setattr(display, "run", render)

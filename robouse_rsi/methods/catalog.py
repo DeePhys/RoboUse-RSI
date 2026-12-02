@@ -10,8 +10,10 @@ from pathlib import Path
 
 from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.config.method import load_method
+from robouse_rsi.config.method.sections import document_path
 
 METHODS_ROOT = Path(__file__).parent
+_DOCUMENT_SUFFIXES = (".yaml", ".yml", ".json")
 METHOD_ALIASES = {
     "roboicl": "robo_icl",
     "roboprobe": "robo_probe",
@@ -23,7 +25,7 @@ METHOD_ALIASES = {
 
 def _document(directory, stem):
     """Use one source per document; retain support for existing JSON method packages."""
-    paths = [directory / f"{stem}{suffix}" for suffix in (".yaml", ".yml", ".json")]
+    paths = [directory / f"{stem}{suffix}" for suffix in _DOCUMENT_SUFFIXES]
     found = [path for path in paths if path.is_file()]
     if len(found) > 1:
         raise ValueError(f"Keep only one {stem} configuration in {directory}")
@@ -104,13 +106,20 @@ def describe(name, *, root=METHODS_ROOT):
 
 
 def available(*, root=METHODS_ROOT):
-    directories = {
-        path.parent for path in root.glob("*/method.*") if path.suffix in {".yaml", ".yml", ".json"}
-    }
-    directories.update(
-        path.parent for path in root.glob("*/settings.yaml") if "method" in load_mapping(path)
+    directories = sorted(
+        {
+            p.parent
+            for p in root.glob("*/*")
+            if p.stem in {"settings", "method"} and p.suffix in _DOCUMENT_SUFFIXES and p.is_file()
+        }
     )
-    return tuple(describe(directory.name, root=root) for directory in sorted(directories))
+    methods = []
+    for directory in directories:
+        if any((directory / f"method{suffix}").is_file() for suffix in _DOCUMENT_SUFFIXES) or (
+            "method" in load_mapping(_document(directory, "settings"))
+        ):
+            methods.append(describe(directory.name, root=root))
+    return tuple(methods)
 
 
 def create(name, *, source="harness_vla", root=METHODS_ROOT):
@@ -119,7 +128,11 @@ def create(name, *, source="harness_vla", root=METHODS_ROOT):
         raise ValueError("Choose a lowercase snake_case method name, such as my_method")
     if name in METHOD_ALIASES:
         raise ValueError(f"{name} is a reserved alias for {METHOD_ALIASES[name]}")
-    template = describe(source).directory
+    if (METHODS_ROOT / f"{name}.py").is_file() or (root / f"{name}.py").is_file():
+        raise ValueError(f"{name} conflicts with a Python module in the methods package")
+    source_name = METHOD_ALIASES.get(source, source)
+    source_root = root if (root / source_name).is_dir() else METHODS_ROOT
+    template = describe(source, root=source_root).directory
     source = template.name
     destination = root / name
     destination.mkdir()
@@ -130,19 +143,23 @@ def create(name, *, source="harness_vla", root=METHODS_ROOT):
             dirs_exist_ok=True,
             ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
         )
+        references = re.compile(rf"(robouse_rsi\.methods\.|methods/){re.escape(source)}(?![\w-])")
         for path in destination.rglob("*"):
             if path.is_file() and path.suffix in {".py", ".json", ".yaml", ".yml", ".md"}:
-                text = path.read_text().replace(
-                    f"robouse_rsi.methods.{source}.", f"robouse_rsi.methods.{name}."
-                )
-                path.write_text(text.replace(f"methods/{source}", f"methods/{name}"))
+                text = path.read_text(encoding="utf-8")
+                rebound = references.sub(rf"\g<1>{name}", text)
+                if rebound != text:
+                    path.write_text(rebound, encoding="utf-8")
         settings_path = _document(destination, "settings")
         settings = load_mapping(settings_path)
-        if "extends" in settings:
-            target = os.path.abspath(template / settings["extends"])
-            _rewrite_scalars(
-                settings_path, {("extends",): os.path.relpath(target, destination.absolute())}
-            )
+        parent = settings.get("extends")
+        if parent:
+            target = document_path(parent, template).resolve()
+            copied_target = document_path(parent, destination).resolve()
+            if copied_target != target and not target.is_relative_to(template.resolve()):
+                _rewrite_scalars(
+                    settings_path, {("extends",): os.path.relpath(target, destination)}
+                )
         runtime_path = _document(destination, "runtime")
         runtime = load_mapping(runtime_path)
         changes = {}

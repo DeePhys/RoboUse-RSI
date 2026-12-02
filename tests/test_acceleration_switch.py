@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from robouse_rsi.cli.acceleration_commands import evaluate
+from robouse_rsi.cli.commands.acceleration import evaluate
 from robouse_rsi.evaluation.comparison import acceleration
 
 
@@ -206,7 +206,9 @@ def fake_native_runtime(monkeypatch):
 
     monkeypatch.setattr(acceleration, "_policy", fake_policy)
     monkeypatch.setattr(acceleration, "_process", fake_process)
-    monkeypatch.setattr("robouse_rsi.config.acceleration.prepare_case", fake_prepare)
+    monkeypatch.setattr(
+        "robouse_rsi.evaluation.comparison.acceleration_cases.prepare_case", fake_prepare
+    )
     return observed
 
 

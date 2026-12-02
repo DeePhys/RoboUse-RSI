@@ -5,8 +5,8 @@ import json
 from robouse_rsi.evaluation.records.experiments import events
 from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
 from robouse_rsi.runtime.recording import ExperimentRecorder
-from robouse_rsi.ui.conversations import conversations
-from robouse_rsi.ui.presentation import EventPresentation
+from robouse_rsi.ui.views.conversations import conversations
+from robouse_rsi.ui.views.presentation import EventPresentation
 
 
 def project(recorder, execution="running"):

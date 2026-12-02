@@ -239,7 +239,7 @@ def test_annotation_uses_injected_service_and_never_auto_approves(tmp_path):
 def test_loaded_examples_render_without_reopening_source_files(tmp_path):
     from robouse_rsi.context.assembly.examples import examples_text
     from robouse_rsi.context.memory.ingestion.examples import load_examples
-    from robouse_rsi.context.selection.fewshot_select import pick
+    from robouse_rsi.methods.spotter.examples import pick
 
     folder = tmp_path / "robotwin/pick/example"
     folder.mkdir(parents=True)
@@ -257,7 +257,7 @@ def test_loaded_examples_render_without_reopening_source_files(tmp_path):
 
 def test_attempt_log_reader_and_renderer(tmp_path):
     from robouse_rsi.context.assembly.attempts import attempts_text
-    from robouse_rsi.orchestration.recovery.execution.attempts import load_attempts
+    from robouse_rsi.evaluation.records.attempts import load_attempts
 
     (tmp_path / "plan_w2_a1_r0.json").write_text('[{"op":"nudge","dxyz":[0,0,0.01]}]')
     (tmp_path / "exec_w2_a1_r0.json").write_text('{"stop_reason":"servo_missed","executed":[]}')

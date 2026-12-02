@@ -4,7 +4,7 @@ import html
 import json
 from pathlib import Path
 
-from robouse_rsi.core.recording_format import LAYOUT
+from robouse_rsi.core.recording.format import LAYOUT
 from robouse_rsi.evaluation.records.interaction_records import read_episode_events
 
 

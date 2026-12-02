@@ -57,7 +57,7 @@ sys.meta_path.insert(0, Deny())
 from robouse_rsi.methods.robo_icl.policy import ICLAgent
 from robouse_rsi.runtime.launch import icl as icl_run
 from robouse_rsi.execution.policies.icl import rollout as icl_rollout
-from robouse_rsi.cli.serve_commands import icl as main
+from robouse_rsi.cli.commands.serve import icl as main
 main(['--help'])
 """
     result = subprocess.run(

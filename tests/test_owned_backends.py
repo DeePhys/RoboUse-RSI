@@ -8,11 +8,11 @@ from unittest.mock import Mock, patch
 import numpy as np
 import pytest
 
-from robouse_rsi.core.policy import BasePolicy
 from robouse_rsi.core.types import Action, ActionChunk
 from robouse_rsi.execution.policies.rollout import eval_one_episode_batch
 from robouse_rsi.integrations.benchmarks.loading import create_environment, load_benchmark
 from robouse_rsi.integrations.models.loading import load_model
+from robouse_rsi.integrations.models.policy import BasePolicy
 from robouse_rsi.integrations.transport.policy import HttpRpcServer, PolicyClient, dispatch_for
 from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 
@@ -36,7 +36,7 @@ def test_robocasa_factory_preserves_native_arguments(monkeypatch):
 def test_robodojo_factory_routes_to_owned_adapter():
     with (
         patch("robouse_rsi.integrations.benchmarks.loading.configure_imports"),
-        patch("robouse_rsi.integrations.benchmarks.robodojo_adapter.create_environment") as create,
+        patch("robouse_rsi.integrations.benchmarks.robodojo.factory.create_environment") as create,
     ):
         config, app = object(), object()
         assert create_environment("robodojo", config=config, app=app) is create.return_value
@@ -196,7 +196,7 @@ def test_local_policy_failed_start_cleans_process_and_private_config(tmp_path):
 
 
 def test_benchmark_launcher_finds_tools_from_selected_venv(monkeypatch, tmp_path):
-    from robouse_rsi.cli.run_commands import benchmark as run
+    from robouse_rsi.cli.commands.run import benchmark as run
 
     python = tmp_path / "venv/bin/python"
     monkeypatch.setenv("ROBODOJO_PYTHON", str(python))

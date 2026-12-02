@@ -4,11 +4,17 @@
 
 | 需求 | 入口 | 行为 |
 | --- | --- | --- |
-| 单 Agent 的决策与工具调用 | [Agent 工作流](workflows/agent.py) · [AgentRunner](agents/runner.py) | 组装决策输入，处理 `call`、`result` 或 `finish`，记录回执和预算 |
+| 单 Agent 的决策与工具调用 | [Agent 工作流](workflows/agent.py) · [AgentRunner](../runtime/runners/agent.py) | 组装决策输入，处理 `call`、`result` 或 `finish`，记录回执和预算 |
 | 验证计划并恢复 | [验证工作流](workflows/verified_agent.py) · [EMERGE-Policy](../methods/emerge_policy/README.md) | 验证器输出判断，工作流决定推进、重试或切换分支 |
 | 直接动作或持久代码会话 | [动作块](workflows/action_chunks.py) · [代码会话](workflows/robot_cells.py) | 根据每段执行的反馈发起下一轮决策 |
 | 策略监督与接管 | [窗口监督](workflows/window_supervision.py) · [监督协议](supervision/README.md) | 对策略窗口进行筛查、确认、干预和复核 |
 | 多次探索、冻结和独立测试 | [探索](workflows/exploration.py) · [Campaign](workflows/campaign.py) | 安排同一场景的尝试与经验发布，再切换到新的测试会话 |
+
+## 代码入口
+
+- [workflows/](workflows/) 定义回合内的决策顺序和分支。[campaign/](campaign/) 管理跨回合探索与独立测试。
+- [agents/](agents/) 实现 Agent 决策，[planning/](planning/) 保存计划与分支状态，[recovery/planning/](recovery/planning/) 定义干预决定和修复计划校验。实际修复动作在 [execution/recovery/](../execution/recovery/)。
+- [assembly/](assembly/) 按配置绑定工作流、Agent、工具和上下文。[子 Agent 委托](assembly/delegation.py) 为每次调用创建独立 Runner，限制可用工具和委托深度，将子轨迹关联到父调用。[实验入口](../runtime/launch/agent.py) 创建服务、重置环境并完成记录，[Runner](../runtime/runners/agent.py) 向工作流提供决策和执行接口。
 
 ## 决策与权限
 

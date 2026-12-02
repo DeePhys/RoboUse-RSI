@@ -5,7 +5,7 @@ import json
 
 import numpy as np
 
-from robouse_rsi.integrations.benchmarks.loading import benchmark_root
+from robouse_rsi.config.paths import benchmark_root
 
 
 def _validate_config(action_type: str, robot_action_dim_info: dict, source_type: str):

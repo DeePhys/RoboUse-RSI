@@ -34,7 +34,7 @@ robouse-rsi ui
 
 ## 实现与扩展
 
-公共流程位于 `orchestration/workflows/window_supervision.py`，执行与线程管理在 `orchestration/supervision`。方法不复制这个循环。
+公共流程位于 `orchestration/workflows/window_supervision.py`，执行与线程管理在 [窗口监督 Runner](../../runtime/runners/window_supervision.py)。方法不复制这个循环。
 
 | 文件 | 修改内容 |
 | --- | --- |
@@ -74,3 +74,5 @@ robouse-rsi ui
 | 许可 | [MIT](../../../licenses/Spotter-MIT.txt) · [修改说明](../../../THIRD_PARTY_NOTICES.md#spotter) · [第三方声明](../../../THIRD_PARTY_NOTICES.md#spotter)；其中 RPent 派生部分仍适用 [Apache-2.0](../../../LICENSE) |
 
 使用本方法开展研究时请引用原工作。模型、示范库与评测条件需显式记录，不能用一次筛查路径运行代替完整监督干预验收。
+
+启用 one-shot 复核时，`components.yaml` 的 `review_history.verification.supervision.example_loader` 指向[样例选择实现](examples.py)。该实现优先匹配任务，再按任务组与策略族回退，并交替选择修复与成功样例。自定义加载函数接收 `bank, *, family, task, count`，返回带图像附件的有序示范条目。

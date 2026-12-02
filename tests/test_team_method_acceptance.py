@@ -13,7 +13,7 @@ def test_native_preview_needs_no_simulator_and_checks_operations(method, tmp_pat
     import sys
     from types import SimpleNamespace
 
-    from robouse_rsi.orchestration.assembly.agent import run_from_options
+    from robouse_rsi.runtime.launch.agent import run_from_options
 
     cfg = json.loads(asset_file(f"robouse_rsi/config/{method}.example.json").read_text())
     cfg["services"]["environment"] = {"adapter": "attached_benchmark", "settings": {}}
@@ -113,12 +113,12 @@ def test_every_control_before_and_after_code_error_has_video_and_action(tmp_path
     from robouse_rsi.core.services import BaseAdapter
     from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
     from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
-    from robouse_rsi.orchestration.assembly.agent import execute_agent
+    from robouse_rsi.runtime.launch.agent import execute_agent
     from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
     scene = Scene()
     monkeypatch.setattr(
-        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.service.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
     cfg = json.loads(asset_file("robouse_rsi/config/embodied_evo.example.json").read_text())

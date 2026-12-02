@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.core.policy import BasePolicy
+from robouse_rsi.integrations.models.policy import BasePolicy
 
 LOGGER = logging.getLogger(__name__)
 

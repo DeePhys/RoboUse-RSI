@@ -25,7 +25,7 @@ class AgentComponents:
 
     def runner(self, **options):
         from robouse_rsi.execution.tools.access import ToolView
-        from robouse_rsi.orchestration.agents.runner import AgentRunner
+        from robouse_rsi.runtime.runners.agent import AgentRunner
 
         tools = self.tools
         policy = getattr(self.agent, "policy", None)

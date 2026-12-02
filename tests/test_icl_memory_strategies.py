@@ -42,6 +42,24 @@ def test_full_history_is_default_and_has_no_gaps_or_capacity_limit():
     assert not TrajectoryMemory().anchors
 
 
+def test_index_selection_drives_both_policy_inputs_and_preserves_archive():
+    from robouse_rsi.context.selection.indices import IndexedTrajectoryView
+
+    selector = IndexedTrajectoryView(keep=[0], retain_latest=False)
+    memory = InteractionMemory(selection=selector)
+    for step in range(3):
+        memory.append(interaction(step, step + 1))
+    observation = Observation("task", 3)
+
+    with patch.object(selector, "build", wraps=selector.build) as build:
+        interactions, items = memory.decision_history(observation)
+        build.assert_called_once()
+    assert [record.receipt.final_step for record in interactions] == [1]
+    assert [item["receipt"].final_step for item in items if "receipt" in item] == [1]
+    assert interactions == memory.context() and items == memory.context_items(observation)
+    assert len(memory.records()) == 3
+
+
 def test_identical_history_full_vs_anchor_changes_only_selection():
     full, anchored = InteractionMemory(200), AnchoredInteractionMemory(25, 200)
     for start in range(0, 55, 5):
@@ -98,7 +116,7 @@ def test_defaults_and_invalid_sampling_options(tmp_path):
 
 
 def test_icl_routes_full_and_reproduction_profile_routes_anchored():
-    with patch("robouse_rsi.cli.run_commands.icl", return_value=0) as dispatch:
+    with patch("robouse_rsi.cli.commands.run.icl", return_value=0) as dispatch:
         assert run("run", ["icl", "align_blocks", "--shots", "0", "--dry-run"]) == 0
         assert dispatch.call_args.args[0][-2:] == ["--memory-strategy", "full"]
         assert (

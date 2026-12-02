@@ -6,7 +6,11 @@ from pathlib import Path
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.acceleration import METHODS, POLICY_METHODS, prepare_case
+from robouse_rsi.evaluation.comparison.acceleration_cases import (
+    METHODS,
+    POLICY_METHODS,
+    prepare_case,
+)
 
 
 def prepare(tmp_path, method, **overrides):

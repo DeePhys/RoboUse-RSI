@@ -11,7 +11,7 @@ from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
 from robouse_rsi.integrations.models.pi05_rlinf import decode_actions, encode_observation
 from robouse_rsi.orchestration.agents.native_tools import NativeToolAgent
 from robouse_rsi.orchestration.agents.policies import DecisionPolicy
-from robouse_rsi.orchestration.agents.runner import AgentRunner
+from robouse_rsi.runtime.runners.agent import AgentRunner
 
 
 def test_terminal_receipt_is_delivered_on_owner_thread():

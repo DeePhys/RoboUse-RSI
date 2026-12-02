@@ -10,14 +10,14 @@ from types import ModuleType, SimpleNamespace
 
 import pytest
 
-from robouse_rsi.runtime.evidence import save_advance
 from robouse_rsi.runtime.launch.ports import wait_for_port
+from robouse_rsi.runtime.recording.evidence import save_advance
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
 @pytest.mark.parametrize("startup_error", [False, True])
 def test_method_dispatch_supplies_isaaclab_arguments(monkeypatch, startup_error):
-    from robouse_rsi.cli import run_commands
+    from robouse_rsi.cli.commands import run as run_commands
     from robouse_rsi.cli.main import main
     from robouse_rsi.runtime.hosts import robodojo, robodojo_imports
 
@@ -194,7 +194,30 @@ def test_paired_summary_ignores_incomplete_live_row(tmp_path):
     path.write_text('{"control_success":true,"treatment_success":null}\n{"partial"')
     (line,) = summarize(tmp_path, "test")
     assert "1 episodes" in line and "control 100.0% (1/1)" in line
-    assert "treatment" not in line
+    assert "paired 0/1" in line and "treatment" not in line
+
+
+def test_paired_summary_compares_only_jointly_scored_episodes(tmp_path):
+    from robouse_rsi.evaluation.comparison.paired import summarize
+
+    path = tmp_path / "test/run/results.jsonl"
+    path.parent.mkdir(parents=True)
+    scores = [(True, True), (False, True), (True, False), (False, None), (None, True)]
+    path.write_text(
+        "".join(
+            json.dumps({"control_success": c, "treatment_success": t}) + "\n" for c, t in scores
+        )
+    )
+    (line,) = summarize(tmp_path, "test")
+    assert line.split(" | ")[1:] == [
+        "control 50.0% (2/4)",
+        "treatment 75.0% (3/4)",
+        "paired 3/5",
+        "paired control 66.7% (2/3)",
+        "paired treatment 66.7% (2/3)",
+        "gains 1",
+        "losses 1",
+    ]
 
 
 def test_new_and_compatibility_script_previews():

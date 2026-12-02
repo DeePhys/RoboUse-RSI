@@ -16,9 +16,9 @@ from robouse_rsi.core.types import (
     Observation,
 )
 from robouse_rsi.evaluation.detection.pipeline import MonitorInput, MonitorPipeline
-from robouse_rsi.execution.actions.episode import EpisodeRunner
 from robouse_rsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
 from robouse_rsi.orchestration.assembly.pipeline import build_context, build_memory
+from robouse_rsi.runtime.runners.episode import EpisodeRunner
 
 
 def interaction(step: int) -> Interaction:

@@ -10,11 +10,11 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-from robouse_rsi.core.recording_format import LAYOUT
+from robouse_rsi.core.recording.format import LAYOUT
+from robouse_rsi.runtime.recording.artifact_format import pretty_json
+from robouse_rsi.runtime.recording.artifact_migration import _fingerprint, _write
 from robouse_rsi.runtime.recording.artifacts import artifact_index
 from robouse_rsi.runtime.recording.names import artifact_name, interaction_index, interaction_name
-from robouse_rsi.runtime.recording_migration import _fingerprint, _write
-from robouse_rsi.utils.artifact_files import pretty_json
 
 _OPAQUE = {
     "prompt",

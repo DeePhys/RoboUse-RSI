@@ -8,8 +8,8 @@ from robouse_rsi.context.memory.definition.unit import ObservationRef
 from robouse_rsi.context.memory.ingestion.interaction import prepare_interaction
 from robouse_rsi.context.memory.storage.units import MemoryStore
 from robouse_rsi.context.protocols.capabilities import CapabilityProtocol
+from robouse_rsi.context.protocols.encoding import encode_context
 from robouse_rsi.context.protocols.interaction import observation_resource
-from robouse_rsi.context.retrieval.units import encode_context
 from robouse_rsi.context.selection.trajectory import FullTrajectoryView
 
 

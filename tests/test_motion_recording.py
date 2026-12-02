@@ -10,7 +10,7 @@ from test_roboprobe_runtime import FakeEnvironment, FakePolicy
 
 from robouse_rsi.core.motion import InfrastructureFailure, MotionPlan
 from robouse_rsi.core.recording import record_evidence
-from robouse_rsi.core.recording_format import LAYOUT
+from robouse_rsi.core.recording.format import LAYOUT
 from robouse_rsi.core.types import Action
 from robouse_rsi.evaluation.records.interaction_records import read_episode_events
 from robouse_rsi.runtime.hosts.motion import joint

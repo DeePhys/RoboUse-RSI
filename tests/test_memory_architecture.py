@@ -13,8 +13,8 @@ from memory_fixtures import sample_memory
 from robouse_rsi.context.memory.definition import schema
 from robouse_rsi.context.memory.definition.interaction import Interaction
 from robouse_rsi.context.memory.storage.store import BANK_ROOT, MemoryBank
-from robouse_rsi.context.selection import fewshot_select
 from robouse_rsi.core.types import Interaction as RuntimeInteraction
+from robouse_rsi.methods.spotter.examples import pick
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -110,9 +110,7 @@ class MemoryArchitectureTests(unittest.TestCase):
                 (folder / "exemplar.txt").write_text("Example")
             from robouse_rsi.context.memory.ingestion.examples import load_examples
 
-            selected = fewshot_select.pick(
-                "robotwin", "handover_block", 2, examples=load_examples(directory)
-            )
+            selected = pick("robotwin", "handover_block", 2, examples=load_examples(directory))
             self.assertEqual(len(selected), 1)
             self.assertEqual(Path(selected[0].source).name, "accepted")
 

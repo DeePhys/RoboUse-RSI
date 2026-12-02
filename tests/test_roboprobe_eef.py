@@ -13,11 +13,11 @@ from PIL import Image
 
 from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
 from robouse_rsi.core.motion import ActionSpec, Observation
-from robouse_rsi.integrations.benchmarks.motion.trace import measured_flange_poses
+from robouse_rsi.integrations.benchmarks.robodojo.motion.trace import measured_flange_poses
 from robouse_rsi.methods.robo_probe.policy.eef import EefAgentPolicy
+from robouse_rsi.methods.robo_probe.policy.source_revision import source_revision
+from robouse_rsi.robotics.guidance.x5_cartesian import ARX_X5_EEF_DOCS
 from robouse_rsi.robotics.motion import cartesian as pose
-from robouse_rsi.robotics.representations.eef_docs import ARX_X5_EEF_DOCS
-from robouse_rsi.utils.source_revision import source_revision
 
 TOP_DOWN = list(pose.TOP_DOWN_QUAT_WXYZ)
 
@@ -1019,11 +1019,11 @@ def test_the_trace_records_the_measured_flange_poses():
 
 
 def test_eef_docs_replace_the_joint_cheatsheet_and_keep_mounting():
-    from robouse_rsi.robotics.representations.eef_docs import (
+    from robouse_rsi.robotics.guidance.x5_cartesian import (
         ARX_X5_EEF_DOCS,
         eef_docs_from_joint_docs,
     )
-    from robouse_rsi.robotics.representations.x5_notes import ARX_X5_JOINT_DOCS
+    from robouse_rsi.robotics.guidance.x5_joints import ARX_X5_JOINT_DOCS
 
     mounting = (
         "RoboDojo mounting (base poses are fixed embodiment configuration):\n"

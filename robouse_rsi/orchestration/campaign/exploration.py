@@ -9,18 +9,18 @@ from uuid import uuid4
 
 from robouse_rsi.config.exploration import validate_exploration
 from robouse_rsi.context.assembly.evidence import encode_evidence
-from robouse_rsi.context.memory.storage.corpus import ExperienceCorpus
-from robouse_rsi.core.exploration import AttemptResult
+from robouse_rsi.context.knowledge.corpus import ExperienceCorpus
 from robouse_rsi.core.types import EpisodeResult
 from robouse_rsi.learning.assembly import build_learner
-from robouse_rsi.learning.validation import validate_drafts
-from robouse_rsi.orchestration.assembly.agent import (
-    assemble,
+from robouse_rsi.learning.distillation.validation import validate_drafts
+from robouse_rsi.orchestration.assembly.agent import assemble
+from robouse_rsi.orchestration.campaign.contracts import AttemptResult
+from robouse_rsi.orchestration.registry import builtin_workflows
+from robouse_rsi.runtime.artifacts import ArtifactStore
+from robouse_rsi.runtime.launch.agent import (
     save_agent_artifacts,
     save_environment_artifacts,
 )
-from robouse_rsi.orchestration.registry import builtin_methods
-from robouse_rsi.runtime.artifacts import ArtifactStore
 from robouse_rsi.runtime.recording import ExperimentRecorder
 from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 from robouse_rsi.utils.serialization import plain
@@ -30,7 +30,7 @@ class ExplorationRunner:
     def __init__(self, config, services, output, *, workflow=None, cancel=None):
         self.run_config, _, _ = validate_exploration(config)
         self.config, self.services, self.output = config, services, Path(output)
-        self.workflow = workflow or builtin_methods().build(
+        self.workflow = workflow or builtin_workflows().build(
             config.get("method"), context_kind="exploration"
         )
         if self.workflow.context_kind != "exploration":
@@ -172,7 +172,7 @@ class ExplorationRunner:
             cell=attempt.cell,
             directory=str(self.services.recorder.workspace / "reflection"),
         )
-        validate_drafts(value, cell=attempt.cell)
+        validate_drafts(value, cell=attempt.cell, protocol=self.corpus.protocol)
         for draft in value["drafts"]:
             runner.experience.write(
                 f"memory/_internal/inbox/{attempt.cell}/{draft['filename']}", draft["content"]
@@ -207,7 +207,7 @@ class ExplorationRunner:
 
 def run_exploration(config, output, *, dry_run=False):
     _, definitions, bindings = validate_exploration(config)
-    workflow = builtin_methods().build(config.get("method"), context_kind="exploration")
+    workflow = builtin_workflows().build(config.get("method"), context_kind="exploration")
     if dry_run:
         return {
             "execution": "not_started",

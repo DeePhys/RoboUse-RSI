@@ -1,7 +1,10 @@
-"""Functional environment role around an owned benchmark session."""
+"""Expose an owned benchmark session through a named service."""
 
+from robouse_rsi.config.benchmarks import definition
 from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.integrations.benchmarks.loading import load_benchmark
 from robouse_rsi.integrations.configuration import settings
+from robouse_rsi.utils.plugins import load_factory
 
 
 class BenchmarkAdapter(BaseAdapter):
@@ -13,63 +16,38 @@ class BenchmarkAdapter(BaseAdapter):
 
     def __init__(self, spec):
         self.config = settings(spec, {"name", "settings", "reset_options"}, {"name"})
-        from robouse_rsi.integrations.benchmarks.loading import BENCHMARKS
-
-        if self.config["name"] not in BENCHMARKS:
-            raise ValueError("Unknown benchmark")
+        backend = definition(self.config["name"])
+        if backend.tools:
+            tools = load_factory(backend.tools)
+            self.operations |= tools.operations
+            self.read_operations |= tools.read_operations
         self.session = None
-        self.bridge = None
-        if self.config["name"] == "libero_pro":
-            from robouse_rsi.integrations.benchmarks.control.libero_bridge import (
-                READ,
-                LiberoPrimitiveBridge,
-            )
-
-            self.operations |= LiberoPrimitiveBridge.operations | {"execution_trace"}
-            self.read_operations |= frozenset(READ) | {"execution_trace"}
 
     def start(self):
-        from robouse_rsi.integrations.benchmarks.loading import load_benchmark
-
-        self.session = load_benchmark(self.config["name"], settings=self.config.get("settings"))
-
-        if self.config["name"] == "libero_pro":
-            from robouse_rsi.integrations.benchmarks.control.libero_bridge import (
-                LiberoPrimitiveBridge,
-            )
-
-            self.bridge = LiberoPrimitiveBridge(self.session.environment)
+        if self.session is None:
+            self.session = load_benchmark(self.config["name"], settings=self.config.get("settings"))
 
     def call(self, operation, payload, options, context):
+        session = self.session
+        if session is None:
+            raise RuntimeError("Benchmark session is not open")
         if operation == "reset":
-            if self.bridge is not None:
-                self.bridge.records.clear()
-            return self.session.reset(
+            return session.reset(
                 **{**self.config.get("reset_options", {}), **(payload or {}), **options}
             )
         if options:
             raise ValueError("Only benchmark reset accepts options")
-        if operation == "execution_trace" and self.bridge is not None:
-            env = self.session.environment
-            return {
-                "identity": env.identity,
-                "initial_observation": env.initial_observation,
-                "transitions": env.frames,
-                "result": self.session.result(),
-            }
-        if self.bridge is not None and operation in self.bridge.operations:
-            return self.bridge.call(operation, payload or {})
         if operation == "execute":
-            return self.session.execute(payload)
+            return session.execute(payload)
         methods = {
-            "observe": self.session.observe,
-            "episode_done": self.session.is_done,
-            "result": self.session.result,
-            "action_schema": self.session.action_schema,
+            "observe": session.observe,
+            "episode_done": session.is_done,
+            "result": session.result,
+            "action_schema": session.action_schema,
         }
-        if operation not in methods:
-            raise ValueError(f"Unsupported environment operation: {operation}")
-        return methods[operation]()
+        if operation in methods:
+            return methods[operation]()
+        return session.call_tool(operation, payload or {})
 
     def close(self):
         if self.session is not None:

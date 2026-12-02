@@ -23,8 +23,8 @@ from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
 from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
 from robouse_rsi.orchestration.agents.planning import PlanningAgent
 from robouse_rsi.orchestration.agents.policies import DecisionPolicy
-from robouse_rsi.orchestration.agents.runner import AgentRunner
 from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
+from robouse_rsi.runtime.runners.agent import AgentRunner
 
 
 def request(effect="motion"):

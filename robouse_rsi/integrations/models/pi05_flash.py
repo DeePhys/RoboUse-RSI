@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 
-from robouse_rsi.core.policy import BasePolicy
 from robouse_rsi.integrations.models.pi05_openpi import encode_obs
+from robouse_rsi.integrations.models.policy import BasePolicy
 from robouse_rsi.integrations.models.state import get_robot_action_dim_info, unpack_robot_state
 
 

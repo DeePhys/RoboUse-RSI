@@ -1,10 +1,12 @@
 """Configured scene/attempt scheduling, separate from each trial's inner method."""
 
+from robouse_rsi.orchestration.campaign.contracts import CampaignContext
+
 
 class CampaignWorkflow:
     context_kind = "campaign"
 
-    def run(self, context):
+    def run(self, context: CampaignContext):
         for stage in context.stages:
             if context.cancelled():
                 break

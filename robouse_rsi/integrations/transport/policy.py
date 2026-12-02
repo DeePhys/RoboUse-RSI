@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from types import SimpleNamespace
 
-from robouse_rsi.core.policy import BasePolicy
+from robouse_rsi.integrations.models.policy import BasePolicy
 from robouse_rsi.integrations.transport.http_rpc import HttpRpcClient, HttpRpcServer
 
 METHODS = frozenset(

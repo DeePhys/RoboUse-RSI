@@ -32,7 +32,7 @@ def test_registered_integrations_and_asset_manifests_are_covered():
         "robouse_rsi/config/policies.py", "POLICIES"
     )
     assert set(inventory["benchmarks"]) == assigned_literal(
-        "robouse_rsi/integrations/benchmarks/loading.py", "BENCHMARKS"
+        "robouse_rsi/config/benchmarks.py", "BENCHMARKS"
     )
     methods = {
         path.name

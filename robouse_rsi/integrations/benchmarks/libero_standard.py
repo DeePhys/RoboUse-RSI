@@ -33,7 +33,7 @@ class StandardLiberoEnvironment:
 
         import yaml
 
-        from robouse_rsi.integrations.benchmarks.loading import benchmark_root
+        from robouse_rsi.config.paths import benchmark_root
 
         root = benchmark_root("libero")
         directory = Path(config_root).resolve()

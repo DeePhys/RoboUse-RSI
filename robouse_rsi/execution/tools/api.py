@@ -1,4 +1,4 @@
-"""Explicit model-visible RPC surface, matching :mod:`robouse_rsi.cli.tools_commands.model`.
+"""Explicit model-visible RPC surface, matching :mod:`robouse_rsi.cli.commands.tools.model`.
 
 Environment creation, policy seeds, object identities and oracle scoring belong
 to the runtime service host. They have no public entry point on this class.

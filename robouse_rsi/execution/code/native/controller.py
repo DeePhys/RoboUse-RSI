@@ -16,7 +16,7 @@ from robouse_rsi.integrations.benchmarks.observations.python_cells import (
     public_observation,
 )
 from robouse_rsi.integrations.transport.native_policy import receive, send
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.runtime.artifacts import ArtifactStore
 from robouse_rsi.runtime.launch.processes import owned_process
 from robouse_rsi.utils.paths import PROJECT_ROOT
@@ -307,7 +307,7 @@ def run(environment, config_path, output, *, task, capture_only=False, context_t
     started = time.monotonic()
     try:
         context = context_type(environment, config_path, output, task, capture_only=capture_only)
-        workflow = builtin_methods().build(context.config.method, context_kind="native_policy")
+        workflow = builtin_workflows().build(context.config.method, context_kind="native_policy")
         result = workflow.run(context)
     except BaseException as exc:
         result.update(status="error", error={"type": type(exc).__name__, "detail": str(exc)})

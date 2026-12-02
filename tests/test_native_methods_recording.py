@@ -12,7 +12,7 @@ from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
 from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
 from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
-from robouse_rsi.orchestration.assembly.agent import execute_agent
+from robouse_rsi.runtime.launch.agent import execute_agent
 from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
 
@@ -71,7 +71,7 @@ def test_full_recording_and_live_view(method, terminal, tmp_path, monkeypatch):
 
         scene.step = terminal_step
     monkeypatch.setattr(
-        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.service.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
     cfg = json.loads(asset_file(f"robouse_rsi/config/{method}.example.json").read_text())
@@ -133,8 +133,8 @@ def test_full_recording_and_live_view(method, terminal, tmp_path, monkeypatch):
     assert result["metrics"]["runtime_failed_calls"] == 0
     store = LiveExperiments(tmp_path)
     view = llm_window(store, "run")
-    from robouse_rsi.ui.conversations import conversations
-    from robouse_rsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.views.conversations import conversations
+    from robouse_rsi.ui.views.presentation import EventPresentation
 
     items = conversations(view["events"], EventPresentation(output), view["execution"])["items"]
     roles = [item["role"] for item in items]
@@ -168,7 +168,7 @@ def test_emerge_delegates_subgoal_verifies_and_recovers_with_policy(tmp_path, mo
 
     scene = Scene()
     monkeypatch.setattr(
-        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.service.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
     cfg = json.loads(asset_file("robouse_rsi/config/emerge.example.json").read_text())

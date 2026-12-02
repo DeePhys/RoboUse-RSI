@@ -74,27 +74,25 @@ import numpy as np
 from PIL import Image
 
 from robouse_rsi.evaluation.runners.oracle import evaluate_initial_failure, evaluate_retry_recovery
-from robouse_rsi.evaluation.runners.robocasa import (
-    CONTROLLER_CONFIGS_PATH,
-    TASK_MAX_STEPS,
-    _atomic_write_json,
-    _copy_observation,
+from robouse_rsi.evaluation.runners.robocasa_batch import (
     _default_run_id,
     _request_id,
-    _set_seed_everywhere,
-    _to_environment_action,
-    _validate_single_response,
+    _target_object_eef_distance,
 )
 from robouse_rsi.evaluation.runners.robocasa_tracked import (
     _finite_or_none,
     _grasped_object_names,
     _gripper_aperture,
-    _target_object_eef_distance,
     _task_state,
     _task_success,
 )
+from robouse_rsi.integrations.benchmarks.codecs.robocasa import to_environment_action
 from robouse_rsi.integrations.benchmarks.observations.robocasa import prepare_observation
-from robouse_rsi.integrations.benchmarks.robocasa_factory import training_layout_style_pairs
+from robouse_rsi.integrations.benchmarks.robocasa_factory import (
+    CONTROLLER_CONFIGS_PATH,
+    TASK_MAX_STEPS,
+    training_layout_style_pairs,
+)
 from robouse_rsi.integrations.benchmarks.state.robocasa import (
     SimulatorSnapshot,
 )
@@ -108,6 +106,12 @@ from robouse_rsi.integrations.transport.inference.client import (
     CosmosPolicyClient,
     RemoteInferenceError,
 )
+from robouse_rsi.integrations.transport.inference.validation import (
+    validate_single_response as _validate_single_response,
+)
+from robouse_rsi.utils.arrays import copy_arrays as _copy_observation
+from robouse_rsi.utils.io.json import atomic_write_json as _atomic_write_json
+from robouse_rsi.utils.random import seed_everywhere as _set_seed_everywhere
 
 VERDICTS = frozenset(("continue", "wait", "local_retry"))
 CAMERA_IMAGE_KEYS = ("primary_image", "secondary_image", "wrist_image")
@@ -1093,7 +1097,7 @@ def run_episode(
         if not pending:
             raise RuntimeError("executed action has no pending Oracle planning state")
         pending[-1].executed_actions.append(np.array(policy_action, copy=True))
-        action = _to_environment_action(policy_action, int(env.action_dim))
+        action = to_environment_action(policy_action, int(env.action_dim))
         obs, _, _, _ = env.step(action)
         episode_length += 1
         # This is the untouched official episode termination/evaluation signal.
@@ -1397,7 +1401,7 @@ def run_episode_snapshot_branching(
             policy_action = np.asarray(actions[index], dtype=np.float64)
             tracker.executed_actions.append(np.array(policy_action, copy=True))
             raw_observation, _, _, _ = env.step(
-                _to_environment_action(policy_action, int(env.action_dim))
+                to_environment_action(policy_action, int(env.action_dim))
             )
             prepared = prepare_observation(raw_observation, cfg.flip_images)
             privileged = _privileged_snapshot(env, cfg.task_name, prepared)
@@ -1983,7 +1987,7 @@ def run_recovery_branches(
             policy_action = np.asarray(actions[index], dtype=np.float64)
             tracker.executed_actions.append(np.array(policy_action, copy=True))
             raw_observation, _, _, _ = env.step(
-                _to_environment_action(policy_action, int(env.action_dim))
+                to_environment_action(policy_action, int(env.action_dim))
             )
             prepared = prepare_observation(raw_observation, cfg.flip_images)
             privileged = _privileged_snapshot(env, cfg.task_name, prepared)

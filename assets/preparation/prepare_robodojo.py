@@ -4,7 +4,7 @@ import os
 import subprocess
 
 from robouse_rsi.config.paths import data_root
-from robouse_rsi.integrations.benchmarks.robodojo_materials import layout_visual_assets
+from robouse_rsi.integrations.benchmarks.robodojo.materials import layout_visual_assets
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 

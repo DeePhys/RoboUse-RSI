@@ -23,11 +23,14 @@ from typing import Any, Protocol, TextIO
 
 import numpy as np
 
+from robouse_rsi.integrations.benchmarks.codecs.robocasa import arm_to_environment_action
 from robouse_rsi.integrations.benchmarks.observations.robocasa import _grasped_object_names
 from robouse_rsi.integrations.benchmarks.observations.robocasa import (
     prepare_arm_observation as prepare_observation,
 )
 from robouse_rsi.integrations.benchmarks.robocasa_factory import (
+    CONTROLLER_CONFIGS_PATH,
+    TASK_MAX_STEPS,
     create_robocasa_env,
 )
 from robouse_rsi.integrations.benchmarks.state.physics import (
@@ -42,37 +45,6 @@ from robouse_rsi.integrations.transport.inference.validation import (
 from robouse_rsi.utils.arrays import copy_arrays as _copy_observation
 from robouse_rsi.utils.io.json import atomic_write_json as _atomic_write_json
 from robouse_rsi.utils.random import seed_everywhere as _set_seed_everywhere
-
-CONTROLLER_CONFIGS_PATH = Path(
-    "cosmos_policy/experiments/robot/robocasa/robocasa_controller_configs.pkl"
-)
-
-TASK_MAX_STEPS = {
-    "PnPCounterToCab": 500,
-    "PnPCabToCounter": 500,
-    "PnPCounterToSink": 700,
-    "PnPSinkToCounter": 500,
-    "PnPCounterToMicrowave": 600,
-    "PnPMicrowaveToCounter": 500,
-    "PnPCounterToStove": 500,
-    "PnPStoveToCounter": 500,
-    "OpenSingleDoor": 500,
-    "CloseSingleDoor": 500,
-    "OpenDoubleDoor": 1000,
-    "CloseDoubleDoor": 700,
-    "OpenDrawer": 500,
-    "CloseDrawer": 500,
-    "TurnOnStove": 500,
-    "TurnOffStove": 500,
-    "TurnOnSinkFaucet": 500,
-    "TurnOffSinkFaucet": 500,
-    "TurnSinkSpout": 500,
-    "CoffeeSetupMug": 600,
-    "CoffeeServeMug": 600,
-    "CoffeePressButton": 300,
-    "TurnOnMicrowave": 500,
-    "TurnOffMicrowave": 500,
-}
 
 FUTURE_IMAGE_KEYS = ("future_image", "future_image2", "future_wrist_image")
 
@@ -321,18 +293,6 @@ def _save_query_sample(
 
 def _request_id(run_id: str, episode_idx: int, timestep: int) -> str:
     return f"run-{run_id}/episode-{episode_idx:03d}/timestep-{timestep:04d}"
-
-
-def _to_environment_action(action: np.ndarray, env_action_dim: int) -> np.ndarray:
-    action = np.asarray(action)
-    if action.shape != (7,):
-        raise RuntimeError(f"remote policy action must have shape (7,), got {action.shape}")
-    if env_action_dim == 7:
-        return action
-    if env_action_dim == 12:
-        mobile = np.asarray([0.0, 0.0, 0.0, 0.0, -1.0], dtype=action.dtype)
-        return np.concatenate((action, mobile))
-    raise RuntimeError(f"unsupported RoboCasa environment action dimension: {env_action_dim}")
 
 
 def _write_query_record(stream: TextIO, record: Mapping[str, Any]) -> None:
@@ -644,7 +604,7 @@ def _collect_targeted_branches(
             for action_index in range(cfg.num_open_loop_steps):
                 policy_action = np.asarray(planned[action_index], dtype=np.float64)
                 executed.append(np.array(policy_action, copy=True))
-                env_action = _to_environment_action(policy_action, int(env.action_dim))
+                env_action = arm_to_environment_action(policy_action, int(env.action_dim))
                 raw, _, _, _ = env.step(env_action)
                 if action_index + 1 == 8:
                     actual_8 = prepare_observation(raw, cfg.flip_images)
@@ -887,7 +847,7 @@ def run_episode(
 
         policy_action = np.asarray(action_queue.popleft(), dtype=np.float64)
         executed_actions.append(np.array(policy_action, copy=True))
-        action = _to_environment_action(policy_action, int(env.action_dim))
+        action = arm_to_environment_action(policy_action, int(env.action_dim))
         obs, _, _, _ = env.step(action)
         episode_length += 1
         if env._check_success():

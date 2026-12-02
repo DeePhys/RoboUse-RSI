@@ -7,9 +7,9 @@ import numpy as np
 import pytest
 
 from robouse_rsi.core.errors import PrimitiveExecutionError
+from robouse_rsi.execution.recovery.robodojo import RoboDojoExecutionMixin
+from robouse_rsi.execution.recovery.robotwin import RoboTwinExecutionMixin
 from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
-from robouse_rsi.orchestration.recovery.execution.robodojo import RoboDojoExecutionMixin
-from robouse_rsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin
 
 
 def test_session_accepts_adapter_for_new_backend_without_name_branches():
@@ -59,8 +59,8 @@ def test_robotwin_reset_uses_native_setup_and_robodojo_reads_actual_clock():
 
 
 def test_robocasa_serve_entry_routes_to_runtime_without_starting_a_simulator(tmp_path, monkeypatch):
-    from robouse_rsi.cli.serve_commands import robocasa as main
-    from robouse_rsi.orchestration.recovery.execution import failure
+    from robouse_rsi.cli.commands.serve import robocasa as main
+    from robouse_rsi.evaluation.recovery import failure
     from robouse_rsi.runtime.hosts import robocasa
 
     launch = Mock(return_value=23)
@@ -78,8 +78,8 @@ def test_robocasa_serve_entry_routes_to_runtime_without_starting_a_simulator(tmp
 @pytest.mark.parametrize(
     "cls,module",
     [
-        (RoboDojoExecutionMixin, "robouse_rsi.orchestration.recovery.execution.robodojo"),
-        (RoboTwinExecutionMixin, "robouse_rsi.orchestration.recovery.execution.robotwin"),
+        (RoboDojoExecutionMixin, "robouse_rsi.execution.recovery.robodojo"),
+        (RoboTwinExecutionMixin, "robouse_rsi.execution.recovery.robotwin"),
     ],
 )
 @pytest.mark.parametrize("charge", [False, True])
@@ -199,7 +199,7 @@ def test_native_snapshot_restores_physics_and_runtime_restores_policy_history():
 
 
 def test_supervised_bridge_uses_native_images_and_real_step_budget():
-    from robouse_rsi.orchestration.recovery.execution.robodojo_supervision import (
+    from robouse_rsi.execution.recovery.robodojo_supervision import (
         RoboDojoSupervision,
     )
 

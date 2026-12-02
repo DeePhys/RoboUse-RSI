@@ -1,9 +1,6 @@
 """Pure validation of optional verification and code-session capabilities."""
 
 import math
-from pathlib import Path
-
-EMERGE_PROMPTS = Path(__file__).parent / "prompts" / "emerge"
 
 
 def validate_execution_features(config):

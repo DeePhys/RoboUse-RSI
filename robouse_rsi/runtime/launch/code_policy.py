@@ -7,15 +7,15 @@ import time
 
 from robouse_rsi.config.experiment import experiment_identity
 from robouse_rsi.config.paths import results_root
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.runtime.launch.processes import owned_process
-from robouse_rsi.runtime.run_paths import run_directory
+from robouse_rsi.runtime.launch.run_paths import run_directory
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
 def run(args, *, preset, config, source, check):
     shell = preset == "hexashell"
-    builtin_methods().build(config.method, context_kind="shell" if shell else "native_policy")
+    builtin_workflows().build(config.method, context_kind="shell" if shell else "native_policy")
     if args.seed not in (0, 1, 2) or args.layout < 0 or args.gpu < 0:
         raise ValueError("Use seed 0/1/2, nonnegative layout and gpu")
     if args.max_steps is not None and args.max_steps < 1:

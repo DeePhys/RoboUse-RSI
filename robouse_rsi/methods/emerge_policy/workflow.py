@@ -1,8 +1,11 @@
 """Compatibility entry for older EMERGE deployments; recipes use AgentWorkflow."""
 
-from robouse_rsi.config.execution_features import EMERGE_PROMPTS
+from pathlib import Path
+
 from robouse_rsi.orchestration.workflows.agent import AgentWorkflow
 from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
+
+EMERGE_PROMPTS = Path(__file__).parent / "prompts" / "skills"
 
 
 class EmergeWorkflow(VerifiedAgentWorkflow):

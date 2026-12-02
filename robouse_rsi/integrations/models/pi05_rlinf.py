@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from robouse_rsi.core.policy import BasePolicy
+from robouse_rsi.integrations.models.policy import BasePolicy
 
 
 def encode_observation(observation, layout="grouped"):

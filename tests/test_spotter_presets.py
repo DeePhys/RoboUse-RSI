@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from robouse_rsi.cli.run_commands import supervise
+from robouse_rsi.cli.commands.run import supervise
 from robouse_rsi.config.runtime import Settings
 from robouse_rsi.config.supervision import SPOTTER_PRESETS, SupervisionConfig, spotter_preset
-from robouse_rsi.orchestration.supervision.supervisor import SupervisorLoop
+from robouse_rsi.runtime.launch.supervision import SupervisorLoop
 
 ROOT = Path(__file__).resolve().parents[1]
 FAMILIES = ("pi05", "cosmos", "robotwin")
@@ -110,9 +110,7 @@ def captured_loop(monkeypatch):
         def preflight(self):
             return {"ok": True, "checks": []}
 
-    monkeypatch.setattr(
-        "robouse_rsi.orchestration.supervision.supervisor.SupervisorLoop", CapturedLoop
-    )
+    monkeypatch.setattr("robouse_rsi.runtime.launch.supervision.SupervisorLoop", CapturedLoop)
     return captured
 
 

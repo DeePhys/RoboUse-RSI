@@ -16,7 +16,10 @@ robouse-rsi methods run my_method --dry-run
 | [components.yaml](spotter/components.yaml) | 定义 Agent、Context、Execution、Evaluation 和 Learning 的具体实现、提示词和算法参数 |
 | `runtime.yaml` | 配置所用执行后端、服务、连接和资源 |
 | `prompts/*.md` | 修改角色指令、可见信息的表达或输出要求 |
+| `prompts/render.py`（按需） | 在 RoboICL 和 RoboProbe 中，把模板与当前任务、动作约定或历史格式组合成模型输入 |
 | 可选 Python 文件 | 通过工厂接入自定义历史选择、策略、工作流或装配逻辑 |
+
+PyRUA-Lean、HexaShell 和 EmbodiedEVO 通过配置调用库中的执行或学习组件。其他方法还提供局部扩展，例如 [RoboICL 的历史选择](robo_icl/memory.py)、[Spotter 的监督示范选择](spotter/examples.py) 和 [HarnessVLA 的探索配置](harness_vla/campaign.py)。新方法可以从最接近的一种复制，只编辑对应的入口。
 
 ## 只改一个实验变量
 

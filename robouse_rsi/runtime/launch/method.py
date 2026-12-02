@@ -9,7 +9,7 @@ from robouse_rsi.utils.plugins import load_factory
 
 
 def validate_prepared(prepared, path):
-    from robouse_rsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_workflows
 
     config = prepared.config
     if prepared.kind == "agent":
@@ -17,7 +17,7 @@ def validate_prepared(prepared, path):
         from robouse_rsi.orchestration.assembly.agent import validate_workflow_capabilities
 
         validate_config(config)
-        workflow = builtin_methods().build(config.get("method"), context_kind="agent")
+        workflow = builtin_workflows().build(config.get("method"), context_kind="agent")
         validate_workflow_capabilities(config, workflow)
     elif prepared.kind == "campaign":
         from robouse_rsi.orchestration.campaign.runner import CampaignRunner
@@ -29,7 +29,7 @@ def validate_prepared(prepared, path):
 
         loader = PyRUALeanConfig if prepared.command[0] == "pyrualean" else RobotCellsConfig
         loader.load(path)
-        builtin_methods().build(config.get("method"), context_kind="native_policy")
+        builtin_workflows().build(config.get("method"), context_kind="native_policy")
     elif prepared.kind == "window_supervision":
         from robouse_rsi.config.context import review_templates
         from robouse_rsi.config.services import parse_services
@@ -38,7 +38,7 @@ def validate_prepared(prepared, path):
         review_templates(config.get("supervision", {}).get("prompt_files"))
         validate_extensions(config.get("supervision", {}))
         parse_services(config["services"], config["bindings"])
-        builtin_methods().build(config.get("method"), context_kind="window_supervision")
+        builtin_workflows().build(config.get("method"), context_kind="window_supervision")
     elif prepared.kind == "motion":
         from robouse_rsi.config.motion_batch import load_manifest
         from robouse_rsi.config.prompt_sources import validate_prompt_files

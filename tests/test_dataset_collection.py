@@ -227,7 +227,7 @@ def test_completed_run_can_keep_failed_task_but_excludes_bad_episodes(tmp_path):
 
 
 def test_finalize_cli_reports_skipped_without_dataset_store(tmp_path, capsys):
-    from robouse_rsi.cli.dataset_commands import finalize
+    from robouse_rsi.cli.commands.datasets import finalize
 
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "interactions"}})
     run.episode().finish("failed")

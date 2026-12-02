@@ -33,6 +33,38 @@ def test_public_analysis_commands_reach_relocated_handlers(
     assert calls == [tmp_path]
 
 
+# The external manifests record earlier migrations. Follow the second move when
+# checking those historical paths against the installed package.
+RECOVERY = "robouse_rsi/orchestration/recovery/execution/"
+SUBSYSTEM_MOVES = {
+    "robouse_rsi/robotics/representations/eef_docs.py": "robouse_rsi/robotics/guidance/x5_cartesian.py",
+    "robouse_rsi/robotics/representations/x5_notes.py": "robouse_rsi/robotics/guidance/x5_joints.py",
+    "robouse_rsi/integrations/benchmarks/motion/trace.py": "robouse_rsi/integrations/benchmarks/robodojo/motion/trace.py",
+    "robouse_rsi/context/memory/storage/corpus.py": "robouse_rsi/context/knowledge/corpus.py",
+    "robouse_rsi/context/retrieval/units.py": "robouse_rsi/context/protocols/encoding.py",
+    "robouse_rsi/context/selection/fewshot_select.py": "robouse_rsi/methods/spotter/examples.py",
+    "robouse_rsi/context/selection/supervision_examples.py": "robouse_rsi/methods/spotter/examples.py",
+    "robouse_rsi/learning/distillation/grounded_plan.py": "robouse_rsi/learning/plans/grounded_plan.py",
+    **{
+        RECOVERY + name: "robouse_rsi/execution/recovery/" + name
+        for name in (
+            "__init__.py",
+            "robocasa.py",
+            "robodojo.py",
+            "robodojo_supervision.py",
+            "robotwin.py",
+        )
+    },
+    **{
+        RECOVERY + name: "robouse_rsi/evaluation/recovery/" + name
+        for name in ("anchors.py", "diagnostic.py", "failure.py", "replay.py")
+    },
+    RECOVERY + "attempts.py": "robouse_rsi/evaluation/records/attempts.py",
+    "robouse_rsi/orchestration/supervision/runner.py": "robouse_rsi/runtime/runners/window_supervision.py",
+    "robouse_rsi/orchestration/supervision/supervisor.py": "robouse_rsi/runtime/launch/supervision.py",
+}
+
+
 @pytest.mark.parametrize(
     "manifest", ["subsystem-migration", "method-components-migration", "method-extension-migration"]
 )
@@ -47,6 +79,7 @@ def test_every_relocated_python_module_has_a_discoverable_destination(manifest):
     for old, new in moves.items():
         if not new.endswith(".py"):
             continue
+        new = SUBSYSTEM_MOVES.get(new, new)
         assert (ROOT / new).is_file(), (old, new)
         if (
             old != new

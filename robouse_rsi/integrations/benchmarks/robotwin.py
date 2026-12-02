@@ -1,10 +1,19 @@
 """Read native RoboTwin scene settings without a policy-framework dependency."""
 
+import importlib
 from pathlib import Path
 
 import yaml
 
-from robouse_rsi.integrations.benchmarks.loading import benchmark_root
+from robouse_rsi.config.paths import benchmark_root
+
+
+def create_environment(*, task_name, **options):
+    if options:
+        raise ValueError("RoboTwin constructor takes task_name; pass scene settings to reset")
+    if not isinstance(task_name, str) or not task_name.isidentifier():
+        raise ValueError("Invalid RoboTwin task name")
+    return getattr(importlib.import_module(f"envs.{task_name}"), task_name)()
 
 
 def reset_options(task_name, task_config="demo_clean", *, seed=0, episode=0):

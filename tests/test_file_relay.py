@@ -65,7 +65,7 @@ def test_timeout_marks_cancel_without_retry(tmp_path):
 def test_worker_uses_registry_and_returns_provider_evidence(tmp_path):
     from robouse_rsi.core.recording import record_evidence, recording_scope
     from robouse_rsi.core.services import AdapterRegistry, BaseAdapter
-    from robouse_rsi.runtime.file_relay import Evidence, serve_exchange
+    from robouse_rsi.runtime.services.file_relay import Evidence, serve_exchange
 
     class Provider(BaseAdapter):
         operations = frozenset({"generate"})

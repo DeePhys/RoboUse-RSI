@@ -7,9 +7,9 @@ from http.client import HTTPConnection
 import pytest
 
 from robouse_rsi.core.recording import SCHEMA_VERSION
-from robouse_rsi.core.recording_format import LAYOUT, pack_interaction
-from robouse_rsi.ui import capabilities as projection
+from robouse_rsi.core.recording.format import LAYOUT, pack_interaction
 from robouse_rsi.ui.server import DashboardServer
+from robouse_rsi.ui.views import capabilities as projection
 
 
 def run(tmp_path, method="direct", config=None, episodes=None):

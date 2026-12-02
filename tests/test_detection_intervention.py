@@ -20,13 +20,13 @@ from robouse_rsi.evaluation.detection.pipeline import (
 )
 from robouse_rsi.evaluation.detection.types import DetectionInput, DetectionOutput
 from robouse_rsi.evaluation.detection.vlm import detect as diagnose
-from robouse_rsi.execution.actions.episode import EpisodeRunner
-from robouse_rsi.orchestration.recovery.execution.robodojo import RoboDojoExecutionMixin
-from robouse_rsi.orchestration.recovery.execution.robotwin import RoboTwinExecutionMixin
+from robouse_rsi.execution.recovery.robodojo import RoboDojoExecutionMixin
+from robouse_rsi.execution.recovery.robotwin import RoboTwinExecutionMixin
 from robouse_rsi.orchestration.recovery.planning.pipeline import (
     InterventionDecision,
     InterventionPipeline,
 )
+from robouse_rsi.runtime.runners.episode import EpisodeRunner
 
 
 class Codec:
@@ -268,10 +268,10 @@ def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
 
 
 def test_episode_workflow_can_change_check_phase_without_replacing_components():
-    from robouse_rsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_workflows
 
     runner, env, memory, policy = episode(phase="before_execution")
-    runner.workflow = builtin_methods().build(
+    runner.workflow = builtin_workflows().build(
         {"name": "episode", "settings": {"check_before": False, "check_after": True}},
         context_kind="episode",
     )

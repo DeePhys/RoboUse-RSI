@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from robouse_rsi.core.policy import BasePolicy
 from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.integrations.models.policy import BasePolicy
 from robouse_rsi.integrations.transport.http_rpc import (
     RpcError,
     check_response,
@@ -50,7 +50,7 @@ def test_base_service_reports_the_missing_operation():
 
 
 def test_unimplemented_failure_mode_does_not_allocate_a_simulator(monkeypatch):
-    from robouse_rsi.orchestration.recovery.execution import failure
+    from robouse_rsi.evaluation.recovery import failure
     from robouse_rsi.runtime.hosts.robocasa import RecoveryEnvService
 
     monkeypatch.setattr(
@@ -74,7 +74,7 @@ def test_empty_export_exception_preserves_the_journal_and_a_readable_failure(tmp
     journal = root / "evidence.json"
     journal.write_text('{"observation": 1}')
     before = journal.read_bytes()
-    monkeypatch.setattr("robouse_rsi.runtime.media.finalize_media", lambda root: None)
+    monkeypatch.setattr("robouse_rsi.runtime.recording.media.finalize_media", lambda root: None)
 
     def unavailable(root):
         raise NotImplementedError

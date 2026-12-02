@@ -22,7 +22,7 @@ from robouse_rsi.integrations.providers.codex_shell import (
     check_installation,
     prepare_workspace,
 )
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.runtime.artifacts import ArtifactStore
 
 
@@ -204,7 +204,7 @@ class HexaShellContext:
 
 def run(environment, config_path, output, *, task, capture_only=False):
     config = HexaShellConfig.load(config_path)
-    workflow = builtin_methods().build(config.method, context_kind="shell")
+    workflow = builtin_workflows().build(config.method, context_kind="shell")
     activate(config.source_root)
     profile(config.source_root, task)
     if not capture_only:

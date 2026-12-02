@@ -49,7 +49,7 @@ anchor 按实际控制区间保留整段交互，最新片段可单独保留；�
 - [prompts/memory.md](prompts/memory.md)：如何解释示范、历史和 GAP。
 - [memory.py](memory.py)：`schedule()` / `build()` 实现方法特有的 anchor 选择。
 - [policy.py](policy.py)：`create_memory()`、`prepare_context()`、`_request_inputs()` 接入记忆、示范与请求；`_tools()`、`_convert_tensor()` 定义动作协议。
-- [prompt_rendering.py](prompt_rendering.py)：选择模板并插入公共执行契约。
+- [prompts/render.py](prompts/render.py)：选择模板并插入公共执行契约。
 
 共享动作对话在 `execution/policies/action_dialogue.py`，模型请求在 `model_session.py` / `requests.py`，示范校验在 `integrations/benchmarks/references/robodojo/`。自定义选择器无需复制服务、重试、执行预算或记录实现。
 

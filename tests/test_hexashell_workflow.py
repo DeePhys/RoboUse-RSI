@@ -14,7 +14,7 @@ from robouse_rsi.config.hexashell import HexaShellConfig
 from robouse_rsi.config.shell_profiles import COMMIT, profile, task_prompt, verify_source
 from robouse_rsi.config.task_packs import pack_root
 from robouse_rsi.execution.tools.shell_protocol import base_commands, parse_command
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.registry import builtin_workflows
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,7 +38,7 @@ def hexa():
 
 
 def test_workflow_registration_and_context_boundary():
-    method = builtin_methods().build({"name": "shell_commands"}, context_kind="shell")
+    method = builtin_workflows().build({"name": "shell_commands"}, context_kind="shell")
     calls = []
     context = SimpleNamespace(
         start=lambda: calls.append("start"),
@@ -50,7 +50,7 @@ def test_workflow_registration_and_context_boundary():
     method.run(context)
     assert calls == ["start", "execute", "finish"]
     with pytest.raises(ValueError, match="different runtime context"):
-        builtin_methods().build({"name": "shell_commands"}, context_kind="agent")
+        builtin_workflows().build({"name": "shell_commands"}, context_kind="agent")
 
 
 @pytest.mark.parametrize(

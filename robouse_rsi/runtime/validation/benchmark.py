@@ -7,8 +7,9 @@ import traceback
 from dataclasses import asdict
 from pathlib import Path
 
+from robouse_rsi.config.paths import benchmark_root
 from robouse_rsi.core.types import Action, ActionChunk
-from robouse_rsi.integrations.benchmarks.loading import benchmark_root, load_benchmark
+from robouse_rsi.integrations.benchmarks.loading import load_benchmark
 
 
 def run(name, output, *, task=None, steps=3, seed=0):

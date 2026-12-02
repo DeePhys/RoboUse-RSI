@@ -65,7 +65,7 @@ components:
     assert recipe["components"]["workflow"]["settings"] == {"enabled": False, "roles": ["reviewer"]}
 
 
-def test_copy_retains_yaml_comments_and_rebinds_multiline_metadata(tmp_path, monkeypatch):
+def test_copy_retains_yaml_comments_and_rebinds_multiline_metadata(tmp_path):
     source = catalog.create("seed", root=tmp_path)
     settings = source / "settings.yaml"
     settings.write_text(
@@ -78,12 +78,6 @@ def test_copy_retains_yaml_comments_and_rebinds_multiline_metadata(tmp_path, mon
     settings.write_text(
         settings.read_text().replace('title: "seed"', "title: |\n    Temporary name")
     )
-    original_describe = catalog.describe
-
-    def describe(name, *, root=catalog.METHODS_ROOT):
-        return original_describe(name, root=tmp_path if name == "seed" else root)
-
-    monkeypatch.setattr(catalog, "describe", describe)
     copied = catalog.create("copy", source="seed", root=tmp_path)
     assert "# Keep deployment separate." in (copied / "settings.yaml").read_text()
     assert "# Keep my service notes." in (copied / "runtime.yaml").read_text()
@@ -125,3 +119,29 @@ def test_all_yaml_method_resources_are_included_in_package_data():
     assert set(catalog.METHODS_ROOT.rglob("*.yaml")) <= packaged
     assert set((root / "robouse_rsi/config/presets").rglob("*.yaml")) <= packaged
     assert not list(catalog.METHODS_ROOT.rglob("*.json"))
+
+
+@pytest.mark.parametrize("suffix", [".yaml", ".yml", ".json"])
+def test_inline_metadata_is_discoverable_in_all_supported_formats(tmp_path, suffix):
+    directory = tmp_path / "local"
+    directory.mkdir()
+    (directory / f"settings{suffix}").write_text(
+        json.dumps(
+            {"schema_version": 3, "method": {"title": "Local", "description": "A custom method"}}
+        )
+    )
+    assert catalog.available(root=tmp_path) == (catalog.describe("local", root=tmp_path),)
+
+
+def test_copy_preserves_packaged_parent_and_sibling_method_references(tmp_path):
+    seed = catalog.create("seed", source="robo_icl", root=tmp_path)
+    settings = seed / "settings.yaml"
+    settings.write_text("extends: robouse_rsi/methods/template.yaml\n" + settings.read_text())
+    readme = seed / "README.md"
+    readme.write_text("methods/seed_extra/prompts/controller.md")
+    (seed / "local.py").write_text("from robouse_rsi.methods.seed import memory\n")
+    copy = catalog.create("variant", source="seed", root=tmp_path)
+    assert catalog.describe("variant", root=tmp_path).directory == copy
+    assert load_mapping(copy / "settings.yaml")["extends"] == "robouse_rsi/methods/template.yaml"
+    assert (copy / "README.md").read_text() == readme.read_text()
+    assert (copy / "local.py").read_text() == "from robouse_rsi.methods.variant import memory\n"

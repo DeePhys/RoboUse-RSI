@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from robouse_rsi.integrations.benchmarks.loading import benchmark_root
+from robouse_rsi.config.paths import benchmark_root
 from robouse_rsi.utils.paths import PROJECT_ROOT, bundled_root
 
 CODE = PROJECT_ROOT

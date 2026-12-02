@@ -209,7 +209,7 @@ def test_bounded_pages_across_categories_and_episodes(recording, monkeypatch):
 
 
 def test_human_titles_preserve_tool_request_feedback_and_reset_meaning(recording):
-    from robouse_rsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.views.presentation import EventPresentation
 
     presenter = EventPresentation(recording.root)
 
@@ -255,7 +255,7 @@ def test_human_titles_preserve_tool_request_feedback_and_reset_meaning(recording
 
 
 def test_image_preview_references_verified_rasters_and_sdk_base64(server, recording):
-    from robouse_rsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.views.presentation import EventPresentation
 
     # A complete tiny PNG, used both as a canonical camera frame and SDK tool image.
     png = base64.b64decode(
@@ -320,7 +320,7 @@ def test_sdk_raster_reference_loads_without_double_base64_decoding(server, recor
 
     from PIL import Image
 
-    from robouse_rsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.views.presentation import EventPresentation
 
     stream = io.BytesIO()
     Image.new("RGB", (3, 4), (50, 10, 70)).save(stream, format="JPEG")
@@ -346,7 +346,7 @@ def test_sdk_raster_reference_loads_without_double_base64_decoding(server, recor
 
 
 def test_icl_observations_use_recorded_step_not_unlabelled_rpc(recording):
-    from robouse_rsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.views.presentation import EventPresentation
 
     episode = recording.episode()
     image = recording.bytes(
@@ -371,7 +371,7 @@ def test_icl_observations_use_recorded_step_not_unlabelled_rpc(recording):
 
 
 def test_live_robot_transition_shows_only_post_action_observation(recording):
-    from robouse_rsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.views.presentation import EventPresentation
 
     episode = recording.episode()
     before = recording.bytes(b"before", ".png")
@@ -397,7 +397,7 @@ def test_live_robot_transition_shows_only_post_action_observation(recording):
 
 
 def test_memory_events_keep_their_recorded_observation_phases(recording):
-    from robouse_rsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.views.presentation import EventPresentation
 
     episode = recording.episode()
     before = {"step": 9, "images": {"head": recording.bytes(b"before", ".png")}}
@@ -420,7 +420,7 @@ def test_memory_events_keep_their_recorded_observation_phases(recording):
 
 
 def test_cell_projection_preserves_exception_and_unknown_image_count(recording):
-    from robouse_rsi.ui.presentation import EventPresentation
+    from robouse_rsi.ui.views.presentation import EventPresentation
 
     episode = recording.episode()
     episode.event(

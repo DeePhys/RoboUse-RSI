@@ -2,15 +2,14 @@
 
 import json
 
-from robouse_rsi.context.protocols.layered_files import LayeredFileProtocol, safe_name
-from robouse_rsi.learning.validation import draft_schema, validate_drafts
+from robouse_rsi.context.protocols.layered_files import safe_name
+from robouse_rsi.learning.distillation.validation import draft_schema
 
 
 class ExperienceDistiller:
-    def __init__(self, generate, *, instructions="", protocol=None):
+    def __init__(self, generate, *, instructions=""):
         self.generate = generate
         self.instructions = instructions
-        self.protocol = protocol or LayeredFileProtocol()
 
     def extract(self, evidence, *, cell, images=(), **options):
         safe_name(cell)
@@ -26,7 +25,6 @@ class ExperienceDistiller:
             "Explain Why, How to apply, and Falsify, with evidence limits. "
             f"Current cell: {cell}.\nEvidence:\n" + json.dumps(evidence, ensure_ascii=False)
         )
-        value = self.generate(
+        return self.generate(
             {"prompt": prompt, "images": list(images), "schema": schema}, **options
         )
-        return validate_drafts(value, cell=cell, protocol=self.protocol)

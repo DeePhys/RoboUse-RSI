@@ -10,8 +10,9 @@ from PIL import Image
 from test_window_supervision import Environment, Policy
 
 from robouse_rsi.config.supervision import SPOTTER_PRESETS
+from robouse_rsi.config.window_supervision import reviewer_config_path
 from robouse_rsi.core.services import AdapterRegistry, BaseAdapter
-from robouse_rsi.orchestration.supervision import runner as supervised_rollout
+from robouse_rsi.runtime.runners import window_supervision as supervised_rollout
 
 
 class RecordingPolicy(Policy):
@@ -269,9 +270,11 @@ def test_all_shipped_native_conditions_run_the_actual_workflow(tmp_path, runtime
     env, policy, reviewer, repairs = runtime
     source = (
         Path(__file__).resolve().parents[1]
-        / "robouse_rsi/recipes/experiments"
+        / "robouse_rsi/recipes/supervision"
         / ("spotter_robodojo_" + condition.replace("-", "_") + ".yaml")
     )
+    old_source = source.parents[1] / "experiments" / source.name
+    assert reviewer_config_path(old_source) == source
     config = yaml.safe_load(source.read_text())
     # Substitute only model transport; use the shipped methods and settings.
     config["services"] = {"reviewer": {"adapter": "test_review"}}

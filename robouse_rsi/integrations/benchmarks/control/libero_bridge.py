@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from robouse_rsi.integrations.benchmarks.codecs.libero import LiberoCodec
 from robouse_rsi.integrations.benchmarks.control.libero import LiberoPrimitives
 
 MOTION = ("move_to", "rotate_wrist", "rotate_pitch", "move_pose", "release", "set_gripper")
@@ -29,11 +30,16 @@ def project_pixel(depth, meta, row, col):
 
 
 class LiberoPrimitiveBridge:
-    operations = frozenset(MOTION + READ)
+    read_operations = frozenset(READ) | {"execution_trace"}
+    operations = frozenset(MOTION) | read_operations
 
-    def __init__(self, env):
+    def __init__(self, env, codec=None):
         self.env = env
+        self.codec = codec if codec is not None else LiberoCodec()
         self.records = {}
+
+    def reset(self):
+        self.records.clear()
 
     def _capture(self, camera, step=-1):
         index = self.env.steps if step == -1 else step
@@ -46,6 +52,13 @@ class LiberoPrimitiveBridge:
 
     def call(self, operation, args):
         args = dict(args)
+        if operation == "execution_trace":
+            return {
+                "identity": self.env.identity,
+                "initial_observation": self.env.initial_observation,
+                "transitions": self.env.frames,
+                "result": self.codec.result(self.env),
+            }
         if operation in MOTION:
             if self.env.terminated or self.env.truncated:
                 raise RuntimeError("Episode ended")

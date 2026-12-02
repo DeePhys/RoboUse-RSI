@@ -3,13 +3,27 @@
 from __future__ import annotations
 
 import threading
+from typing import Protocol
 
 from robouse_rsi.core.ports import EnvironmentCodec
 
 
+class BenchmarkTools(Protocol):
+    """Optional native operations sharing the environment's episode and thread."""
+
+    operations: frozenset[str]
+    read_operations: frozenset[str]
+
+    def reset(self) -> None: ...
+    def call(self, operation: str, payload: dict): ...
+
+
 class BenchmarkSession:
-    def __init__(self, name, environment, codec: EnvironmentCodec):
+    def __init__(
+        self, name, environment, codec: EnvironmentCodec, *, tools: BenchmarkTools | None = None
+    ):
         self.name, self.environment, self.codec = name, environment, codec
+        self._tools = tools
         self._thread = threading.get_ident()
         self._closed = False
 
@@ -21,6 +35,8 @@ class BenchmarkSession:
 
     def reset(self, **options):
         self._check()
+        if self._tools is not None:
+            self._tools.reset()
         self.codec.reset(self.environment, **options)
         return self.observe()
 
@@ -52,12 +68,19 @@ class BenchmarkSession:
         self._check()
         return self.codec.action_schema(self.environment)
 
+    def call_tool(self, operation, payload):
+        self._check()
+        if self._tools is None or operation not in self._tools.operations:
+            raise ValueError(f"Unsupported environment operation: {operation}")
+        return self._tools.call(operation, payload)
+
     def close(self):
         if not self._closed:
             self._check()
             try:
                 self.environment.close()
             finally:
+                self._tools = None
                 self._closed = True
 
     def __enter__(self):

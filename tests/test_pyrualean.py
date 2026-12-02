@@ -24,7 +24,7 @@ from robouse_rsi.integrations.benchmarks.observations.python_cells import (
     public_observation,
 )
 from robouse_rsi.integrations.transport.native_policy import MAX_MESSAGE, receive, send
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.registry import builtin_workflows
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "robouse_rsi/config"
@@ -39,7 +39,7 @@ def upstream():
 
 
 def test_method_context_and_action_order():
-    method = builtin_methods().build({"name": "native_policy"}, context_kind="native_policy")
+    method = builtin_workflows().build({"name": "native_policy"}, context_kind="native_policy")
     calls = []
     method.run(
         SimpleNamespace(
@@ -52,7 +52,7 @@ def test_method_context_and_action_order():
     )
     assert calls == ["start", "execute", "finish"]
     with pytest.raises(ValueError, match="different runtime context"):
-        builtin_methods().build({"name": "native_policy"}, context_kind="shell")
+        builtin_workflows().build({"name": "native_policy"}, context_kind="shell")
 
 
 @pytest.mark.parametrize(
@@ -310,7 +310,7 @@ class FakeSam3:
         mask[10:20, 20:30] = True
         return sam3_local.Segmented(True, score=1.0, box=[20,10,30,20], mask=mask)
 sam3_local.shared = lambda **kwargs: FakeSam3()
-from robouse_rsi.cli.pyrualean_commands import worker
+from robouse_rsi.cli.commands.pyrualean import worker
 raise SystemExit(worker(sys.argv[1:]))
 """
 

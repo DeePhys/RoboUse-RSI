@@ -1,11 +1,14 @@
 """Public sensor orientation, projection and terminal behavior for LIBERO-PRO."""
 
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
 
 from robouse_rsi.context.assembly.evidence import encode_evidence
+from robouse_rsi.core.services import ServiceSpec
 from robouse_rsi.core.types import Action, ActionChunk
 from robouse_rsi.integrations.benchmarks.codecs.libero import LiberoCodec
 from robouse_rsi.integrations.benchmarks.control.libero_bridge import (
@@ -14,6 +17,7 @@ from robouse_rsi.integrations.benchmarks.control.libero_bridge import (
 )
 from robouse_rsi.integrations.models.observation import policy_observation
 from robouse_rsi.integrations.models.pi05_libero import decode_actions, encode_observation
+from robouse_rsi.integrations.registry import builtin_registry
 
 
 def environment():
@@ -31,6 +35,40 @@ def environment():
         truncated=False,
         identity={"benchmark": "libero_pro"},
     )
+
+
+def test_registered_libero_tools_share_session_lifecycle(monkeypatch):
+    env = environment()
+    env.camera = Mock(side_effect=[("first", None, {}), ("second", None, {})])
+    env.reset, env.close = Mock(), Mock()
+    env.initial_observation, env.frames = {}, []
+    monkeypatch.setattr(
+        "robouse_rsi.integrations.benchmarks.loading.create_environment", lambda *a, **kw: env
+    )
+    adapter = builtin_registry().create(ServiceSpec("benchmark", {"name": "libero_pro"}))
+    adapter.start()
+    assert "camera_frame" in adapter.read_operations
+    assert adapter.call("camera_frame", {}, {}, None)["image"] == "first"
+    assert adapter.call("execution_trace", {}, {}, None)["result"] == LiberoCodec().result(env)
+    with ThreadPoolExecutor(1) as pool:
+        for operation in ("observe", "camera_frame", "move_to", "execution_trace", "reset"):
+            with pytest.raises(RuntimeError, match="creating thread"):
+                pool.submit(adapter.call, operation, {}, {}, None).result()
+        with pytest.raises(RuntimeError, match="creating thread"):
+            pool.submit(adapter.close).result()
+    env.reset.assert_not_called()
+    env.close.assert_not_called()
+    assert adapter.call("camera_frame", {}, {}, None)["image"] == "first"
+    adapter.call("reset", {"seed": 1}, {}, None)
+    env.reset.assert_called_once_with(seed=1)
+    assert adapter.call("camera_frame", {}, {}, None)["image"] == "second"
+    adapter.close()
+    adapter.close()
+    env.close.assert_called_once()
+    for operation in ("camera_frame", "move_to", "execution_trace", "observe"):
+        with pytest.raises(RuntimeError, match="not open"):
+            adapter.call(operation, {}, {}, None)
+    assert env.camera.call_count == 2
 
 
 def test_policy_image_roundtrip_and_public_orientation():

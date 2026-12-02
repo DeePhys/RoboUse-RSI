@@ -5,9 +5,9 @@ from copy import deepcopy
 
 import pytest
 
-from robouse_rsi.ui.conversation_context import interaction_context
-from robouse_rsi.ui.conversations import conversations
-from robouse_rsi.ui.presentation import EventPresentation
+from robouse_rsi.ui.views.conversation_context import interaction_context
+from robouse_rsi.ui.views.conversations import conversations
+from robouse_rsi.ui.views.presentation import EventPresentation
 
 
 def image(name, digest=None, encoding="data_url"):

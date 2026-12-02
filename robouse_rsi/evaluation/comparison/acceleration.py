@@ -26,8 +26,8 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from robouse_rsi.config.acceleration import POLICY_METHODS, SAM3_METHODS
 from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.evaluation.comparison.acceleration_cases import POLICY_METHODS, SAM3_METHODS
 from robouse_rsi.utils.io.json import atomic_json
 from robouse_rsi.utils.paths import PROJECT_ROOT, external_assets
 
@@ -49,7 +49,7 @@ def _now():
 
 
 def load_config(path):
-    from robouse_rsi.config.acceleration import METHODS
+    from robouse_rsi.evaluation.comparison.acceleration_cases import METHODS
 
     config = dict(load_mapping(path))
     allowed = {
@@ -455,7 +455,7 @@ def _wait_ready(process, service, stop, timeout):
 def _case(config, method, mode, case, directory, worker, address, stop):
     from contextlib import ExitStack
 
-    from robouse_rsi.config.acceleration import prepare_case
+    from robouse_rsi.evaluation.comparison.acceleration_cases import prepare_case
 
     started = time.monotonic()
     row = {

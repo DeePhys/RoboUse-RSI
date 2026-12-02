@@ -1,1 +1,1 @@
-"""Derive reusable knowledge and grounded plans from execution evidence."""
+"""Extract and validate experience drafts from execution evidence."""

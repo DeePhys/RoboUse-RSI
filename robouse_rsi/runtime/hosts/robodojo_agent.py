@@ -8,8 +8,8 @@ from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.config.exploration import validate_exploration
 from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from robouse_rsi.integrations.benchmarks.control.dual_arm_bridge import DualArmPrimitiveBridge
-from robouse_rsi.orchestration.assembly.agent import execute_agent
 from robouse_rsi.orchestration.campaign.exploration import ExplorationRunner
+from robouse_rsi.runtime.launch.agent import execute_agent
 from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 from robouse_rsi.runtime.services.objects import EnvironmentAdapter
 from robouse_rsi.utils.paths import PROJECT_ROOT

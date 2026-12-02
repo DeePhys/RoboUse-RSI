@@ -29,7 +29,7 @@ from multiprocessing.connection import Connection
 from pathlib import Path
 
 import robouse_rsi.integrations.transport.cell_kernel as wire
-from robouse_rsi.integrations.isolation.python_cells import (
+from robouse_rsi.execution.code.kernel.isolation import (
     cell_builtins,
     landlock,
     seccomp_lockdown,

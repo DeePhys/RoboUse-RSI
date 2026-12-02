@@ -10,7 +10,7 @@ import pytest
 from PIL import Image
 
 from robouse_rsi.context.assembly.examples import examples_payload
-from robouse_rsi.context.selection.supervision_examples import load_supervision_examples
+from robouse_rsi.methods.spotter.examples import load_supervision_examples
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -181,7 +181,7 @@ def test_generic_fewshot_cli_strict_mode_preserves_legacy_marker_protocol(tmp_pa
 
 def test_strict_driver_preflight_cannot_override_missing_bank(tmp_path):
     result = subprocess.run(
-        ["bash", str(ROOT / "robouse_rsi/orchestration/supervision/driver.sh"), "0"],
+        ["bash", str(ROOT / "robouse_rsi/runtime/launch/supervision_lane.sh"), "0"],
         cwd=ROOT,
         env=dict(
             os.environ,

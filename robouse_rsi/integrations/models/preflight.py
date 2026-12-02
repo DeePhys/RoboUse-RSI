@@ -16,7 +16,7 @@ def preflight_model(name, settings):
     }:
         return
     if name == "robotwin_pi05":
-        from robouse_rsi.integrations.benchmarks.loading import benchmark_root
+        from robouse_rsi.config.paths import benchmark_root
 
         base = Path(settings.get("root") or benchmark_root("robotwin")).expanduser()
         required = [base / "policy/pi05/deploy_policy.py"]

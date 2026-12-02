@@ -25,11 +25,11 @@ from robouse_rsi.core.motion import (
     MotionPlan,
     Observation,
 )
-from robouse_rsi.integrations.benchmarks.motion.trace import named_state
+from robouse_rsi.integrations.benchmarks.robodojo.motion.trace import named_state
 from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
-from robouse_rsi.methods.robo_probe.prompt_rendering import eef_system
+from robouse_rsi.methods.robo_probe.policy.source_revision import source_revision
+from robouse_rsi.methods.robo_probe.prompts.render import eef_system
 from robouse_rsi.robotics.motion import cartesian as pose
-from robouse_rsi.utils.source_revision import source_revision
 
 Planner = Callable[..., Mapping[str, Any]]
 

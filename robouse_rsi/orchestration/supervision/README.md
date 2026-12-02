@@ -39,14 +39,18 @@ export QWEN_PORTS=8301
 
 服务启动沿用 `robouse-rsi policy <family>`、`robouse-rsi judge` 或自备已兼容的服务。模型路径、Python 环境、API 凭据仍配置在原服务层或本机 `environment/env.sh` 中；新入口不安装模型、不下载权重，也不在预检时请求模型。`--preflight` 仅验证本地资源，服务在线和真实仿真需实际运行验证。
 
+## 监督记录
+
+RoboDojo 的实验配置快照包含 `supervision_backend: window_supervision`。RoboCasa 和 RoboTwin 将 `supervision_backend: paired_supervision` 写入每条 `results.jsonl` 结果。`ctrl_only` 标识仅运行对照组的回合。
+
 ## 运行步骤及归属
 
 | 步骤 | RoboUse-RSI 实现 |
 | --- | --- |
-| 创建回合、同场景 control/treatment、队列与 lane | `orchestration/supervision/driver.sh`、`orchestration/supervision/supervisor.py` |
+| 创建回合、同场景 control/treatment、队列与 lane | `runtime/launch/supervision_lane.sh`、`runtime/launch/supervision.py` |
 | 模型加载与策略推理 | `integrations/models/`、`integrations/models/servers/`、`integrations/transport/inference/` |
 | 环境生命周期、动作与观测 | `runtime/hosts/` 组合 `integrations/benchmarks/` |
-| 历史相机帧、动作遥测和 montage | `context/assembly/telemetry.py`、`utils/image/montage.py`、`cli/tools_commands.py` |
+| 历史相机帧、动作遥测和 montage | `context/assembly/telemetry.py`、`utils/image/montage.py`、`cli/commands/tools.py` |
 | 风险评分、遥测规则与模型异常处理 | `evaluation/detection/screener.py`；`evaluation/runners/screening.py` 负责文件 I/O 和 GPU lease |
 | VLM 判定、计划与上下文续接 | `integrations/providers/`、`config/prompts/`，由 driver 编排 |
 | 动作能力与参数验证 | `execution.tools.ModelAPI`；原生执行在 `integrations/benchmarks/control/` |

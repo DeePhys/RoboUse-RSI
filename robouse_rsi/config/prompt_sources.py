@@ -14,6 +14,16 @@ def read_prompt(value, *, base=None):
         source = package_resource(".".join(source.parts[:2]), *source.parts[2:])
     elif not source.is_absolute() and base is not None:
         source = Path(base) / source
+    # Previously exported recipes may still reference the old bundled prompt paths.
+    old_prompts = Path(__file__).parent / "prompts"
+    if source.is_relative_to(old_prompts) and not source.is_file():
+        parts = source.relative_to(old_prompts).parts
+        moved = {
+            "emerge": ("emerge_policy", "prompts", "skills"),
+            "roboprobe": ("robo_probe", "prompts", "tasks"),
+        }
+        if parts and parts[0] in moved:
+            source = package_resource("robouse_rsi.methods", *moved[parts[0]], *parts[1:])
     return source.read_text(encoding="utf-8")
 
 

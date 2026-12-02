@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from robouse_rsi.orchestration.agents.native_tools import NativeToolAgent
-from robouse_rsi.orchestration.agents.runner import AgentRunner
+from robouse_rsi.runtime.runners.agent import AgentRunner
 
 REFERENCE_RULES = {
     "episode_boundary": "You drive until state.success == true or the command budget runs out.",

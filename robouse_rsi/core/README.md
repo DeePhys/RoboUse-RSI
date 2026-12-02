@@ -1,19 +1,18 @@
 # Core：共享数据与接口契约
 
-Core 定义 RoboUse-RSI 模块之间交换的数据和执行接口，只依赖 Python 标准库及 core 自身。它不读取配置或文件，不启动服务，不调用模型或仿真器。
+Core 定义多个子系统交换的数据和共同遵循的协议，仅依赖 Python 标准库和本包。工作流、知识库或模型适配器专用的扩展接口由各自的子系统维护。
 
-| 文件 | 职责 |
+| 入口 | 职责 |
 | --- | --- |
-| `recording.py` / `recording_format.py` / `conversation_fields.py` | 实验事件契约与交互文件的无损编解码，不执行文件读写 |
-| `types.py` | 公共观测、机器人动作、执行回执、检测/干预事件、一次交互和 episode 结果 |
-| `decisions.py` | 能力描述、agent 决策、工具调用及执行结果；执行上下文携带取消和记录回调 |
-| `ports.py` | `ActionPolicy`、`Environment`、`EnvironmentCodec` 共享协议 |
-| `model_input.py` | context 与模型服务共享的 `GenerationInput`：指令、图片附件、输出 schema |
-| `policy.py` | 原生模型 `PolicyModel` 生命周期和 `BasePolicy` 基类 |
-| `services.py` | 服务定义、角色绑定、调用上下文、适配器协议及注册表 |
-| `workflows.py` | `Workflow`、Agent/Episode/Window 三类执行上下文与 `AgentRunResult` |
-| `exploration.py` | `ExplorationContext` 与 `AttemptResult`，连接多次尝试、评分、提炼和发布 |
-| `errors.py` | `PrimitiveExecutionError`：普通动作和干预均可遇到的原语执行异常 |
+| [types.py](types.py) · [decisions.py](decisions.py) | 观测、动作块、执行回执、任务结果，以及 Agent 的决策与工具调用 |
+| [ports.py](ports.py) · [workflows.py](workflows.py) | 动作策略与环境接口，以及工作流和 Runner 之间的执行协议 |
+| [model_input.py](model_input.py) · [services.py](services.py) | 模型输入、服务定义、调用上下文与适配器注册 |
+| [motion.py](motion.py) · [execution.py](execution.py) | 机器人动作空间、运动计划、执行状态和等待消息 |
+| [robot_results.py](robot_results.py) · [segmentation.py](segmentation.py) | 控制与感知结果。Python cell 和宿主进程通过结果类型交换数据 |
+| [errors.py](errors.py) · [robot_errors.py](robot_errors.py) | 原语执行失败与机器人命令拒绝 |
+| [recording/](recording/) | 实验事件、调用上下文和交互记录编解码 |
+
+自定义跨回合工作流使用 [Campaign 与探索协议](../orchestration/campaign/contracts.py)，模型适配器使用 [PolicyModel / BasePolicy](../integrations/models/policy.py)，知识库使用 [KnowledgeProvider](../context/knowledge/providers.py)。
 
 ## 决策与动作
 
@@ -31,11 +30,11 @@ ActionPolicy.predict_actions(context) → ActionChunk → ExecutionReceipt
 
 ## 流程接口与模型上下文
 
-`Workflow` 约定 `context_kind` 和 `run(context)`。`context_kind` 用于方法注册时检查运行接口是否匹配；实际的 `context` 由对应子系统的运行器实现，例如 `AgentContext` 提供 `decide / execute / finish`，`ExplorationContext` 提供 `attempt / reflect / publish / finish` 及取消检查。
+`Workflow` 约定 `context_kind` 和 `run(context)`。`context_kind` 用于方法注册时检查运行接口是否匹配；实际的 `context` 由对应子系统的运行器实现，例如 `AgentContext` 提供 `decide / execute / finish`。
 
 这些对象表达可执行操作。`context/assembly` 中的 `ModelContext`、模型请求使用的 `GenerationInput` 表达输入数据；服务调用的 `CallContext` 表达角色、会话和请求身份。三者不可互换。
 
-新增流程如果需要新的执行能力，应在这里声明契约，在所属子系统实现，再由工作流调用；仅注册新方法名称不会扩展接口。详见 [流程设计](../methods/README.md)。
+自定义工作流可复用已有执行协议。新增专用协议时，将它放在负责该能力的子系统中。详见 [工作流扩展指南](../orchestration/README.md)。
 
 ## 环境边界
 
@@ -52,13 +51,6 @@ ActionPolicy.predict_actions(context) → ActionChunk → ExecutionReceipt
 
 历史 `observation/v1` 记录仍能恢复公共字段，但其中旧的 `environment_state` 整体丢弃，不再恢复到公共观测。旧字段内部的预算也不推断迁移；新的预算通过明确的 `episode_step_limit` 保存。
 
+## 实验记录
 
-## 实验事件契约
-
-`recording.py` 定义四类交互共享的 `ExperimentEvent` 与上下文证据接口；只使用标准库，不负责文件保存。存储由 Runtime 实现，见 [实验记录格式](../runtime/RECORDING.md)。
-
-`campaign.py` 定义外层 `CampaignContext`、内层 `TrialExecutor` 和 `TrialResult`：流程决定运行哪个场景，执行器负责资源和原生评分。它不包含模型、仿真或持久化实现。
-
-`execution.py` 定义原生代码策略共享的执行状态键和等待消息；`workflows.DecisionPreparation` 定义同步决策准备回调。两者不包含方法专属的验证、学习或恢复规则。
-
-`ActionSpec` 显式接收机器人通道，不再内置 RoboDojo 的 14 维布局。`KnowledgeProvider` 定义跨任务知识的绑定、冻结和验证接口；`CodeDialogueContext` 定义代码对话流程所需操作。
+通过 `core.recording` 发布事件或绑定当前调用。记录写入器与读取器共用 [recording/format.py](recording/format.py) 的 `pack_interaction` 和 `unpack_interaction`，项目目录和文件写入由 Runtime 管理。见 [实验记录格式](../runtime/RECORDING.md)。

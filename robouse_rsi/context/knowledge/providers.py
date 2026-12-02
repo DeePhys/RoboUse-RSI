@@ -2,10 +2,20 @@
 
 import json
 import shutil
+from collections.abc import Mapping
 from pathlib import Path
+from typing import Any, Protocol
 
+from robouse_rsi.context.knowledge.corpus import ExperienceCorpus
 from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
-from robouse_rsi.context.memory.storage.corpus import ExperienceCorpus
+
+
+class KnowledgeProvider(Protocol):
+    def bind(
+        self, config: dict, executor: str, access: str, trial: Path, snapshot: Mapping | None
+    ) -> None: ...
+    def freeze(self) -> Mapping[str, Any]: ...
+    def verify(self, snapshot: Mapping[str, Any]) -> None: ...
 
 
 class SkillsLessonsProvider:

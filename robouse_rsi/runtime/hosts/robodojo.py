@@ -47,16 +47,16 @@ def run_from_options(args) -> int:
         # Validate the workflow and frozen profile before starting Isaac Sim.
         from robouse_rsi.config.hexashell import HexaShellConfig
         from robouse_rsi.config.shell_profiles import activate, profile
-        from robouse_rsi.orchestration.registry import builtin_methods
+        from robouse_rsi.orchestration.registry import builtin_workflows
 
         hexa = HexaShellConfig.load(args.agent_config)
-        builtin_methods().build(hexa.method, context_kind="shell")
+        builtin_workflows().build(hexa.method, context_kind="shell")
         activate(hexa.source_root)
         profile(hexa.source_root, args.task)
     if getattr(args, "rollout", "policy") in ("pyrualean", "robot_cells"):
         from robouse_rsi.config.pyrualean import PyRUALeanConfig
         from robouse_rsi.config.python_cells_source import verify_source
-        from robouse_rsi.orchestration.registry import builtin_methods
+        from robouse_rsi.orchestration.registry import builtin_workflows
 
         if getattr(args, "runtime_backend", "eval") != "eval":
             raise ValueError("PyRUA-Lean requires the native eval backend")
@@ -67,7 +67,7 @@ def run_from_options(args) -> int:
             from robouse_rsi.config.robot_cells import RobotCellsConfig as PyRUALeanConfig
             from robouse_rsi.config.robot_cells import source_record as verify_source
         pyrua = PyRUALeanConfig.load(args.agent_config)
-        builtin_methods().build(pyrua.method, context_kind="native_policy")
+        builtin_workflows().build(pyrua.method, context_kind="native_policy")
         verify_source()
     if getattr(args, "runtime_backend", "eval") == "steppable":
         if roboprobe:
@@ -91,7 +91,7 @@ def run_from_options(args) -> int:
     )
     if not layout.is_file():
         raise FileNotFoundError(layout)
-    from robouse_rsi.integrations.benchmarks.robodojo_materials import validate_layout_visual_assets
+    from robouse_rsi.integrations.benchmarks.robodojo.materials import validate_layout_visual_assets
 
     validate_layout_visual_assets(data_root, json.loads(layout.read_text()))
     results_root.mkdir(parents=True, exist_ok=True)
@@ -108,7 +108,7 @@ def run_from_options(args) -> int:
         prepare_environment_paths(ROBODOJO, results_root, os.environ)
     os.chdir(results_root)
 
-    from robouse_rsi.integrations.benchmarks.robodojo_adapter import configure_assets
+    from robouse_rsi.integrations.benchmarks.robodojo.factory import configure_assets
 
     configure_assets(data_root)
 
@@ -295,7 +295,7 @@ def run_from_options(args) -> int:
         experiment_spec = None
         if args.rollout in {"supervised", "agent", "motion_joint", "motion_eef"}:
             from robouse_rsi.config.experiment import experiment_identity
-            from robouse_rsi.runtime.run_paths import run_directory
+            from robouse_rsi.runtime.launch.run_paths import run_directory
 
             experiment_spec = {
                 "benchmark": "robodojo",
@@ -324,10 +324,10 @@ def run_from_options(args) -> int:
             env._robouse_rsi_experiment = experiment_spec
             bind_rollout(env, args.rollout)
         if args.rollout == "supervised":
-            from robouse_rsi.orchestration.recovery.execution.robodojo_supervision import (
+            from robouse_rsi.execution.recovery.robodojo_supervision import (
                 RoboDojoSupervision,
             )
-            from robouse_rsi.orchestration.supervision.runner import (
+            from robouse_rsi.runtime.runners.window_supervision import (
                 run_episode as supervised_episode,
             )
 

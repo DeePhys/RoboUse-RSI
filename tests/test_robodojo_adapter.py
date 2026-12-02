@@ -10,7 +10,7 @@ import pytest
 from omegaconf import OmegaConf
 
 from robouse_rsi.evaluation.runners import robodojo as evaluation
-from robouse_rsi.integrations.benchmarks import robodojo_adapter as adapter
+from robouse_rsi.integrations.benchmarks.robodojo import factory as adapter
 from robouse_rsi.runtime.hosts.kit_args import disable_hang_dialog
 
 

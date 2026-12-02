@@ -8,8 +8,8 @@ from threading import Event
 
 from robouse_rsi.config.campaign import validate_campaign
 from robouse_rsi.context.knowledge.publication import CampaignKnowledge
-from robouse_rsi.core.campaign import TrialResult
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.campaign.contracts import TrialExecutor, TrialResult
+from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.utils.io.json import atomic_json
 
 
@@ -21,12 +21,12 @@ class AgentTrial:
         _, bindings = validate_config(config)
         if "result" not in bindings[config.get("environment_role", "environment")].operations:
             raise ValueError("Campaign trials require authoritative benchmark results")
-        workflow = builtin_methods().build(config.get("method"), context_kind="agent")
+        workflow = builtin_workflows().build(config.get("method"), context_kind="agent")
         validate_workflow_capabilities(config, workflow)
 
     def run(self, config, directory, *, reset, cancel):
         from robouse_rsi.config.agent import validate_config
-        from robouse_rsi.orchestration.assembly.agent import execute_agent
+        from robouse_rsi.runtime.launch.agent import execute_agent
         from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
         definitions, bindings = validate_config(config)
@@ -40,7 +40,7 @@ class ExplorationTrial:
         from robouse_rsi.config.exploration import validate_exploration
 
         validate_exploration(config)
-        builtin_methods().build(config.get("method"), context_kind="exploration")
+        builtin_workflows().build(config.get("method"), context_kind="exploration")
 
     def run(self, config, directory, *, reset, cancel):
         from robouse_rsi.config.exploration import validate_exploration
@@ -75,7 +75,7 @@ class CampaignRunner:
             "exploration": ExplorationTrial(),
             **(executors or {}),
         }
-        self.workflow = workflow or builtin_methods().build(
+        self.workflow = workflow or builtin_workflows().build(
             config.get("method"), context_kind="campaign"
         )
         if self.workflow.context_kind != "campaign":
@@ -91,7 +91,7 @@ class CampaignRunner:
             if "freeze" not in stage:
                 self.executor(stage).validate(self.trial_config(stage, 0))
 
-    def executor(self, stage):
+    def executor(self, stage) -> TrialExecutor:
         try:
             return self.executors[stage["executor"]]
         except KeyError:

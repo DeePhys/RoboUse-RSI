@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 import pytest
 
-from robouse_rsi.config.acceleration import METHODS
 from robouse_rsi.evaluation.comparison import acceleration
+from robouse_rsi.evaluation.comparison.acceleration_cases import METHODS
 
 
 def save(path, value):

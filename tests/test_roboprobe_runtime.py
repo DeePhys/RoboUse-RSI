@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from robouse_rsi.core.motion import Action, MotionPlan
-from robouse_rsi.integrations.benchmarks.motion.adapter import _observation
+from robouse_rsi.integrations.benchmarks.robodojo.motion.adapter import _observation
 from robouse_rsi.runtime.hosts.motion import joint
 
 
@@ -146,7 +146,7 @@ def test_cli_accepts_rollout_and_rejects_unsupported_backend_before_importing_si
     monkeypatch,
 ):
     monkeypatch.setattr("robouse_rsi.config.benchmark_runtime.validate_runtime", lambda: None)
-    from robouse_rsi.cli.run_commands import build_robodojo_parser
+    from robouse_rsi.cli.commands.run import build_robodojo_parser
     from robouse_rsi.runtime.hosts.robodojo import run_from_options
 
     args = build_robodojo_parser().parse_args(
@@ -174,7 +174,7 @@ def test_cli_accepts_rollout_and_rejects_unsupported_backend_before_importing_si
 
 
 def test_eef_planner_uses_live_robot_and_isolates_mount_pose():
-    from robouse_rsi.integrations.benchmarks.motion.planner import _planner
+    from robouse_rsi.integrations.benchmarks.robodojo.motion.planner import _planner
 
     robot = SimpleNamespace(robot_name="x5", entity_origin_pose=[1, 2, 3])
 

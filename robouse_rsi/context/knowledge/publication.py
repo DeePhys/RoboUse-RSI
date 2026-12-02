@@ -2,8 +2,7 @@
 
 from pathlib import Path
 
-from robouse_rsi.context.knowledge.providers import KNOWLEDGE_PROVIDERS
-from robouse_rsi.core.knowledge import KnowledgeProvider
+from robouse_rsi.context.knowledge.providers import KNOWLEDGE_PROVIDERS, KnowledgeProvider
 from robouse_rsi.utils.io.json import atomic_json
 
 

@@ -24,7 +24,7 @@ flowchart TD
 | 单场景尝试、反思、经验发布 | `orchestration/workflows/exploration.py` | `attempt / reflect / publish` |
 | 决策、原语调用与反馈 | 内层方法、`orchestration/agents` | 现有 Agent 契约 |
 | 计划分支、知识读写、候选评分 | `orchestration/planning`、`memory`、`execution/tools` | 可复用算法和工具 |
-| 运行隔离、取消、资源释放、日志 | `orchestration/campaign/runner.py` 及各 Trial 执行器 | `core/campaign.py` |
+| 运行隔离、取消、资源释放、日志 | `orchestration/campaign/runner.py` 及各 Trial 执行器 | `orchestration/campaign/contracts.py` |
 | 模型和环境协议 | `integrations` | 现有服务与 benchmark 适配器 |
 
 运行前需要准备内层方法的模型、仿真资产和服务；项目不附带已学习的任务程序或历史记忆。
@@ -108,7 +108,7 @@ planning:
 
 外层与内层分别选择 `method`：顶层默认 `campaign`；每个 stage 的 `config.method` 决定内层算法。自定义外层实现 `context_kind="campaign"`、`run(context)`，可在预算内根据 `TrialResult` 选择声明的场景、重复尝试或冻结。按现有 `robouse_rsi.methods` entry point 注册。
 
-其他 harness 可以通过 `core.campaign.TrialExecutor` 接入：
+其他 harness 可以通过 `orchestration.campaign.contracts.TrialExecutor` 接入：
 
 ```toml
 [project.entry-points."robouse_rsi.trial_executors"]
@@ -142,6 +142,6 @@ LLM 图文训练数据、LeRobot 数据继续由原有导出器集中保存，�
 
 `code_session` 是通用能力配置，独立于 `method.name`。普通 `agent` 或自定义 Agent 工作流也能使用持久 Python 会话与 Skills/Lessons；`embodied_evo` 保留为参考方法预设名称。`phase: playground` 允许产生知识，`phase: test` 只读已冻结知识；权限仍由 Runtime 和知识存储执行，不靠提示词约束。
 
-`core/knowledge.py::KnowledgeProvider` 定义 `bind / freeze / verify`，内置 `skills_lessons` 和 `experience_corpus` 保留各自内容格式。Campaign 只调这些生命周期操作，不知道具体文档布局。Python 接口可通过 `CampaignRunner(..., knowledge_providers={"my_protocol": MyProvider})` 注入实现；配置中的 `knowledge` 选择同名协议。CLI 内置提供上述两种协议。
+`context/knowledge/providers.py::KnowledgeProvider` 定义 `bind / freeze / verify`，内置 `skills_lessons` 和 `experience_corpus` 保留各自内容格式。Campaign 只调这些生命周期操作，不知道具体文档布局。Python 接口可通过 `CampaignRunner(..., knowledge_providers={"my_protocol": MyProvider})` 注入实现；配置中的 `knowledge` 选择同名协议。CLI 内置提供上述两种协议。
 
 每个已启动的 trial 都有 `trial-result.json`。服务异常保留为 `status: error`、`success: null`，既不会消失，也不会被自动视作任务失败。原生 benchmark 返回的 `success: false` 则是有评分的失败。Campaign 默认仍在异常时停止；自动恢复与重试属于独立的外层流程设计。

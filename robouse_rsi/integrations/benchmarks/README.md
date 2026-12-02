@@ -1,11 +1,12 @@
 # 原生 benchmark 适配
 
-本模块把 RoboCasa、RoboDojo、RoboTwin 的原生环境接入 RoboUse-RSI，提供观测、物理控制和真实评测结果。模型调用、计划修正、干预预算与策略调度由上层组合。
+本模块把 RoboCasa、RoboDojo、RoboTwin、LIBERO 和 LIBERO-PRO 的原生环境接入 RoboUse-RSI，提供观测、物理控制和原生评测结果。
 
 | 位置 | 职责 |
 | --- | --- |
+| [config/benchmarks.py](../../config/benchmarks.py) | 每个基准的工厂、codec、依赖路径和可选工具 |
 | `loading.py` | 创建原生环境，选择适配器；第三方依赖延迟加载 |
-| `robodojo_adapter.py` | 配置资产路径、构造时注入客户端、固定结果路径，绑定当前实例的控制和观测适配 |
+| `robodojo/` | 原生环境工厂、逐步执行接口、材质资源检查和 RoboDojo 专属运动适配 |
 | `service.py` | 将 BenchmarkSession 暴露为带操作白名单的服务适配器 |
 | `references/robodojo/` | RoboDojo 示范来源读取、校验和输入转换；不选择在线历史 |
 | `protocol.py` | `BenchmarkSession` 实现 core 的环境协议，统一生命周期、线程约束与显式原生观测访问 |
@@ -23,9 +24,9 @@ Runtime / Services → BenchmarkSession → 对应 Codec → 原生仿真环境
                        reset / observe / execute / is_done / result / close
 ```
 
-Session 不根据环境名称分支。RoboTwin 的 `setup_demo`、RoboCasa 的观测缓存和 RoboDojo 的真实步数读取均在各自 Codec 内实现。新增适配器统一实现 `core.ports.EnvironmentCodec`，提供 reset、observe、execute、episode_done、result 和 action_schema。普通 episode 循环和服务适配同样通过此契约调用，不直接绕过 codec。
+每个基准通过 `core.ports.EnvironmentCodec` 提供 reset、observe、execute、episode_done、result 和 action_schema。RoboTwin 的 `setup_demo`、RoboCasa 的观测缓存和 RoboDojo 的真实步数读取均在各自 codec 内实现。需要额外原语时，可在基准声明中指定 `tools` 类。该类接收 `(environment, codec)`，按 `BenchmarkTools` 约定声明可用操作和只读操作，实现 `call` 与回合缓存的 `reset`。
 
-仿真调用必须在创建 Session 的线程执行；关闭后禁止继续操作。原生评分与模型的成功判断分开。
+普通环境操作和基准扩展工具都在创建 Session 的线程执行。LIBERO-PRO 的相机、运动原语和轨迹读取通过同一会话访问环境。重置回合时清空历史相机缓存，关闭会话后所有操作都会被拒绝。
 
 ## 控制能力与方法策略
 
@@ -37,16 +38,16 @@ Orchestration 恢复执行组件
   └─ Benchmark State：物理状态与原生评测状态
 ```
 
-- `orchestration/recovery/execution/{robocasa,robodojo,robotwin}.py` 组合控制与方法规则，管理计划执行、预算、策略交回及回退。原生控制通过宿主提供的执行钩子计步、记录反馈，不自行决定实验预算。
+- `execution/recovery/{robocasa,robodojo,robotwin}.py` 组合控制与方法规则，管理计划执行、预算、策略交回及回退。原生控制通过宿主提供的执行钩子计步、记录反馈，不自行决定实验预算。
 - `orchestration/recovery/planning/*_rules.py` 保留既有计划规则，如补充抬升、修正重复失败计划、限制策略交回。这些是恢复方法的行为，不是 benchmark 的固有规则；直接 `load_benchmark` 不加载它们。
-- `orchestration/recovery/execution/robodojo_supervision.py` 是单轨迹监督的执行桥接，修复动作使用真实环境步数和独立的修复上限。
+- `execution/recovery/robodojo_supervision.py` 是单轨迹监督的执行桥接，修复动作使用真实环境步数和独立的修复上限。
 - `state/` 不调用模型或重置策略。Runtime 在恢复物理状态后恢复自身执行账本，并处理策略缓存。
 
 既有恢复流程的预算选项、计划修正规则和 RPC 操作名保持原语义。当前没有统一不同历史实验的计步协议，也不意味着三种仿真器具备相同的控制能力。
 
 ## RoboDojo 接入
 
-`robodojo_adapter.py` 使用官方环境工厂，构造完成后恢复临时客户端绑定与工作目录。`control/robodojo_execution.py` 在动作进入原生队列前执行 IK 连续性检查，入队成功后更新计数；`observations/robodojo_capture.py` 调用原生观测并按配置检查图像。它们不修改第三方源码或全局环境类。
+`robodojo/factory.py` 使用官方环境工厂，构造完成后恢复临时客户端绑定与工作目录。`control/robodojo_execution.py` 在动作进入原生队列前执行 IK 连续性检查，入队成功后更新计数；`observations/robodojo_capture.py` 调用原生观测并按配置检查图像。它们不修改第三方源码或全局环境类。
 
 原生插值、IK 求解、任务物理与评分仍由 RoboDojo 提供。`evaluation/runners/robodojo.py` 为当前环境绑定 RoboUse-RSI rollout，并负责策略异常后的证据保存和中断评分标记。默认失败中止；只有显式配置才对健康的当前状态进行中断评分。使用独立仿真进程，资源根目录必须在任务模块导入前配置。
 

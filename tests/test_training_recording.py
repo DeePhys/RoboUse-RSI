@@ -14,8 +14,8 @@ from robouse_rsi.evaluation.records.training import load_dialogue
 from robouse_rsi.evaluation.records.training_records import dataset_cell
 from robouse_rsi.runtime.datasets.recording import finalize_with_runtime
 from robouse_rsi.runtime.recording import ExperimentRecorder
-from robouse_rsi.ui.conversations import conversations
-from robouse_rsi.ui.presentation import EventPresentation
+from robouse_rsi.ui.views.conversations import conversations
+from robouse_rsi.ui.views.presentation import EventPresentation
 
 
 def model_call(episode, image):

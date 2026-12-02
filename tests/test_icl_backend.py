@@ -17,7 +17,7 @@ def profile():
 def test_config_routes_to_official_backend_without_legacy_driver():
     path = str(PROJECT_ROOT / "robouse_rsi/config/profiles/icl_one_shot.json")
     with (
-        patch("robouse_rsi.cli.run_commands.icl", return_value=7) as launch,
+        patch("robouse_rsi.cli.commands.run.icl", return_value=7) as launch,
         patch("robouse_rsi.runtime.launch.commands.run_process") as old,
     ):
         assert run("run", ["--config", path, "--dry-run"]) == 7

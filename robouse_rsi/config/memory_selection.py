@@ -1,5 +1,7 @@
 """Resolve a memory selector; old strategy names remain configuration aliases."""
 
+from inspect import signature
+
 from robouse_rsi.utils.plugins import canonical_factory_path, load_factory
 
 SELECTORS = {
@@ -35,30 +37,36 @@ def selector_spec(settings):
     return {**spec, "factory": canonical_factory_path(spec["factory"])}
 
 
-def build_selector(settings):
+def validate_selector(settings, *, protocol="memory", full_history=False):
+    """Check factory arguments without creating a selector or loading its state."""
     spec = selector_spec(settings)
-    selector = load_factory(spec["factory"])(**spec.get("settings", {}))
-    if any(not callable(getattr(selector, name, None)) for name in ("configure", "build")):
-        raise ValueError("Memory selector must implement configure() and build()")
-    selector.configure(settings.get("maximum"))
-    return selector
+    factory = load_factory(spec["factory"])
+    try:
+        parameters = signature(factory)
+    except (TypeError, ValueError):
+        # Some extension callables only expose their signature when invoked.
+        parameters = None
+    if parameters is not None:
+        arguments = parameters.bind(**spec.get("settings", {}))
+        arguments.apply_defaults()
+        # Built-in selectors expose their option checks without opening an episode.
+        if spec["factory"] == SELECTORS["recent"]:
+            factory.validate_count(**arguments.arguments)
+        elif spec["factory"] == SELECTORS["anchored"]:
+            factory.validate_options(**arguments.arguments)
+            factory.validate_maximum(settings.get("maximum"))
+    if spec["factory"] == SELECTORS["full"]:
+        maximum = settings.get("maximum")
+        if maximum is not None and (type(maximum) is not int or maximum < 1):
+            raise ValueError("maximum must be a positive integer or None")
+    if spec["factory"] in SELECTORS.values():
+        if protocol == "trajectory" and not callable(getattr(factory, "schedule", None)):
+            raise ValueError("Trajectory selector must implement schedule()")
+        if protocol == "indices" and not callable(getattr(factory, "select_indices", None)):
+            raise ValueError("Conversation selector must implement select_indices(records)")
+    if full_history and isinstance(factory, type):
+        from robouse_rsi.context.selection.trajectory import FullTrajectoryView
 
-
-def build_trajectory_selector(settings):
-    """The tool-call replay facade also needs retention and statistics hooks."""
-    selector = build_selector(settings)
-    for name in ("schedule", "stats", "retains"):
-        if not callable(getattr(selector, name, None)):
-            raise ValueError(f"Trajectory selector must implement {name}()")
-    for name in ("count", "fallback_interval", "retain_latest", "anchors"):
-        if not hasattr(selector, name):
-            raise ValueError(f"Trajectory selector must expose {name}")
-    return selector
-
-
-def build_index_selector(spec):
-    spec = selector_spec({"selector": spec})
-    selection = load_factory(spec["factory"])(**spec.get("settings", {}))
-    if not callable(getattr(selection, "select_indices", None)):
-        raise ValueError("Conversation selector must implement select_indices(records)")
-    return selection
+        if not issubclass(factory, FullTrajectoryView):
+            raise ValueError("Control context compaction requires full memory input")
+    return spec

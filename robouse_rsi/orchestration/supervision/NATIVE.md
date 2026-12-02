@@ -172,13 +172,13 @@ Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
 
 | 职责 | 文件 |
 | --- | --- |
-| 窗口执行、异步资源、记忆与交回 | `orchestration/supervision/runner.py` |
+| 窗口执行、异步资源、记忆与交回 | `runtime/runners/window_supervision.py` |
 | 输入证据与提示组装 | `context/assembly/screening.py` |
 | 可替换的窗口流程 | `orchestration/workflows/window_supervision.py` |
 | 筛查输出与风险门控 | `evaluation/detection/window_review.py`、`orchestration/rules.py` |
 | 判定、计划校验与复核约束 | `orchestration/recovery/planning/window_review.py` |
 | 结构化模型调用 | `integrations/providers/codex_structured.py` |
-| 原语调用与实际仿真动作 | `execution.tools.ModelAPI.execute_plan`、`orchestration/recovery/execution/robodojo_supervision.py` |
+| 原语调用与实际仿真动作 | `execution.tools.ModelAPI.execute_plan`、`execution/recovery/robodojo_supervision.py` |
 | Pi0.5 模型加载与推理 | `integrations/models/pi05_flash.py` |
 
 运行编排由 RoboUse-RSI 实现，第三方仅提供模型和 benchmark；不导入 Spotter 或 RoboICL 方法包。当前原生修复分支未接入 VLA 委托修复、多轮交互规划、在线经验学习或完整像素反投影规划。该入口以窗口策略为被监督对象，不提供任意 Agent 图的后台监督。

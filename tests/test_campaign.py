@@ -220,7 +220,7 @@ def test_campaign_uses_actual_agent_runtime_and_dialogue_recorder(tmp_path, monk
     from importlib import import_module
 
     import_module(
-        "robouse_rsi.orchestration.assembly.agent"
+        "robouse_rsi.runtime.launch.agent"
     )  # Load normal registry before the test override.
 
     monkeypatch.setattr("robouse_rsi.runtime.services.builtin_registry", lambda: registry)

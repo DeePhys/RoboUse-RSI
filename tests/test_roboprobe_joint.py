@@ -608,7 +608,7 @@ def test_the_request_uses_the_live_embodiment_labels_and_goal_turn():
 
 
 def test_task_recipe_loads_wiki_description_and_scoring():
-    from robouse_rsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.methods.robo_probe.prompts.recipes import task_recipe
 
     loaded = task_recipe("cover_blocks")
 
@@ -621,7 +621,7 @@ def test_task_recipe_loads_wiki_description_and_scoring():
 
 
 def test_task_descriptions_do_not_bundle_empirical_strategies():
-    from robouse_rsi.config.prompts.roboprobe import RECIPE_DIR
+    from robouse_rsi.methods.robo_probe.prompts.recipes import RECIPE_DIR
 
     for path in sorted(RECIPE_DIR.glob("*.md")):
         text = path.read_text()
@@ -632,7 +632,7 @@ def test_task_descriptions_do_not_bundle_empirical_strategies():
 
 
 def test_task_recipe_random_variant_uses_the_base_task():
-    from robouse_rsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.methods.robo_probe.prompts.recipes import task_recipe
 
     loaded = task_recipe("stack_bowls_random")
 
@@ -643,7 +643,7 @@ def test_task_recipe_random_variant_uses_the_base_task():
 
 
 def test_every_canonical_sim_task_has_a_recipe():
-    from robouse_rsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.methods.robo_probe.prompts.recipes import task_recipe
 
     tasks = (
         "stack_bowls",
@@ -696,13 +696,13 @@ def test_every_canonical_sim_task_has_a_recipe():
 
 
 def test_task_recipe_unknown_task_returns_none():
-    from robouse_rsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.methods.robo_probe.prompts.recipes import task_recipe
 
     assert task_recipe("not_a_robodojo_task") is None
 
 
 def test_task_recipe_rejects_path_traversal():
-    from robouse_rsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.methods.robo_probe.prompts.recipes import task_recipe
 
     with pytest.raises(ValueError, match="task name"):
         task_recipe("../../etc/passwd")
@@ -888,7 +888,7 @@ def test_mask_cameras_blacks_out_the_named_view_and_keeps_wrists():
 
 
 def test_press_by_number_recipe_does_not_say_first_blue_press_ends_task():
-    from robouse_rsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.methods.robo_probe.prompts.recipes import task_recipe
 
     loaded = task_recipe("press_by_number")
 
@@ -906,7 +906,7 @@ def test_press_by_number_recipe_does_not_say_first_blue_press_ends_task():
 
 
 def test_button_task_descriptions_preserve_rules_without_repair_advice():
-    from robouse_rsi.config.prompts.roboprobe import task_recipe
+    from robouse_rsi.methods.robo_probe.prompts.recipes import task_recipe
 
     for task in ("press_by_number", "swap_blocks"):
         _, text = task_recipe(task)
@@ -1704,7 +1704,7 @@ class _Tensor:
 
 
 def test_invalid_mount_metadata_is_omitted_instead_of_breaking_policy_startup():
-    from robouse_rsi.robotics.representations.x5_notes import (
+    from robouse_rsi.robotics.guidance.x5_joints import (
         ARX_X5_JOINT_DOCS,
         build_arx_x5_docs,
     )
@@ -1715,7 +1715,7 @@ def test_invalid_mount_metadata_is_omitted_instead_of_breaking_policy_startup():
 
 
 def test_joint_docs_anchor_the_forward_axis_and_describe_the_folded_zero_pose():
-    from robouse_rsi.robotics.representations.x5_notes import ARX_X5_JOINT_DOCS
+    from robouse_rsi.robotics.guidance.x5_joints import ARX_X5_JOINT_DOCS
 
     text = " ".join(ARX_X5_JOINT_DOCS.split())
 

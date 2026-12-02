@@ -1,91 +1,40 @@
-"""Owned benchmark factories. Only simulator/task implementations are external."""
+"""Construct native environments only when a benchmark is selected."""
 
-from __future__ import annotations
-
-import importlib
 import sys
 
+from robouse_rsi.config.benchmarks import BENCHMARKS as CATALOG
+from robouse_rsi.config.benchmarks import definition
 from robouse_rsi.config.paths import benchmark_root
-from robouse_rsi.utils.paths import PROJECT_ROOT
+from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
+from robouse_rsi.utils.plugins import load_factory
 
-ROOT = PROJECT_ROOT
-BENCHMARKS = ("robocasa", "robodojo", "robotwin", "libero_pro", "libero")
+BENCHMARKS = tuple(CATALOG)
 
 
 def configure_imports(name):
     root = benchmark_root(name)
-    if name != "robocasa":
+    paths = [str(root / directory) for directory in definition(name).import_paths]
+    if paths:
         if not root.is_dir():
             raise FileNotFoundError(root)
-        paths = [str(root)]
-        if name == "robodojo":
-            # Only the native transport definition is imported; no policy is loaded.
-            paths += [str(root / "XPolicyLab")]
-        if name == "robotwin":
-            paths += [str(root / "description/utils"), str(root / "envs/curobo/src")]
         sys.path[:] = paths + [p for p in sys.path if p not in paths]
     return root
 
 
 def create_environment(name, *, settings=None, **kwargs):
-    """Create a native environment while preserving its benchmark semantics.
-
-    RoboCasa settings are the official robosuite.make keyword arguments.
-    RoboDojo requires its processed config and an already-running SimulationApp.
-    RoboTwin accepts task_name; setup_demo remains an episode reset operation.
-    """
-    if name == "libero_pro":
-        from robouse_rsi.integrations.benchmarks.libero import LiberoEnvironment
-
-        return LiberoEnvironment(**{**dict(settings or {}), **kwargs})
+    spec = definition(name)
     configure_imports(name)
-    values = {**dict(settings or {}), **kwargs}
-    if name == "libero":
-        from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoEnvironment
-
-        return StandardLiberoEnvironment(**values)
-    if name == "robocasa":
-        importlib.import_module("robocasa")  # registers tasks with robosuite
-        return importlib.import_module("robosuite").make(**values)
-    if name == "robodojo":
-        from robouse_rsi.integrations.benchmarks.robodojo_adapter import (
-            create_environment as create,
-        )
-
-        return create(**values)
-    task_name = values.pop("task_name")
-    if values:
-        raise ValueError("RoboTwin constructor takes task_name; pass scene settings to reset")
-    if not isinstance(task_name, str) or not task_name.isidentifier():
-        raise ValueError("Invalid RoboTwin task name")
-    return getattr(importlib.import_module(f"envs.{task_name}"), task_name)()
+    return load_factory(spec.environment)(**{**dict(settings or {}), **kwargs})
 
 
 def load_benchmark(name, *, settings=None, codec=None, **kwargs):
-    """Return the same owned lifecycle for any registered benchmark."""
-    from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
-
+    spec = definition(name)
     if codec is None:
-        if name == "libero_pro":
-            from robouse_rsi.integrations.benchmarks.codecs.libero import LiberoCodec
-
-            codec = LiberoCodec()
-        elif name == "libero":
-            from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
-
-            codec = StandardLiberoCodec()
-        elif name == "robocasa":
-            from robouse_rsi.integrations.benchmarks.codecs.robocasa import RoboCasaCodec
-
-            codec = RoboCasaCodec()
-        elif name == "robodojo":
-            from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
-
-            codec = RoboDojoCodec()
-        elif name == "robotwin":
-            from robouse_rsi.integrations.benchmarks.codecs.robotwin import RoboTwinCodec
-
-            codec = RoboTwinCodec(action_type="qpos")
-        else:
-            raise ValueError(f"Unknown benchmark: {name}")
-    return BenchmarkSession(name, create_environment(name, settings=settings, **kwargs), codec)
+        codec = load_factory(spec.codec)(**spec.codec_options)
+    tools = load_factory(spec.tools) if spec.tools else None
+    env = create_environment(name, settings=settings, **kwargs)
+    try:
+        return BenchmarkSession(name, env, codec, tools=tools(env, codec) if tools else None)
+    except BaseException:
+        env.close()
+        raise

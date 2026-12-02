@@ -166,7 +166,7 @@ def test_pyrualean_template_preserves_generated_contract_and_selected_api(primit
 
 
 def test_icl_null_source_keeps_default_but_unknown_names_are_rejected():
-    from robouse_rsi.methods.robo_icl.prompt_rendering import control_prompt
+    from robouse_rsi.methods.robo_icl.prompts.render import control_prompt
 
     config = DialogueConfig()
     assert control_prompt(config, {"controller": None}) == control_prompt(config)

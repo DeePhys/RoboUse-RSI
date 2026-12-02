@@ -22,6 +22,7 @@ components:
     protocol: direct
     verification:
       supervision:
+        example_loader: robouse_rsi.methods.spotter.examples:load_supervision_examples
         history:
           telemetry_chunks: 10
           keep_recent_turns: 20

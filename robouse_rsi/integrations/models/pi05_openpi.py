@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.core.policy import BasePolicy
+from robouse_rsi.integrations.models.policy import BasePolicy
 from robouse_rsi.integrations.models.state import (
     get_robot_action_dim_info,
     pack_robot_state,

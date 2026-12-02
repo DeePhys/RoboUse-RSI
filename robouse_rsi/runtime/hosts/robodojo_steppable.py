@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-from robouse_rsi.integrations.benchmarks.robodojo_runtime import Environment, create_native
+from robouse_rsi.integrations.benchmarks.robodojo.steppable import Environment, create_native
 from robouse_rsi.runtime.hosts.kit_args import isolated_kit_arguments
 
 
@@ -23,7 +23,7 @@ def run_from_options(args):
     if not args.capture_only:
         from robouse_rsi.config.documents import load_mapping
         from robouse_rsi.config.experiment import experiment_identity
-        from robouse_rsi.runtime.run_paths import run_directory
+        from robouse_rsi.runtime.launch.run_paths import run_directory
 
         naming_config = load_mapping(config)
         experiment = {

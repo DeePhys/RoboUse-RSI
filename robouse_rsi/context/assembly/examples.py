@@ -8,7 +8,7 @@ def examples_payload(entries, *, family, task, bank, max_images=0, image_offset=
     """Render selected examples with numbered native image attachments; never read files.
 
     The caller supplies validated entries, normally from
-    memory.supervision_examples.load_supervision_examples(). ``image_offset``
+    the configured supervision example loader. ``image_offset``
     is the number of attachments preceding this block in the final request.
     """
     if any(type(value) is not int or value < 0 for value in (max_images, image_offset)):

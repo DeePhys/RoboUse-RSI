@@ -9,8 +9,8 @@ from urllib.parse import urlencode
 import pytest
 
 from robouse_rsi.core.recording import SCHEMA_VERSION
-from robouse_rsi.ui.research import MAX_JSON, MAX_PREVIEW, ResearchCampaigns
 from robouse_rsi.ui.server import DashboardServer
+from robouse_rsi.ui.views.research import MAX_JSON, MAX_PREVIEW, ResearchCampaigns
 
 
 def write_json(path, value):

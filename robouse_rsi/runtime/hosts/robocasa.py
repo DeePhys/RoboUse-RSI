@@ -41,8 +41,11 @@ from robouse_rsi.config.control.robocasa import (
     GRIP_NOTEMPTY_W,
     MAX_RESETS,
 )
+from robouse_rsi.evaluation.recovery import anchors as snapshot_bridge
 from robouse_rsi.execution.actions import candidates as cosmos_call
 from robouse_rsi.execution.actions.candidates_run import ChunkResult, run_best_of_k_closed_loop
+from robouse_rsi.execution.recovery.robocasa import RoboCasaExecutionMixin
+from robouse_rsi.integrations.benchmarks.codecs.robocasa import to_environment_action
 from robouse_rsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
 from robouse_rsi.integrations.benchmarks.control.robocasa_support import (
     AimStepCap,
@@ -54,13 +57,12 @@ from robouse_rsi.integrations.benchmarks.observations.robocasa_service import (
     RoboCasaObservationMixin,
 )
 from robouse_rsi.integrations.benchmarks.rendering import robocasa as render_guard
+from robouse_rsi.integrations.benchmarks.robocasa_factory import TASK_MAX_STEPS
 from robouse_rsi.integrations.transport.http_rpc import (
     MainThreadServeMixin,
     RpcFacade,
     configure_egl_device,
 )
-from robouse_rsi.orchestration.recovery.execution import anchors as snapshot_bridge
-from robouse_rsi.orchestration.recovery.execution.robocasa import RoboCasaExecutionMixin
 
 # Our three cameras. This constant is only the fallback default so the
 # module imports cleanly off the simulation host).
@@ -278,7 +280,7 @@ class RecoveryEnvService(
                 "execute_plan": self.execute_plan,
                 "call_cosmos": self.call_cosmos,
                 "env_meta": self.env_meta,
-                # -- harness-only (cli/tools_commands.py) --------------------------
+                # -- harness-only (cli/commands/tools.py) --------------------------
                 # Orchestration: building/rewinding the state under study.
                 "restore_snapshot": self.restore_snapshot,
                 "make_failure": self.make_failure,
@@ -568,7 +570,7 @@ class RecoveryEnvService(
     def _guard_frames(self, size: int, *, where: str) -> dict[str, np.ndarray]:
         """``render_camera_512`` behind the render guard: garbage frames are re-rendered after
         re-binding / rebuilding / recreating the offscreen context (see render_guard.py)."""
-        from robouse_rsi.orchestration.recovery.execution.diagnostic import render_camera_512
+        from robouse_rsi.evaluation.recovery.diagnostic import render_camera_512
 
         env = self._require_env()
         flip = self._cfg.flip_images
@@ -766,8 +768,8 @@ class RecoveryEnvService(
                 f"RoboCasa failure generation mode {mode!r} is not implemented; use 'scripted'"
             )
 
+        from robouse_rsi.evaluation.recovery import failure as ff
         from robouse_rsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
-        from robouse_rsi.orchestration.recovery.execution import failure as ff
 
         if self._env is not None:
             raise RuntimeError(
@@ -856,7 +858,7 @@ class RecoveryEnvService(
         The model can call it itself (on noticing it knocked something over), and the harness also calls it when the round ends with
         "not fixed, start over". Both paths use the same function and the same counter.
         """
-        from robouse_rsi.orchestration.recovery.execution import failure as ff
+        from robouse_rsi.evaluation.recovery import failure as ff
 
         env = self._require_env()
         if self._round_budget is None or self._round_budget <= 0:
@@ -931,7 +933,7 @@ class RecoveryEnvService(
         self._window_snapshot = None
         # From here until close, every step the judge takes is a step of the episode.
         self._charge_clock = self._episode is not None
-        from robouse_rsi.orchestration.recovery.execution import failure as ff
+        from robouse_rsi.evaluation.recovery import failure as ff
 
         ep = self._episode or {}
         try:
@@ -1051,7 +1053,7 @@ class RecoveryEnvService(
         same env, same objects, so a mismatch is a real error rather than a
         check that silently cannot apply.
         """
-        from robouse_rsi.orchestration.recovery.execution import failure as ff
+        from robouse_rsi.evaluation.recovery import failure as ff
 
         if self._failure is None:
             raise RuntimeError("no failure state: call make_failure first")
@@ -1212,7 +1214,6 @@ class RecoveryEnvService(
         after a ``lift``, like a robot. The harness still scores the episode with
         ``harness_oracle_grasp`` / ``resume_episode``.
         """
-        from robouse_rsi.evaluation.runners.robocasa import _to_environment_action
         from robouse_rsi.integrations.benchmarks.observations.robocasa import _gripper_aperture
 
         env = self._require_env()
@@ -1254,7 +1255,7 @@ class RecoveryEnvService(
             for action in np.asarray(actions, dtype=np.float64):
                 if committed >= max_steps:
                     break
-                self._raw_step(_to_environment_action(action, action_dim))
+                self._raw_step(to_environment_action(action, action_dim))
                 committed += 1
                 executed += 1
                 if env._check_success():
@@ -1369,17 +1370,16 @@ class RecoveryEnvService(
         return self._task_scaled_max_steps(task)
 
     def _task_scaled_max_steps(self, task: str) -> int:
-        from robouse_rsi.evaluation.runners.robocasa import TASK_MAX_STEPS
 
         return int(round(int(TASK_MAX_STEPS[task]) * self._step_budget_scale))
 
     def _num_candidates(self) -> int:
-        from robouse_rsi.orchestration.recovery.execution import failure as ff
+        from robouse_rsi.evaluation.recovery import failure as ff
 
         return int(ff.POLICY_FAMILY_NUM_CANDIDATES[self._policy_family])
 
     def _cosmos_config(self) -> cosmos_call.CosmosCallConfig:
-        from robouse_rsi.orchestration.recovery.execution import failure as ff
+        from robouse_rsi.evaluation.recovery import failure as ff
 
         return cosmos_call.CosmosCallConfig(
             chunk_size=int(self._cfg.chunk_size),
@@ -1585,6 +1585,7 @@ class RecoveryEnvService(
         seed in the SAME process.
         """
 
+        from robouse_rsi.evaluation.recovery import failure as ff
         from robouse_rsi.evaluation.runners.branching import (
             _array_sha256,
             _attempt_evidence,
@@ -1592,9 +1593,7 @@ class RecoveryEnvService(
             deterministic_policy_seed,
         )
         from robouse_rsi.evaluation.runners.oracle import evaluate_initial_failure
-        from robouse_rsi.evaluation.runners.robocasa import TASK_MAX_STEPS, _to_environment_action
         from robouse_rsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
-        from robouse_rsi.orchestration.recovery.execution import failure as ff
 
         if self._env is not None:
             raise RuntimeError(
@@ -1742,7 +1741,7 @@ class RecoveryEnvService(
             for index in range(limit):
                 action = np.asarray(first16[index], dtype=np.float64)
                 tracker.executed_actions.append(np.array(action, copy=True))
-                self._raw_step(_to_environment_action(action, action_dim))
+                self._raw_step(to_environment_action(action, action_dim))
                 committed += 1
                 assert self._policy_obs is not None
                 privileged = _privileged_snapshot(env, task, self._policy_obs)
@@ -1777,7 +1776,7 @@ class RecoveryEnvService(
                         )
                         for a in tail:
                             self._raw_step(
-                                _to_environment_action(np.asarray(a, dtype=np.float64), action_dim)
+                                to_environment_action(np.asarray(a, dtype=np.float64), action_dim)
                             )
                         for cam, img in _obs_frames().items():
                             rec[f"c{chunk_index:03d}_actual32A_{cam}"] = img
@@ -1907,9 +1906,8 @@ class RecoveryEnvService(
         after which the harness advances it segment by segment with ``harness_advance``, inserting the judge in between.
         """
 
-        from robouse_rsi.evaluation.runners.robocasa import TASK_MAX_STEPS
+        from robouse_rsi.evaluation.recovery import failure as ff
         from robouse_rsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
-        from robouse_rsi.orchestration.recovery.execution import failure as ff
 
         if self._env is not None:
             raise RuntimeError(
@@ -1996,7 +1994,6 @@ class RecoveryEnvService(
         rather than resampling repeatedly from the same point.
         """
         from robouse_rsi.evaluation.runners.branching import deterministic_policy_seed
-        from robouse_rsi.evaluation.runners.robocasa import _to_environment_action
         from robouse_rsi.integrations.benchmarks.control.robocasa import (
             BASE_MODE_INDEX,
             GRIPPER_INDEX,
@@ -2121,7 +2118,7 @@ class RecoveryEnvService(
                 pass
             for index in range(limit):
                 self._raw_step(
-                    _to_environment_action(np.asarray(plan[index], dtype=np.float64), action_dim)
+                    to_environment_action(np.asarray(plan[index], dtype=np.float64), action_dim)
                 )
                 committed += 1
                 executed += 1
@@ -2226,10 +2223,10 @@ class RecoveryEnvService(
         # Ground truth: object world coordinates + whether it is grasped. The harness side uses it to mark objects on the replay page,
         # so human reviewers need not search the image by eye. The judge never gets these fields (it receives only the overview image).
         try:
+            from robouse_rsi.evaluation.recovery import anchors as _sb
             from robouse_rsi.integrations.benchmarks.observations.robocasa import (
                 _grasped_object_names as _gon,
             )
-            from robouse_rsi.orchestration.recovery.execution import anchors as _sb
 
             truth = {
                 "object_xyz": [float(v) for v in _sb.target_object_xyz(env)],
@@ -2302,7 +2299,6 @@ class RecoveryEnvService(
         rescue the episode".
         """
         from robouse_rsi.evaluation.runners.branching import deterministic_policy_seed
-        from robouse_rsi.evaluation.runners.robocasa import _to_environment_action
 
         if self._episode is None:
             raise RuntimeError(
@@ -2401,7 +2397,7 @@ class RecoveryEnvService(
             limit = min(horizon, budget - committed)
             for index in range(limit):
                 self._raw_step(
-                    _to_environment_action(np.asarray(plan[index], dtype=np.float64), action_dim)
+                    to_environment_action(np.asarray(plan[index], dtype=np.float64), action_dim)
                 )
                 committed += 1
                 executed_total += 1

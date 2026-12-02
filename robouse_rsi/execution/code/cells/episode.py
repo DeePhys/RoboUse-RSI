@@ -19,7 +19,7 @@ from robouse_rsi.robotics.perception.robot_state import parse_obs
 
 
 def check_dependencies():
-    from robouse_rsi.integrations.isolation import python_cells  # noqa: F401
+    from robouse_rsi.execution.code.kernel import isolation  # noqa: F401
 
     return {
         **source_record(),
@@ -314,7 +314,7 @@ class CellContext:
 
 
 def play(config, bridge, output, *, capture_only=False):
-    from robouse_rsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_workflows
 
     # Native and batch launchers can bypass the standalone CLI's --check path.
     # Check both assets before receiving observations or constructing motion/perception.
@@ -332,7 +332,7 @@ def play(config, bridge, output, *, capture_only=False):
             return {"status": "capture_only", "scored": False, "success": None}
         context.start()
         status = (
-            builtin_methods().build(config.cell_method, context_kind="robot_cells").run(context)
+            builtin_workflows().build(config.cell_method, context_kind="robot_cells").run(context)
         )
         bridge.finish()
         verdict = bridge.verdict(timeout_s=config.wrap_up_seconds)

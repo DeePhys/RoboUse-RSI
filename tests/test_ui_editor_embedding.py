@@ -98,7 +98,7 @@ def test_embedding_cannot_be_combined_with_a_launcher(tmp_path):
 
 
 def test_cli_passes_editor_embedding_option_without_enabling_a_launcher(tmp_path, monkeypatch):
-    from robouse_rsi.cli.analysis_commands import ui
+    from robouse_rsi.cli.commands.analysis import ui
     from robouse_rsi.ui import server as server_module
 
     calls = []

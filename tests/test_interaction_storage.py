@@ -9,12 +9,12 @@ import numpy as np
 import pytest
 
 from robouse_rsi.core.recording import record_evidence
-from robouse_rsi.core.recording_format import pack_interaction, unpack_interaction
+from robouse_rsi.core.recording.format import pack_interaction, unpack_interaction
 from robouse_rsi.evaluation.records.experiments import events
 from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
 from robouse_rsi.runtime.recording import ExperimentRecorder
-from robouse_rsi.ui.conversations import conversations
-from robouse_rsi.ui.presentation import EventPresentation
+from robouse_rsi.ui.views.conversations import conversations
+from robouse_rsi.ui.views.presentation import EventPresentation
 
 
 def documents(episode, category="llm"):
@@ -334,7 +334,7 @@ def test_llm_message_field_names_are_clear_and_restore_exact_protocol(tmp_path):
 
 
 def test_field_aliases_do_not_rename_tool_arguments_or_colliding_keys():
-    from robouse_rsi.core.conversation_fields import (
+    from robouse_rsi.core.recording._conversation import (
         conversation_fields,
         restore_conversation_fields,
     )

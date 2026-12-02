@@ -6,8 +6,8 @@ import json
 import re
 from uuid import uuid4
 
+from robouse_rsi.runtime.recording.artifact_format import artifact_file
 from robouse_rsi.runtime.recording.names import artifact_name
-from robouse_rsi.utils.artifact_files import artifact_file
 
 
 def artifact_index(root):

@@ -21,7 +21,7 @@ def test_custom_workflow_keeps_native_session_and_memory_through_recovery(tmp_pa
     from test_emerge_orchestration import passed, step
     from test_native_methods_recording import Scene
 
-    from robouse_rsi.context.memory.storage.corpus import ExperienceCorpus
+    from robouse_rsi.context.knowledge.corpus import ExperienceCorpus
     from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
     from robouse_rsi.orchestration.agents.native_tools import NativeToolAgent
 

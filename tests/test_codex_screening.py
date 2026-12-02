@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from robouse_rsi.cli.supervision_commands import build_screen_parser
+from robouse_rsi.cli.commands.supervision import build_screen_parser
 from robouse_rsi.context.assembly.screening import system_prompt
 from robouse_rsi.evaluation.runners.screening import run_from_options
 from robouse_rsi.integrations.providers import codex_structured

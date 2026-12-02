@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.registry import builtin_workflows
 
 
 def test_selected_entrypoint_only_and_incompatible_context_rejected(monkeypatch):
@@ -25,13 +25,13 @@ def test_selected_entrypoint_only_and_incompatible_context_rejected(monkeypatch)
         return [SimpleNamespace(load=lambda: Custom)]
 
     monkeypatch.setattr("robouse_rsi.orchestration.registry.entry_points", select)
-    method = builtin_methods().build(
+    method = builtin_workflows().build(
         {"name": "custom", "settings": {"label": "done"}}, context_kind="agent"
     )
     assert method.label == "done"
     assert calls == [{"group": "robouse_rsi.methods", "name": "custom"}]
     with pytest.raises(ValueError, match="different runtime"):
-        builtin_methods().build({"name": "agent"}, context_kind="window_supervision")
+        builtin_workflows().build({"name": "agent"}, context_kind="window_supervision")
 
 
 @pytest.mark.parametrize(
@@ -45,13 +45,13 @@ def test_selected_entrypoint_only_and_incompatible_context_rejected(monkeypatch)
 )
 def test_invalid_workflow_settings(spec):
     with pytest.raises(ValueError):
-        builtin_methods().build(spec, context_kind="window_supervision")
+        builtin_workflows().build(spec, context_kind="window_supervision")
 
 
 def test_method_validation_happens_before_service_construction(tmp_path, monkeypatch):
     import json
 
-    from robouse_rsi.orchestration.assembly.agent import run_from_options
+    from robouse_rsi.runtime.launch.agent import run_from_options
 
     path = asset_file("robouse_rsi/config/agent.example.json")
     config = json.loads(path.read_text())
@@ -62,7 +62,7 @@ def test_method_validation_happens_before_service_construction(tmp_path, monkeyp
     def forbidden(*args, **kwargs):
         raise AssertionError("Service constructed before method validation")
 
-    monkeypatch.setattr("robouse_rsi.orchestration.assembly.agent.ServiceRuntime", forbidden)
+    monkeypatch.setattr("robouse_rsi.runtime.launch.agent.ServiceRuntime", forbidden)
     with pytest.raises(ValueError, match="different runtime"):
         run_from_options(SimpleNamespace(config=source, dry_run=True))
 

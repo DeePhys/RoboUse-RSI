@@ -2,7 +2,39 @@
 
 from dataclasses import replace
 
+import numpy as np
+
 from robouse_rsi.core.types import EpisodeResult, ExecutionReceipt, Observation
+
+
+def to_environment_action(action: np.ndarray, env_action_dim: int) -> np.ndarray:
+    """Adapt an arm-only policy action or pass through a native mobile action."""
+    action = np.asarray(action)
+    if action.shape == (12,):
+        if env_action_dim != 12:
+            raise RuntimeError(
+                f"remote policy returned a 12-dim action but the RoboCasa environment is "
+                f"{env_action_dim}-dim"
+            )
+        return action
+    if action.shape != (7,):
+        raise RuntimeError(
+            f"remote policy action must have shape (7,) or (12,), got {action.shape}"
+        )
+    return arm_to_environment_action(action, env_action_dim)
+
+
+def arm_to_environment_action(action: np.ndarray, env_action_dim: int) -> np.ndarray:
+    """Map a 7-D arm command to the benchmark, keeping the mobile base stationary."""
+    action = np.asarray(action)
+    if action.shape != (7,):
+        raise RuntimeError(f"remote policy action must have shape (7,), got {action.shape}")
+    if env_action_dim == 7:
+        return action
+    if env_action_dim == 12:
+        mobile = np.asarray([0.0, 0.0, 0.0, 0.0, -1.0], dtype=action.dtype)
+        return np.concatenate((action, mobile))
+    raise RuntimeError(f"unsupported RoboCasa environment action dimension: {env_action_dim}")
 
 
 class RoboCasaCodec:

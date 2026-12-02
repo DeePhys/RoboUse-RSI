@@ -105,16 +105,12 @@ def validate_config(config):
             raise ValueError("replan_steps must be a positive integer")
         if policy.get("observation_format", "canonical") not in ("canonical", "robodojo", "libero"):
             raise ValueError("Configure an implemented policy observation format")
-    from robouse_rsi.config.memory_selection import build_selector, selector_spec
+    from robouse_rsi.config.memory_selection import validate_selector
 
-    memory = config.get("memory", {})
-    selection = build_selector(memory)
-    if "orchestration" in config.get("emerge", {}):
-        from robouse_rsi.context.selection.trajectory import FullTrajectoryView
-
-        if not isinstance(selection, FullTrajectoryView):
-            raise ValueError("EMERGE context consolidation requires full memory input")
-    if agent_kind == "native_tools" and selector_spec(memory)["factory"] != (
+    selector = validate_selector(
+        config.get("memory", {}), full_history=bool(control and control["context"])
+    )
+    if agent_kind == "native_tools" and selector["factory"] != (
         "robouse_rsi.context.selection.trajectory:FullTrajectoryView"
     ):
         raise ValueError("Native sessions own context; configure provider compaction instead")
@@ -257,7 +253,7 @@ def _validate_capability_names(config, bindings):
         if skill["name"] in known:
             raise ValueError("Duplicate skill name")
         known.add(skill["name"])
-    from robouse_rsi.execution.tools.delegation import validate_delegates
+    from robouse_rsi.config.delegation import validate_delegates
 
     known.update(validate_delegates(config, bindings, known))
     if set(config["agent"]["policy"].get("allowed_tools", ())) - known:

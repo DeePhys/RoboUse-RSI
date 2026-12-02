@@ -12,19 +12,19 @@ ROOT = PROJECT_ROOT
 
 def run(method: str, arguments: list[str]) -> int:
     if method == "summary":
-        from robouse_rsi.cli.analysis_commands import paired as main
+        from robouse_rsi.cli.commands.analysis import paired as main
 
         return main(arguments)
     if method == "policy" and "--config" in arguments:
-        from robouse_rsi.cli.serve_commands import policy as main
+        from robouse_rsi.cli.commands.serve import policy as main
 
         return main(arguments)
     if method == "run" and arguments and arguments[0] == "benchmark":
-        from robouse_rsi.cli.run_commands import benchmark as run_benchmark
+        from robouse_rsi.cli.commands.run import benchmark as run_benchmark
 
         return run_benchmark(arguments[1:])
     if method == "run" and arguments and arguments[0] == "icl":
-        from robouse_rsi.cli.run_commands import icl as run_icl
+        from robouse_rsi.cli.commands.run import icl as run_icl
 
         options = arguments[1:]
         if not any(arg.split("=", 1)[0] == "--memory-strategy" for arg in options):
@@ -45,7 +45,7 @@ def run(method: str, arguments: list[str]) -> int:
                 "service bindings. Use runtime.services.assembly.build_services(config) with EpisodeRunner.from_services()."
             )
         if config.agent.get("policy_family") == "icl":
-            from robouse_rsi.cli.run_commands import icl as run_icl
+            from robouse_rsi.cli.commands.run import icl as run_icl
             from robouse_rsi.config.icl_arguments import config_arguments
 
             if any(arg not in {"--dry-run", "--preflight", "--capture-only"} for arg in remaining):

@@ -32,16 +32,16 @@ GPT 预设走原 `api` 通道，凭据由 `OPENAI_RESPONSES_URL` / `OPENAI_API_T
 
 ## RoboDojo 原生适配
 
-原生入口继续使用 `serve robodojo --rollout supervised --reviewer-config FILE`。六个配置文件位于 `robouse_rsi/recipes/experiments/`：
+原生入口继续使用 `serve robodojo --rollout supervised --reviewer-config FILE`。六个配置文件位于 `robouse_rsi/recipes/supervision/`：
 
 | 条件 | reviewer 配置 |
 | --- | --- |
-| Qwen short | [spotter_robodojo_qwen_short.yaml](../../recipes/experiments/spotter_robodojo_qwen_short.yaml) |
-| Qwen full | [spotter_robodojo_qwen_full.yaml](../../recipes/experiments/spotter_robodojo_qwen_full.yaml) |
-| Qwen 1-shot | [spotter_robodojo_qwen_one_shot.yaml](../../recipes/experiments/spotter_robodojo_qwen_one_shot.yaml) |
-| GPT with screener | [spotter_robodojo_gpt_screen.yaml](../../recipes/experiments/spotter_robodojo_gpt_screen.yaml) |
-| GPT no screener | [spotter_robodojo_gpt_no_screen.yaml](../../recipes/experiments/spotter_robodojo_gpt_no_screen.yaml) |
-| GPT 1-shot | [spotter_robodojo_gpt_one_shot.yaml](../../recipes/experiments/spotter_robodojo_gpt_one_shot.yaml) |
+| Qwen short | [spotter_robodojo_qwen_short.yaml](../../recipes/supervision/spotter_robodojo_qwen_short.yaml) |
+| Qwen full | [spotter_robodojo_qwen_full.yaml](../../recipes/supervision/spotter_robodojo_qwen_full.yaml) |
+| Qwen 1-shot | [spotter_robodojo_qwen_one_shot.yaml](../../recipes/supervision/spotter_robodojo_qwen_one_shot.yaml) |
+| GPT with screener | [spotter_robodojo_gpt_screen.yaml](../../recipes/supervision/spotter_robodojo_gpt_screen.yaml) |
+| GPT no screener | [spotter_robodojo_gpt_no_screen.yaml](../../recipes/supervision/spotter_robodojo_gpt_no_screen.yaml) |
+| GPT 1-shot | [spotter_robodojo_gpt_one_shot.yaml](../../recipes/supervision/spotter_robodojo_gpt_one_shot.yaml) |
 
 启动 Pi0.5 与仿真的完整步骤见 [NATIVE.md](NATIVE.md)，将其中 `--reviewer-config` 替换为所选文件，并使用新的结果目录。模型 endpoint、model ID、策略 checkpoint 仍需匹配实际部署。
 

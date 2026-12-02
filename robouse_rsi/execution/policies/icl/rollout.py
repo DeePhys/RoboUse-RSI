@@ -12,10 +12,10 @@ import numpy as np
 from robouse_rsi.config.icl import DialogueConfig, load_config
 from robouse_rsi.evaluation.detection.action_tracking import TrackingGuard, tracking_receipt
 from robouse_rsi.execution.policies.failure import PolicyServiceError, policy_call
-from robouse_rsi.execution.policies.rollout import ActionChunkRunner
 from robouse_rsi.integrations.benchmarks.camera_calibration import capture_head_calibration
 from robouse_rsi.integrations.benchmarks.camera_readiness import blank_cameras
 from robouse_rsi.integrations.providers.responses_http import MAX_RETRY_AFTER_S
+from robouse_rsi.runtime.runners.action_chunks import ActionChunkRunner
 
 
 def _rpc_timeout_s(config: DialogueConfig) -> float:
@@ -99,7 +99,7 @@ class ICLExecution:
             if getattr(env, "num_envs", 1) != 1:
                 raise ValueError("IK continuity guard requires one environment per Astra session")
             from robouse_rsi.evaluation.detection.ik_continuity import IKContinuityGuard
-            from robouse_rsi.runtime.evidence import ik_recorder
+            from robouse_rsi.runtime.recording.evidence import ik_recorder
 
             env.ik_continuity_guard = IKContinuityGuard(
                 config.max_joint_increment_rad,
@@ -188,8 +188,8 @@ def eval_one_episode(env, model_client, *, workflow=None) -> None:
     config = load_config(os.environ.get("ASTRA_HARNESS_CONFIG"))
     method = getattr(config, "rollout_method", None)
     if workflow is None and method is not None:
-        from robouse_rsi.orchestration.registry import builtin_methods
+        from robouse_rsi.orchestration.registry import builtin_workflows
 
-        workflow = builtin_methods().build(method, context_kind="action_chunks")
+        workflow = builtin_workflows().build(method, context_kind="action_chunks")
     execution = ICLExecution(env, model_client, config)
     ActionChunkRunner(execution, config.max_turns).run(workflow)

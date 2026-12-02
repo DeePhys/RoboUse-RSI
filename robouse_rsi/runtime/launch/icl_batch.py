@@ -97,7 +97,7 @@ def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=Fal
     # License acceptance, credentials, and proxy settings are supplied by the caller.
     batch_root.mkdir(parents=True, exist_ok=True)
     from robouse_rsi.config.experiment import experiment_identity
-    from robouse_rsi.runtime.run_paths import run_directory
+    from robouse_rsi.runtime.launch.run_paths import run_directory
 
     identity = experiment_identity(
         {

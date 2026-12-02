@@ -5,8 +5,8 @@ from uuid import uuid4
 
 from robouse_rsi.context.memory.ingestion.trajectory import prepare_record
 from robouse_rsi.context.memory.storage.units import MemoryStore
+from robouse_rsi.context.protocols.encoding import encode_context
 from robouse_rsi.context.protocols.tool_calls import ToolCallProtocol
-from robouse_rsi.context.retrieval.units import encode_context
 from robouse_rsi.context.selection.trajectory import FullTrajectoryView
 
 

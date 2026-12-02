@@ -11,16 +11,16 @@ from test_agent_capabilities import Script, World, build
 from test_layered_exploration import note
 
 from robouse_rsi.config.method import prepare_method
-from robouse_rsi.context.selection.model import ModelContext
+from robouse_rsi.context.selection.model import ModelHistoryContextBuilder
 from robouse_rsi.core.decisions import Decision, ToolCall
 from robouse_rsi.execution.actions.capabilities import RobotCapabilities
-from robouse_rsi.execution.tools.delegation import register_delegates
 from robouse_rsi.learning.assembly import build_learner
-from robouse_rsi.learning.validation import validate_drafts
+from robouse_rsi.learning.distillation.validation import validate_drafts
 from robouse_rsi.methods.catalog import METHODS_ROOT
-from robouse_rsi.orchestration.agents.runner import AgentRunner
 from robouse_rsi.orchestration.assembly.agent import bind_workflow, build_agent, build_context
+from robouse_rsi.orchestration.assembly.delegation import register_delegates
 from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
+from robouse_rsi.runtime.runners.agent import AgentRunner
 
 
 class Service:
@@ -138,7 +138,7 @@ def test_model_context_selects_existing_history_without_changing_storage():
     context = build_context(
         {
             "context_builder": {
-                "factory": "robouse_rsi.context.selection.model:ModelContext",
+                "factory": "robouse_rsi.context.selection.model:ModelHistoryContextBuilder",
                 "settings": {"role": "memory", "maximum": 2},
             }
         },
@@ -156,7 +156,7 @@ def test_model_context_selects_existing_history_without_changing_storage():
 @pytest.mark.parametrize("selection", [[3], [0, 0], [1, 0]])
 def test_model_context_rejects_fabricated_duplicate_or_reordered_indices(selection):
     memory = SimpleNamespace(context=lambda _: ({"id": 0}, {"id": 1}))
-    context = ModelContext(
+    context = ModelHistoryContextBuilder(
         memory=memory,
         services=Services(memory=Service([{"indices": selection}])),
         role="memory",
@@ -354,6 +354,47 @@ def test_delegation_preserves_executed_evidence_if_the_next_decision_fails():
     assert len(runner.memory.trace("delegate")) == 1
 
 
+def test_delegates_keep_separate_permissions_and_fresh_agents_after_a_rejection():
+    from robouse_rsi.core.decisions import ToolExecutionContext
+
+    world = World()
+    _, tools = build(world, Script([]))
+    definition = {
+        "description": "Move once",
+        "max_depth": 1,
+        "agent": {
+            "factory": "robouse_rsi.orchestration.agents.scripted:ScriptedAgent",
+            "settings": {"steps": [{"tool": "robot.execute_chunk", "arguments": {"count": 1}}]},
+            "allowed_tools": ["robot.execute_chunk"],
+        },
+    }
+    register_delegates(
+        {
+            "delegates": [
+                {**definition, "name": "inspect", "effect": "read"},
+                {**definition, "name": "move", "effect": "motion"},
+            ]
+        },
+        Services(),
+        tools,
+        RobotCapabilities(world, world),
+    )
+
+    def invoke(name, call_id):
+        arguments = {"task": "Move once"}
+        _, handler = tools.resolve(ToolCall(call_id, name, arguments))
+        return handler(
+            arguments, ToolExecutionContext(call_id, world.get_obs(), lambda: False, lambda _: None)
+        )
+
+    with pytest.raises(ValueError, match="read-only delegate"):
+        invoke("inspect", "first")
+    assert world.step == 0
+    assert invoke("move", "second").executed_steps == 1
+    assert invoke("move", "third").executed_steps == 1
+    assert world.step == 2
+
+
 def test_delegation_checks_cancellation_before_running_the_child():
     from robouse_rsi.core.decisions import ToolExecutionContext
 
@@ -427,7 +468,7 @@ def test_extension_examples_validate_before_starting_services(name):
 
 
 def test_alias_sections_cannot_configure_the_same_runtime_context_builder(tmp_path):
-    factory = "robouse_rsi.context.selection.model:ModelContext"
+    factory = "robouse_rsi.context.selection.model:ModelHistoryContextBuilder"
     with pytest.raises(ValueError, match="both configure"):
         prepare_method(
             child(

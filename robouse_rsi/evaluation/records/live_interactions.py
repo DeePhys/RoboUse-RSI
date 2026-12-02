@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from functools import lru_cache
 
 from robouse_rsi.core.recording import CATEGORIES, SCHEMA_VERSION
-from robouse_rsi.core.recording_format import LAYOUT
+from robouse_rsi.core.recording.format import LAYOUT
 from robouse_rsi.evaluation.records.interaction_records import interaction_paths, read_interaction
 
 

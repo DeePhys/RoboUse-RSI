@@ -168,7 +168,7 @@ def test_spotter_method_prompt_file_reaches_review_input(tmp_path):
     ("previous", "current"),
     [
         ("context.working:WorkingContext", "working:WorkingContext"),
-        ("context.model:ModelContext", "selection.model:ModelContext"),
+        ("context.model:ModelContext", "selection.model:ModelHistoryContextBuilder"),
         ("selection.trajectory:FullTrajectoryView", "selection.trajectory:FullTrajectoryView"),
     ],
 )

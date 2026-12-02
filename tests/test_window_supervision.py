@@ -8,7 +8,7 @@ import pytest
 
 from robouse_rsi.core.types import Observation
 from robouse_rsi.orchestration.recovery.planning.window_review import validate_judgment
-from robouse_rsi.orchestration.supervision.runner import WindowSupervisor
+from robouse_rsi.runtime.runners.window_supervision import WindowSupervisor
 
 
 class Environment:
@@ -56,7 +56,7 @@ class Policy:
 
 def make(tmp_path, monkeypatch, *, screen_error=False, repair_steps=1, **extensions):
     env, policy = Environment(), Policy()
-    import robouse_rsi.orchestration.supervision.runner as module
+    import robouse_rsi.runtime.runners.window_supervision as module
 
     monkeypatch.setattr(
         module,
@@ -172,17 +172,17 @@ def test_business_arguments_do_not_reach_kit_and_restore_on_error(monkeypatch):
 
 
 def test_native_supervision_default_is_one_policy_chunk():
-    from robouse_rsi.cli.run_commands import build_robodojo_parser as build_parser
+    from robouse_rsi.cli.commands.run import build_robodojo_parser as build_parser
 
     parser = build_parser()
     assert parser.get_default("window_chunks") == 1
 
 
 def test_workflow_can_disable_supervision_without_changing_executor(tmp_path, monkeypatch):
-    from robouse_rsi.orchestration.registry import builtin_methods
+    from robouse_rsi.orchestration.registry import builtin_workflows
 
     loop, env, policy, judgments, repaired = make(tmp_path, monkeypatch, screen_error=True)
-    loop.workflow = builtin_methods().build(
+    loop.workflow = builtin_workflows().build(
         {"name": "window_supervision", "settings": {"screening": False}},
         context_kind="window_supervision",
     )
@@ -202,7 +202,7 @@ def test_no_screener_still_judges_every_window_and_verifies_repairs(tmp_path, mo
     assert len(judgments) == report["windows"] == report["review_calls"]
     assert "POST-REPAIR" in judgments[1][1]["prompt"]
     assert report["interventions"] == 1 and policy.resets == 2
-    from robouse_rsi.core.recording_format import LAYOUT
+    from robouse_rsi.core.recording.format import LAYOUT
     from robouse_rsi.evaluation.records.interaction_records import read_episode_events
 
     assert not any(

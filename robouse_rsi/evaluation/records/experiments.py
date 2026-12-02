@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from robouse_rsi.core.recording import CATEGORIES, SCHEMA_VERSION
-from robouse_rsi.core.recording_format import is_interaction_layout
+from robouse_rsi.core.recording.format import is_interaction_layout
 from robouse_rsi.evaluation.records.interaction_records import read_episode_events
 
 

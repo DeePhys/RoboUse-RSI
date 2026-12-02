@@ -1,5 +1,7 @@
 """Replaceable outer-loop policy; resource ownership remains in runtime."""
 
+from robouse_rsi.orchestration.campaign.contracts import ExplorationContext
+
 
 class ExplorationWorkflow:
     context_kind = "exploration"
@@ -12,7 +14,7 @@ class ExplorationWorkflow:
         self.attempts, self.stop_on_success = attempts, stop_on_success
         self.reflection, self.publication = reflect, publish
 
-    def run(self, context):
+    def run(self, context: ExplorationContext):
         results = []
         for index in range(self.attempts):
             if context.cancelled():

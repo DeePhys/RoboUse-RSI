@@ -66,3 +66,11 @@ def call(endpoint: str, method: str, timeout: float = 1800.0, **kwargs):
         raise JsonRpcError(str(payload["error"]).strip().splitlines()[-1])
     result = payload.get("result") if isinstance(payload, dict) else payload
     return _decode(result)
+
+
+class JsonRpcService:
+    def __init__(self, endpoint, timeout):
+        self.endpoint, self.timeout = endpoint, timeout
+
+    def call(self, payload, *, operation):
+        return call(self.endpoint, operation, timeout=self.timeout, **payload)

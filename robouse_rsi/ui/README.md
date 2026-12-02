@@ -41,3 +41,9 @@ ssh -N -L 28765:127.0.0.1:8765 user@server
 | `env`、`timeout_seconds` | `env` 可选。超时必填，单位为秒，范围为大于 0 且不超过 86400 |
 
 启动器同时管理一个作业。关闭浏览器可以继续运行，停止带清单的 UI 服务会停止它启动的作业。单独启动的实验可在只读 UI 中查看。编辑器内嵌模式使用 `--allow-editor-embedding`，与启动清单互斥。
+
+## 代码入口
+
+[server.py](server.py) 提供本地 HTTP 路由、文件访问和媒体回放。它通过 [evaluation/records/](../evaluation/records/) 读取实验记录，由 [views/](views/) 整理事件、模型对话、方法配置与跨回合结果，再交给 [static/ui5/](static/ui5/) 中的前端展示。随包演示来自项目网站的静态资源。
+
+启用实验清单时，CLI 将[实验启动器](../runtime/launch/experiments.py)传给服务器。进程启动、取消和超时处理归启动器负责。

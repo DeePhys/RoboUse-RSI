@@ -5,23 +5,38 @@ from dataclasses import asdict
 
 import pytest
 
+from robouse_rsi.cli.main import main
 from robouse_rsi.core.decisions import Capability
-from robouse_rsi.learning.distillation.frozen_plan import freeze_plan
+from robouse_rsi.runtime.recording import ExperimentRecorder
 
 
+@pytest.mark.parametrize("layout", ["legacy", "experiment"])
 @pytest.mark.parametrize(
-    "status,reason,success,accepted",
+    "status,reason,episode_reason,success,accepted",
     [
-        ("interrupted", "environment_terminal", True, True),
-        ("interrupted", "environment_terminal", False, False),
-        ("cancelled", "environment_terminal", True, False),
-        ("interrupted", "controller_or_environment_interruption", True, False),
+        ("completed", "", "finished", True, True),
+        ("completed", "", "finished", False, False),
+        ("completed", "", "finished", None, False),
+        ("completed", "", "cancelled", True, False),
+        ("interrupted", "environment_terminal", "environment_terminal", True, True),
+        ("interrupted", "environment_terminal", "finished", True, False),
+        ("interrupted", "environment_terminal", "environment_terminal", False, False),
+        ("cancelled", "environment_terminal", "environment_terminal", True, False),
+        (
+            "interrupted",
+            "controller_or_environment_interruption",
+            "environment_terminal",
+            True,
+            False,
+        ),
     ],
 )
-def test_freeze_terminal_requires_actual_success(tmp_path, status, reason, success, accepted):
+def test_freeze_terminal_requires_actual_success(
+    tmp_path, layout, status, reason, episode_reason, success, accepted
+):
     schema = {"type": "object"}
     specs = [Capability(name, name, schema) for name in ("segment", "back_project", "pi0_pick")]
-    (tmp_path / "capabilities.json").write_text(json.dumps([asdict(s) for s in specs]))
+    capabilities = [asdict(s) for s in specs]
     records = [
         (
             "segment",
@@ -50,13 +65,41 @@ def test_freeze_terminal_requires_actual_success(tmp_path, status, reason, succe
                 "execution": {"executed_steps": steps},
             }
         )
-    (tmp_path / "memory.json").write_text(json.dumps(units))
-    (tmp_path / "result.json").write_text(
-        json.dumps({"benchmark": {"success": success}, "agent": {"status": "environment_terminal"}})
-    )
+    verdict = {"success": success}
+    if layout == "legacy":
+        (tmp_path / "capabilities.json").write_text(json.dumps(capabilities))
+        (tmp_path / "memory.json").write_text(json.dumps(units))
+        if success is not None:
+            (tmp_path / "result.json").write_text(
+                json.dumps({"benchmark": verdict, "agent": {"status": episode_reason}})
+            )
+    else:
+        run = ExperimentRecorder(tmp_path)
+        episode = run.episode()
+        episode.event("runtime", "capabilities.registered", data={"capabilities": capabilities})
+        for unit in units:
+            episode.event("runtime", "memory.appended", data={"unit": unit})
+        episode.finish(episode_reason, verdict=verdict)
+        run.close()
+        if success is None:
+            (episode.directory / "result.json").unlink()
+
+    output = tmp_path / "plan.json"
+    args = [
+        "memory",
+        "freeze",
+        "--run",
+        str(tmp_path),
+        "--task",
+        "general_pickup",
+        "--output",
+        str(output),
+    ]
     if accepted:
-        plan = freeze_plan(tmp_path, "general_pickup", tmp_path / "plan.json")
+        assert main(args) == 0
+        plan = json.loads(output.read_text())
         assert plan["actions"][0]["action"] == "pi0_pick"
     else:
         with pytest.raises(ValueError, match="Cannot freeze"):
-            freeze_plan(tmp_path, "general_pickup", tmp_path / "plan.json")
+            main(args)
+        assert not output.exists()

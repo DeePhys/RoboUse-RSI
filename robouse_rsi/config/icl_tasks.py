@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from robouse_rsi.config.paths import CONFIG, benchmark_root
+from robouse_rsi.config.paths import ICL_CONFIG_DIR, benchmark_root
 
 ROBODOJO = benchmark_root("robodojo")
 
@@ -20,7 +20,7 @@ def read_json(path: Path | str) -> dict:
 
 
 def task_names() -> tuple[str, ...]:
-    return tuple(path.stem for path in sorted((CONFIG / "tasks").glob("*.json")))
+    return tuple(path.stem for path in sorted((ICL_CONFIG_DIR / "tasks").glob("*.json")))
 
 
 def supported_task(name: object) -> bool:
@@ -28,7 +28,7 @@ def supported_task(name: object) -> bool:
 
 
 def load_task(name: str) -> dict:
-    path = CONFIG / "tasks" / f"{name}.json"
+    path = ICL_CONFIG_DIR / "tasks" / f"{name}.json"
     if not path.is_file():
         raise ValueError(f"Unknown configured RoboDojo task: {name}")
     value = read_json(path)
@@ -61,7 +61,7 @@ def load_adaptive_horizons(path: Path | str | None = None) -> dict[str, int]:
     versioned experiment; profile-level overrides are applied by
     :func:`load_profile` after this function returns.
     """
-    source = Path(path) if path is not None else CONFIG / "adaptive_horizons.json"
+    source = Path(path) if path is not None else ICL_CONFIG_DIR / "adaptive_horizons.json"
     value = read_json(source)
     horizons = value.get("task_horizons") if "task_horizons" in value else value
     return _validate_task_horizons(horizons, source=source)

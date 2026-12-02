@@ -18,7 +18,7 @@ from robouse_rsi.core.decisions import Decision, ToolCall
 from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
 from robouse_rsi.methods.catalog import METHOD_ALIASES, METHODS_ROOT, available, create, describe
 from robouse_rsi.orchestration.agents.policies import DecisionPolicy
-from robouse_rsi.orchestration.registry import builtin_methods
+from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
 
 REFERENCE_METHODS = (
@@ -66,17 +66,17 @@ def test_reference_packages_expose_settings_for_their_actual_entrypoints():
     for name in ("emerge_policy", "embodied_evo", "harness_vla"):
         config = prepare_method(descriptions[name].settings_path).config
         validate_config(config)
-        builtin_methods().build(config["method"], context_kind="agent")
+        builtin_workflows().build(config["method"], context_kind="agent")
     for name, config_class in (("pyrua_lean", PyRUALeanConfig), ("hexa_shell", RobotCellsConfig)):
         config = config_class.load(descriptions[name].settings_path)
-        builtin_methods().build(config.method, context_kind="native_policy")
+        builtin_workflows().build(config.method, context_kind="native_policy")
         assert config.policy_python.is_absolute()
     assert prepare_method(descriptions["robo_probe"].settings_path).kind == "motion"
     launch = LaunchConfig.load(descriptions["robo_icl"].settings_path)
     assert launch.command == ("icl",) and launch.options["shots"] == 1
     spotter = prepare_method(descriptions["spotter"].settings_path).config
     parse_services(spotter["services"], spotter["bindings"])
-    builtin_methods().build(spotter["method"], context_kind="window_supervision")
+    builtin_workflows().build(spotter["method"], context_kind="window_supervision")
 
 
 def test_create_method_loads_edited_workflow_without_registry_changes(tmp_path, monkeypatch):
@@ -106,7 +106,7 @@ class Workflow:
         "settings": {"history_limit": 3},
     }
     try:
-        workflow = builtin_methods().build(config["method"], context_kind="agent")
+        workflow = builtin_workflows().build(config["method"], context_kind="agent")
         runner, _ = build(World(), Script([]))
         runner.workflow = workflow
         result = runner.run()
@@ -187,7 +187,7 @@ def test_example_changes_planner_context_without_discarding_memory_or_verificati
         return {"verdict": "passed", "reason": "The measured position advanced."}
 
     verifier = SubgoalVerifier(SimpleNamespace(call=judge), DecisionPolicy("Inspect the action."))
-    workflow = builtin_methods().build({"name": "verified_agent"}, context_kind="agent")
+    workflow = builtin_workflows().build({"name": "verified_agent"}, context_kind="agent")
     workflow.configure_verification(verifier, max_recoveries=1)
     runner.workflow = workflow
     result = runner.run()
@@ -258,15 +258,15 @@ def test_example_cli_dry_run_starts_no_model_or_environment(capsys):
 )
 def test_invalid_explicit_factories_fail_before_execution(name):
     with pytest.raises(ValueError):
-        builtin_methods().build({"name": name}, context_kind="agent")
+        builtin_workflows().build({"name": name}, context_kind="agent")
 
 
 def test_explicit_factory_preserves_context_and_setting_validation():
     name = "robouse_rsi.orchestration.workflows.code_dialogue:CodeDialogueWorkflow"
     with pytest.raises(ValueError, match="different runtime"):
-        builtin_methods().build({"name": name}, context_kind="window_supervision")
+        builtin_workflows().build({"name": name}, context_kind="window_supervision")
     with pytest.raises(ValueError, match="nudges"):
-        builtin_methods().build(
+        builtin_workflows().build(
             {"name": name, "settings": {"nudges": -1}}, context_kind="code_dialogue"
         )
 
@@ -311,7 +311,7 @@ def test_missing_orchestration_hooks_fail_before_services_start(tmp_path, monkey
     def forbidden(*args, **kwargs):
         pytest.fail("A service was constructed before workflow capability validation")
 
-    monkeypatch.setattr("robouse_rsi.orchestration.assembly.agent.ServiceRuntime", forbidden)
+    monkeypatch.setattr("robouse_rsi.runtime.launch.agent.ServiceRuntime", forbidden)
     with pytest.raises(ValueError, match="requires verification settings"):
         main(["agent", "--config", str(path), "--dry-run"])
 
@@ -360,7 +360,7 @@ def test_configuration_composes_shared_execution_memory_and_verification(
     config = load_mapping(tmp_path / "settings.yaml")
     scene = Scene()
     monkeypatch.setattr(
-        "robouse_rsi.integrations.benchmarks.loading.load_benchmark",
+        "robouse_rsi.integrations.benchmarks.service.load_benchmark",
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
     operator_inputs, verifier_inputs = [], []
