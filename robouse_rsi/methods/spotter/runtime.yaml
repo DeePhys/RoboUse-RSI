@@ -1,0 +1,27 @@
+# Runner 后端配置。工作流见 settings.yaml，算法组件见 components.yaml。
+services:
+  qwen:
+    adapter: structured_chat
+    settings:
+      endpoint: http://127.0.0.1:8301/v1/chat/completions
+      model: qwen38
+      enable_thinking: false
+  gpt:
+    adapter: structured_responses
+    settings:
+      endpoint: https://api.openai.com/v1/responses
+      model: gpt-6-astra
+      api_key_env: OPENAI_API_KEY
+bindings:
+  screen:
+    service: qwen
+    operation: generate
+    profile:
+      temperature: 0.0
+      max_tokens: 1000
+  judge:
+    service: gpt
+    operation: generate
+    profile:
+      effort: medium
+      max_output_tokens: 6000

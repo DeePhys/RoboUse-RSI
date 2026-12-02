@@ -1,0 +1,32 @@
+components:
+  controller:
+    implementation: model
+    protocol: tool_call
+    agent:
+      role: operator
+      max_calls: 1
+      allowed_tools:
+        - python.execute
+        - knowledge.read
+        - knowledge.write
+        - knowledge.freeze
+      instructions_file: robouse_rsi/methods/embodied_evo/prompts/controller.md
+  history:
+    implementation: code
+    protocol: direct
+    memory:
+      name: full
+  executor:
+    implementation: code
+    protocol: direct
+    execution:
+      code_session:
+        phase: playground
+        knowledge_root: data/knowledge/embodied-evo/playground
+        frozen_root: data/knowledge/embodied-evo/frozen
+        timeout: 30
+        max_executions: 6
+        max_steps: 40
+      max_policy_steps: 30
+      max_decisions: 12
+      max_tool_calls: 12

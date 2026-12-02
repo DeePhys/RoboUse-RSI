@@ -1,0 +1,3 @@
+# Runner 后端配置。工作流见 settings.yaml，算法组件见 components.yaml。
+version: 1
+command: icl

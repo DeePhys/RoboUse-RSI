@@ -1,0 +1,294 @@
+{
+  "id": "pack_objects_into_box",
+  "title": "Pack Objects Into Box · Seed 0",
+  "shortName": "Pack Objects Into Box",
+  "taskName": "Pack Objects Into Box",
+  "taskKey": "pack_objects_into_box",
+  "method": "Spotter",
+  "benchmark": "RoboDojo",
+  "task": "Place all the objects into the box with their front sides facing left.",
+  "zhTask": "Seed 0 · 500 control steps",
+  "outcome": {
+    "label": "Failed",
+    "tone": "bad"
+  },
+  "maxStep": 500,
+  "reportedSteps": 500,
+  "frameDir": "frames",
+  "frameExt": "jpg",
+  "frameSteps": [
+    0,
+    42,
+    50,
+    83,
+    100,
+    125,
+    150,
+    166,
+    200,
+    208,
+    250,
+    291,
+    300,
+    333,
+    350,
+    374,
+    400,
+    416,
+    450,
+    457,
+    499
+  ],
+  "cameras": [
+    {
+      "key": "left_hand",
+      "label": "Left wrist"
+    },
+    {
+      "key": "overview",
+      "label": "Overview"
+    },
+    {
+      "key": "right_hand",
+      "label": "Right wrist"
+    }
+  ],
+  "video": "three-cameras.mp4",
+  "videoNote": "Three synchronized views of the full episode. Times are relative to the simulation.",
+  "timeBase": "simulation",
+  "sourceRunId": "0415091a41f14395b85fb72327f4f7ff",
+  "roles": {
+    "context": {
+      "state": "disabled",
+      "note": "No separate events in this replay."
+    },
+    "orchestration": {
+      "state": "active",
+      "note": "Recorded planner or policy request."
+    },
+    "execution": {
+      "state": "disabled",
+      "note": "No separate events in this replay."
+    },
+    "evaluation": {
+      "state": "active",
+      "note": "Recorded evaluation events and native benchmark verdict."
+    },
+    "learning": {
+      "state": "disabled",
+      "note": "No separate events in this replay."
+    }
+  },
+  "events": [
+    {
+      "index": 0,
+      "step": 0,
+      "time": "00:00:00.000",
+      "role": "orchestration",
+      "lane": "event",
+      "op": "start",
+      "title": "Start episode",
+      "reported": true,
+      "output": {
+        "summary": "Pack Objects Into Box",
+        "fields": {
+          "seed": 0
+        }
+      }
+    },
+    {
+      "index": 1,
+      "step": 50,
+      "time": "00:00:02.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 1",
+      "reported": true,
+      "output": {
+        "summary": "The left arm moved toward the hammer and narrowed its gripper from 1.0 to 0.35; the hammer remains visible on the table. This is consistent with an initial grasp attempt for packing. No repeated failure, drop, or clear collision is shown. Placement and left-facing orientation are not yet demonstrated.",
+        "fields": {
+          "risk": 2
+        }
+      }
+    },
+    {
+      "index": 2,
+      "step": 100,
+      "time": "00:00:04.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 2",
+      "reported": true,
+      "output": {
+        "summary": "The left gripper remains at the box, moving about 2.7 cm while opening from 0.35 to 0.44; the box shifts slightly. The car, shoe, and hammer remain outside, so placement progress and left-facing orientation are unconfirmed. Occlusion prevents identifying the held object; no clear drop, repeated failed grasp, or collision is visible.",
+        "fields": {
+          "risk": 4
+        }
+      }
+    },
+    {
+      "index": 3,
+      "step": 150,
+      "time": "00:00:06.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 3",
+      "reported": true,
+      "output": {
+        "summary": "The left gripper opens from 0.44 to 1.0 and withdraws from the box; the right arm moves slightly toward the shoe. The box appears empty, with objects still outside, so placement and left-facing orientation are unverified. No clear drop, collision, repeated failed grasp, or persistent stall is shown.",
+        "fields": {
+          "risk": 3
+        }
+      }
+    },
+    {
+      "index": 4,
+      "step": 200,
+      "time": "00:00:08.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 4",
+      "reported": true,
+      "output": {
+        "summary": "The right gripper moves to the upright box flap and closes from 1.00 to 0.26, appearing to manipulate the box rather than an object to pack. The shoe, car, hammer, and toothbrush remain outside; no placement or left-facing orientation progress is visible.",
+        "fields": {
+          "risk": 7
+        }
+      }
+    },
+    {
+      "index": 5,
+      "step": 250,
+      "time": "00:00:10.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 5",
+      "reported": true,
+      "output": {
+        "summary": "The right gripper manipulates the box flap rather than an object to be packed; the box shifts between frames while the toothbrush, hammer, car, and shoe remain outside. The right gripper opens from 0.26 to 1.00 as it retreats. This indicates task deviation without visible packing progress; no definite drop or collision is shown.",
+        "fields": {
+          "risk": 7
+        }
+      }
+    },
+    {
+      "index": 6,
+      "step": 250,
+      "time": "00:00:10.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Judge the flagged window",
+      "reported": true,
+      "output": {
+        "summary": "The box shifts while the packing objects remain outside, but this may be preparation for loading. At step 250 the right gripper is nearly fully open and has moved away; no persistent wrong-object grasp or clear recoverable error is established.",
+        "fields": {
+          "verdict": "continue"
+        }
+      }
+    },
+    {
+      "index": 7,
+      "step": 300,
+      "time": "00:00:12.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 6",
+      "reported": true,
+      "output": {
+        "summary": "The right gripper approaches the toy car, consistent with placing all objects into the box. Its measured height decreases from 1.090 to 0.928 m while opening narrows from 1.00 to 0.80. No clear drop, collision, or repeated failed grasp is visible; grasp success and final left-facing placement remain unverified.",
+        "fields": {
+          "risk": 2
+        }
+      }
+    },
+    {
+      "index": 8,
+      "step": 350,
+      "time": "00:00:14.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 7",
+      "reported": true,
+      "output": {
+        "summary": "The right gripper closes from 0.80 to 0.47 and rises about 0.19 m, with the toy car visibly held near the box, indicating placement progress. No drop or collision is evident. Placement and the required front-facing-left orientation remain unverified.",
+        "fields": {
+          "risk": 2
+        }
+      }
+    },
+    {
+      "index": 9,
+      "step": 400,
+      "time": "00:00:16.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 8",
+      "reported": true,
+      "output": {
+        "summary": "The car moves from the right gripper above the box to a visible position inside it; gripper opening increases from 0.47 to 1.0 as the arm moves toward the shoe. This supports placement progress without visible collision or dropping outside the box. The car’s final front-facing-left orientation is obscured and cannot be confirmed.",
+        "fields": {
+          "risk": 3
+        }
+      }
+    },
+    {
+      "index": 10,
+      "step": 450,
+      "time": "00:00:18.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 9",
+      "reported": true,
+      "output": {
+        "summary": "The shoe is a valid target for placing all objects into the box. The right gripper approaches and closes from 1.0 to 0.52 around it, with visible shoe movement. No clear drop, collision, or repeated failed grasp is shown. Secure lifting and final left-facing placement remain unverified.",
+        "fields": {
+          "risk": 2
+        }
+      }
+    },
+    {
+      "index": 11,
+      "step": 500,
+      "time": "00:00:20.000",
+      "role": "evaluation",
+      "lane": "llm",
+      "op": "review",
+      "title": "Review policy window 10",
+      "reported": true,
+      "output": {
+        "summary": "The right gripper carries the shoe toward the box, with its toe facing left in the after view, consistent with the instruction. Gripper opening stays near 0.52–0.53 while the arm moves and rotates. No visible drop or repeated failed grasp; release and full placement remain unconfirmed.",
+        "fields": {
+          "risk": 2
+        }
+      }
+    },
+    {
+      "index": 12,
+      "step": 500,
+      "time": "00:00:20.000",
+      "role": "evaluation",
+      "lane": "event",
+      "op": "result",
+      "title": "Benchmark verdict",
+      "reported": true,
+      "output": {
+        "summary": "Failed",
+        "fields": {
+          "success": false,
+          "termination": "sim_step_limit",
+          "source": "benchmark.result"
+        }
+      }
+    }
+  ]
+}

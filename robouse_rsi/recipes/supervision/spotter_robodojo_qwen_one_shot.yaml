@@ -1,0 +1,38 @@
+# Native RoboDojo adaptation; not a RoboCasa paper-reproduction preset.
+# See robouse_rsi/orchestration/supervision/EXPERIMENTS.md for dependencies and protocol differences.
+services:
+  qwen:
+    adapter: structured_chat
+    settings:
+      endpoint: http://127.0.0.1:8301/v1/chat/completions
+      model: qwen38
+      enable_thinking: false
+bindings:
+  screen:
+    service: qwen
+    operation: generate
+    profile:
+      temperature: 0.0
+      max_tokens: 1000
+  judge:
+    service: qwen
+    operation: generate
+    profile:
+      temperature: 0.2
+      max_tokens: 3000
+method:
+  name: window_supervision
+  settings:
+    screening: true
+    judge_without_screen: false
+    verify_repairs: true
+supervision:
+  bounded: false
+  window_chunks: 1
+  confirm_windows: 2
+  max_interventions: 8
+  history:
+    telemetry_chunks: 10
+    keep_recent_turns: 20
+  one_shot: true
+  fewshot_bank: ../../../data/fewshot_bank

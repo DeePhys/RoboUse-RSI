@@ -1,0 +1,14 @@
+# 原生工具 Agent 的完成回执格式。
+schema_version: 2
+agent:
+  result_schema:
+    type: object
+    additionalProperties: false
+    properties:
+      status:
+        type: string
+      summary:
+        type: string
+    required:
+    - status
+    - summary

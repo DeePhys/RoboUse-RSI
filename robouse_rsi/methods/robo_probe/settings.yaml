@@ -1,0 +1,17 @@
+schema_version: 3
+method:
+  title: RoboProbe
+  description: Direct joint or end-effector decisions with motion checks.
+components_file: components.yaml
+
+runner:
+  name: motion
+  config: runtime.yaml
+  mode: eef
+  data_root: data/robodojo
+  output: runs/roboprobe
+
+roles:
+  context: history
+  orchestration: policy
+  execution: policy

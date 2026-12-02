@@ -1,0 +1,37 @@
+components:
+  coder:
+    implementation: model
+    protocol: tool_call
+    execution:
+      system_prompt_files:
+        - robouse_rsi/methods/hexa_shell/prompts/rules.md
+        - robouse_rsi/methods/hexa_shell/prompts/world.md
+        - robouse_rsi/methods/hexa_shell/prompts/api.md
+        - robouse_rsi/methods/hexa_shell/prompts/perception.md
+        - robouse_rsi/methods/hexa_shell/prompts/actions.md
+        - robouse_rsi/methods/hexa_shell/prompts/verification.md
+  images:
+    implementation: code
+    protocol: direct
+    execution:
+      images_max: 20
+      images_low: 14
+  code_policy:
+    implementation: code
+    protocol: direct
+    execution:
+      robot_api:
+        - goto
+        - gripper
+        - home
+        - wait
+        - find
+        - measure
+        - to_world
+        - to_pixel
+        - state
+        - image
+        - look
+        - camera
+      max_turns: 30
+      max_wall_seconds: 1800

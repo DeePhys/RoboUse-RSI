@@ -1,0 +1,29 @@
+# Runner 后端配置。工作流见 settings.yaml，算法组件见 components.yaml。
+services:
+  model:
+    adapter: codex_structured
+    settings: {}
+  environment:
+    adapter: benchmark
+    settings: {}
+bindings:
+  operator:
+    service: model
+    operation: generate
+    profile:
+      effort: xhigh
+      timeout: 360
+  environment:
+    service: environment
+    operations:
+      - reset
+      - observe
+      - execute
+      - episode_done
+      - result
+      - action_schema
+experiment:
+  benchmark: libero
+  task: spatial-0
+  method: embodied_evo
+  seed: 0

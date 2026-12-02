@@ -1,0 +1,18 @@
+# Python 3.11; particle-cloth tasks require Isaac Sim 5.1.
+-e .[runtime]
+isaacsim[all,extscache]==5.1.0
+-e third_party/RoboDojo/third_party/IsaacLab/source/isaaclab
+-e third_party/RoboDojo/third_party/IsaacLab/source/isaaclab_assets
+-e third_party/RoboDojo/third_party/IsaacLab/source/isaaclab_tasks
+-e third_party/RoboDojo/third_party/IsaacLab/source/isaaclab_contrib
+-e third_party/RoboDojo/third_party/curobo[cu12]
+omegaconf
+hydra-core
+transforms3d
+open3d
+msgpack-numpy
+websockets
+h5py
+imageio-ffmpeg
+opencv-python<4.12
+ffmpeg

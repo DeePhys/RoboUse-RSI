@@ -1,0 +1,28 @@
+# Python 3.11. Sources pinned in environment/sources/libero-reference-sources.json.
+-e third_party/libero-reference
+-e third_party/liberopro-reference
+-e third_party/rlinf-reference
+-e .
+mujoco==3.3.0
+robosuite==1.5.2
+numpy==1.26.4
+torch==2.7.1
+ray[default]==2.55.1
+hydra-core
+accelerate
+einops
+gymnasium
+nvitop
+torchdata
+sortedcontainers
+lz4
+zstandard
+pyzmq
+jsonschema
+pillow
+pyyaml
+requests
+scipy
+dill
+pandas
+imageio-ffmpeg

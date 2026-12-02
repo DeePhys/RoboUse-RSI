@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "RoboUse-RSI"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6"]
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "licenses/*.txt", "docs/provenance/*.md", "docs/provenance/*.json"]
+
+[project.scripts]
+robouse-rsi = "robouse_rsi.cli.main:main"
+
+[tool.setuptools.package-data]
+robouse_rsi = [
+    "recipes/*/*.yaml",
+    "methods/template.yaml",
+    "methods/*/*.yaml",
+    "methods/*/README.md",
+    "methods/*/prompts/*.md",
+    "ui/static/ui5/*",
+    "**/*.sh",
+    "config/prompts/*.md",
+    "methods/robo_probe/prompts/tasks/*.md",
+    "config/references/roboprobe/*.json",
+    "config/profiles/*.json",
+    "config/references/*.json",
+    "config/**/*.yaml",
+    "config/defaults/*.json",
+    "config/icl/**/*.json",
+    "config/icl/*.json",
+    "config/prompts/python_cells/*.md",
+    "config/prompts/robot_cells/*.md",
+    "methods/emerge_policy/prompts/skills/*/*.md",
+]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["env.sh", "**/env.sh"]
+
+[project.optional-dependencies]
+dev = ["ruff==0.17.3", "pytest>=8", "jsbeautifier==1.15.4", "cssbeautifier==1.15.4"]
+acceleration = ["roboscope-kit==0.8.0b33; python_version >= '3.11'"]
+
+runtime = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "requests>=2.28", "jsonschema>=4", "imageio-ffmpeg>=0.4"]
+
+motion = ["openai==3.8.0", "h5py>=3.8", "opencv-python-headless>=4.8"]
+
+hexashell = ["numpy>=1.23", "scipy>=1.10", "Pillow>=9", "opencv-python-headless>=4.8", "transforms3d>=0.4", "httpx>=0.27"]
+pyrualean = ["numpy>=1.26,<2", "scipy>=1.10", "Pillow>=9",  "httpx>=0.27"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+extend-exclude = ["third_party"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "C4", "B006", "B012", "B018", "B019", "B904"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+[tool.setuptools.packages.find]
+include = ["robouse_rsi*", "assets.preparation"]
+exclude = ["third_party*", "tests*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

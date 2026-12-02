@@ -1,0 +1,219 @@
+run:
+  method:
+    name: agent
+  services:
+    model:
+      adapter: codex_structured
+      settings:
+        model: gpt-6-astra
+    environment:
+      adapter: attached_benchmark
+      settings: {}
+    policy:
+      adapter: local_policy
+      settings:
+        model: pi05_flash
+        benchmark: robodojo
+        model_settings:
+          weights: data/checkpoints/pi05-robodojo-step50000
+          tokenizer: data/tokenizers/paligemma
+          env_cfg_type: arx_x5
+          device: cuda
+          horizon: 10
+          seed: 0
+        python: .venvs/pi05/bin/python
+        port: 19131
+        log: runs/services/memory-guided-pi05.log
+        startup_timeout: 300
+  bindings:
+    operator:
+      service: model
+      operation: generate
+      profile:
+        effort: xhigh
+        timeout: 480
+    environment:
+      service: environment
+      operations:
+      - reset
+      - observe
+      - execute
+      - episode_done
+      - result
+      - action_schema
+    primitives:
+      service: environment
+      operations:
+      - view_env_state
+      - back_project
+      - move_to
+      - set_gripper
+    vla:
+      service: policy
+      operations:
+      - reset
+      - predict_actions
+  agent:
+    role: operator
+    policy:
+      instructions: 'You operate a dual-arm ARX-X5 robot through tools. Start by reading
+        view_env_state and listing memory/; read relevant available experience on demand. An empty corpus is valid.
+        Follow the exact task instruction. Use pi0_pick with a precise sub-instruction
+        for grasping; it monitors both arms and stops on a provisional lift/grip heuristic,
+        NOT official success. Check camera images after grasping, then use scripted
+        motion if needed. One episode only: recover within it, never reset. Coordinates
+        come from calibrated depth, not guessed image geometry. Gripper 1 closes,
+        -1 opens, 0 keeps. Save an audit in output/audit.json before finishing, noting
+        observations and uncertainties. For general_pickup, the task requires lifting
+        the requested object, not moving arbitrary objects. Do not claim an official
+        score.'
+      allowed_tools:
+      - read_text_file
+      - write_text_file
+      - list_dir
+      - memory.inspect
+      - pi0_pick
+      - view_env_state
+      - back_project
+      - move_to
+      - set_gripper
+      max_calls: 1
+  policies:
+    pi05:
+      role: vla
+      observation_format: robodojo
+  skills:
+  - name: pi0_pick
+    policy: pi05
+    max_chunks: 8
+    max_steps: 80
+    check_every: action
+    stop:
+      arms:
+        left:
+          pose: left_ee_pose
+          gripper: left_ee_joint_state
+        right:
+          pose: right_ee_pose
+          gripper: right_ee_joint_state
+      descent: 0.06
+      lift: 0.04
+      closed: 0.55
+  service_tools:
+  - name: view_env_state
+    role: primitives
+    operation: view_env_state
+    description: Read current public camera images, robot state and instruction. No
+      task scoring.
+    parameters:
+      type: object
+      additionalProperties: false
+      properties:
+        step:
+          type: integer
+          minimum: -1
+      required: []
+    effect: read
+  - name: back_project
+    role: primitives
+    operation: back_project
+    description: Convert a camera pixel [row,col] using calibrated depth into world
+      coordinates.
+    parameters:
+      type: object
+      additionalProperties: false
+      properties:
+        row:
+          type: integer
+          minimum: 0
+        col:
+          type: integer
+          minimum: 0
+        camera:
+          type: string
+          enum:
+          - cam_head
+          - cam_left_wrist
+          - cam_right_wrist
+      required:
+      - row
+      - col
+    effect: read
+  - name: move_to
+    role: primitives
+    operation: move_to
+    description: Move an arm to world xyz with position IK. Gripper 1=close,-1=open,0=keep.
+      Inspect reached and distance.
+    parameters:
+      type: object
+      additionalProperties: false
+      properties:
+        xyz:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: number
+        arm:
+          type: string
+          enum:
+          - left
+          - right
+        gripper:
+          type: number
+          enum:
+          - -1
+          - 0
+          - 1
+      required:
+      - xyz
+    effect: motion
+  - name: set_gripper
+    role: primitives
+    operation: set_gripper
+    description: Open or close one gripper; 1 closes, -1 opens.
+    parameters:
+      type: object
+      additionalProperties: false
+      properties:
+        arm:
+          type: string
+          enum:
+          - left
+          - right
+        gripper:
+          type: number
+          enum:
+          - -1
+          - 1
+      required:
+      - arm
+      - gripper
+    effect: motion
+  memory:
+    strategy: recent
+    count: 6
+  experience:
+    root: data/memory/robodojo-local
+    mode: explore
+    cell: general_pickup_l0_s0
+  max_policy_steps: 80
+  max_decisions: 12
+  max_tool_calls: 12
+cell: general_pickup_l0_s0
+method:
+  name: exploration
+  settings:
+    attempts: 1
+distiller:
+  role: operator
+reference:
+  repository: https://github.com/RLinf/RPent
+  commit: 0e406bb96d670d0c18a4cea9a6ea047119661d19
+  profile: memory_guided_extension
+  validation: workflow_smoke_not_benchmark_reproduction
+  differences:
+  - codex_structured instead of native Codex SDK planner
+  - No SAM3 checkpoint; no segmentation tool in this smoke profile
+  - Generic recent-interaction context, not provider-native compaction
+  - Outer exploration on RoboDojo is an RoboUse-RSI extension, not upstream RoboDojo evaluation

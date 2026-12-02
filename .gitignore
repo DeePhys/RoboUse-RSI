@@ -1,0 +1,51 @@
+/third_party/RoboDojo/
+/third_party/OpenWAM/
+/third_party/RoboTwin/
+git.sh
+__pycache__/
+*.py[cod]
+.venv/
+.ruff_cache/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+config/local*.json
+data/
+/data
+/runs
+runs/
+
+# Independent benchmark and simulation dependencies (benchmark-dependencies.json)
+/third_party/*-eval/
+
+/.venvs/
+
+/third_party/RoboCasa/
+
+/third_party/robosuite/
+
+/.tools/
+
+# Third-party neural network implementation, pinned in model-sources.json
+/third_party/FlashVLA/
+
+# Local packaging artifacts
+/build/
+/*.egg-info/
+
+# Downloaded benchmark/model sources; revisions are recorded in environment/sources/*.json
+/third_party/libero-reference/
+/third_party/liberopro-reference/
+/third_party/openpi-rpent/
+/third_party/rlinf-reference/
+/third_party/rlinf-rpent-robodojo/
+/third_party/robodojo-runtime/
+/third_party/sam3-model/
+/third_party/sam3-source/
+
+# External fine-tuning framework, pinned in environment/sources/finetuning-sources.json
+/third_party/LLaMA-Factory/
+
+# Local service credentials and machine paths
+env.sh

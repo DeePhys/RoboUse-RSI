@@ -1,0 +1,29 @@
+{
+  "benchmark": {
+    "name": "robodojo",
+    "episode": "deposit_coin:0:0"
+  },
+  "agent": {
+    "backend": "api",
+    "policy_family": "icl",
+    "model": "gpt-6-astra"
+  },
+  "context": {
+    "strategy": "icl",
+    "shots": 1
+  },
+  "memory": {
+    "strategy": "full"
+  },
+  "monitor": {
+    "mode": "off",
+    "strategies": []
+  },
+  "intervention": {
+    "enabled": false,
+    "strategies": []
+  },
+  "run": {
+    "gpu": 0
+  }
+}

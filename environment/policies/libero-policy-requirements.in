@@ -1,0 +1,10 @@
+# Clone pinned sources from environment/sources/model-sources.json and environment/sources/libero-reference-sources.json before installing. Python 3.11.
+-e third_party/openpi-rpent/packages/openpi-client
+-e third_party/openpi-rpent
+-e third_party/rlinf-reference
+-e third_party/sam3-model
+torch==2.7.1
+torchvision==0.22.1
+peft==0.17.1
+pycocotools
+decord

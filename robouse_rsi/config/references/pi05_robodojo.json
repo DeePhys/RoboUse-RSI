@@ -1,0 +1,14 @@
+{
+  "model_type": "openpi", "precision": null, "pi05": true,
+  "is_lora": false, "lora_rank": 32, "num_action_chunks": 50,
+  "action_dim": 14, "use_proprio": true, "num_steps": 5, "add_value_head": false,
+  "openpi": {
+    "config_name": "pi05_robodojo_arx_x5", "task": "eval",
+    "model_action_dim": 32, "paligemma_variant": "gemma_2b",
+    "action_expert_variant": "gemma_300m", "max_token_len": 200,
+    "noise_level": 0.5, "train_expert_only": true, "noise_method": "flow_sde",
+    "value_after_vlm": false, "value_vlm_mode": "mean_token", "detach_critic_input": null,
+    "discrete_state_input": true, "torch_compile": false, "num_images_in_input": 3,
+    "action_chunk": 50, "num_steps": 5, "action_env_dim": 14, "add_value_head": false
+  }
+}

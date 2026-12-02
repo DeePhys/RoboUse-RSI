@@ -1,0 +1,83 @@
+method:
+  name: emerge
+services:
+  model:
+    adapter: codex_structured
+    settings:
+      model: gpt-6-astra
+  environment:
+    adapter: attached_benchmark
+    settings: {}
+  policy:
+    adapter: local_policy
+    settings:
+      model: pi05_rlinf
+      benchmark: robodojo
+      model_settings:
+        weights: data/checkpoints/pi05_robodojo_59999_torch
+        device: cuda
+        seed: 0
+        tokenizer: data/tokenizers/paligemma/tokenizer.model
+        checkpoint_layout: interleaved
+      python: .venvs/reference-policy/bin/python
+      port: 19141
+      log: runs/services/rlinf-pi05-reference.log
+      startup_timeout: 600
+bindings:
+  operator:
+    service: model
+    operation: generate
+    profile:
+      effort: xhigh
+      timeout: 360
+  environment:
+    service: environment
+    operations:
+    - reset
+    - observe
+    - execute
+    - episode_done
+    - result
+    - action_schema
+  verifier:
+    service: model
+    operation: generate
+    profile:
+      effort: xhigh
+      timeout: 360
+  vla:
+    service: policy
+    operations:
+    - reset
+    - predict_actions
+agent:
+  role: operator
+  policy:
+    allowed_tools:
+    - policy.run
+    - memory.inspect
+    - plan.read
+    - plan.push
+    - plan.resolve
+    max_calls: 1
+    instructions_file: robouse_rsi/config/prompts/verified_policy.md
+memory:
+  strategy: full
+max_policy_steps: 50
+max_decisions: 20
+max_tool_calls: 20
+emerge:
+  verifier_role: verifier
+  max_recoveries: 1
+experiment:
+  benchmark: robodojo
+  task: general_pickup
+  method: emerge
+  seed: 0
+planning:
+  max_depth: 16
+policies:
+  pi05:
+    role: vla
+    observation_format: robodojo
+    replan_steps: 5

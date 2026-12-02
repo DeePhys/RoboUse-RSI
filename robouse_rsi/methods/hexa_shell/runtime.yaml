@@ -1,0 +1,5 @@
+# Runner 后端配置。工作流见 settings.yaml，算法组件见 components.yaml。
+policy_python: ../../../.venvs/reference-policy/bin/python
+sam3_checkpoint: ../../../data/checkpoints/sam3/sam3.pt
+model_transport: codex
+reasoning_effort: xhigh
