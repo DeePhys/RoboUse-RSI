@@ -1,19 +1,19 @@
 # RoboCasa365 · Composite-Seen
 
-本页收录 16 个厨房任务。方法汇总沿用榜单公布值，逐任务表中的横线表示该方法未公布此项结果。公开记录只给出成功率，各项的成功数和实际计分回合数仍缺失。[榜单数据](../../website/static/benchmark-results.json)
+The leaderboard reports success rates for 16 kitchen tasks. A dash marks a task for which the method has no published result. The public records give percentages only, so the number of successes and scored episodes cannot be recovered from this table. [Leaderboard data](../../website/static/benchmark-results.json)
 
-## 方法汇总
+## Results by method
 
-| 方法 | 榜单成功率 | 有逐项公布值的任务 |
+| Method | Published success rate | Tasks with published results |
 | --- | ---: | ---: |
 | HexaShell | 85.0% | 16 / 16 |
 | Spotter | 45.1% | 14 / 16 |
 | PyRUA-Lean | 41.3% | 16 / 16 |
 | HarnessVLA | 31.8% | 16 / 16 |
 
-## 逐任务成功率
+## Per-task success rates
 
-| 任务 | HexaShell | Spotter | PyRUA-Lean | HarnessVLA |
+| Task | HexaShell | Spotter | PyRUA-Lean | HarnessVLA |
 | --- | ---: | ---: | ---: | ---: |
 | DeliverStraw | 93.3% | 16% | 0% | 20% |
 | GetToastedBread | 83.3% | 0% | 38.5% | 0% |
@@ -32,4 +32,4 @@
 | StoreLeftoversInBowl | 83.3% | 32% | 33.3% | 8% |
 | WashLettuce | 86.7% | 60% | 66.7% | 44% |
 
-要查看一次完整执行，可回放 HarnessVLA 在 seed 12 上调用 OpenWAM、用 925 步完成准备咖啡的过程。复现榜单时请使用 365 版任务、资产和场景划分。[准备咖啡回合](../../website/static/ui/recordings/prepare_coffee/episode.json) · [实验配置](../validated-configurations.md#robocasa365)
+To view a complete execution, replay HarnessVLA's call to OpenWAM on seed 12, which completes the coffee preparation process in 925 steps. When reproducing the leaderboard, use the 365 version of the task, assets, and scenario split. [Coffee preparation episode](../../website/static/ui/recordings/prepare_coffee/episode.json) · [Experiment configuration](../validated-configurations.md#robocasa365)

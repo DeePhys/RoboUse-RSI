@@ -1,134 +1,134 @@
-# 实验记录格式
+# Experiment record format
 
-本指南说明记录结构、写入约定和扩展接口。只想检查一次运行时，可先阅读 [轨迹查看器](../ui/README.md)。
+This guide explains the recording structure, writing conventions, and extended interfaces. For a single-time runtime check, first read [Trajectory Viewer](../ui/README.md).
 
-默认在结果根目录按 `<实验名>/<时间-seed>/` 建立运行目录；可用 `ROBOUSE_RSI_RESULTS_ROOT` 指定根目录，详见[实验命名](NAMING.md)。
+Default to create results directory structure in the root directory as `<experiment_name>/<time-seed>/`; use `ROBOUSE_RSI_RESULTS_ROOT` to specify the root directory, see [Experiment Naming](NAMING.md).
 
-运行中，模型调用、动作和反馈持续写入 JSON，图像等附件独立保存。默认在回合结束后尝试从有效交互导出训练样本。`manifest.json` 记录导出位置或失败原因，查看器始终读取原始交互。[训练格式与导出条件](DATASETS.md)
+During execution, model calls, actions, and feedback are continuously written to JSON, while images and other attachments are saved independently. By default, training samples are attempted to be exported after each episode ends, if valid interactions are available. The `manifest.json` records the export location or failure reason, and the viewer always reads the original interactions. [Training Format and Export Conditions](DATASETS.md)
 
-原始记录保留 IK 拒绝、恢复和框架保持步骤；可复用训练数据按[样本筛选规则](DATASETS.md#原始日志与可复用样本的边界)排除未执行命令及已确认的框架保持动作。模型对话样本来自已记录的请求和回答。
+Original records retain IK rejection, recovery, and frame-holding steps; reusable training data is filtered according to [sample selection rules](DATASETS.md#how-training-samples-are-selected-from-raw-logs) to exclude commands not executed and confirmed frame-holding actions. Model dialogue samples are drawn from recorded requests and responses.
 
-`recording.primary: both` 为默认值；`interactions` 仅保存本页交互布局，`training` 则在校验后只保留训练数据与精简诊断。`debug` 模式不自动生成训练数据。交互文件仍是一次调用一个格式化 JSON，不额外生成 JSONL 或 formatted 副本。
+`recording.primary: both` is the default value; `interactions` only saves the interaction layout for this page, while `training` is retained only after validation, with training data and a simplified diagnostic. In `debug` mode, no training data is generated. Interaction files are still formatted JSON per call, without generating JSONL or formatted copies.
 
-事件契约仍是 `schema_version: "1.0"`；`manifest.json` 中的 `recording.storage: interactions-v1` 标明新的存储布局。按交互对象分为 LLM、Policy、Benchmark 和 Runtime，功能角色独立保存在 `role` 中。
+The event contract remains `schema_version: "1.0"`; the `manifest.json` entry `recording.storage: interactions-v1` indicates the new storage layout. Interactions are categorized into LLM, Policy, Benchmark, and Runtime, with functional roles stored independently in the `role` field.
 
 ```text
 runs/<run_id>/
-├── manifest.json                 # 版本、代码来源、保存模式与 episode 列表
-├── config.yaml                   # 实际配置，凭据脱敏
-├── result.json                   # 整体运行状态、评分与统计
+├── manifest.json                 # Version, code source, recording mode, and episode list
+├── config.yaml                   # Effective configuration with credentials redacted
+├── result.json                   # Overall run status, scores, and statistics
 ├── episodes/<episode_id>/
-│   ├── result.json               # 本次尝试的结果
-│   ├── llm/000001-generate.json        # 一次模型交互的输入、输出及用量
-│   ├── policy/000001-predict_action.json     # 一次策略调用的观测与动作
-│   ├── benchmark/000001-observe.json  # 一次环境调用及返回
-│   └── runtime/000001-episode_started.json   # 未归属调用的运行事件
+│   ├── result.json               # Outcome of this attempt
+│   ├── llm/000001-generate.json        # Inputs, outputs, and usage for one model call
+│   ├── policy/000001-predict_action.json     # Observations and actions for one policy call
+│   ├── benchmark/000001-observe.json  # One environment call and its return value
+│   └── runtime/000001-episode_started.json   # Runtime events outside a service call
 ├── artifacts/
-│   ├── images/                   # 图像，按内容摘要去重
-│   ├── arrays/                   # 无损 NPY 数组
-│   ├── binary/                   # 其他二进制内容
-│   └── code/                     # 源码和差异快照
-├── products/                     # 可发布经验、Skill、配方和训练数据
-├── media/                        # 视频及帧到控制步的对应关系
-├── diagnostics/<episode_id>/     # 失败、中断或未完成时保留的脱敏进程日志
-└── debug/                        # 仅 debug 模式保留原始 SDK / 进程文件
+│   ├── images/                   # Images, deduplicated by content digest
+│   ├── arrays/                   # Lossless NPY arrays
+│   ├── binary/                   # Other binary attachments
+│   └── code/                     # Source code and diff snapshots
+├── products/                     # Publishable experience, skills, recipes, and training data
+├── media/                        # Video and frame-to-control-step mapping
+├── diagnostics/<episode_id>/     # Redacted process logs for failed, interrupted, or incomplete episodes
+└── debug/                        # Temporary SDK and process files retained only in debug mode
 ```
 
-每个 episode 内，四类日志分别按首次记录的顺序编号，文件名为 `000001-操作名.json`。有 `operation_id` 的事件持续合并到同一文件；独立事件也使用“序号＋事件名”。编号代表文件创建顺序，不是完成顺序或机器人控制步；跨类别的全局顺序以事件中的 `sequence` 为准。同一个操作的开始、公开请求、响应、完成等事件不会各存一份完整输入输出。
+Within each episode and log category, files receive names such as `000001-operation.json` in order of creation. Events sharing an `operation_id` are merged into one file. Standalone events also use a sequence number and event name. For ordering across categories, use the event’s `sequence`. File numbers do not indicate completion order or robot control steps. Start, request, response, and completion events share the operation’s input/output record.
 
-## 查看一次交互
+## Inspect a single interaction
 
-直接打开 `episodes/<episode_id>/llm/*.json`。文件顶部是模型输入和输出，末尾的 `events` 记录调用过程及关联事件。
+Open directly the `episodes/<episode_id>/llm/*.json` file. The top part contains the model input and output, while the `events` section at the end records the call process and associated events.
 
-| 字段 | 内容 |
+| Field | Content |
 | --- | --- |
-| `category / operation / role / status` | 交互对象、调用方法、功能角色和状态 |
-| `input` | 本轮输入：`instructions` 是指令，`messages` 是完整有序消息列表；若未报告公开请求，则保存调用输入 |
-| `adapter_input` | 仅当适配器输入与公开请求不同才另存 |
-| `output` | 本轮输出；接口返回多条文字或工具调用时放在 `items` 中 |
-| `usage` | 接口报告的用量；未提供时不虚构计数 |
-| `model / duration_ms / error_type` | 有观测值时保存模型、耗时和错误类型 |
-| `events` | 原始事件的顺序、时间、关联标识及字段绑定 |
+| `category / operation / role / status` | Interaction objects, invocation methods, functional roles, and states |
+| `input` | This round's input: `instructions` is the instruction, `messages` is the ordered list of complete messages; if no public request is reported, save the call input |
+| `adapter_input` | Save only if the adapter input differs from the public request |
+| `output` | This round's output; when the interface returns multiple text strings or multiple tool calls, place them in the `items` field. |
+| `usage` | Interface report usage; if not provided, do not invent counts |
+| `model / duration_ms / error_type` | Save the model, elapsed time, and error type when observations are available |
+| `events` | Original event order, time, association identifier, and field binding |
 
-文本和 JSON 对象直接内联，不截断，不必跳转到哈希命名的文本附件。协议本来是 JSON 字符串时仍保留字符串，包括空白和类型；不同时保存解析后的副本。界面可以在内存中展开其内容。图像和数组等二进制数据保留相对实验根目录的附件引用，移动整个目录后仍可读取。
+Text and JSON objects are embedded directly, without truncation, and no jumps to hash-named text attachments are required. The protocol retains the string form of JSON strings, including whitespace and types; no parsed copies are saved. The interface can expand its content in memory. Binary data such as images and arrays are preserved as relative references to the experiment root directory, allowing access to the files even after moving the entire directory.
 
-相同的调用输入与公开请求、相同的模型响应与返回值，只在文件中存一次；`events[].bindings` 指向同一文件的顶层字段，由统一读取器恢复原事件。这些绑定不需要打开另一个文件。 模型接口原本名为 `input` / `output` 的消息字段在阅读面改名为 `messages` / `items`，避免 `input.input` 和 `output.output`；末尾 `field_aliases` 保存可逆的字段映射，读取器还原原协议，不复制内容，也不改写消息正文或工具参数。不同轮次实际提交的完整上下文仍分别保留，保证每轮文件可独立阅读；图片和数组则跨轮按内容摘要去重。
+Same call input and public request, same model response and return values, are stored only once in the file; `events[].bindings` points to the same top-level field in the file, restored by a unified reader. These bindings do not require opening another file. The model interface originally named `input` / `output` message fields have been renamed to `messages` / `items` to avoid `input.input` and `output.output`; the trailing `field_aliases` store reversible field mappings, allowing the reader to restore the original protocol without copying content, rewriting message body, or modifying tool parameters. The complete context submitted in each round is preserved separately, ensuring each file can be independently read; images and arrays are deduplicated based on content summaries across rounds.
 
-工具执行记录按自身类别保存一次。界面读取时通过调用 ID 将实际回执关联回模型对话，不为展示再复制一份工具日志。原生 SDK 的累计 token 用量保留在其通知事件中，不能当成每次 `next` 的消耗；SDK 内部不可观察的完整上下文不会被伪造。汇总用量以正式调用的 `usage.reported` / `response.received` 等记录为准，同一调用只计一次；`cache` 和 `codex_transport` 中的副本不参与相加。SDK 累计用量按服务与会话取最后一次有效报告，不按通知次数或 `next()` 次数累加。`usage_observations` 表示参与统计的独立调用或累计会话数量。
+Tool execution records are saved once per category. When the interface reads them, it retrieves the actual response by calling the ID to link it back to the model conversation, and does not copy the tool log for display. The native SDK's cumulative token usage is preserved in its notification events and cannot be treated as consumption per each `next()`. The complete internal context of the SDK is not forged. The aggregated usage is based on the official `usage.reported` / `response.received` records, and each call is counted only once. Copies in `cache` and `codex_transport` do not contribute to the sum. The SDK's cumulative usage is based on the last valid report for each service and session, not on the number of notification events or `next()` calls. `usage_observations` represents the number of independent calls or the total number of sessions included in the statistics.
 
-## 写入、读取与历史兼容
+## Read and write current and legacy records
 
-文件采用 UTF-8、两空格缩进和末尾换行。写入在跨进程锁内执行，通过同目录临时文件原子替换；失败时保留之前完整的文件，临时文件不参与读取。序号分配也原子更新。读取实时快照时使用共享锁，避免并发更新导致游标跳过事件；游标只返回新增事件，不重复统计已读调用。
+The file is encoded in UTF-8, uses two-space indentation, and ends with a newline. Writes are executed within a process lock, using atomic replacement of temporary files in the same directory; if the write fails, the original file remains intact, and the temporary file is not used for reading. Sequential numbering is updated atomically. When reading a real-time snapshot, a shared lock is used to prevent concurrent updates from causing cursor skips; the cursor only returns newly added events and does not duplicate already read calls.
 
-调用完成只更新自己的文件；无关调用不重写。实验结束时，尚未返回的调用标记为 `interrupted` 或 `incomplete`，不会假装得到输出。隐藏的 `.recording.lock`、`.recording-sequence`、类别下的 `.recording-index` 和 `.artifact-index.json` / `.artifact.lock` 是内部计数、关联和去重状态，不是另一套日志。附件使用 `image-000001.png`、`array-000001.npy`、`source-000001.txt` 等名称，在各类型目录内按首次保存顺序编号；SHA-256 留在引用元数据中校验与去重，相同内容共用一份文件。
+Calls that complete only update their own files; unrelated calls are not rewritten. At the end of an experiment, calls that have not yet returned are marked as `interrupted` or `incomplete` and are not presented with output. Internal counting, association, and deduplication states such as `.recording.lock`, `.recording-sequence`, `.recording-index`, and `.artifact-index.json` or `.artifact.lock` are not part of the log output. Attachments are named with filenames such as `image-000001.png`, `array-000001.npy`, `source-000001.txt`, and are numbered sequentially within their respective directories based on the first save order. SHA-256 hashes are stored in the reference metadata for validation and deduplication, with identical content sharing a single file.
 
-历史 JSONL 和附件仍兼容读取，不自动修改既有实验。显式附加到历史运行时沿用其 JSONL 布局，但也不再自动生成阅读副本。读取器直接使用历史 JSONL 或当前交互文件，不依赖额外阅读副本。
+Historical JSONL and attachments remain compatible for reading, without automatically modifying existing experiments. Explicitly appending to historical runs preserves their JSONL layout, but no longer generates read copies automatically. The reader directly uses historical JSONL or the current interaction file, without relying on additional read copies.
 
-将已结束实验的日志和附件改为顺序命名：
+Change the log and attachments of completed experiments to sequential naming.
 
 ```bash
-python -m robouse_rsi organize-records runs/<实验名>/<时间-seed>
+python -m robouse_rsi organize-records runs/<experiment-name>/<time-seed>
 ```
 
-命令同步改写日志内的 JSON/YAML 引用及尚未发布的训练导出引用；已发布训练集合是独立快照，不随日志重命名，保留事件 ID、时间、调用内容及 LeRobot Parquet。暂存目录验证后替换，出错时原目录不变；成功后不留下整套实验的重复备份。界面游标会重置以加载新链接。运行中的实验拒绝修改，已更新的实验重复执行不再改动。
+Rewrite JSON/YAML references and unannounced training export references within the command log; published training sets are independent snapshots and do not undergo renaming upon log rewrites, preserving event ID, timestamp, call content, and LeRobot Parquet files. After validation of the temporary directory, replace it; if an error occurs, the original directory remains unchanged. The interface cursor is reset to load the new link. Running experiments are not modified, and previously updated experiments are re-executed without further changes.
 
-旧附件需要分类整理时，可运行：
+To organize and classify old attachments, run:
 
 ```bash
 python -m robouse_rsi organize-artifacts runs/<run_id>
 ```
 
-这是历史附件整理工具，不是新格式转换命令。它验证后替换已结束的实验目录，并在同级 `.artifact-backups/` 保留原目录；运行中的实验拒绝迁移。
+This is a historical attachment organizer, not a new format conversion command. It validates and replaces completed experiment directories, preserving the original directory in the same level under `.artifact-backups/`; running experiments are rejected for migration.
 
-## 使用
+## Usage
 
-Agent 配置以及探索的外层配置可指定：
+Agent configuration and the outer configuration for exploration can be specified:
 
 ```yaml
 recording:
   mode: standard
 ```
 
-- `standard`：保存公开接口的输入输出、实际执行证据和必要附件。临时推理文件位于系统临时目录；正常完成后清理。失败、中断或未完成时，先将 `.log` 进程日志脱敏保存到 `diagnostics/<episode_id>/<workspace>/`，再清理缓存。不同子进程的日志分开保存，避免同名覆盖；不额外复制请求、图片或 SDK JSONL。
-- `replay`：额外保留适配器提供的完整 `execution_trace`，包括逐控制步传感器数据。不会凭空获得仿真器不支持的状态检查点。
-- `debug`：保留完整执行轨迹和原始 SDK / 服务工作目录。
+- `standard`: Save public interface input/output, execution evidence, and necessary attachments. Temporary inference files are stored in the system's temporary directory; they are cleaned up after normal completion. In case of failure, interruption, or incomplete execution, the `.log` process log is first obfuscated and saved to `diagnostics/<episode_id>/<workspace>/`, followed by clearing the cache. Logs for different subprocesses are saved separately to avoid name conflicts; no additional copies of requests, images, or SDK JSONL are made.
+- `replay`: Preserves the complete `execution_trace` provided by the adapter, including sensor data from each control step. Does not acquire state checkpoints that the simulator does not support.
+- `debug`: Preserve the complete execution trace and the original SDK/service working directory.
 
-ICL 与专项评测入口可使用 `ROBOUSE_RSI_RECORDING_MODE=standard|replay|debug`。原始 benchmark 自己产生的原生结果或视频可能位于其所属目录，不能把这些文件误当成统一结果。Benchmark 验证/资源准备的诊断报告不属于任务评测结果。
+ICL and specialized evaluation access can use `ROBOUSE_RSI_RECORDING_MODE=standard|replay|debug`. Original benchmark-generated native results or videos may reside in their respective directories and should not be mistaken for unified results. Diagnostic reports generated during benchmark validation or resource preparation are not part of the task evaluation results.
 
-当前接入：通用 Agent、RoboDojo Agent 宿主、探索外循环、原生窗口监督、ICL 启动与日志、直接策略评测 CLI，以及 RoboCasa / tracked / targeted / branching 的专项评测 CLI。独立 Python `EpisodeRunner` 可注入 `recorder`；纯算法评测函数仍允许不启用记录器。旧成对 shell 实验驱动的批次管理与原生第三方文件仍保留其工具协议。
+Current access: General Agent, RoboDojo Agent host, exploration outer loop, native window supervision, ICL startup and logging, direct policy evaluation CLI, and specialized CLI for RoboCasa / tracked / targeted / branching evaluation. An independent Python `EpisodeRunner` can inject a `recorder`; pure algorithm evaluation functions still allow disabling the recorder. Legacy paired shell experiments' batch management and native third-party file access remain with their respective tool protocols.
 
-## 事件与关联
+## Events and relationships
 
-四类日志共享 `core.recording.ExperimentEvent`：
+Four log types share `core.recording.ExperimentEvent`:
 
-| 字段 | 意义 |
+| Field | meaning |
 | --- | --- |
-| `schema_version / run_id / episode_id` | 格式版本、运行与一次尝试 |
-| `event_id / sequence / timestamp` | 唯一事件、全局写入顺序、UTC 时间 |
-| `category / event / role` | 交互对象、事件类型、功能角色 |
-| `operation_id / parent_operation_id` | 同一次操作的开始/完成/失败，以及上级操作 |
-| `links` | 扩展关联，如观测和记忆选择引用 |
-| `data` | 各事件特有字段 |
+| `schema_version / run_id / episode_id` | Format version, run, and one attempt |
+| `event_id / sequence / timestamp` | Unique event, global write order, UTC time |
+| `category / event / role` | Interaction objects, event types, functional roles |
+| `operation_id / parent_operation_id` | The start, completion, or failure of the same operation, as well as higher-level operations |
+| `links` | Extended association, such as observation and memory selection references |
+| `data` | Each event-specific field |
 
-`call.started` 在调用前落盘，`call.completed` 或 `call.failed` 在返回后落盘。统一事件 API 仍使用 `input_ref / output_ref` 字段名；新记录返回内联值，图片等二进制内容才使用附件引用。服务调用还保存服务名、模型配置、会话与调用参数。查看流式 SDK 请求时，请按记录中的可见性标记区分适配器输入和 SDK 公开的模型请求。
+`call.started` is written before invocation and `call.completed` or `call.failed` on return. The event API retains the `input_ref / output_ref` field names. New records inline values and use attachments for binary data such as images. Service calls also record the service name, model configuration, session, and arguments. For streaming SDKs, use the visibility marker to distinguish adapter inputs from requests exposed by the SDK.
 
-通过 `request.submitted` 保存 Chat HTTP、Structured Chat 和 Codex CLI 实际公开提交的输入。原生工具会话保存初始输入、逐次工具反馈和 SDK 公开的完成事件。ICL 保留其完整有序请求和实际动作回执，图片去重、文本完整内联；gap 不会删除底层的执行证据。ICL 启动器捕获异常时还会记录 `runtime/experiment.failed`，包含脱敏后的异常信息、堆栈和子进程返回码。
+Save the actual input submitted via Chat HTTP, Structured Chat, and Codex CLI to `request.submitted`. Native tool sessions save the initial input, successive tool feedback, and SDK-reported completion events. ICL preserves the complete ordered request sequence and actual action receipts, with image deduplication and text fully inline; gap does not delete underlying execution evidence. When ICL's launcher captures an exception, it also records `runtime/experiment.failed`, containing sanitized exception information, stack traces, and subprocess return codes.
 
-`sequence` 是日志写入顺序，不是仿真步号。异步筛查结果保留被审查窗口，返回时间不能代替观测时间。`next` 等 SDK 服务调用次数也不等于服务内部推理轮数；用量仅统计可观察的数据，不把未知费用记为零。
+`sequence` gives log write order. To locate an asynchronous screening result, use the window that was reviewed. SDK calls such as `next` can involve multiple internal inference rounds. Usage fields cover observable activity only; an unknown cost remains unknown.
 
-## 结果
+## Results
 
-结果统一包含：
+Results are uniformly included:
 
-- `execution`：运行状态与原因，例如 `completed / error / interrupted / budget_exhausted`。
-- `task`：原生任务判定、来源和详情。没有评分时 `success: null`。`score` 保留显式分数，或从规范 `EpisodeResult.metrics.episode_score` 映射，不根据成功标志伪造分数。
-- `metrics`：可观察的调用次数、失败调用数、控制步数、用量，以及方法专属指标。
+- `execution`: Execution status and reason, such as `completed / error / interrupted / budget_exhausted`.
+- `task`: Native task evaluation, source, and details. When no score is provided, `success: null`. The `score` is preserved as an explicit score, or mapped from the specification `EpisodeResult.metrics.episode_score`, without fabricating a score based on success flags.
+- `metrics`: observed call count, failed call count, control steps, usage, and method-specific metrics.
 
-Agent 自己宣称完成不能代替 benchmark 评分。整个实验的 `task.success` 是 `any_success` 聚合；评测比较应同时使用 `scored_episodes / successful_episodes`，不能把多次尝试中成功一次当作单次成功率。
+An agent's self-reported completion does not replace benchmark scoring. The entire experiment's `task.success` is aggregated as `any_success`; comparisons should use `scored_episodes / successful_episodes`, and should not treat a single success in multiple trials as a single success rate.
 
-经验发布需要的 audit / recipe 文件保存在 `products/<episode_id>/`。配方附带可独立发布的数组附件；这是可移植产物，不是每轮重复的 memory 快照。
+Experience releases require audit / recipe files to be saved in `products/<episode_id>/`. The recipe includes an independent array attachment for publication; this is a portable product, not a repeated memory snapshot per episode.
 
-## 查看与扩展
+## View and extend recordings
 
 ```bash
 python -m robouse_rsi ui runs/<run_id>
@@ -137,9 +137,9 @@ python -m robouse_rsi analysis summarize runs/<run_id>
 python -m robouse_rsi analysis visualize runs/<run_id>
 ```
 
-`ui` 启动[实时实验界面](../ui/README.md)，自动增量读取四类日志，支持角色筛选、输入输出展开、图片和已保存视频查看。它直接读取原始记录，无需先运行 `visualize`。
+`ui` opens the [live trajectory viewer](../ui/README.md). It incrementally reads all four log categories and provides role filters, expandable inputs and outputs, and access to recorded images and videos. It reads raw records directly and can run before `visualize`.
 
-新版 `visualize` 用于离线导出 `visualization/timeline.json`，包含事件索引、结果和视频路径。旧 ICL 目录仍使用原来的视频与轨迹可视化。
+The new `visualize` command is used for offline export of `visualization/timeline.json`, which includes event indices, results, and video paths. The old ICL directory still uses the original video and trajectory visualization.
 
 ```python
 from robouse_rsi.evaluation.records.experiments import events, resolve_artifact
@@ -149,14 +149,14 @@ request = next(row for row in rows if row["event"] == "call.started")
 original_input = resolve_artifact("runs/<run_id>", request["data"]["input_ref"])
 ```
 
-`ExperimentRecorder.close()` 在提取训练数据前统一生成机器人侧多相机预览，与 ICL、末端规划或监督等方法无关。优先读取 benchmark 的 `robot.transition`，使用实际控制频率，将初始观测、每个控制后的观测及结束帧按控制步去重后拼接；只有缺少逐步记录时才退回稀疏 `observe` 记录。`media/<episode_id>/frames.json` 保存相机顺序、帧到控制步、来源事件和时间基准，manifest 的 `media` 声明展示入口。RoboDojo 固定按头部、左腕、右腕排列。相机配置或控制频率在轨迹中改变会明确报错，不静默拼接不一致数据。
+`ExperimentRecorder.close()` generates a unified robot-side preview of multiple cameras before extracting training data, independent of ICL, end-effector planning, or supervised methods. It prioritizes reading the `robot.transition` from the benchmark, using the actual control frequency, and concatenates initial observations, observations after each control step, and the final frame, deduplicated by control steps. Only when no step-by-step recording is available does it fall back to sparse `observe` records. The file `media/<episode_id>/frames.json` stores camera order, frame-to-control-step mapping, source events, and time baseline. The manifest's `media` declaration serves as the entry point for displaying the media. RoboDojo consistently arranges the robot in the order of head, left wrist, and right wrist. Any changes to camera configuration or control frequency in the trajectory will explicitly trigger an error, with no silent merging of inconsistent data.
 
-UI 默认播放同一轨迹的拼接预览；LeRobot v3 训练数据仍保存独立的原始相机流、机器人状态和实际动作。不同方法共用记录结构，但关节目标与末端目标等不同动作空间仍通过 `action_schema` 如实区分。观测缺步时保留实际步号，不插值补帧；视频不包含模型推理的墙钟等待时间。视频编码依赖 `imageio-ffmpeg`，包含在 runtime 安装项中。
+UI defaults to a concatenated preview of the same trajectory; LeRobot v3 training data still preserves independent raw camera streams, robot states, and actual actions. Different methods share a common recording structure, but joint targets and end-effector targets for different actions are still explicitly distinguished via `action_schema`. When observations are missing steps, the actual step number is retained without interpolation or frame filling; video does not include wall-clock waiting time due to model inference, and video encoding relies on `imageio-ffmpeg`, which is included in the runtime installation.
 
-读取器检查附件路径和摘要。`events(..., resolve=True)` 可展开附件，但大图像/数组会占用内存；界面应按需加载。
+Reader checks attachment path and summary. The `events(..., resolve=True)` method can expand attachments, but large images/arrays may consume memory; the interface should load attachments on-demand.
 
-事件与文件契约在 [core/recording/](../core/recording/)；写入在 `runtime/recording/writer.py` / `runtime/recording/interactions.py`；统一读取在 `evaluation/records/interaction_records.py`，离线分析与实时界面均复用它。历史附件整理在 `runtime/recording/artifact_migration.py`。接入层用 `core.recording.record_evidence()` 报告公开请求和响应，不直接创建实验目录。新增算法继续通过运行层记录，不需要各自再设计日志格式。
+Events and file contracts are in [core/recording/](../core/recording/); writing occurs in `runtime/recording/writer.py` and `runtime/recording/interactions.py`; unified reading is in `evaluation/records/interaction_records.py`, and both offline analysis and real-time interface reuse it. Historical artifact organization is handled by `runtime/recording/artifact_migration.py`. The integration layer reports public requests and responses via `core.recording.record_evidence()`, without directly creating experiment directories. New algorithms continue to be recorded through the runtime layer, requiring no separate design of logging formats.
 
-日志写入与后处理的实现：`runtime/recording/writer.py` 管写入生命周期，`artifacts.py` 管附件，`interactions.py` 管单轮交互，`finalize.py` 在结束后协调媒体与训练导出。纯原子 JSON 写入和敏感字段脱敏位于 `utils/io/json.py`、`utils/redaction.py`，媒体与数据集模块无需反向依赖记录器。
+Logging, recording, and post-processing implementation: `runtime/recording/writer.py` handles the write lifecycle, `artifacts.py` manages attachments, `interactions.py` handles single-turn interactions, and `finalize.py` coordinates media and training export after completion. Atomic JSON writing and sensitive field obfuscation are located in `utils/io/json.py` and `utils/redaction.py`, while media and dataset modules do not require reverse dependencies on the recorder.
 
-正常导出只接受当前训练格式，不再自动升级已经导出的旧格式。格式不受支持时保留原始日志和数据并报告错误；当前格式重复终结仍为幂等操作。
+The exporter accepts the current training format. If an older export is unsupported, it reports an error and preserves the source records and data. Finalizing the same supported export again is idempotent.

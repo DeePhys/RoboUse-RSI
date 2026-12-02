@@ -1,32 +1,32 @@
-# RoboUse-RSI 代码架构
+# RoboUse-RSI architecture
 
-一个方法由工作流、运行器和组件共同实现。工作流决定何时决策、验证、恢复或结束。Runner 按执行协议分派调用，组件完成具体计算，通过服务与适配器连接模型、策略或机器人环境。
+A method is implemented by a workflow, runner, and components. The workflow determines when decisions, validations, recoveries, or terminations occur. The runner dispatches calls according to the execution protocol, while components perform specific computations and connect to the model, strategy, or robot environment via services and adapters.
 
 ```text
 Workflow ↔ Runner ↔ Components ↔ Services and Adapters
 ```
 
-| 层 | 接口和职责 | 代码入口 |
+| Layer | Interfaces and Responsibilities | Code entry points |
 | --- | --- | --- |
-| Workflow | `run(context)` 决定操作顺序、分支和阶段切换 | [工作流与编排](orchestration/README.md) |
-| Runner | 为工作流提供运行上下文，准备输入，约束调用预算，处理取消、执行回执和运行记录 | [AgentRunner](runtime/runners/agent.py) · [执行系统](execution/README.md) |
-| Components | 组装上下文、作出决策、执行动作、验证结果、提炼知识 | [方法与扩展接口](methods/README.md) |
-| Services and Adapters | 管理服务连接及资源生命周期，将组件请求转换为模型、策略和环境的协议 | [共享运行设施](runtime/README.md) · [外部接入](integrations/README.md) |
+| Workflow | `run(context)` determines the order of operations, branches, and stage transitions. | [Workflows and Orchestration](orchestration/README.md) |
+| Runner | Provide runtime context for workflows, prepare input data, constrain call budget, handle cancellation, process execution receipts, and manage run records | [AgentRunner](runtime/runners/agent.py) · [Execution System](execution/README.md) |
+| Components | Assemble context, make decisions, execute actions, verify results, and extract knowledge | [Methods and Extension Interfaces](methods/README.md) |
+| Services and Adapters | Manage service connections and resource lifecycles, converting component requests into protocols for models, policies, and environments | [Runtime services](runtime/README.md) · [External integrations](integrations/README.md) |
 
-**启动时**，装配层按 `settings.yaml` 的工作流与职责绑定装配 `components.yaml` 中的组件，加载所选 Runner 的 `runtime.yaml`，准备对应的执行环境。**运行时**，工作流根据组件返回的实际结果继续推进。模型和环境 I/O 由相应组件发起，实验记录、资源创建和清理由运行设施负责。[方法启动入口](runtime/launch/method.py) · [记录格式](runtime/RECORDING.md)
+**At startup**, the framework reads the workflow and role bindings from `settings.yaml`, assembles the components declared in `components.yaml`, and loads the selected runner’s `runtime.yaml` to prepare its environment. **During execution**, the workflow advances based on component results. Individual components initiate model and environment I/O; the runtime manages resources, cleanup, and recording. [Method launcher](runtime/launch/method.py) · [Record format](runtime/RECORDING.md)
 
-## 组件边界
+## Component responsibilities
 
-| 研究者要改变什么 | 修改位置 | 边界 |
+| The researcher needs to modify what? | Modify position | Boundary |
 | --- | --- | --- |
-| 决策循环、计划恢复、监督接管、探索和测试 | [Orchestration](orchestration/README.md) | 验证组件给出判断，工作流决定下一步 |
-| 本轮可见的历史、示范和知识 | [Context](context/README.md) | 历史选择和上下文组装保留原始记录 |
-| 动作块、代码会话、Skill 或策略调用 | [Execution](execution/README.md) | 执行回执记录实际动作和错误，任务成功由基准评分 |
-| 风险检测、目标验证和对照指标 | [Evaluation](evaluation/README.md) | 区分在线判断与离线实验统计 |
-| 从经历中提炼、修订知识 | [Learning](learning/README.md) | Learning 提炼新知识，Context 管理知识的保存、发布和读取 |
+| Decision loop, plan recovery, supervision takeover, exploration, and testing | [Orchestration](orchestration/README.md) | The validation component makes a decision, and the workflow determines the next step. |
+| This round's visible history, demonstration, and knowledge | [Context](context/README.md) | Historical selection and context assembly preserve the original records. |
+| Action blocks, code sessions, Skill, or policy calls | [Execution](execution/README.md) | Execution receipts record actual actions and errors, with task success judged by benchmark score |
+| Risk detection, target verification, and reference metrics | [Evaluation](evaluation/README.md) | Separate online decisions from offline experiment statistics |
+| Extract, refine, and update knowledge from experience | [Learning](learning/README.md) | Learning: Acquire and refine new knowledge, Context: Manage the storage, dissemination, and retrieval of knowledge |
 
-组件可由程序或模型实现，同一实例可以承担多个职责。例如，RoboICL 的 `policy` 同时绑定 `orchestration` 和 `execution`，一次模型调用即可产生控制动作，`history` 独立选择历史。通用 Agent、动作对话、代码会话与并行监督各有运行协议，组件的输入、返回值和资源所有权必须与所选协议相符。[RoboICL 配置](methods/robo_icl/settings.yaml) · [工作上下文](context/assembly/README.md)
+Components can be implemented by programs or models, and a single instance can fulfill multiple roles. For example, in RoboICL, the `policy` simultaneously binds `orchestration` and `execution`, generating control actions with a single model call, while the `history` independently selects historical data. General agents, action dialogues, code conversations, and parallel supervision each have their own execution protocols. The inputs, return values, and resource ownership of components must align with the selected protocol. [RoboICL Configuration](methods/robo_icl/settings.yaml) · [Working Context](context/assembly/README.md)
 
-## 新能力放在哪里
+## Where to implement a new capability
 
-方法专用算法与提示词放在 `methods/<name>/`，可复用算法归入对应子系统。机器人几何、感知和运动控制属于 `robotics/`。外部模型或基准的协议转换属于 `integrations/`。UI 从实验记录读取事件、附件和结果，支持独立回放。[方法开发](methods/README.md) · [机器人能力](robotics/README.md) · [轨迹查看器](ui/README.md) · [架构约束测试](../tests/test_architecture.py)
+Methods-specific algorithms and prompts are placed in `methods/<name>/`, with reusable algorithms grouped under corresponding sub-systems. Robot geometry, perception, and motion control belong to `robotics/`. Protocol conversion for external models or benchmarks is handled in `integrations/`. The UI reads events, attachments, and results from experiment logs and supports independent replay. [Method Development](methods/README.md) · [Robot Capabilities](robotics/README.md) · [Trajectory Viewer](ui/README.md) · [Architecture Constraint Testing](../tests/test_architecture.py)

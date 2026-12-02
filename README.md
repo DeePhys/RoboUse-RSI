@@ -1,10 +1,10 @@
 <h1 align="center">RoboUse-RSI</h1>
 
 <p align="center">
-  <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-6A46A5?logo=readthedocs&logoColor=white" alt="Documentation"></a>
-  <a><img src="https://img.shields.io/badge/Hugging_Face-777777" alt="Hugging Face (not yet available)" title="Hugging Face (not yet available)"></a>
-  <a><img src="https://img.shields.io/badge/ModelScope-777777" alt="ModelScope (not yet available)" title="ModelScope (not yet available)"></a>
-  <a><img src="https://img.shields.io/badge/arXiv-777777" alt="arXiv (not yet available)" title="arXiv (not yet available)"></a>
+  <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-8A2BE2?logo=readthedocs&amp;logoColor=white" alt="Documentation"></a>
+  <a><img src="https://img.shields.io/badge/Hugging_Face-yellow?logo=huggingface&amp;logoColor=white" alt="Hugging Face (not yet available)" title="Hugging Face (not yet available)"></a>
+  <a><img src="https://img.shields.io/badge/ModelScope-4D6BFE" alt="ModelScope (not yet available)" title="ModelScope (not yet available)"></a>
+  <a><img src="https://img.shields.io/badge/arXiv-Coming_Soon-lightgrey?labelColor=B31B1B&amp;logo=arxiv&amp;logoColor=white" alt="arXiv (Coming Soon)" title="arXiv (Coming Soon)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 license"></a>
 </p>
 
@@ -18,7 +18,7 @@ RoboUse-RSI is an open-source framework for studying how robot agents improve th
 
 ## Quick Start
 
-Run a zero-shot RoboICL episode on RoboDojo’s block-alignment task. From the repository root, use a Linux machine with an Isaac Sim 5.1-compatible NVIDIA RTX GPU, Python 3.10+, uv, and a signed-in Codex CLI. Follow the setup guide for the simulator license and asset requirements. [Setup guide](docs/quickstart.md#运行第一个回合)
+Run a zero-shot RoboICL episode on RoboDojo’s block-alignment task. From the repository root, use a Linux machine with an Isaac Sim 5.1-compatible NVIDIA RTX GPU, Python 3.10+, uv, and a signed-in Codex CLI. Follow the setup guide for the simulator license and asset requirements. [Setup guide](docs/quickstart.md#run-your-first-episode)
 
 ```bash
 python3 -m venv .venv
@@ -30,7 +30,7 @@ python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickst
 python -m robouse_rsi ui ./runs/quickstart
 ```
 
-The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect the observations, actions, and native task score. To explore a recorded episode with Python alone, follow the [replay walkthrough](docs/quickstart.md#回放一次实验).
+The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect the observations, actions, and native task score. To explore a recorded episode with Python alone, follow the [replay walkthrough](docs/quickstart.md#replay-a-recorded-episode).
 
 ## What's New
 

@@ -1,33 +1,33 @@
-# 环境安装
+# Environment setup
 
-从仓库根目录执行下列命令。回放随库实验只需 Python 3，启动命令见[快速开始](../docs/quickstart.md#回放一次实验)。运行机器人任务时，按所选策略和仿真器准备对应环境。
+Run the installation commands from the repository root. Replaying a bundled episode requires only Python 3. To run a robot task, install the simulator and policy for your experiment. [Replay a recorded episode](../docs/quickstart.md#replay-a-recorded-episode)
 
-首次搭建时，先按快速开始安装基础 Python 包，再选择实验需要的组件。例如：
+First, install the basic Python packages using the quick start guide, then select the components required for your experiment. For example:
 
 ```bash
 bash environment/install.sh --env robodojo
 bash environment/install.sh --env robocasa --policy openwam
 ```
 
-可选基准为 `robodojo`、`robotwin`、`robocasa` 和 `libero-pro`。单独安装策略可运行 `bash environment/install.sh --policy openwam`，默认服务解释器为 `.venvs/openwam/bin/python`。安装使用上游推荐的 CUDA 12.8 PyTorch 轮子，需要兼容的 NVIDIA 驱动和 C 编译器。已有可运行 RoboUse-RSI 服务的 OpenWAM 环境可加 `--openwam-python /path/to/bin/python` 校验并复用，在实验配置中将策略服务解释器设为同一路径。按需在模型配置中用 `openwam_root` 指定包含 `configs/deploy.yaml` 的源码目录。基准和策略分别安装，运行时还需选用与该基准动作空间匹配的适配器和权重。
+Optional benchmarks are `robodojo`, `robotwin`, `robocasa`, and `libero-pro`. The standalone policy installation can be run with `bash environment/install.sh --policy openwam`, with the default service interpreter set to `.venvs/openwam/bin/python`. The installation uses the upstream-recommended CUDA 12.8 PyTorch wheel, requiring compatible NVIDIA drivers and C compiler. An OpenWAM environment with a running RoboUse-RSI service can be verified and reused by adding `--openwam-python /path/to/bin/python` to the installation command, and in the experiment configuration, set the policy service interpreter to the same path. In model configuration, use `openwam_root` to specify the source directory containing `configs/deploy.yaml`. Benchmarks and policies are installed separately, and during runtime, an adapter and weights matching the action space of the specified benchmark must be selected.
 
-只准备源码可加 `--sources-only`。安装器按清单中的 commit 获取源码，优先复用 `third_party/` 下的同版本 checkout（包括指向已有 checkout 的目录软链接）。遇到版本不符会报告差异并保留原目录。RoboDojo 的嵌套依赖按上游固定版本初始化。以下是各组件的安装入口。
+Add `--sources-only` to fetch source code without installing dependencies. The installer checks out the commits listed in the manifest and reuses matching checkouts under `third_party/`, including symbolic links. It reports revision mismatches and preserves the existing checkout. RoboDojo’s nested dependencies use the revisions pinned upstream.
 
-| 用途 | 安装入口 | 默认环境 |
+| Purpose | Installation Entry | Default Environment |
 | --- | --- | --- |
-| 控制器与 Pi0.5、OpenWAM 模型组件 | `bash environment/install-unified.sh` | `.venv`，Python 3.12 |
-| RoboDojo 刚体与布料仿真 | `bash environment/install.sh --env robodojo` | `.venvs/robodojo`，Python 3.11 / Isaac Sim 5.1 |
-| RoboTwin 仿真 | `bash environment/install.sh --env robotwin` | `.venvs/robotwin`，Python 3.10，编译 cuRobo 需要 CUDA 12.1 的 nvcc |
-| RoboCasa v0.2 仿真 | `bash environment/install.sh --env robocasa` | `.venvs/robocasa`，Python 3.10，需配套 v0.2 资产 |
-| LIBERO-PRO 仿真与参考策略 | [安装与启动](../docs/libero-pro.md) | `.venvs/libero-pro` 与 `.venvs/libero-policy` |
-| 独立 Pi0.5 策略服务 | `bash environment/install-pi05.sh` | `.venvs/pi05`，复用已安装的控制器环境，需先准备 FlashVLA 源码 |
-| RoboScope 推理通信 | `bash environment/setup-roboscope.sh <虚拟环境的 Python 路径>` | 安装到已有的虚拟环境，默认使用 `.venv` |
+| Controller and Pi0.5, OpenWAM Component Models | `bash environment/install-unified.sh` | `.venv`, Python 3.12 |
+| RoboDojo Rigid Body and Fabric Simulation | `bash environment/install.sh --env robodojo` | `.venvs/robodojo`, Python 3.11 / Isaac Sim 5.1 |
+| RoboTwin Simulation | `bash environment/install.sh --env robotwin` | `.venvs/robotwin`, Python 3.10, cuRobo compilation requires CUDA 12.1 nvcc |
+| RoboCasa v0.2 Simulation | `bash environment/install.sh --env robocasa` | `.venvs/robocasa`, Python 3.10, requires v0.2 assets |
+| LIBERO-PRO Simulation and Reference Strategy | [Installation and Startup](../docs/libero-pro.md) | `.venvs/libero-pro` and `.venvs/libero-policy` |
+| Standalone Pi0.5 policy service | `bash environment/install-pi05.sh` | `.venvs/pi05`. Reuses the installed controller environment and requires the FlashVLA source checkout. |
+| RoboScope inference transport | `bash environment/setup-roboscope.sh /path/to/venv/bin/python` | Installs into an existing environment. Defaults to `.venv`. |
 
-模型权重和任务资产单独准备，可通过 `ROBOUSE_RSI_ASSETS` 指定资产根目录。模型服务配置见[原生工具与策略服务](../docs/native-tool-setup.md)。
+Model weights and task assets are prepared separately, and can be specified via the `ROBOUSE_RSI_ASSETS` environment variable to point to the root directory of assets. Configuration for model services is detailed in [Native Tools and Policy Services](../docs/native-tool-setup.md).
 
-## 检查 RoboDojo 安装
+## Check the RoboDojo installation
 
-以下命令分别检查固定版本源码、模型组件和仿真相机。后两项需要对应环境和 GPU。
+The following commands check the pinned source revision, model components, and simulation machine. The latter two require corresponding environment and GPU.
 
 ```bash
 python3 environment/setup-benchmarks.py
@@ -35,23 +35,23 @@ python3 environment/setup-benchmarks.py
 .venvs/robodojo/bin/python environment/controller/smoke-unified.py sim
 ```
 
-模型检查使用小型随机初始化模型和 OpenWAM 组件。仿真检查覆盖 reset、step、render 和 RGB 相机。运行完整任务还需准备场景资产并接受 NVIDIA 许可。
+Model checking uses a small random-initialized model and the OpenWAM component. Simulation checking covers reset, step, render, and RGB cameras. Running the full task also requires preparing scene assets and accepting NVIDIA licensing.
 
-控制器和仿真器各用自己的解释器。已有兼容的仿真环境可通过 `--sim-python` 或 `ROBOUSE_RSI_SIM_PYTHON` 指定。布料专用安装入口 `install-robodojo-cloth.sh` 默认写入 `.venvs/robodojo-cloth`，已有标准 RoboDojo 环境也可运行布料任务。
+The controller and simulator use separate interpreters. A compatible simulation environment can be specified via `--sim-python` or `ROBOUSE_RSI_SIM_PYTHON`. The fabric-specific installation entry `install-robodojo-cloth.sh` defaults to writing to `.venvs/robodojo-cloth`, and existing standard RoboDojo environments can also run fabric tasks.
 
-## 目录索引
+## Directory reference
 
-| 目录 | 内容 |
+| Table of Contents | Content |
 | --- | --- |
-| [controller/](controller/) | 共享控制器依赖、原生规划器依赖及模型和仿真检查脚本 |
-| [benchmarks/](benchmarks/) | 各仿真器的依赖、版本快照和 RoboTwin 兼容脚本 |
-| [policies/](policies/) | Pi0.5、LIBERO 和其他参考策略服务的依赖 |
-| [training/](training/) | [训练数据写入](../robouse_rsi/runtime/DATASETS.md)、[LoRA 微调与验证](../docs/finetuning.md)所需的依赖和检查脚本 |
-| [sources/](sources/) | 模型、基准和微调框架的上游来源及固定版本 |
-| [migrations/](migrations/) | 旧版 RoboDojo 和 IsaacLab 补丁与恢复工具 |
+| [controller/](controller/) | Shared controller dependencies, native planner dependencies, and model and simulation check scripts |
+| [benchmarks/](benchmarks/) | Dependencies, version snapshots, and RoboTwin compatibility scripts for each simulator |
+| [policies/](policies/) | Dependencies of Pi0.5, LIBERO, and other reference policy services |
+| [training/](training/) | Dependencies and checks for [training data export](../robouse_rsi/runtime/DATASETS.md) and [LoRA fine-tuning and evaluation](../docs/finetuning.md) |
+| [sources/](sources/) | Model, benchmark, and fine-tuning framework upstream sources and fixed versions |
+| [migrations/](migrations/) | Legacy RoboDojo and IsaacLab Patch and Recovery Tools |
 
-仿真器的解释器和软件版本在 [benchmark-runtimes.json](benchmarks/benchmark-runtimes.json) 中设置，上游源码校验使用 [benchmark-dependencies.json](sources/benchmark-dependencies.json)。监督启动脚本从本机的 `environment/env.sh` 加载服务环境变量，该文件由使用者维护并排除在版本控制和分发包之外。
+The simulator's interpreter and software version are configured in [benchmark-runtimes.json](benchmarks/benchmark-runtimes.json), while upstream source code validation uses [benchmark-dependencies.json](sources/benchmark-dependencies.json). The supervision startup script loads service environment variables from the local `environment/env.sh` file, which is maintained by the user and excluded from version control and distribution packages.
 
-维护依赖时，修改对应的 `*-requirements.in`。提供 `*-overrides.txt` 的环境应带上该约束重新生成 `*-resolved.txt`，安装脚本使用解析后的快照恢复环境。
+When maintaining dependencies, modify the corresponding `*-requirements.in`. The environment with `*-overrides.txt` should include the constraint and regenerate `*-resolved.txt`. The installation script uses the parsed snapshot to restore the environment.
 
-首次准备 RoboDojo 源码或升级旧 checkout 时，运行 `python3 environment/setup-benchmarks.py --prepare`。它会获取固定版本的 RoboDojo 源码和嵌套依赖、反向移除已知历史补丁，遇到冲突时停止。省略 `--prepare` 即可只读检查。
+First, run `python3 environment/setup-benchmarks.py --prepare` to obtain a fixed version of RoboDojo source code and nested dependencies, and remove known historical patches in reverse order. If conflicts occur, the process will stop. Skipping `--prepare` will only perform a read check.

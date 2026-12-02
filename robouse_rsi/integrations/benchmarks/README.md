@@ -1,78 +1,78 @@
-# 原生 benchmark 适配
+# Native benchmark adapters
 
-本模块把 RoboCasa、RoboDojo、RoboTwin、LIBERO 和 LIBERO-PRO 的原生环境接入 RoboUse-RSI，提供观测、物理控制和原生评测结果。
+This module integrates the native environments of RoboCasa, RoboDojo, RoboTwin, LIBERO, and LIBERO-PRO into RoboUse-RSI, providing observation, physical control, and native evaluation results.
 
-| 位置 | 职责 |
+| Position | Responsibilities |
 | --- | --- |
-| [config/benchmarks.py](../../config/benchmarks.py) | 每个基准的工厂、codec、依赖路径和可选工具 |
-| `loading.py` | 创建原生环境，选择适配器；第三方依赖延迟加载 |
-| `robodojo/` | 原生环境工厂、逐步执行接口、材质资源检查和 RoboDojo 专属运动适配 |
-| `service.py` | 将 BenchmarkSession 暴露为带操作白名单的服务适配器 |
-| `references/robodojo/` | RoboDojo 示范来源读取、校验和输入转换；不选择在线历史 |
-| `protocol.py` | `BenchmarkSession` 实现 core 的环境协议，统一生命周期、线程约束与显式原生观测访问 |
-| `codecs/` | 适配各环境的 reset、observe、execute、终止条件和 result；输出共同 Observation/ExecutionReceipt/EpisodeResult |
-| `observations/` | 原生图像、状态、深度、像素反投影；特权物体信息供评测与记录使用 |
-| `control/` | 关节/末端动作转换、IK、伺服、夹爪与底盘控制；不拥有完整恢复计划和策略续跑 |
-| `state/` | 捕获与恢复物理状态及原生评测计数，避免恢复物理场景却保留未来评分 |
-| `rendering/`、`camera_*.py` | 渲染、标定、黑帧检查及渲染上下文修复 |
-| `dependencies.py`、`sim_imports/` | 原生依赖位置、完整性校验和第三方导入兼容 |
+| [config/benchmarks.py](../../config/benchmarks.py) | Each benchmark's factory, codec, dependency path, and optional tools |
+| `loading.py` | Create a native environment, select an adapter; third-party dependencies deferred loading |
+| `robodojo/` | Native environment factory, step-by-step execution interface, material and resource validation, and RoboDojo-specific motion adaptation |
+| `service.py` | Expose BenchmarkSession as a service adapter with an operation whitelist |
+| `references/robodojo/` | RoboDojo demonstration source reading, validation, and input conversion; not selecting online history |
+| `protocol.py` | `BenchmarkSession` implements the core environment protocol, unifying lifecycle management, thread constraints, and explicit native observation access. |
+| `codecs/` | Support reset, observe, execute, termination conditions, and result adaptation across various environments; output common Observation/ExecutionReceipt/EpisodeResult |
+| `observations/` | Native image, state, depth, pixel inverse projection; privileged object information for evaluation and recording purposes |
+| `control/` | Convert joint and end-effector actions and handle IK, servo, gripper, and base control. Recovery planning and policy resumption belong to the workflow. |
+| `state/` | Capture and restore the physical state and native evaluation count, avoiding restoring the physical scene while retaining future scores |
+| `rendering/`, `camera_*.py` | Rendering, calibration, black frame detection, and rendering context repair |
+| `dependencies.py`, `sim_imports/` | Native dependency location, integrity verification, and third-party import compatibility |
 
-## 生命周期
+## Session lifecycle
 
 ```text
-Runtime / Services → BenchmarkSession → 对应 Codec → 原生仿真环境
+Runtime / Services → BenchmarkSession → benchmark codec → native simulator
                        reset / observe / execute / is_done / result / close
 ```
 
-每个基准通过 `core.ports.EnvironmentCodec` 提供 reset、observe、execute、episode_done、result 和 action_schema。RoboTwin 的 `setup_demo`、RoboCasa 的观测缓存和 RoboDojo 的真实步数读取均在各自 codec 内实现。需要额外原语时，可在基准声明中指定 `tools` 类。该类接收 `(environment, codec)`，按 `BenchmarkTools` 约定声明可用操作和只读操作，实现 `call` 与回合缓存的 `reset`。
+Each benchmark is provided with `core.ports.EnvironmentCodec` for reset, observe, execute, episode_done, result, and action_schema. The `setup_demo` in RoboTwin, the observation cache in RoboCasa, and the real step count in RoboDojo are implemented within their respective codecs. Additional primitives can be specified in the benchmark declaration using the `tools` class, which receives `(environment, codec)` and declares available operations and read-only operations in accordance with `BenchmarkTools`, implementing `call` and the episode cache's `reset`.
 
-普通环境操作和基准扩展工具都在创建 Session 的线程执行。LIBERO-PRO 的相机、运动原语和轨迹读取通过同一会话访问环境。重置回合时清空历史相机缓存，关闭会话后所有操作都会被拒绝。
+Ordinary environment operations and benchmark extension tools run in the thread that creates a Session. The camera, motion primitives, and trajectory reading for LIBERO-PRO access the environment through the same session. When resetting a round, the historical camera cache is cleared, and after closing the session, all operations will be rejected.
 
-## 控制能力与方法策略
+## Benchmark controls and method-specific rules
 
 ```text
-Orchestration 恢复执行组件
-  ├─ Intervention：计划检查、自动修正等既有方法规则
-  ├─ Benchmark Control：IK、伺服、夹爪等原生能力
-  ├─ Benchmark Observations：图像、状态、反投影
-  └─ Benchmark State：物理状态与原生评测状态
+Orchestration recovery components
+  ├─ Intervention: method-specific plan checks and corrections
+  ├─ Benchmark Control: IK, servo control, gripper commands
+  ├─ Benchmark Observations: images, state, back-projection
+  └─ Benchmark State: physical state and native evaluation state
 ```
 
-- `execution/recovery/{robocasa,robodojo,robotwin}.py` 组合控制与方法规则，管理计划执行、预算、策略交回及回退。原生控制通过宿主提供的执行钩子计步、记录反馈，不自行决定实验预算。
-- `orchestration/recovery/planning/*_rules.py` 保留既有计划规则，如补充抬升、修正重复失败计划、限制策略交回。这些是恢复方法的行为，不是 benchmark 的固有规则；直接 `load_benchmark` 不加载它们。
-- `execution/recovery/robodojo_supervision.py` 是单轨迹监督的执行桥接，修复动作使用真实环境步数和独立的修复上限。
-- `state/` 不调用模型或重置策略。Runtime 在恢复物理状态后恢复自身执行账本，并处理策略缓存。
+- `execution/recovery/{robocasa,robodojo,robotwin}.py` combines control and method rules to manage plan execution, budget, policy rollback, and recovery. Native control uses host-provided execution hooks for step-by-step execution and feedback recording, without independently deciding on experimental budget.
+- `orchestration/recovery/planning/*_rules.py` retains existing planning rules, such as additional lift, correction for repeated failed plans, and restrictions on policy reversion. These are behaviors of the recovery methods and are not inherent rules of the benchmark; they are not loaded when directly `load_benchmark`.
+- `execution/recovery/robodojo_supervision.py` is a trajectory-supervised execution bridge that repairs actions using real-world step counts and an independent repair upper limit.
+- `state/` does not invoke the model or reset policy. Runtime restores its execution ledger after recovering the physical state and handles policy cache.
 
-跨基准比较时，请分别记录各环境的控制能力、控制步定义和恢复预算。分析已有结果时使用对应实验的计步协议。
+When comparing benchmarks, record the control capability, control step definition, and recovery budget for each environment separately. When analyzing existing results, use the corresponding step protocol of the experiment.
 
-## RoboDojo 接入
+## RoboDojo integration
 
-`robodojo/factory.py` 使用官方环境工厂，构造完成后恢复临时客户端绑定与工作目录。`control/robodojo_execution.py` 在动作进入原生队列前执行 IK 连续性检查，入队成功后更新计数；`observations/robodojo_capture.py` 调用原生观测并按配置检查图像。它们不修改第三方源码或全局环境类。
+`robodojo/factory.py` uses the official environment factory to construct and then restore temporary client bindings and working directories. `control/robodojo_execution.py` performs IK continuity checks before an action is added to the native queue, updating the count upon successful enqueue. `observations/robodojo_capture.py` calls native observations and checks images according to configuration. These components do not modify third-party source code or global environment classes.
 
-原生插值、IK 求解、任务物理与评分仍由 RoboDojo 提供。`evaluation/runners/robodojo.py` 为当前环境绑定 RoboUse-RSI rollout，并负责策略异常后的证据保存和中断评分标记。默认失败中止；只有显式配置才对健康的当前状态进行中断评分。使用独立仿真进程，资源根目录必须在任务模块导入前配置。
+Native interpolation, IK solution, task physics, and scoring are still provided by RoboDojo. `evaluation/runners/robodojo.py` binds the RoboUse-RSI rollout to the current environment and is responsible for saving evidence and marking scoring interruptions after policy failures. Default behavior is to abort on failure; only explicitly configured cases allow interruption of scoring for healthy current states. The simulation runs in an independent process, and the resource root directory must be configured before importing the task module.
 
-固定版本的 RoboDojo / IsaacLab 源码保持不变；Python 3.11 / Sim 5.1 环境在启动前检查。Sim 6 暂不支持，不再通过源码补丁兼容。安装和依赖版本见 [环境说明](../../../environment/README.md)。
+Fixed version of RoboDojo / IsaacLab source code remains unchanged; Python 3.11 / Sim 5.1 environment is checked before startup. Sim 6 is not supported and no longer compatible via source patch. See [Environment Instructions](../../../environment/README.md) for installation and dependency versions.
 
-## 相邻功能归属
+## Related modules
 
-| 功能 | 位置 |
+| Functionality | Position |
 | --- | --- |
-| RoboTwin → Pi0.5 请求格式 | `integrations/models/robotwin_observation.py` |
-| 图像数组布局转换 | `utils/image/arrays.py` |
-| WXYZ 四元数计算、控制异常 | `utils/geometry.py`、`core/errors.py` |
-| 控制与恢复参数 | `config/control/` |
-| 实验数据和结果路径 | `config/paths.py` |
-| RoboDojo 进程导入、Kit 参数隔离 | `runtime/hosts/robodojo_imports.py`、`runtime/hosts/kit_args.py` |
-| 相机诊断流程与产物 | `runtime/validation/camera.py` |
+| RoboTwin → Pi0.5 Request Format | `integrations/models/robotwin_observation.py` |
+| Image array layout conversion | `utils/image/arrays.py` |
+| WXYZ Quaternion Calculations and Control Abnormalities | `utils/geometry.py`, `core/errors.py` |
+| Control and Recovery Parameters | `config/control/` |
+| Experiment data and result paths | `config/paths.py` |
+| RoboDojo Process Import, Kit Parameter Isolation | `runtime/hosts/robodojo_imports.py`, `runtime/hosts/kit_args.py` |
+| Camera Diagnostics Workflow and Outputs | `runtime/validation/camera.py` |
 
-回归测试使用可控的原生接口替身验证生命周期、预算、计划修正和状态恢复；真实 IK、物理快照及任务效果仍需仿真验证。
+Regression testing uses controlled native interface stubs to verify lifecycle, budget, plan corrections, and state recovery; real IK, physical snapshots, and task outcomes still require simulation validation.
 
 ## LIBERO-PRO
 
-`load_benchmark("libero_pro", settings={"suite": "libero_object_swap", "task": 2, "seed": 0})` 使用独立 Python 3.11 环境，连接固定版本 RLinf 的 LIBERO-PRO benchmark。`libero.py` 管生命周期；codec 输出统一观测和评分；`control/libero*` 提供 OSC 原语、公共相机和标定反投影。模型图像与标定图像的方向分别处理，原生 `terminated` 才表示成功。
+`load_benchmark("libero_pro", settings={"suite": "libero_object_swap", "task": 2, "seed": 0})` uses a fixed version of RLinf's LIBERO-PRO benchmark in a Python 3.11 environment. The `libero.py` module manages the benchmark's lifecycle; codec outputs unified observations and scores. The `control/libero*` directory provides OSC primitives, common cameras, and calibration inverse projection. Image directions are processed separately, and the native `terminated` flag indicates success.
 
-安装、配置和控制协议见 [LIBERO-PRO 指南](../../../docs/libero-pro.md)。
+Installation, configuration, and control protocol see [LIBERO-PRO Guide](../../../docs/libero-pro.md).
 
-## 标准 LIBERO
+## Standard LIBERO
 
-`name: libero` 使用 `libero_standard.py`，提供 suite/task/seed、7D OSC、overview/wrist 两视图和原生成功判定，控制步复用统一记录器与 LeRobot 导出。`LIBERO_ROOT` 指定外部安装，模型、资产及依赖不打包。它与既有 `libero_pro` 分开注册。使用方法见 [EMERGE-Policy](../../methods/emerge_policy/README.md) 和 [EmbodiedEVO](../../methods/embodied_evo/README.md)。
+`name: libero`, using `libero_standard.py`, provides suite/task/seed, 7D OSC, overview/wrist views and native success criteria, with unified recording via the step reuse recorder and LeRobot export. `LIBERO_ROOT` points to an external installation, where models, assets, and dependencies are not packaged. It is registered separately from the existing libero_pro. For usage, see [EMERGE-Policy](../../methods/emerge_policy/README.md) and [EmbodiedEVO](../../methods/embodied_evo/README.md).

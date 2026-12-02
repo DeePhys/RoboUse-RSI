@@ -1,40 +1,40 @@
-# Spotter 监督实验配置
+# Spotter supervision experiments
 
-本文介绍六种监督条件的配置、示范要求与结果比较。来源版本见 [Spotter 来源说明](../../../THIRD_PARTY_NOTICES.md#spotter)。运行前按对应 benchmark 的监督指南准备模型、环境和服务；运行不依赖原 Spotter 仓库。
+This document introduces the configuration, demonstration requirements, and results comparison for six supervised conditions. The source version is available at [Spotter Source Explanation](../../../THIRD_PARTY_NOTICES.md#spotter). Prepare the model, environment, and services according to the supervised guidelines corresponding to the benchmark before running; the execution does not depend on the original Spotter repository.
 
 ## RoboCasa / RoboTwin
 
-`supervise` 提供六个显式预设：
+`supervise` provides six explicit presets:
 
-| 表中条件 | `--preset` | 差异 |
+| Table conditions | `--preset` | difference |
 | --- | --- | --- |
-| Qwen short context | `qwen-short` | TEL=3、KEEP=3、COMPACT=22000、最多3次干预、一次风险确认；π0.5窗口2块 |
-| Qwen full context | `qwen-full` | 原版本各策略的完整上下文设置 |
-| Qwen 1-shot | `qwen-one-shot` | full context + 1个已审批示范 |
-| GPT with screener | `gpt-screen` | 本地 Qwen 筛查，GPT Responses 判定 |
-| GPT no screener | `gpt-no-screen` | 每个可判定窗口直接请求 GPT |
-| GPT 1-shot | `gpt-one-shot` | GPT + Qwen筛查 + 1个已审批示范 |
+| Qwen short context | `qwen-short` | TEL=3, KEEP=3, COMPACT=22000, maximum 3 interventions, one risk confirmation; π0.5 window 2 blocks |
+| Qwen full context | `qwen-full` | Full context settings for each strategy in the original version |
+| Qwen 1-shot | `qwen-one-shot` | full context + 1 approved demonstration |
+| GPT with screener | `gpt-screen` | Local Qwen screening, GPT responses evaluation |
+| GPT no screener | `gpt-no-screen` | Each determinable window directly requests GPT |
+| GPT 1-shot | `gpt-one-shot` | GPT + Qwen screening + 1 approved demonstration |
 
-例如，先检查本地资源，再在服务就绪后运行：
+For example, check local resources first, then run the service after it is ready:
 
 ```bash
 python -m robouse_rsi supervise pi05 OpenSingleDoor:500:0 --preset qwen-short --preflight
 python -m robouse_rsi supervise pi05 OpenSingleDoor:500:0 --preset qwen-short --arm treat
 ```
 
-`pi05` 和 `cosmos` 对应 RoboCasa，`robotwin` 对应 RoboTwin。原六行表来自 RoboCasa；迁移到 RoboTwin 使用其单独的默认值，不代表复现 RoboCasa 表格。
+`pi05` and `cosmos` correspond to RoboCasa, `robotwin` corresponds to RoboTwin. The original six-row table originates from RoboCasa; the migration to RoboTwin uses its own default values, which do not represent a replication of the RoboCasa table.
 
-所有预设固定同步监督、禁止 rewind、步数倍率1.8、关闭学习；Qwen 修复思考设为0。full context 的 KEEP/COMPACT 为 RoboCasa 20/110000、RoboTwin 10/40000；TEL 为 Cosmos 40、π0.5 10、RoboTwin 10。short context 同时改变上下文、确认和干预预算，不能仅改历史长度就称为原条件。
+All preset fixed sync supervision, disable rewind, step multiplier 1.8, disable learning; Qwen's thinking setting set to 0. Full context KEEP/COMPACT set to RoboCasa 20/110000, RoboTwin 10/40000; TEL set to Cosmos 40, π0.5 10, RoboTwin 10. Short context: simultaneously change context, confirmation, and intervention budget; cannot simply change history length to be considered the original condition.
 
-预设拒绝冲突的显式 CLI 参数和算法环境变量，且检查 `environment/env.sh` 是否覆盖了这些值。机器路径、服务地址、凭据和示范库路径仍由现有服务配置负责。自定义实验可不传 `--preset`，保留原入口的行为。未指定 run 名时，各预设使用不同名称；重复运行仍应指定新的 `--experiment-name`。
+Explicit CLI arguments and algorithm environment variables for rejecting preset conflicts, and check whether `environment/env.sh` overrides these values. Machine paths, service addresses, credentials, and demonstration library paths are still managed by existing service configurations. Custom experiments may omit `--preset`, preserving the original entry behavior. When no `--experiment-name` is specified, each preset uses a different name; repeated runs should still specify a new `--experiment-name`.
 
-GPT 预设走原 `api` 通道，凭据由 `OPENAI_RESPONSES_URL` / `OPENAI_API_TOKEN_FILE` 等现有 provider 设置提供。使用本机 Codex 可以做自定义 `--engine codex --model gpt-6-astra --execution sync` 实验，但它的调用协议与 API 预设不同。
+GPT is configured to use the `api` channel, with credentials provided by existing providers such as `OPENAI_RESPONSES_URL` and `OPENAI_API_TOKEN_FILE`. While local Codex can be used to run custom experiments with `--engine codex --model gpt-6-astra --execution sync`, its calling protocol differs from the predefined API.
 
-## RoboDojo 原生适配
+## Native RoboDojo configuration
 
-原生入口继续使用 `serve robodojo --rollout supervised --reviewer-config FILE`。六个配置文件位于 `robouse_rsi/recipes/supervision/`：
+Native entry continues to use `serve robodojo --rollout supervised --reviewer-config FILE`. Six configuration files are located in `robouse_rsi/recipes/supervision/`:
 
-| 条件 | reviewer 配置 |
+| Conditions | reviewer configuration |
 | --- | --- |
 | Qwen short | [spotter_robodojo_qwen_short.yaml](../../recipes/supervision/spotter_robodojo_qwen_short.yaml) |
 | Qwen full | [spotter_robodojo_qwen_full.yaml](../../recipes/supervision/spotter_robodojo_qwen_full.yaml) |
@@ -43,9 +43,9 @@ GPT 预设走原 `api` 通道，凭据由 `OPENAI_RESPONSES_URL` / `OPENAI_API_T
 | GPT no screener | [spotter_robodojo_gpt_no_screen.yaml](../../recipes/supervision/spotter_robodojo_gpt_no_screen.yaml) |
 | GPT 1-shot | [spotter_robodojo_gpt_one_shot.yaml](../../recipes/supervision/spotter_robodojo_gpt_one_shot.yaml) |
 
-启动 Pi0.5 与仿真的完整步骤见 [NATIVE.md](NATIVE.md)，将其中 `--reviewer-config` 替换为所选文件，并使用新的结果目录。模型 endpoint、model ID、策略 checkpoint 仍需匹配实际部署。
+To start Pi0.5 and the full simulation, see [NATIVE.md](NATIVE.md), replacing `--reviewer-config` with the selected file and using the new result directory. The model endpoint, model ID, and policy checkpoint must still match the actual deployment.
 
-GPT 示例使用 `structured_responses`；若沿用本机 Codex 登录，将 `gpt` 服务改成：
+GPT examples use `structured_responses`; if using the local Codex login, change the `gpt` service to:
 
 ```yaml
 gpt:
@@ -54,37 +54,37 @@ gpt:
     model: gpt-6-astra
 ```
 
-同时从 judge profile 移除 `max_output_tokens`，保留 `effort`。with-screener 的 screen 仍绑定本地 Qwen；要用 Astra 筛查可另行改绑定，但那是不同的实验条件。
+Remove `max_output_tokens` from the judge profile, retaining `effort`. The `with-screener` screen remains bound to the local Qwen; to use Astra for screening, the binding can be changed separately, but that represents different experimental conditions.
 
-原生配置的行为：
+Native configuration behavior:
 
-- `supervision.bounded: false` 使用同步监督。`window_chunks`、`confirm_windows`、`max_interventions` 控制窗口、确认与干预预算；配置中的 `window_chunks` 优先于 CLI 默认值。
-- `supervision.history.telemetry_chunks` 选择近期执行交互，0为全部；`keep_recent_turns` 选择保留图片的近期已完成 judge 轮数，0关闭 judge 历史。启用后还保留首轮图片，较旧轮仅留截短文本；不会丢弃实际存储的记忆。
-- judge 决策以零动作 annotation 写入现有 `InteractionMemory`，不增加执行步数。运行时从记忆选择证据，context 只渲染，provider 只传输。
-- `screening: false, judge_without_screen: true` 跳过 screen，逐窗进入 judge；修复后仍验证。仅设置 `screening: false` 保留关闭监督的旧语义。
-- `supervision.one_shot: true` 注入一个示范，`fewshot_bank` 相对于 reviewer 配置文件解析；任务来自启动命令的 `--task`。示范只提供给 judge及修复验证，screen不接收。
+- `supervision.bounded: false` — uses synchronous supervision. `window_chunks`, `confirm_windows`, `max_interventions` control window, confirmation, and intervention budgets; the configuration value for window_chunks takes precedence over the CLI default.
+- `supervision.history.telemetry_chunks` selects recent interactions, 0 for all; `keep_recent_turns` selects the number of recent completed judge turns to retain images, 0 disables judge history. When enabled, the first turn's images are preserved, while older turns are only kept as truncated text; actual stored memories are not discarded.
+- Judge decisions by writing annotations into the existing `InteractionMemory` without increasing the number of execution steps. During runtime, evidence is selected from the memory, and context is rendered only, while the provider only transmits data.
+- Set `screening: false, judge_without_screen: true` to send every window directly to the judge. Repairs still undergo validation. Setting only `screening: false` disables supervision.
+- `supervision.one_shot: true` includes one demonstration. The runner resolves `fewshot_bank` relative to the reviewer configuration and uses the launch command’s `--task`. The judge and post-repair verifier receive the demonstration; the screener does not.
 
-**RoboDojo 的六组对照配置**使用该机器人的动作原语、judge 输出格式和策略 chunk 长度。评审历史从运行记录重组。原 RoboCasa Qwen 会话按 token 用量触发的 `COMPACT_AT` 不适用于此入口。每次修复最多使用 4 个原语、40 个控制步。要使用 RoboCasa 的实验协议，请选择上文的 `supervise --preset`。
+**The six RoboDojo conditions** use RoboDojo action primitives, judge output format, and policy chunk length. Review history is reconstructed from the run records. The original RoboCasa Qwen session’s token-triggered `COMPACT_AT` setting does not apply. Each repair allows up to 4 primitives and 40 control steps. For the RoboCasa experimental protocol, use `supervise --preset` as described above.
 
-## 1-shot 数据与验证
+## Prepare one-shot demonstrations
 
-示范库需要另行下载或准备，仓库不包含模型权重和示范图片。不同 benchmark 的示范分别存放并独立验证。
+The demonstration library must be downloaded separately or prepared, and the repository does not include model weights or demonstration images. Demonstrations for different benchmarks are stored separately and independently validated.
 
-示范放在 `data/fewshot_bank/<family>/<task>/<example>/`，沿用原格式：`notes.json` 中 `approved: true`，`exemplar.txt` 含 `[[IMAGE:...]]`，相对图片路径以 bank 根目录为基准。RoboDojo 使用 `family=robodojo` 的独立示范，不借用 RoboCasa/RoboTwin 的坐标和动作。
+Store demonstrations in `data/fewshot_bank/<family>/<task>/<example>/`. Set `approved: true` in `notes.json`, and use `[[IMAGE:...]]` in `exemplar.txt` with image paths relative to the bank root. RoboDojo uses separate `family=robodojo` demonstrations with its own coordinate and action conventions.
 
-1-shot 模式在启动时检查示范数量、审批标记和图片。若图片缺失或损坏，请修复示范库后重试。同任务样例不足时，选择器依次查找同类任务和同一策略族。因此，复现实验需固定库版本，并从回合记录中读取实际选中的示范。
+The 1-shot mode checks the number of demonstrations, approval flag, and image upon startup. If the image is missing or damaged, repair the demonstration library and retry. When the number of task examples is insufficient, the selector sequentially searches for similar tasks and the same strategy family. Therefore, for reproducible experiments, the library version must be fixed, and the actual selected demonstration must be read from the episode records.
 
-每轮请求、图片和模型输出保存到统一实验记录；生效的监督参数和示范来源写入 episode 的 `result.json` 的 `metrics.supervision`。训练数据按公共导出规则生成，运行时界面读取同一套记录。
+Each request, image, and model output is saved to a unified experiment log; effective supervision parameters and demonstration sources are written to the `metrics.supervision` field of the `episode.result.json`. Training data is generated according to public export rules, and the runtime interface reads the same log.
 
-## 多运行比较
+## Compare multiple runs
 
-建立 JSON 清单：`{"runs": ["run-a", "run-b"]}`，路径相对于清单。
+Create a JSON list: `{"runs": ["run-a", "run-b"]}`, relative to the list.
 
 ```bash
 python -m robouse_rsi analysis supervision-compare --manifest comparison.json
 python -m robouse_rsi ui runs
 ```
 
-前者生成清单同名 HTML，比较结束状态、成功判定和各角色调用数；后者查看每轮交互、图像和控制数据。
+The former generates a same-name HTML list to compare the final states, success determination, and number of calls per role; the latter examines each interaction round, images, and control data.
 
-比较时固定任务、种子、策略权重与预算，并分别记录模型调用协议。配置名称表示实验条件，论文成功率需要通过相应任务集上的实际运行验证。
+Compare fixed tasks, seeds, policy weights, and budget, and record the model invocation protocol for each. The configuration name represents experimental conditions, and the success rate in the paper must be verified by running the corresponding task set in practice.

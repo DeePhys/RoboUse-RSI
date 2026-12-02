@@ -1,12 +1,12 @@
-# HarnessVLA：用经验组合原语与 VLA
+# HarnessVLA: use experience to select primitives and policies
 
-**论文：** [arXiv:2607.08448](https://arxiv.org/abs/2607.08448) · **原始代码：** [RLinf/RPent](https://github.com/RLinf/RPent) · **许可与适配：** [来源说明](#来源与实现范围)
+**Paper:** [arXiv:2607.08448](https://arxiv.org/abs/2607.08448) · **Original Code:** [RLinf/RPent](https://github.com/RLinf/RPent) · **License and Adaptation:** [Source Information](#upstream-source-and-implementation-scope)
 
-`harness_vla` 让 Agent 按需读取经验，在感知／运动原语和固定 VLA 之间选择操作。当前轨迹保存工具反馈，跨轮知识库存放任务经验与全局规则。默认直接执行；探索和总结由两个独立开关选择。
+The `harness_vla` agent reads experience on demand and chooses between perception primitives, motion primitives, and a frozen VLA policy. Each trajectory records tool feedback. A separate knowledge base stores task experience and global rules across episodes. By default, the agent goes straight to execution. Exploration and summarization can be enabled independently.
 
-## 准备与运行
+## Set up and run
 
-默认 [settings.yaml](settings.yaml) 使用 LIBERO-PRO、原生模型工具会话、Pi0.5 与 SAM3。按 [LIBERO-PRO 指南](../../../docs/libero-pro.md)准备仿真、模型权重和服务环境，再修改 [runtime.yaml](runtime.yaml) 中的连接与路径。
+The default [settings.yaml](settings.yaml) uses LIBERO-PRO, a native model tool session, Pi0.5, and SAM3. Prepare the simulator, weights, and service environments using the [LIBERO-PRO guide](../../../docs/libero-pro.md), then set paths and connections in [runtime.yaml](runtime.yaml).
 
 ```bash
 robouse-rsi methods run harness_vla --dry-run
@@ -14,42 +14,42 @@ robouse-rsi methods run harness_vla
 robouse-rsi ui
 ```
 
-默认经验库为源码外的空库，不附带学习好的解法。已有经验须显式设置目录。RoboDojo 使用匹配的原语与权重配置，见[原生工具部署](../../../docs/native-tool-setup.md)；不能只替换 benchmark 名而沿用 LIBERO 的动作接口。
+The default experience directory is outside the source tree and starts empty. Set the directory explicitly to use existing experience. For RoboDojo, configure primitives and policy weights that match its action interface. [Native tool setup](../../../docs/native-tool-setup.md)
 
-## 配置位置
+## Configuration files
 
-| 修改内容 | [components.yaml](components.yaml) 中的位置（另注除外） |
+| Setting | Location in [components.yaml](components.yaml) unless otherwise specified |
 | --- | --- |
-| 环境、任务与模型名称 | [settings.yaml](settings.yaml) 中的 `environment`、`model` |
-| 控制指令和允许的工具 | `components.controller.agent` |
-| 公共原语 Schema | [settings.yaml](settings.yaml) 中的 `defaults` 引用的工具预设 |
-| VLA 与观测格式 | `components.vla.execution.policies` |
-| 分割服务和相机 | `components.executor.execution.perception` |
-| 策略 Skill 的预算和停止规则 | `components.executor.execution.skills` |
-| 在线历史与经验库 | `components.history.memory`、其中的 `experience` |
-| 物理步、决策和工具预算 | `components.executor.execution` |
-| 探索、总结与次数 | `components.exploration.learning` |
+| Environment, Task, and Model Names | `environment` and `model` in [settings.yaml](settings.yaml) |
+| Control commands and allowed tools | `components.controller.agent` |
+| Public Primitive Schema | Tool presets referenced by `defaults` in [settings.yaml](settings.yaml) |
+| VLA and observation format | `components.vla.execution.policies` |
+| Segmentation service and cameras | `components.executor.execution.perception` |
+| Policy Skill budget and termination rules | `components.executor.execution.skills` |
+| Online history and experience library | `components.history.memory` and its `experience` settings |
+| Physics step, decision, and tool budget | `components.executor.execution` |
+| Explore, summarize, and count | `components.exploration.learning` |
 
-模型根据[主 Agent 指令](prompts/controller.md)选择原语或策略。`pi0_pick` 等技能将策略调用与停止规则组合起来。技能返回后，读取新观测判断物体是否在夹爪中，再选择下一步。
+The model selects primitives or policies based on the [main Agent instruction](prompts/controller.md). Skills such as `pi0_pick` combine policy calls with stop rules. After the skill returns, the system reads the new observation to determine if the object is in the gripper, and then selects the next step.
 
-## 当前记忆与跨轮知识
+## Episode memory and cross-episode knowledge
 
-当前轨迹使用完整工具交互：请求、前后观测、实际步数和内部 trace。经验库使用分层文件：
+Each trajectory records the full tool interaction, including the request, observations before and after execution, actual steps, and internal trace. The experience library uses the following layout.
 
 ```text
-MEMORY.md                       全局和任务类索引
- global/*.md                    通用操作、感知、失败经验
- task-family/*.md               任务类经验
- task-specific/<cell>.json      对应任务的成功尝试记录
+MEMORY.md                       Index of global and task-family entries
+ global/*.md                    General operations, perception, and lessons from failures
+ task-family/*.md               Task-family experience
+ task-specific/<cell>.json      Successful attempts for this task
  task-specific/<cell>_recipe.jsonl
- _internal/inbox/<cell>/*.md     当前探索的草稿
+ _internal/inbox/<cell>/*.md     Drafts from the current exploration
 ```
 
-Agent 通过 `read_text_file/list_dir` 按需读取，不默认把整个经验库塞进上下文。评测只读；探索只允许写自己的草稿区。读取记录路径和内容哈希。发布保留原正文、累计证据并另存冲突内容，成功配方和失败教训分别处理。
+The agent reads text files or directories as needed using `read_text_file/list_dir`, without preloading the entire experience library into the context by default. Evaluation is read-only; exploration is restricted to writing to its own draft area. The path and content hash of the read records are preserved. Published content retains the original text, accumulated evidence, and is saved separately for conflicting content; successful recipes and failed lessons are handled individually.
 
-## 探索、总结和只读测试
+## Explore, summarize, and test with read-only knowledge
 
-`components.exploration.learning` 默认设置：
+`components.exploration.learning` default:
 
 ```yaml
 explore_before_execute: false
@@ -58,35 +58,35 @@ attempts: 3
 distiller_role: distiller
 ```
 
-- 两项关闭：只执行一次任务。
-- 开启 `explore_before_execute`：先探索，再冻结知识，用新会话只读执行。
-- 开启 `summarize_experience`：从尝试证据调用提炼器，校验草稿后发布。
-- 只开启总结：执行并更新经验，没有额外测试阶段。
+- Two shutdowns: execute the task only once.
+- Enable `explore_before_execute`: explore first, then freeze knowledge, and execute in a read-only session with a new conversation.
+- Enable `summarize_experience`: Extract and validate draft from trial evidence calls before publishing.
+- Enable summary only: Execute and update experience, without additional test phase.
 
-总结需绑定 `distiller` 模型角色，或提供实现 `extract(...)` 的程序提炼器。关闭总结时不调用提炼模型；没有可发布知识时不能把空快照当作学习成果。
+Summarization must be bound to a `distiller` model role, or provide an implementation of an extractor that can perform `extract(...)` to generate summaries. Do not invoke the summarization model when summarization is disabled; do not treat empty snapshots as learning outcomes when no publishable knowledge is available.
 
-[campaign.py](campaign.py) 只将这些设置转换为公共阶段配置；执行、提炼、权限和冻结分别由 Orchestration、Learning 和 Memory 提供。同任务重跑与未见场景迁移应分开报告。
+[campaign.py](campaign.py) converts only these settings to public stage configurations; execution, extraction, permissions, and freezing are provided by Orchestration, Learning, and Memory, respectively. Record observations for repeated task runs and unseen scenario transfer should be reported separately.
 
-## 冻结计划与结果查看
+## Freeze plans and inspect results
 
-包含真实分割、定位与成功执行证据的轨迹，可以通过 `robouse-rsi memory freeze` 生成相对动作计划；重放时重新定位，使用相对偏移，不重复旧绝对坐标。准备和重放配置见[原生工具指南](../../../docs/native-tool-setup.md)。
+Trajectories containing real segmentation, localization, and successful execution evidence can be generated for relative action plans using `robouse-rsi memory freeze`; during replay, relocalization is performed using relative offsets, avoiding repetition of old absolute coordinates. See the [Native Tool Guide](../../../docs/native-tool-setup.md) for preparation and replay configuration.
 
-在查看器中对照经验读取、工具选择、VLA 输入输出和实际执行回执，并检查环境原生评分。实验记录中的经验快照用于确认测试期间知识未改变。
+In the viewer, follow knowledge reads, tool selections, VLA inputs and outputs, and execution feedback. Use the environment score for the outcome and the recorded knowledge snapshot to check which version the test used.
 
-原生 SDK 管理会话历史，不能附加结构化 Agent 的 WorkingContext。模型调用、工具接口和冻结计划的实现不等同于已复现论文成功率。该参考实现的 RPent 来源及修改范围见 [NOTICE](../../../THIRD_PARTY_NOTICES.md#rpent)。
+The native SDK manages conversation history but cannot attach structured Agent WorkingContext. The implementation of model calls, tool interfaces, and freeze plans is not equivalent to the success rate reported in the reproduced paper. The source and modification scope of the RPent reference implementation are detailed in [NOTICE](../../../THIRD_PARTY_NOTICES.md#rpent).
 
-## 来源与实现范围
+## Upstream source and implementation scope
 
 ### RoboCasa Target50
 
-RoboCasa 适配使用 [build_runner](robocasa/controller.py) 组装 RoboUse-RSI 的 `NativeToolAgent` 和 `AgentRunner`。调用方提供模型会话、冻结策略、当前任务记忆和实验记录器。控制器使用 [RoboCasa 评测提示词](prompts/robocasa_target50.md)，从 `agentview`、`navview` 和 `wrist` 定位，支持世界坐标查询、移动底盘和机械臂，以及全身和底盘限幅两种策略委托。传给策略的指令取自环境的完整任务原文。
+RoboCasa is designed to be used with [build_runner](robocasa/controller.py) to assemble the RoboUse-RSI's `NativeToolAgent` and `AgentRunner`. The caller provides the model session, freeze strategy, current task memory, and experiment recorder. The controller uses [RoboCasa evaluation prompt](prompts/robocasa_target50.md) to locate the `agentview`, `navview`, and `wrist`, supporting world coordinate queries, mobile base movement, and mechanical arm operations, as well as two strategies for limiting the full-body and base constraints. The instructions passed to the strategy are derived from the complete task text in the environment.
 
-该适配的运动原语、相机几何、环境构造和提示词源自 [RLinf/RPent 的 RoboCasa 实现](https://github.com/RLinf/RPent/tree/d59dbd2ba5ea2c440222ae200e5f451707e739cf/robots/robocasa)，遵循 Apache-2.0 许可。正式任务清单、策略检查点和 API 连接由实验入口装配。
+The adapted motion primitives, camera geometry, environment construction, and prompt templates originate from the RoboCasa implementation in [RLinf/RPent](https://github.com/RLinf/RPent/tree/d59dbd2ba5ea2c440222ae200e5f451707e739cf/robots/robocasa), licensed under Apache-2.0. The formal task list, policy checkpoints, and API connections are assembled by the experiment entry point.
 
-| 项目 | 说明 |
+| Project | Explanation |
 | --- | --- |
-| 参考版本 | [`0e406bb96d67`](https://github.com/RLinf/RPent/tree/0e406bb96d670d0c18a4cea9a6ea047119661d19) |
-| RoboUse-RSI 实现 | 适配经验管理、机器人原语、VLA 停止规则及冻结相对计划，使用共享组件组织探索、提炼与测试；不在运行时导入 RPent 框架 |
-| 许可 | [Apache-2.0](../../../LICENSE) · [来源与修改说明](../../../THIRD_PARTY_NOTICES.md#rpent) |
+| Reference version | [`0e406bb96d67`](https://github.com/RLinf/RPent/tree/0e406bb96d670d0c18a4cea9a6ea047119661d19) |
+| RoboUse-RSI Implementation | Adapt experience management, robot primitives, VLA stop rules, and frozen relative plans using shared components to organize exploration, extraction, and testing; do not import the RPent framework at runtime |
+| License | [Apache-2.0](../../../LICENSE) · [License and Modification Notice](../../../THIRD_PARTY_NOTICES.md#rpent) |
 
-复现 HarnessVLA 时，请记录所用策略权重、场景资产及经验库版本，默认配置从空经验库开始。发表结果时引用原工作。
+When reproducing HarnessVLA, record the policy weights, scenario assets, and experience library version; default configuration starts from an empty experience library. Cite the original work when publishing results.

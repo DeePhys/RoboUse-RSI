@@ -1,31 +1,31 @@
-# 按基准选择实验配置
+# Choose an experiment configuration by benchmark
 
-运行已有方法时，先选任务集，再选择与机器人动作空间匹配的策略和权重。下列配置对应具体的评测或演示回合。首次运行可从 RoboDojo 的方块对齐任务开始。[快速开始](quickstart.md)
+Choose the task set first, then a policy and checkpoint compatible with the robot’s action space. The configurations below come from specific evaluations or recorded demonstrations. For a first run, try the RoboDojo block-alignment task. [Quick start](quickstart.md)
 
 ## RoboDojo
 
-| 方法 | 模型与执行方式 | 任务与结果 |
+| Method | Model and Execution Method | Tasks and Results |
 | --- | --- | --- |
-| HarnessVLA | GPT-6 Astra 通过 Codex 规划，推理强度为 high，VPP2 策略使用 `joint2b_s100000` 权重 | Generalization Random 的 12 项任务，共 246 个计分回合。[动作预算与逐回合数据](evaluation/robodojo.md) |
-| RoboICL | GPT-6 Astra 直接生成动作 | 折衣服示例执行 60 步，任务失败。[回合记录](../website/static/ui/recordings/fold_clothes/episode.json) |
-| HexaShell | GPT-6 Astra 生成控制代码 | 拾剪刀示例执行 44 步，任务成功。[回合记录](../website/static/ui/recordings/scissors_pickup/episode.json) |
+| HarnessVLA | GPT-6 Astra plans through Codex with high reasoning effort. The VPP2 policy uses `joint2b_s100000`. | 246 scored episodes across 12 Generalization Random tasks. [Action budgets and per-episode data](evaluation/robodojo.md) |
+| RoboICL | GPT-6 Astra generates actions directly | Example of folding clothes executed 60 steps, task failed. [Episode record](../website/static/ui/recordings/fold_clothes/episode.json) |
+| HexaShell | GPT-6 Astra generates control code | The scissors example executed 44 steps and succeeded. [Episode record](../website/static/ui/recordings/scissors_pickup/episode.json) |
 
 ## RoboCasa365
 
-要比较方法在厨房组合任务上的表现，请使用 **Composite-Seen** 的 16 项逐任务成绩。要观察策略调用过程，可以回放准备咖啡的 HarnessVLA 回合。规划器在 seed 12 调用 OpenWAM，机器人用 925 步完成任务。这条回放没有记录规划器版本和 checkpoint 修订号。[逐任务成绩](evaluation/robocasa365.md) · [准备咖啡回合](../website/static/ui/recordings/prepare_coffee/episode.json)
+Compare methods using per-task results for all 16 **Composite-Seen** kitchen tasks. To inspect a policy call, replay the HarnessVLA coffee preparation episode. On seed 12, the planner called OpenWAM and the robot completed the task in 925 steps. The recording omits the planner version and checkpoint revision. [Per-task results](evaluation/robocasa365.md) · [Coffee preparation episode](../website/static/ui/recordings/prepare_coffee/episode.json)
 
 ## LIBERO-PRO
 
-复现 HarnessVLA 的 `libero_10_swap` 评测时，选择 π₀.₅ 权重 `pi05_libero130_fullshot`，将规划器设为 GPT-6 Astra、Responses API、low 推理强度。运行随库示例时，请在配置中选择所需后端。该组合已有计分回合，批量成功率尚未公布。[配置与启动](libero-pro.md)
+To reproduce the HarnessVLA `libero_10_swap` evaluation, use the π₀.₅ checkpoint `pi05_libero130_fullshot` and configure GPT-6 Astra through the Responses API with low reasoning effort. Select the backend in the example configuration. Scored episodes exist for this setup, but the batch success rate has yet to be published. [Configuration and launch](libero-pro.md)
 
-## 按环境选择安装路径
+## Install the environment
 
-从仓库根目录运行所需的安装命令。解释器路径和依赖要求见[环境安装](../environment/README.md)。
+Run the installation commands from the root directory of the repository. See the interpreter path and dependencies in [Environment Installation](../environment/README.md).
 
-| 环境 | 安装命令 | 版本与运行条件 |
+| Environment | Installation command | Version and Runtime Requirements |
 | --- | --- | --- |
-| RoboDojo | `bash environment/install.sh --env robodojo` | 使用固定版本的源码和 Isaac Sim 5.1。按任务下载场景资产。 |
-| RoboTwin 2.0 | `bash environment/install.sh --env robotwin` | 使用 CUDA 12.1 的 nvcc 编译 cuRobo。 |
-| RoboCasa v0.2 | `bash environment/install.sh --env robocasa` | 安装组合为 RoboCasa 0.2.0、robosuite 1.5.1 和 MuJoCo 3.2.6。运行 RoboCasa365 Composite-Seen 需另行准备 365 版代码、资产、任务清单和场景划分。 |
-| LIBERO-PRO | `bash environment/install.sh --env libero-pro` | MuJoCo 3.3.0，`libero_10_swap` 包含 10 项任务。 |
-| OpenWAM | `bash environment/install.sh --policy openwam` | 安装策略服务后，根据基准的观测与动作接口选择 checkpoint。 |
+| RoboDojo | `bash environment/install.sh --env robodojo` | Use a fixed version of the source code and Isaac Sim 5.1. Download the scene assets for the task. |
+| RoboTwin 2.0 | `bash environment/install.sh --env robotwin` | Compile cuRobo using nvcc with CUDA 12.1. |
+| RoboCasa v0.2 | `bash environment/install.sh --env robocasa` | Install the combination of RoboCasa 0.2.0, robosuite 1.5.1, and MuJoCo 3.2.6. Run RoboCasa365 Composite-Seen separately, requiring additional preparation of 365 version code, assets, task list, and scene partitioning. |
+| LIBERO-PRO | `bash environment/install.sh --env libero-pro` | MuJoCo 3.3.0, the `libero_10_swap` package contains 10 tasks. |
+| OpenWAM | `bash environment/install.sh --policy openwam` | After installing the policy service, select a checkpoint based on the benchmark's observations and action interface. |

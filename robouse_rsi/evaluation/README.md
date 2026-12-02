@@ -1,26 +1,26 @@
-# Evaluation：判断、验证与实验评估
+# Evaluation: detection, verification, and experiment results
 
-本子系统把真实执行证据转换为风险判断、结果验证和实验比较。检测结果是证据；是否重试、接管或结束由 Orchestration 决定。
+This subsystem converts real-world execution evidence into risk assessments, result verifications, and experimental comparisons. Detection results are evidence; whether to retry, take over, or terminate is determined by the Orchestration.
 
-| 目录 | 职责 |
+| Table of Contents | Responsibilities |
 | --- | --- |
-| `detection/` | 风险筛查、遥测规则、动作跟踪、IK 连续性与抓取停止判断 |
-| `verification/` | 基于观测和工具回执的子目标验证 |
-| `records/` | 实验发现、交互配对、状态、附件、视频、训练记录和方法状态读取 |
-| `metrics/` | 轨迹汇总、维度评分及 token 用量 |
-| `comparison/` | 成对结果分析及加速评测；加速运行器与纯分析分别位于独立模块 |
-| [recovery/](recovery/) | 恢复锚点、重放失败场景，评估不同修复分支 |
-| `runners/` | 原生 benchmark 评测、分支对照、显式事后复审和筛查服务编排 |
-| `visualization.py` | 时间线、视频和关键帧输出 |
+| `detection/` | Risk screening, telemetry rules, action tracking, IK continuity, and grasp stop detection |
+| `verification/` | Subgoal validation based on observations and tool receipts |
+| `records/` | Experiment findings, interaction pairing, state, attachments, video, training records, and method state retrieval |
+| `metrics/` | Trajectory aggregation, dimension scoring, and token usage |
+| `comparison/` | Pairwise analysis and acceleration evaluation; the acceleration runner and pure analysis are located in separate modules |
+| [recovery/](recovery/) | Restore anchor points, replay failed scenarios, and evaluate different repair branches |
+| `runners/` | Native benchmark evaluation, branch comparison, explicit post-review and screening service orchestration |
+| `visualization.py` | Timeline, video, and keyframe output |
 
-`records/` 和纯指标不调用模型、不启动仿真、不控制机器人，UI 只读取这一侧的证据。`runners/` 以及 `comparison/acceleration.py` 是主动运行实验的入口，需要显式调用。
+`records/` and pure metrics do not invoke the model, do not start simulation, and do not control the robot; the UI only reads evidence from this side. `runners/` and `comparison/acceleration.py` are entry points for actively running experiments, requiring explicit invocation.
 
-普通和带状态跟踪的 RoboCasa 评测共用 `runners/robocasa_batch.py`，统一校验配置、设置回合种子、关闭环境并保存结果和视频。两种评测各自实现单回合采集，分别处理观测、动作和跟踪标签。
+The standard and state-tracking RoboCasa evaluation share `runners/robocasa_batch.py`, uniformly validating configurations, setting episode seeds, shutting down environments, and saving results and videos. Each evaluation implements single-episode data collection, separately handling observations, actions, and tracking labels.
 
-错误、超时或缺失评分不能算作已评分的任务失败；结果保留未知值。加速评测要求完整配对并同时报告成功率、执行状态和工作量，不以未完成的运行计算加速倍数。
+Errors, timeouts, or missing scores are not counted as failed tasks; results are retained as unknown. Accelerated evaluation requires complete pairing and simultaneous reporting of success rate, execution status, and workloads, and does not count incomplete runs toward the acceleration factor.
 
-失败诊断的模型输入使用 `context/assembly/diagnosis.py`，模型检测在 `detection/vlm.py`；将诊断转换为修复行动的流程在 `orchestration/recovery`。诊断输入与诊断后的行动分别归属 Context 和 Orchestration。
+Failure diagnosis model input uses `context/assembly/diagnosis.py`, model detection is performed in `detection/vlm.py`, and the process of converting diagnosis to repair actions is handled in `orchestration/recovery`. Diagnosis inputs and the resulting actions are assigned to Context and Orchestration, respectively.
 
-从项目根目录运行 `python -m robouse_rsi analysis status runs` 查看进度；离线分析命令和所需记录格式见下方指南。
+Run `python -m robouse_rsi analysis status runs` from the project root directory to check the progress; see the guide below for offline analysis commands and required recording formats.
 
-[记录读取](records/README.md) · [加速评测](../../docs/inference-acceleration.md) · [记录格式](../runtime/RECORDING.md)
+[Record Reading](records/README.md) · [Accelerated Evaluation](../../docs/inference-acceleration.md) · [Format of Recorded Observations](../runtime/RECORDING.md)

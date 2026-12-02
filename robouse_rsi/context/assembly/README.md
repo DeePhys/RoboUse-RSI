@@ -1,74 +1,74 @@
-# Context：构造模型输入
+# Context: assembling model inputs
 
-本模块把当前观测、历史交互、知识和工具说明组织为模型输入。模型历史选择器位于 [selection/model.py](../selection/model.py)，可编辑的工作上下文位于 [working.py](../working.py)。模型连接和请求协议由服务与接入层处理。
+This module organizes current observations, historical interactions, knowledge, and tool information as input to the model. The model history selector is located at [selection/model.py](../selection/model.py), and the editable working context is in [working.py](../working.py). Model connections and request protocols are handled by the service and access layer.
 
-## 选择实现
+## Choose an implementation
 
-| 实现 | 谁决定保留什么 | 行为 |
+| Implement | Who decides what is retained | Behavior |
 | --- | --- | --- |
-| 普通 ContextBuilder | 预先配置的程序选择器 | 渲染已选择的历史、当前观测与工具契约 |
-| `context/selection/model.py:ModelHistoryContextBuilder` | 独立模型调用 | 从给定候选交互中选择原始索引；不改写证据 |
-| `context/working.py:WorkingContext` | 当前 Agent 或调用程序 | 编辑工作文档；未覆盖的交互继续进入下一轮输入 |
+| Standard ContextBuilder | Preconfigured program selector | Render the selected history, current observations, and tool contracts |
+| `context/selection/model.py:ModelHistoryContextBuilder` | Independent model invocation | Select the original index from the given candidate interactions; do not rewrite evidence |
+| `context/working.py:WorkingContext` | Current Agent or calling program | Edit the work document; unhandled interactions proceed to the next input round |
 
-### 按交互协议选择入口
+### Choose an entry point by interaction protocol
 
-| 调用方 | 输入组装入口 | 送给模型或策略的内容 |
+| Caller | Input assembly port | Content provided to the model or strategy |
 | --- | --- | --- |
-| 结构化 Agent | [MemoryContext](builder.py)、[ModelHistoryContextBuilder](../selection/model.py) 或 [WorkingContext](../working.py) | 当前观测、历史、反馈和可调用能力，组成 `DecisionInput` |
-| 动作策略 | [ContextStrategy](strategies.py) | 将选中的交互、轨迹消息和示范组成 `ModelContext` |
-| 窗口监督 | [screening.py](screening.py)、[examples.py](examples.py) | 筛查与复核使用的观测、遥测和参考样例 |
+| Structured Agent | [MemoryContext](builder.py), [ModelHistoryContextBuilder](../selection/model.py), or [WorkingContext](../working.py) | The current observation, history, feedback, and callable capabilities compose `DecisionInput`. |
+| Action Policy | [ContextStrategy](strategies.py) | Compose the selected interaction, trajectory message, and demonstration into a `ModelContext`. |
+| Window supervision | [screening.py](screening.py), [examples.py](examples.py) | Screening and verification using observed, telemetry, and reference samples |
 
-## 输入和格式
+## Input formats
 
 ```text
-观测 + 已选历史 + 任务/角色指令 + 允许的工具
+Observation + selected history + task and role instructions + allowed tools
   → ContextBuilder
   → DecisionInput / GenerationInput
-  → 服务适配器 → 实际模型请求
+  → service adapter → model request
 ```
 
-通用结构化生成使用 `GenerationInput(prompt, images, schema)`。动作对话保留有顺序的观测、工具调用、回执和 GAP；代码控制保留提交的代码、标准输出、异常及请求图片；原生 SDK 会话由供应商维护自己的消息历史。共享记忆单元不要求所有模型使用同一种 wire 格式。
+General structured generation uses `GenerationInput(prompt, images, schema)`. Action dialogue retains ordered observations, tool calls, replies, and GAP; code control retains submitted code, standard output, exceptions, and image requests; native SDK sessions are maintained by the provider's own message history. Shared memory units do not require all models to use the same wire format.
 
-系统指令和工具契约来自配置及实际注册接口；方法 Prompt 位于 `methods/<name>/prompts/`。修改历史选择与改变历史的展示格式属于两个独立步骤。图片顺序、观测来源和执行区间必须在转换后可追溯。
+System commands and tool contracts originate from configuration and actual registration interfaces; the method Prompt is located at `methods/<name>/prompts/`. The selection of modification history and the display format of change history are two separate steps. Image order, observation source, and execution interval must be traceable after conversion.
 
-## 由模型选择历史
+## Let a model select history
 
 ```bash
 python -m robouse_rsi methods run --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/methods/examples/context_model_selection.yaml" --dry-run
 ```
 
-该示例先保留完整候选历史，再让独立模型选择索引。模型不能找回已被上游 recent/anchor 过滤的记录，也不能更改原始交互。每次选择增加模型调用与成本，运行记录会保存选择和实际输入。
+The example first retains the full candidate history, then allows an independent model to select an index. The model cannot recover records filtered by upstream recent/anchor, nor can it modify the original interaction. Each selection increases the model's call cost, and the run records are saved with the selected index and the actual input.
 
-## 由 Agent 编辑工作上下文
+## Let the agent edit its working context
 
-同一个 Agent 可以通过工具同时规划、整理上下文和写知识。`WorkingContext` 提供工作文档，`ToolMemory` 保留完整交互，两者分开存储。
+The same Agent can simultaneously plan, organize context, and write knowledge using tools. `WorkingContext` provides a working document, while `ToolMemory` retains the complete interaction; the two are stored separately.
 
-| 工具 | 行为 |
+| Tools | Behavior |
 | --- | --- |
-| `context.read()` | 读取正文、episode、版本、已覆盖索引和字符预算 |
-| `context.replace(content, episode_id, expected_revision, through)` | 原子替换工作正文，声明已处理档案前缀 `[0, through)` |
-| `memory.read(start=0, limit=10, include_trace=false)` | 按原始索引读回交互及前后观测 |
-| `memory.inspect(call_id)` | 查看一次工具调用的详细 trace |
-| `knowledge.write(path, content)` | 在允许写入的知识库保存 Skill/Lesson |
+| `context.read()` | Read the body text, episode, version, covered index, and character budget |
+| `context.replace(content, episode_id, expected_revision, through)` | Atomic replacement work body, stating that the archive prefix has been processed `[0, through)` |
+| `memory.read(start=0, limit=10, include_trace=false)` | Retrieve an interaction and its before-and-after observations by original index |
+| `memory.inspect(call_id)` | View the detailed trace of a tool call |
+| `knowledge.write(path, content)` | Save Skill/Lesson to the knowledge base that is allowed to write. |
 
-例如，已有 12 条交互时提交 `through=12`，下一轮使用新正文和第 12 条之后的新交互。早期原始记录仍可读回。工作正文标为调用者撰写，不能覆盖系统规则、当前观测、工具权限或真实评分。
+For example, when 12 interactions have been submitted, set `through=12`; in the next round, use the new prompt and new interactions after the 12th. Early recorded observations can still be read back. The work prompt is attributed to the caller and cannot override system rules, current observations, tool permissions, or real scores.
 
-版本、episode、索引或长度校验失败时，正文保持原样。episode reset 同时清空工作文档。`max_chars` 只限制文档字符数；尚未整理的交互仍可能增长，编辑也消耗工具与决策预算。
+When version, episode, index, or length validation fails, the body remains unchanged. The episode reset also clears the working document. `max_chars` only limits the number of characters in the document; unprocessed interactions may still grow, and editing consumes tool and decision budget.
 
 ```bash
 python -m robouse_rsi methods run --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/methods/examples/context_agent_managed.yaml" --dry-run
 ```
 
-在 `allowed_tools` 中开放所需工具，并配置模型与环境服务。WorkingContext 读取 full 档案，请单独启用这一输入构造器，关闭其他历史截断和模型历史选择构造器。程序 Agent 也可以通过工具接口修改上下文，这些调用会出现在回合时间线中。
+Open the required tools in the `allowed_tools` list and configure the model and environment services. The WorkingContext reads the full file; enable this input constructor separately, and disable the other historical truncation and model history selection constructors. The program's Agent can also modify the context through the tool interface, with these calls appearing in the episode timeline.
 
-## 图像与公开请求
+## Images and model requests
 
-`observation_images.py`、`camera_prompt.py` 处理相机与标定呈现；`image_budget.py`、`image_window.py` 处理图像预算；`reference_messages.py` 组织动作对话与 GAP。`cache.py` 只描述稳定前缀边界，供应商字段由接入层在请求副本中生成。
+`observation_images.py` and `camera_prompt.py` handle camera calibration and display; `image_budget.py` and `image_window.py` manage image budget; `reference_messages.py` organizes action dialogue and GAP; `cache.py` only describes stable prefix boundaries, with supplier fields generated by the access layer in the request copy.
 
-`screening.py`、`diagnosis.py`、`posthoc.py` 为风险、诊断和事后评审组织证据；相应判断由 Evaluation 完成。图片编码复用 `utils/image/`，上下文不读取仿真特权真值。
+`screening.py`, `diagnosis.py`, and `posthoc.py` are evidence for risk assessment, diagnosis, and post-hoc review, respectively; these evaluations are completed by the Evaluation module. Image encoding is reused from `utils/image/`, and no simulation privilege truth values are read during context processing.
 
-## 使用范围
+## When to use each component
 
-自定义 ContextBuilder、ModelHistoryContextBuilder 和 WorkingContext 接入通用结构化 Agent。原生工具 SDK 会话、ICL、native cells 和窗口监督各自维护输入协议，不能直接附加这一构造器；应在相应方法接口中扩展。`--dry-run` 只检查装配，真实模型的选择或摘要质量需通过任务实验判断。
+Customize ContextBuilder, ModelHistoryContextBuilder, and WorkingContext to integrate with a generic structured Agent. The native tools SDK session, ICL, native cells, and window supervision each maintain their own input protocol and cannot be directly attached to this builder; they should extend the respective method interfaces. The `--dry-run` flag only checks the assembly; the actual model selection or summary quality must be evaluated through task experiments.
 
-[方法配置](../../methods/README.md) · [Context 总览](../README.md) · [服务与角色](../../runtime/services/README.md) · [记录格式](../../runtime/RECORDING.md)
+[Method Configuration](../../methods/README.md) · [Context Overview](../README.md) · [Services and Roles](../../runtime/services/README.md) · [Record Format](../../runtime/RECORDING.md)

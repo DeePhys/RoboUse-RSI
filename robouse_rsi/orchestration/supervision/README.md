@@ -1,33 +1,33 @@
-# RoboCasa / RoboTwin 监督运行
+# Run supervised episodes on RoboCasa and RoboTwin
 
-本页介绍 `robouse-rsi supervise` 的 RoboCasa / RoboTwin 实验入口。**RoboDojo 使用另一条原生 Python 路径**，启动配置和模型输入输出见 [RoboDojo 监督运行](NATIVE.md)。两个入口的参数、判定枚举和预算分别定义。
+This page describes the RoboCasa / RoboTwin experiment entry point for `robouse-rsi supervise`. **RoboDojo uses a separate native Python path**, with configuration and model input/output details see [RoboDojo Supervised Execution](NATIVE.md). Parameters, enumeration of conditions, and budget are defined for both entry points.
 
-Spotter 六组实验现有显式 `--preset`，原始参数、RoboDojo 适配配置和示范要求见 [六组实验配置](EXPERIMENTS.md)。
+Spotter's six experiments currently have explicit `--preset` options; see the original parameters, RoboDojo-compatible configuration, and demonstration requirements in [Six Experiments Configuration](EXPERIMENTS.md).
 
 
-这条流程由冻结的 VLA/WAM 策略推进任务。监控模型筛查已经执行的窗口，判定模型只处理需要关注的窗口；确认需要介入后，运行时暂停策略、执行有预算的动作计划，再交还策略并检查修复是否生效。
+This workflow is driven by a frozen VLA/WAM strategy, which advances the task. The monitoring model screens the executed windows and determines which ones require attention; upon confirmation that intervention is needed, the runtime strategy is paused, a budgeted action plan is executed, and the strategy is resumed with checks to verify if the repair is effective.
 
-实现参考 Spotter 官方库 `zqc3117/Spotter`，对照版本为 `e90090cbbd625d27f140b771cf72dfe0110b4a9d`。运行只调用 RoboUse-RSI 自有代码以及第三方模型/benchmark，不导入或执行 Spotter 仓库。已有功能按职责复用，不另设论文专用环境。
+Implement the reference Spotter official library `zqc3117/Spotter` against the version `e90090cbbd625d27f140b771cf72dfe0110b4a9d`. Run the experiment only by calling RoboUse-RSI's own code and third-party models/benchmarks, without importing or executing the Spotter repository. Existing functionalities are reused according to their responsibilities, without setting up a separate paper-specific environment.
 
-## 与可替换 Methods 的关系
+## Choose a supervision workflow
 
-本页的 RoboCasa/RoboTwin 成对实验由现有 shell driver 编排，不使用 `orchestration/workflows/window_supervision.py`，不能直接传入它的 `screen_every` 等配置。RoboDojo 原生 Python 窗口监督使用 `WindowSupervisionWorkflow`，以 `pending`、风险门控和 `verification_due` 组织筛查与验证，执行能力由 Runtime 提供。
+This page's RoboCasa/RoboTwin paired experiment is orchestrated by an existing shell driver and does not use `orchestration/workflows/window_supervision.py`, so its configurations such as `screen_every` cannot be directly passed in. RoboDojo's native Python window supervision uses `WindowSupervisionWorkflow`, which organizes screening and verification through `pending`, risk gating, and `verification_due`, with execution capabilities provided by Runtime.
 
-通用 `EpisodeWorkflow` 另有动作执行前后检查流程，`AgentWorkflow` 则组织工具决策循环。它们当前不是可任意互换的监督入口。四种流程及适用接口见 [Methods 指南](../../methods/README.md)。
+The general `EpisodeWorkflow` includes a check procedure for action execution before and after, while `AgentWorkflow` organizes the tool decision loop. These workflows are currently not interchangeable as supervision entry points. The four workflows and their corresponding interfaces are described in [Methods Guide](../../methods/README.md).
 
-## 使用
+## Usage
 
-从项目根目录运行，先检查本地资源：
+Run from the project root directory, first checking local resources:
 
 ```bash
 .venv/bin/python -m robouse_rsi supervise pi05 OpenSingleDoor:0:0 --preflight
 .venv/bin/python -m robouse_rsi supervise robotwin handover_block:0:0 --dry-run
 ```
 
-模型服务就绪后运行一条任务：
+Model service ready, run a task:
 
 ```bash
-# POLICY_URL 指向已启动的策略服务；QWEN_PORTS 指向本地模型服务。
+# POLICY_URL points to the running policy service; QWEN_PORTS selects the local model services.
 export POLICY_URL=http://127.0.0.1:8900
 export QWEN_PORTS=8301
 .venv/bin/python -m robouse_rsi supervise pi05 OpenSingleDoor:0:0 \
@@ -35,58 +35,58 @@ export QWEN_PORTS=8301
   --arm treat --max-interventions 8 --action-budget 8 --experiment-name door-supervised
 ```
 
-`pi05`、`cosmos` 对应 RoboCasa；`robotwin` 对应 RoboTwin。RoboDojo 监督使用 `serve robodojo --rollout supervised`；本页的 `supervise` 宿主不接收 RoboDojo family，不能直接混用。
+`pi05` and `cosmos` correspond to RoboCasa; `robotwin` corresponds to RoboTwin. RoboDojo supervision uses `serve robodojo --rollout supervised`; the `supervise` host does not accept RoboDojo family and cannot be used directly.
 
-服务启动沿用 `robouse-rsi policy <family>`、`robouse-rsi judge` 或自备已兼容的服务。模型路径、Python 环境、API 凭据仍配置在原服务层或本机 `environment/env.sh` 中；新入口不安装模型、不下载权重，也不在预检时请求模型。`--preflight` 仅验证本地资源，服务在线和真实仿真需实际运行验证。
+Services are started using `robouse-rsi policy <family>`, `robouse-rsi judge`, or a pre-existing service compatible with the framework. Model paths, Python environment, and API credentials are still configured in the original service layer or on the local `environment/env.sh`. New entry points do not install models, do not download weights, and do not request models during pre-check. The `--preflight` flag only verifies local resources; actual validation of the service in online or real simulation environments must be performed by running the service.
 
-## 监督记录
+## Supervision records
 
-RoboDojo 的实验配置快照包含 `supervision_backend: window_supervision`。RoboCasa 和 RoboTwin 将 `supervision_backend: paired_supervision` 写入每条 `results.jsonl` 结果。`ctrl_only` 标识仅运行对照组的回合。
+The experiment configuration snapshot of RoboDojo includes `supervision_backend: window_supervision`. RoboCasa and RoboTwin write `supervision_backend: paired_supervision` into each `results.jsonl` result. The `ctrl_only` flag indicates that only control group episodes are run.
 
-## 运行步骤及归属
+## Execution stages and modules
 
-| 步骤 | RoboUse-RSI 实现 |
+| Steps | RoboUse-RSI Implementation |
 | --- | --- |
-| 创建回合、同场景 control/treatment、队列与 lane | `runtime/launch/supervision_lane.sh`、`runtime/launch/supervision.py` |
-| 模型加载与策略推理 | `integrations/models/`、`integrations/models/servers/`、`integrations/transport/inference/` |
-| 环境生命周期、动作与观测 | `runtime/hosts/` 组合 `integrations/benchmarks/` |
-| 历史相机帧、动作遥测和 montage | `context/assembly/telemetry.py`、`utils/image/montage.py`、`cli/commands/tools.py` |
-| 风险评分、遥测规则与模型异常处理 | `evaluation/detection/screener.py`；`evaluation/runners/screening.py` 负责文件 I/O 和 GPU lease |
-| VLM 判定、计划与上下文续接 | `integrations/providers/`、`config/prompts/`，由 driver 编排 |
-| 动作能力与参数验证 | `execution.tools.ModelAPI`；原生执行在 `integrations/benchmarks/control/` |
-| 经验检索、示范、修复记录 | `context/selection/`；用户数据在 `data/memory/` |
-| 示例构建、待审经验草稿 | `context/memory/ingestion/`、`context/memory/storage/` |
+| Create episodes, control/treatment, and queues with lanes | `runtime/launch/supervision_lane.sh`, `runtime/launch/supervision.py` |
+| Model loading and policy reasoning | `integrations/models/`, `integrations/models/servers/`, `integrations/transport/inference/` |
+| Environment Lifecycle, Actions, and Observations | `runtime/hosts/` combined with `integrations/benchmarks/` |
+| Historical camera frames, action telemetry, and montage | `context/assembly/telemetry.py`, `utils/image/montage.py`, `cli/commands/tools.py` |
+| Risk scoring, telemetry rules, and model anomaly handling | `evaluation/detection/screener.py` and `evaluation/runners/screening.py` are responsible for file I/O and GPU lease management. |
+| VLM Decision, Planning, and Contextual Continuation | `integrations/providers/` and `config/prompts/` are orchestrated by the driver. |
+| Action Capabilities and Parameter Validation | `execution.tools.ModelAPI`; native execution in `integrations/benchmarks/control/` |
+| Experience retrieval, demonstration, and repair records | `context/selection/`; user data in `data/memory/` |
+| Example build, pending review draft | `context/memory/ingestion/`, `context/memory/storage/` |
 
-模型只拿相机图像、关节/末端/夹爪状态、已执行动作与反馈。任务成功信号和物体真值由 harness 用于结束回合与统计，不注入模型提示。
+The model receives camera images, joint, end-effector and gripper state, executed actions, and feedback. The harness uses the success signal and object ground truth for episode termination and statistics. These values are excluded from the model prompt.
 
-### 筛查、接管与验证
+### Screening, intervention, and verification
 
-筛查默认使用 Qwen。设 `SCREENER_ENGINE=codex SCREENER_MODEL=gpt-6-astra SCREENER_EFFORT=medium` 可改为本机已登录的 Astra；判定模型由 `--engine` 单独选择。此替换沿用原筛查提示、风险解析、遥测规则和阈值，属于模型替换实验。Codex 不提供 Qwen 的 `max_tokens`、`temperature` 控制；每次筛查的实际模型、参数和调用证据保存在 `screen_w<N>.json` 及 `screen_w<N>_codex/` 中。`--no-screen` 跳过筛查，不调用上述模型。
+Screening defaults to Qwen. Set `SCREENER_ENGINE=codex SCREENER_MODEL=gpt-6-astra SCREENER_EFFORT=medium` to use the locally logged Astra model instead. The model selection is controlled by the `--engine` flag. This change applies the original screening prompts, risk analysis, telemetry rules, and thresholds, and constitutes a model replacement experiment. Codex does not provide Qwen's `max_tokens` or `temperature` controls; actual models, parameters, and call evidence are saved in `screen_w<N>.json` and `screen_w<N>_codex/`. The `--no-screen` flag skips screening and does not invoke the above models.
 
-可设置连接异常参数，例如 `SCREENER_TIMEOUT=180` 秒、`QUOTA_TRIES=1`、`QUOTA_WAIT=30` 秒，分别控制筛查超时和配额重试；`CODEX_FALLBACK_AFTER=0` 关闭独立 API 回退。这些参数控制异常处理，不是轨迹步数或干预预算。
+Can set connection error parameters, such as `SCREENER_TIMEOUT=180` seconds, `QUOTA_TRIES=1`, and `QUOTA_WAIT=30` seconds, to control screening timeout and quota retry attempts; `CODEX_FALLBACK_AFTER=0` disables the independent API fallback. These parameters control error handling, not trajectory steps or intervention budget.
 
-- 普通窗口先筛查。默认连续两次报警才进入判定；新的空抓规则命中可立即复核。网络错误、解析错误直接请求复核，不能充当正常结果。
-- 判定返回 `ok`、`intervene` 或 `giveup`。只有 `intervene` 且预算允许才打开动作窗口。无效判定保存原始响应并使 lane 报错，不能默认为 `ok`。
-- `execute_plan` 分段执行，保留 checkpoint、空抓、伺服偏差、接触力与预算终止条件；返回执行记录与新图像供模型决定继续或交还策略。
-- 修复后的验证窗口绕过普通筛查门控；只允许观察和报告，不允许立即重复修复。下一次需要介入时重新走正常判定。
-- 默认不允许仿真 rewind。`--action-budget` 限制一次介入的动作数，`--plan-rounds` 限制计划段数；`--window-chunks` 是每窗口的策略 chunk 数，不是每个 chunk 的底层动作步数。
+- The normal window first performs a screening. By default, only after two consecutive alarms will the decision be entered; new empty grasp rules that match can be re-reviewed immediately. Network errors and parsing errors are immediately requested for re-review and cannot be considered as normal results.
+- The decision is returned as `ok`, `intervene`, or `giveup`. Only `intervene` and with budget allowance will the action window be opened. Invalid decisions are saved as the original response and cause the lane to fail, and cannot be assumed to be `ok`.
+- `execute_plan` executes the plan in segments, preserving checkpoints, empty grasp, servo deviation, contact force, and budget termination conditions; returns execution logs and the updated image to enable the model to decide whether to continue or hand over the strategy.
+- The repaired validation window bypasses the standard screening gate; it is allowed only for observation and reporting, and not for immediate re-implementation. A new intervention must be performed through the normal assessment process next time.
+- Default simulation rewind is not allowed. `--action-budget` limits the number of actions per intervention, and `--plan-rounds` limits the number of plan rounds. `--window-chunks` specifies the number of chunks per window, not the number of underlying action steps per chunk.
 
-### 异步方式
+### Asynchronous execution
 
-`--execution bounded` 对应有界异步监督：策略可在模型检查时继续，所有待检窗口合并展示；`--max-ahead` 默认为 1，最多为 2，与 montage 最多三窗一致。只有确认接管时才等待当前动作窗口结束，再从当前状态修复。任务在后台结束后取消本回合尚未完成的检查。
+`--execution bounded` lets the policy continue during asynchronous review. The montage combines all pending windows. `--max-ahead` defaults to 1 and can reach 2, for a maximum of three windows in the montage. If intervention is confirmed, the runner waits for the current action window to end and repairs from the current state. When the task ends, pending checks for that episode are canceled.
 
-异步支持无 shell 工具的 `qwen` 和 `api` 判定通道。CLI agent 使用 `--execution sync`；不再悄悄切换执行方式。`--no-screen` 可关闭第一层筛查，`--arm ctrl` 仅运行策略基线，`--arm both` 在相同任务/seed/episode 上执行两组。
+Asynchronous support for `qwen` and `api` decision channels without shell tools. The CLI agent uses `--execution sync`; no more silent switching of execution modes. `--no-screen` disables the first-level screening, `--arm ctrl` runs only the baseline strategy, and `--arm both` executes two groups on the same task/seed/episode.
 
-## 记忆与产物
+## Memory and outputs
 
-默认经验库在 `data/memory/{robocasa,robotwin_noreset}/`，初始为空，不随源码发布历史条目。默认 `--learn` 关闭；打开后只写入 `inbox` 草稿，已有经验不会自动改写。图像示范统一存放 `data/fewshot_bank/<family>/<task>/<example>/`，可通过 `FEWSHOT_BANK` 指定外部位置；`--one-shot` 需要已有且有效的示范。外部图像示范需要自行准备，不随源码分发。
+The default experience library is located at `data/memory/{robocasa,robotwin_noreset}/`, initially empty and not included in the source code release history. The default `--learn` flag is disabled; when enabled, it only writes to the `inbox` draft, and existing experiences are not automatically overwritten. Image demonstrations are uniformly stored at `data/fewshot_bank/<family>/<task>/<example>/`, which can be specified externally via the `FEWSHOT_BANK` environment variable; the `--one-shot` option requires pre-existing and valid demonstrations. External image demonstrations must be prepared separately and are not included in the source code distribution.
 
-`runs/<experiment-name>/<时间-seed>/` 保存 results.jsonl、逐窗口帧和遥测、筛查结果、判定输入与输出、动作计划及执行日志；`_truth/` 单独保存评估真值。异步运行额外保存窗口推进、等待与接管时序。
+`runs/<experiment-name>/<time-seed>/` stores results.jsonl, window frames and telemetry, screening results, judge inputs and outputs, action plans, and execution logs. Evaluation ground truth is stored separately in `_truth/`. Asynchronous runs also record timing for window progression, waits, and takeovers.
 
-多条件统计使用 `python -m robouse_rsi analysis supervision-compare --manifest comparison.json`，清单为 `{"runs": ["run-a", "run-b"]}`。逐轮交互、图片和动作统一通过 `python -m robouse_rsi ui runs` 查看，详见 [实验条件](EXPERIMENTS.md)。
+Multi-condition statistics are executed with `python -m robouse_rsi analysis supervision-compare --manifest comparison.json`, with a list of runs `{"runs": ["run-a", "run-b"]}`. Each round of interaction, images, and actions are uniformly viewed via `python -m robouse_rsi ui runs`, see [Experimental Conditions](EXPERIMENTS.md).
 
-## 比较有无监督的回合
+## Compare episodes with and without supervision
 
-用 `--arm both` 在相同任务、seed 和 episode 上运行策略基线与监督组。从两组的 `results.jsonl` 读取原生结果，再根据逐窗口记录查看触发了哪些筛查、接管和修复，以及这些调用花了多少时间。
+Run the policy baseline and supervised group on the same task, seed, and episode using `--arm both`. Read the original results from the `results.jsonl` files of both groups, then examine the window-by-window records to identify which screening, takeover, and repair calls were triggered and how long each took.
 
-比较多组运行时，同时记录模型来源、环境、窗口与动作预算，并单列其中一组未完成的回合。[监督预设与统计口径](EXPERIMENTS.md)
+For comparisons across runs, record the model source, environment, window size, and action budget. Report episodes with an incomplete arm separately. [Presets and metrics](EXPERIMENTS.md)

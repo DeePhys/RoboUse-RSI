@@ -1,20 +1,20 @@
-# RSI 对照实验：冻结经验能否帮助新布局上的执行？
+# Paired experiment: does frozen experience help on a new layout?
 
-在 LIBERO-PRO 的 `libero_10_swap` task 0 上，用 seed 0 探索，把观察到的经验保存为 Skills/Lessons。随后比较同一测试布局上的两次独立执行：一次读取空快照，另一次读取探索产生的快照。两组共用 EmbodiedEVO 的控制方式、模型、测试指令和工具预算。这个短实验用于检查知识传递及其成本；估计成功率需要更多成对的测试场景。
+In the `libero_10_swap` task 0 of LIBERO-PRO, explore using seed 0, saving the observed experience to Skills/Lessons. Then compare two independent runs on the same test layout: one reading an empty snapshot, and the other reading the snapshot generated during exploration. Both runs use the same EmbodiedEVO control method, model, test instructions, and tool budget. This short experiment is used to check knowledge transfer and its cost; estimating success requires more paired test scenarios.
 
-[文档索引](README.md) · [可运行的配置生成示例](examples/paired_knowledge.py) · [Campaign 阶段与记录](research-workflows.md)
+[Document Index](README.md) · [Executable Configuration Examples](examples/paired_knowledge.py) · [Campaign Phase and Recording](research-workflows.md)
 
-## 安装环境
+## Set up the environment
 
-从源码仓库根目录执行。仿真需要 Linux、可用的 MuJoCo/EGL 渲染环境和 LIBERO-PRO 场景资产。模型使用[EmbodiedEVO 运行配置](../robouse_rsi/methods/embodied_evo/runtime.yaml)中的 `codex_structured`，默认模型为 GPT-6 Astra；正式执行需要本机的 Codex CLI 已登录且可使用所选模型。模型直接生成控制代码，这个示例无需 VLA checkpoint。
+Run from the root of the source code repository. Simulation requires Linux, a MuJoCo/EGL rendering environment, and LIBERO-PRO scene assets. The model uses the `codex_structured` configuration from [EmbodiedEVO run configuration](../robouse_rsi/methods/embodied_evo/runtime.yaml), with the default model being GPT-6 Astra. Formal execution requires the Codex CLI already logged in and capable of using the selected model. The model generates control code directly; this example does not require a VLA checkpoint.
 
 ```bash
 bash environment/install.sh --env libero-pro
 ```
 
-## 生成配置与预览
+## Generate and preview the configuration
 
-在同一终端设置输出目录，生成配置并预览四个阶段。
+Set the output directory on the same terminal, generate the configuration, and preview the four stages.
 
 ```bash
 sim_python=.venvs/libero-pro/bin/python
@@ -23,29 +23,29 @@ pair=runs/paired-knowledge-seed1
 "$sim_python" -m robouse_rsi campaign --config "$pair/campaign.json" --output "$pair/run" --dry-run
 ```
 
-生成器从[随库方法配置](../robouse_rsi/methods/embodied_evo/settings.yaml)生成完整 campaign 和空对照快照，要求 `$pair` 为新目录。预览应依次出现下面四个阶段：
+The generator produces a complete campaign and a blank control snapshot from [Library Method Configuration](../robouse_rsi/methods/embodied_evo/settings.yaml), with `$pair` as the new directory. The preview should sequentially display the following four stages:
 
-| 阶段 | 场景 | 可读取的经验 | 产物 |
+| Phase | Scenario | readable experience | output |
 | --- | --- | --- | --- |
-| `control` | task 0，seed 1 | 空快照，测试期间只读 | 无经验组的原生判定 |
-| `explore` | task 0，seed 0 | 本次实验的可写工作区 | Agent 根据执行反馈写入 `skills/` 或 `lessons/` |
-| `freeze` | 无仿真 | 读取探索产物 | 固定文件和内容哈希；若无产物，campaign 在这里停止 |
-| `with-knowledge` | task 0，seed 1 | 冻结的探索快照，测试期间只读 | 有经验组的原生判定 |
+| `control` | task 0, seed 1 | Empty snapshot, read-only during test | Native decision for inexperienced group |
+| `explore` | task 0, seed 0 | The writable workspace for this experiment | The agent writes to the `skills/` or `lessons/` directory based on execution feedback. |
+| `freeze` | No simulation | Read exploration results | Fixed files and content hashes; if no product is generated, the campaign stops here |
+| `with-knowledge` | task 0, seed 1 | Frozen exploration snapshot, read-only during test | Experienced group native decision |
 
-固定源码中该任务有 50 个初始状态，示例预留索引 0 用于探索，可用测试 seed 为 1–49。默认测试 seed 1 的两组都应得到 `reset_id=1`。
+The task has 50 initial states in the fixed source code, with index 0 reserved for exploration. Available test seeds are 1–49. By default, both test seeds 1 should result in `reset_id=1`.
 
-## 运行配对实验
+## Run the paired experiment
 
-两次测试各自创建新模型会话、Python 工作区和仿真环境。示例设置仿真上限 40 步、决策上限 12、工具调用上限 12；完整预算以预览的两个测试 stage 为准。正式执行会启动仿真并调用模型：
+Each test creates a new model session, Python workspace, and simulation environment. Example: set simulation limit to 40 steps, decision limit to 12, and tool call limit to 12; the full budget is based on the two previewed test stages. Execution will start the simulation and invoke the model.
 
 ```bash
 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl "$sim_python" -m robouse_rsi campaign \
   --config "$pair/campaign.json" --output "$pair/run"
 ```
 
-## 读取结果与成本
+## Compare outcomes and costs
 
-查看 `run/campaign.json` 中的 `trials`，分别取 `control` 和 `with-knowledge` 的 `success`。顶层 `evaluation` 只汇总显式绑定已冻结知识的测试，计算配对结果时需要读取两行 trial。若仿真或服务中断，保留 `status` 和空判定；单独统计双方均已计分的测试对。
+View the `trials` in `run/campaign.json`, extract the `success` values from `control` and `with-knowledge` trials. The top-level `evaluation` only aggregates explicit bindings of frozen knowledge; when computing paired results, read two rows of trial data. If simulation or service interruption occurs, retain the `status` and empty judgment; count only test pairs where both sides have been scored.
 
 ```bash
 "$sim_python" - "$pair/run/campaign.json" <<'PY'
@@ -60,8 +60,8 @@ for trial in report["trials"]:
 PY
 ```
 
-- **查看两组收到的经验。** 在每组第一条模型请求中展开 `frozen_knowledge`。用 `empty-snapshot/knowledge.json` 和 `run/knowledge/shared/frozen/knowledge.json` 里的 `files`、`sha256` 确认快照版本。两组测试都从新会话开始，只传入快照中的文件。
-- **比较效果。** 先核对两组的 suite、task、seed、初始场景标识和预算，再比较原生判定。换用其他未参与探索的初始状态时，使用新的输出目录。若要衡量**同一份经验**在多场景上的效果，应固定一次探索的快照及哈希，对每个测试场景配一个空快照对照；重复运行整个示例会重新产生经验。
-- **比较成本。** 在每个 trial 的运行目录查看回合耗时、LLM/VLM 请求数、输入 Token、缓存输入 Token、输出 Token。分别报告两组测试成本，并单列 `explore` 的成本。模型未报告的用量记为缺失，累计会话用量按记录规则去重。[运行记录格式](../robouse_rsi/runtime/RECORDING.md)
+- **View two sets of received experiences.** Expand `frozen_knowledge` in the first model request of each set. Confirm the snapshot versions using `files` and `sha256` from `empty-snapshot/knowledge.json` and `run/knowledge/shared/frozen/knowledge.json`. Both sets of tests start from a new session, passing only the files from the snapshot.
+- **Comparison of Results.** First, verify that the suite, task, seed, initial scene identifier, and budget are identical across both groups, then compare the outcomes reported by the environment. When using a different initial state that was not part of the exploration, use a new output directory. To evaluate the performance of the same experience across multiple scenarios, fix a snapshot and hash of the exploration, and assign a blank snapshot for each test scenario. Re-running the entire example will generate new experience.
+- **Cost Comparison.** In the directory of each trial, inspect the time per episode, number of LLM/VLM requests, input tokens, cached input tokens, and output tokens. Report the costs for both test groups, and separately list the cost of the `explore` step. Mark usage as missing when the model does not report it. Deduplicate cumulative session usage according to the recording rules. [Run Record Format](../robouse_rsi/runtime/RECORDING.md)
 
-要研究跨任务迁移，请另外指定探索任务和测试任务。本例比较同一任务的不同初始状态。
+To study cross-task transfer, specify an exploration task and a test task separately. This example compares different initial states of the same task.

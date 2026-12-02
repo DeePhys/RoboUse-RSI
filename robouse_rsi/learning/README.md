@@ -1,20 +1,20 @@
 # Learning
 
-要把一个回合的经验用于后续任务，可以提炼供智能体阅读的经验草稿，也可以从成功轨迹导出能重新定位目标的相对动作计划。工作流选择提炼时机，[Context](../context/README.md) 负责存储、发布和读取。
+To utilize experience from a round for subsequent tasks, experience can be distilled into a draft for the agent to read, or derived from successful trajectories to generate relative action plans that enable re-localization of the target. The workflow selects the timing for distillation, with [Context](../context/README.md) responsible for storing, publishing, and retrieving.
 
-| 入口 | 职责 |
+| Entrypoint | Responsibilities |
 | --- | --- |
-| [interfaces.py](interfaces.py) | 定义经验提炼接口 `ExperienceLearner.extract()` 及草稿结构 |
-| [assembly.py](assembly.py) | 根据方法配置选择模型提炼器或自定义 Python 工厂 |
-| [distillation/](distillation/) | 根据单次尝试的交互证据生成经验草稿，校验草稿格式和证据引用 |
-| [plans/](plans/) | 核验已记录回合的终局和动作回执，从分割、深度和动作记录生成相对动作计划 |
+| [interfaces.py](interfaces.py) | Define the experience extraction interface `ExperienceLearner.extract()` and the draft structure |
+| [assembly.py](assembly.py) | Select the model extractor or custom Python factory based on the method configuration |
+| [distillation/](distillation/) | Generate an experience draft from interaction evidence of a single trial, validate the draft's format and evidence references |
+| [plans/](plans/) | Verify the terminal state and action acknowledgments of previously recorded episodes, generating relative action plans from segmented, depth, and action records |
 
-## 从交互中提炼经验
+## Distill experience from interactions
 
-HarnessVLA 通过 `components.exploration.learning.summarize_experience` 启用总结。默认提炼器调用配置的模型角色，也可以用 `distiller.factory` 提供实现 `extract(evidence, *, cell, images=(), **options)` 的 Python 对象。两种实现都返回 `drafts` 和 `summary`。探索工作流在写入前统一检查整批 Markdown 草稿的文件名、元数据和当前尝试的证据引用，再由经验库处理发布。配置和运行方式见 [HarnessVLA 指南](../methods/harness_vla/README.md)。
+HarnessVLA enables experience summarization via `components.exploration.learning.summarize_experience`. By default, the summarization extractor uses the model role configured in the pipeline, or it can be customized using a `distiller.factory` that provides a Python object implementing `extract(evidence, *, cell, images=(), **options)`. Both implementations return `drafts` and `summary`. The exploration workflow uniformly checks the file name, metadata, and evidence references of the entire batch of Markdown drafts before passing them to the experience library for publishing. For configuration and execution details, see [HarnessVLA Guide](../methods/harness_vla/README.md).
 
-EmbodiedEVO 由执行任务的 Agent 根据反馈生成或修订 Skill 和 Lesson，并通过 `knowledge.write` 写入知识库。知识库负责访问权限、版本和冻结。见 [EmbodiedEVO 指南](../methods/embodied_evo/README.md)。
+EmbodiedEVO generates or revises Skills and Lessons for agents performing tasks based on feedback, and writes them into a knowledge base via `knowledge.write`. The knowledge base manages access rights, versions, and freezing. See [EmbodiedEVO Guide](../methods/embodied_evo/README.md).
 
-## 从成功回合导出计划
+## Export a plan from a successful episode
 
-使用 `robouse-rsi memory freeze --run <回合目录> --task <任务名> --output <计划文件>`。单回合实验可以直接传实验根目录，多回合实验需指定具体回合。导出要求有成功的 benchmark 终局和可用的感知、动作记录。环境成功终止导致最后一个动作块提前结束时，可保留该动作；缺少终局、任务失败或运行取消时拒绝导出。支持的感知工具与计划重放方式见[原生工具指南](../../docs/native-tool-setup.md)。
+Use `robouse-rsi memory freeze --run <episode directory> --task <task name> --output <plan file>`. For single-episode experiments, the experiment root directory can be passed directly; for multi-episode experiments, specify the exact episode. Export requirements include a successful benchmark final state and available perception and action records. The action block is retained if the environment terminates successfully and the last action block ends prematurely; otherwise, export is denied if the final state is missing, the task fails, or the run is cancelled. See [Native Tools Guide](../../docs/native-tool-setup.md) for supported perception tools and replay methods.

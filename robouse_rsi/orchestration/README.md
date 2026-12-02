@@ -1,29 +1,29 @@
-# 工作流与 Agent 协作
+# Workflows and agent coordination
 
-工作流根据当前状态决定何时决策、调用工具、验证、重试或结束。Runner 提供可调用的操作并返回结果，组件实现算法，服务和适配器负责外部交互。编排可以由同一 Agent 连续决策，也可以在多个角色之间分配任务。
+The workflow determines when to make decisions, invoke tools, validate, retry, or terminate based on the current state. The Runner provides callable operations and returns results, while components implement algorithms, services, and adapters handle external interactions. Orchestrations can be managed by the same Agent in a continuous decision-making process, or tasks can be assigned among multiple roles.
 
-| 需求 | 入口 | 行为 |
+| Requirements | Entrypoint | Behavior |
 | --- | --- | --- |
-| 单 Agent 的决策与工具调用 | [Agent 工作流](workflows/agent.py) · [AgentRunner](../runtime/runners/agent.py) | 组装决策输入，处理 `call`、`result` 或 `finish`，记录回执和预算 |
-| 验证计划并恢复 | [验证工作流](workflows/verified_agent.py) · [EMERGE-Policy](../methods/emerge_policy/README.md) | 验证器输出判断，工作流决定推进、重试或切换分支 |
-| 直接动作或持久代码会话 | [动作块](workflows/action_chunks.py) · [代码会话](workflows/robot_cells.py) | 根据每段执行的反馈发起下一轮决策 |
-| 策略监督与接管 | [窗口监督](workflows/window_supervision.py) · [监督协议](supervision/README.md) | 对策略窗口进行筛查、确认、干预和复核 |
-| 多次探索、冻结和独立测试 | [探索](workflows/exploration.py) · [Campaign](workflows/campaign.py) | 安排同一场景的尝试与经验发布，再切换到新的测试会话 |
+| Single-Agent Decision Making and Tool Calls | [Agent Workflow](workflows/agent.py) · [AgentRunner](../runtime/runners/agent.py) | Assemble decision input, process `call`, `result`, or `finish`, and record receipts and budget |
+| Validation Plan and Recovery | [Validation Workflow](workflows/verified_agent.py) · [EMERGE-Policy](../methods/emerge_policy/README.md) | Validator output evaluation, workflow decides to proceed, retry, or switch branches |
+| Direct actions or persistent code sessions | [Action chunks](workflows/action_chunks.py) · [Code sessions](workflows/robot_cells.py) | Initiate the next decision based on feedback from each executed segment |
+| Strategy Supervision and Takeover | [Window Monitoring](workflows/window_supervision.py) · [Monitoring Protocol](supervision/README.md) | Screen, confirm, intervene, and recheck the strategy window |
+| Multiple exploration, freezing, and independent testing | [Explore](workflows/exploration.py) · [Campaign](workflows/campaign.py) | Schedule trials and experience releases in the same scenario, then switch to a new test session |
 
-## 代码入口
+## Code entry points
 
-- [workflows/](workflows/) 定义回合内的决策顺序和分支。[campaign/](campaign/) 管理跨回合探索与独立测试。
-- [agents/](agents/) 实现 Agent 决策，[planning/](planning/) 保存计划与分支状态，[recovery/planning/](recovery/planning/) 定义干预决定和修复计划校验。实际修复动作在 [execution/recovery/](../execution/recovery/)。
-- [assembly/](assembly/) 按配置绑定工作流、Agent、工具和上下文。[子 Agent 委托](assembly/delegation.py) 为每次调用创建独立 Runner，限制可用工具和委托深度，将子轨迹关联到父调用。[实验入口](../runtime/launch/agent.py) 创建服务、重置环境并完成记录，[Runner](../runtime/runners/agent.py) 向工作流提供决策和执行接口。
+- [workflows/](workflows/) Define the decision order and branching within an episode. [campaign/](campaign/) Manage exploration across episodes and independent testing.
+- [agents/](agents/) Implement agent decision-making, [planning/](planning/) save plans and branch states, [recovery/planning/](recovery/planning/) define intervention decisions and repair plan validation. Actual repair actions are in [execution/recovery/](../execution/recovery/).
+- [assembling](assembly/) binds workflows, agents, tools, and contexts according to configuration. [Sub-agent delegation](assembly/delegation.py) creates independent Runners for each call, limits available tools and delegation depth, and associates sub-trajectories with the parent call. [Experiment entry](../runtime/launch/agent.py) initializes services, resets the environment, and completes recording. [Runner](../runtime/runners/agent.py) provides decision-making and execution interfaces to the workflow.
 
-## 决策与权限
+## Decisions and permissions
 
-通用 Agent 的 `decide` 返回三类结果。`call` 提议调用一个或多个工具，Runner 校验权限和预算并返回实际执行结果。`result` 提交结构化判断，供上层流程继续处理。`finish` 结束当前委托。工具权限由角色的 `allowed_tools` 与执行器实际注册的能力共同决定。[决策类型](../core/decisions.py) · [工具注册与调用](../execution/tools/README.md)
+The `decide` method of a general agent returns three types of results. `call` proposes to invoke one or more tools, which the Runner validates for permissions and budget, and returns the actual execution result. `result` submits a structured judgment for further processing by the upper-level flow. `finish` terminates the current delegation. Tool permissions are determined by the agent's `allowed_tools` and the actual capabilities registered by the executor. [Decision Type](../core/decisions.py) · [Tool Registration and Invocation](../execution/tools/README.md)
 
-RoboDojo 的窗口监督可在执行新窗口时处理先前窗口的筛查结果；RoboCasa 和 RoboTwin 的监督入口使用各自的驱动。调整监督时先核对运行协议及观测所属窗口。[RoboDojo 原生监督](supervision/NATIVE.md) · [监督条件](supervision/EXPERIMENTS.md)
+Window supervision in RoboDojo can process screening results from previous windows when a new window is executed; supervision entry points for RoboCasa and RoboTwin use their respective drivers. When adjusting supervision, first verify the running protocol and the observation window assignment. [RoboDojo Native Supervision](supervision/NATIVE.md) · [Supervision Conditions](supervision/EXPERIMENTS.md)
 
-## 扩展工作流
+## Extend a workflow
 
-从最接近的参考方法继承配置。在通用配置中用命名组件的 `workflow` 选择流程和参数。自定义工厂返回具备 `context_kind` 和 `run(context)` 的对象；注册表接受内置名称、`package.module:factory` 或 `robouse_rsi.methods` 插件。装配时会检查该流程是否匹配 Runner 的上下文类型。[注册实现](registry.py) · [公共上下文协议](../core/workflows.py)
+Inherit configuration from the closest reference method. In the general configuration, use the `workflow` property of named components to select the workflow and parameters. Custom factories return objects with a `context_kind` and a `run(context)` method; the registry accepts built-in names, `package.module:factory`, or the `robouse_rsi.methods` plugin. During assembly, the process checks whether the workflow matches the context type of the Runner. [Registry implementation](registry.py) · [Public context protocol](../core/workflows.py)
 
-新增分支时，在工作流中决定下一步，通过上下文调用组件。需要扩大工具权限、增加物理动作或接入新的模型服务时，分别修改对应组件和适配器。验证与干预共用执行证据，但任务成功应以环境原生评分为准。[工具接口](../execution/tools/README.md) · [方法指南](../methods/README.md) · [跨回合实验](../../docs/research-workflows.md)
+When creating a new branch, determine the next step in the workflow by calling the context-aware component. Modify the corresponding component and adapter when expanding tool permissions, adding physical actions, or integrating new model services. Validate and intervene share execution evidence, but task success should be judged by the native environment score. [Tool Interface](../execution/tools/README.md) · [Method Guide](../methods/README.md) · [Cross-episode Experiment](../../docs/research-workflows.md)

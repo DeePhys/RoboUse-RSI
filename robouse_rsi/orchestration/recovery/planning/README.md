@@ -1,43 +1,43 @@
-# 恢复决策与计划校验
+# Recovery decisions and plan validation
 
-intervention 接收检测事件，决定如何响应；实际动作、policy 调用、预算、环境锁和记忆写入由执行上下文处理。
+intervention receives detection events and decides how to respond; actual actions, policy calls, budget, environment lock, and memory write are handled by the execution context.
 
 ```text
-观测 / 执行回执 → detection → MonitorResult
+Observation / execution feedback → detection → MonitorResult
                                  ↓
                        InterventionRequest
                                  ↓
-                  策略 → InterventionDecision
+                  strategy → InterventionDecision
                                  ↓
-               执行上下文执行动作 / 重规划 / 停止
+               execution context: act / replan / stop
                                  ↓
-                      回执与事件 → memory
+                      receipts and events → memory
 ```
 
-| 文件 | 职责 |
+| File | Responsibilities |
 | --- | --- |
-| `pipeline.py` | 策略依次处理事件；返回替换动作、重规划、停止或明确继续。未处理事件默认停止，也可配置为抛出异常。 |
-| `window_review.py` | 有界修复计划 schema、验证和 `PlanReviewStrategy`。reviewer 由外部注入，可使用任意已适配的模型服务。 |
-| `*_rules.py` | 对应控制能力的计划校验及可选经验规则；不调用仿真器。 |
+| `pipeline.py` | The policy processes events sequentially, returning a replacement action, a re-planning request, a stop command, or a clear indication to continue. Unprocessed events default to stopping, which can be configured to throw an exception. |
+| `window_review.py` | bounded repair plan schema, validation, and `PlanReviewStrategy`. The reviewer is injected externally and can use any compatible model service. |
+| `*_rules.py` | Plan validation and optional experience rules corresponding to control capabilities; do not invoke simulator. |
 
-`EpisodeRunner` 将干预决定写成零步交互，随后生成的 ICL 上下文可读取原因。
-连续执行前重规划受 `max_replans` 限制，避免检测—重规划无限循环。
+The `EpisodeRunner` converts intervention decisions into zero-step interactions, enabling the generated ICL context to be read for reasons.
+Continuously executing replanning is limited by `max_replans` to prevent infinite detection-replanning loops.
 
-默认 `generic` 配置允许直接抓取、首先调用 policy、连续调用 policy，且不自动改写计划。
-控制器故障、动作幅度、执行预算等检查仍保留。可以显式选择：
+The default `generic` configuration allows direct grasping, immediate policy invocation, continuous policy calls, and does not automatically rewrite the plan.
+Controller faults, motion amplitude, and execution budget checks are still retained. Explicit selection is available:
 
-- `ROBOUSE_RSI_INTERVENTION_PROFILE=policy_recovery`：要求先修复再交回 policy，先尝试 policy 再手动闭合，并在闭合后抬升。
-- `ROBOUSE_RSI_INTERVENTION_PROFILE=automatic_recovery`：启用 RoboTwin 已有的自动改写和重复失败计划限制；结果中的 `plan_revision` 保存原计划、新计划和理由。
-- `ROBOUSE_RSI_INTERVENTION_CONFIG=/path/intervention.yaml`：用 YAML/JSON 单独设置规则，优先于 profile。字段见 `config/intervention.py`。
+- `ROBOUSE_RSI_INTERVENTION_PROFILE=policy_recovery`: Require repair before returning policy, attempt policy first, then manually close, and lift after closure.
+- `ROBOUSE_RSI_INTERVENTION_PROFILE=automatic_recovery`: Enables RoboTwin's built-in automatic rewriting and repetition failure plan limits; the `plan_revision` in the results saves the original plan, the revised plan, and the rationale.
+- `ROBOUSE_RSI_INTERVENTION_CONFIG=/path/intervention.yaml`: Use a separate YAML/JSON configuration file to define rules, taking precedence over the profile. See `config/intervention.py` for field details.
 
-这些配置在运行器初始化时加载；应在启动实验前设置，并记录所用 profile。
+These configurations are loaded during runner initialization; they should be set before starting the experiment and recorded with the used profile.
 
-窗口监督已通过 PlanReviewStrategy 转换干预决定，但其修复能力仍限定为 nudge/rotate/gripper；
-其他原语和 policy 调用通过 `execution/tools` 定义能力，由恢复执行器执行。
-`orchestration/workflows/episode.py` 与 `window_supervision.py` 分别决定调用时机；干预组件提供响应决定，执行上下文管理执行和预算。窗口监督的动作限制不套用到所有 Agent。
+Window supervision has been intervened by PlanReviewStrategy but its repair capability is still limited to nudge/rotate/gripper;
+Other primitives and policy calls are defined in the `execution/tools` directory and executed by the recovery executor.
+The `orchestration/workflows/episode.py` file determines the timing of execution, while `window_supervision.py` governs the intervention timing. The intervention components provide response decisions, manage execution contexts, and allocate budgets. Actions in window supervision are not applied to all agents.
 
-## 响应决定如何接回流程
+## Apply an intervention in a workflow
 
-在 `EpisodeWorkflow` 中，执行前的干预可以替换动作、要求重规划或终止；执行后的干预可以终止或执行并记录恢复动作。重规划次数与动作执行由执行上下文校验，干预组件不会自行推进仿真。
+In the `EpisodeWorkflow`, interventions before execution can replace actions, request re-planning, or terminate the episode; interventions after execution can terminate or execute and record recovery actions. The number of re-planning attempts and the execution of actions are determined by the execution context, and the intervention component does not autonomously advance the simulation.
 
-在 `WindowSupervisionWorkflow` 中，流程升级规则决定何时请求专家，修复后验证也由流程安排。修改“如何生成恢复计划”应扩展本组件；修改“何时调用、恢复后先做什么”应扩展 [Methods](../../../methods/README.md)。不同执行入口的响应能力仍以对应上下文为准。
+In `WindowSupervisionWorkflow`, the workflow schedules both escalation to an expert and verification after a repair. Extend this component to change how recovery plans are generated. To change when they run or what happens next, extend the [method workflow](../../../methods/README.md). Each execution context defines which responses it supports.

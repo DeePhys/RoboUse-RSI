@@ -1,184 +1,184 @@
-# 训练数据
+# Training data
 
-实验记录和训练样本分别存放。默认结果根目录为外部资产目录下的 `runs/`，训练集合位于同一资产根目录下的 `data/datasets/default/`。可分别用 `ROBOUSE_RSI_RESULTS_ROOT` 和 `ROBOUSE_RSI_DATASET_ROOT` 指定位置，也可在实验配置中设置 `recording.dataset_root`。
+Experiment results and training samples are stored separately. The default result root directory is the external assets directory's `runs/`, and the training dataset is located in the same asset root directory at `data/datasets/default/`. These can be specified using `ROBOUSE_RSI_RESULTS_ROOT` and `ROBOUSE_RSI_DATASET_ROOT`, or set in the experiment configuration via `recording.dataset_root`.
 
-先按下文准备独立的数据环境，再启动实验或恢复导出。根据训练目标，从同一回合中选择模型对话、任务动作或带策略指令的动作片段。
+First, prepare an independent data environment, then start the experiment or restore and export. Based on the training objective, select model dialogue, task action, or a sequence of actions with policy instructions from the same episode.
 
-| 训练目标 | 保存形式 | 学习的对应关系 |
+| Training objective | Save format | Learning correspondence |
 | --- | --- | --- |
-| Qwen-VL 等模型蒸馏 | `llm/<episode>/`，LLaMA-Factory 多模态 ShareGPT | 模型实际收到的图文、历史、工具与约束 → 本轮原始回答 |
-| 普通任务策略 | `robot/<episode>/segment_*`，LeRobot v3 | 当前画面与状态 + 原任务指令 → 实际执行动作 |
-| 理解上层模型指令的策略 | `robot_instruction/<episode>/segment_*`，LeRobot v3 | 当前画面与状态 + GPT 等模型实际交给策略的子任务指令 → 该委托下的实际执行动作 |
+| Distillation of models such as Qwen-VL | `llm/<episode>/` – LLaMA-Factory multimodal ShareGPT | Model received actual text, images, history, tools, and constraints → Original response for this episode |
+| Standard Task Strategy | `robot/<episode>/segment_*`, LeRobot v3 | Current display and state + original task instructions → actual executed action |
+| Strategies for interpreting upper-level model commands | `robot_instruction/<episode>/segment_*`, LeRobot v3 | Current display and state + actual subtask instructions given to the strategy by GPT or similar models → actual executed actions under this delegation |
 
-默认 `recording.primary: both` 在运行结束后自动尝试这三类导出，不需要切换方法配置。有模型调用但没有机器人控制时，只产生有效的模型样本；没有可核实的模型指令委托时，只写 `robot_instruction/<episode>/index.json` 说明排除原因，不创建空的 `segment_*`。模型蒸馏的目标是已观察到的回答行为，不包含无法观察的内部推理，也不保证仅靠这些数据复现教师模型全部能力。
+The default `recording.primary: both` automatically attempts to export three categories of data after the run completes, without requiring manual configuration changes. When a model is invoked but no robot control is present, only valid model samples are generated; when no verifiable model instruction delegation is available, only `robot_instruction/<episode>/index.json` is written to indicate the reason for exclusion, and no empty `segment_*` files are created. The goal of model distillation is to capture observed response behaviors, not internal reasoning that cannot be observed, and it does not guarantee that the distilled model can fully replicate the full capabilities of the teacher model.
 
 ```text
 runs/<experiment>/<run>/
-├── manifest.json                  # dataset_store 指向独立训练集合及来源分片
+├── manifest.json                  # dataset_store identifies the dataset and source shard
 ├── config.yaml / result.json
 ├── episodes/<episode>/
-│   ├── llm/*.json                 # 每次调用的输入、输出、用量
-│   ├── benchmark/*.json           # 环境观测、执行动作及结果
-│   ├── policy/*.json              # 策略交互
-│   └── runtime/*.json             # 调度、工具回执、错误
-└── artifacts/                     # 原始日志引用的图片、数组等
+│   ├── llm/*.json                 # Inputs, outputs, and usage for each call
+│   ├── benchmark/*.json           # Observations, executed actions, and results
+│   ├── policy/*.json              # Policy interactions
+│   └── runtime/*.json             # Scheduling, tool responses, and errors
+└── artifacts/                     # Images and arrays referenced by the run
 
-data/datasets/default/             # 可独立搬迁，不依赖 runs
-├── catalog.json                   # 所有实验、任务结果、样本数和机器人片段索引
-├── dataset_info.json              # 所有非空 LLaMA-Factory 数据集的统一注册表
-├── README.md                      # 可直接参考的训练数据配置
-└── sources/<experiment>--<run>/    # 来源分片；重名时追加顺序号
-    ├── source.json                # run_id、原日志位置、结果、代码版本、文件校验值
+data/datasets/default/             # Self-contained dataset, movable independently of runs
+├── catalog.json                   # Index of experiments, outcomes, samples, and robot segments
+├── dataset_info.json              # LLaMA-Factory registry for all nonempty datasets
+├── README.md                      # Example training configuration
+└── sources/<experiment>--<run>/    # Source shard; name collisions receive a numeric suffix
+    ├── source.json                # run_id, log location, outcome, code version, and checksums
     ├── llm/<episode>/
-    │   ├── samples.json           # 标准 ShareGPT 多模态数组
-    │   └── index.json             # 行号、来源、用量、结果、排除原因
-    ├── images/                    # 模型训练使用的图片，分片内去重
-    ├── robot/<episode>/segment_000/              # 原任务指令
+    │   ├── samples.json           # Multimodal ShareGPT samples
+    │   └── index.json             # Row numbers, provenance, usage, outcomes, and exclusions
+    ├── images/                    # Training images, deduplicated within this shard
+    ├── robot/<episode>/segment_000/              # Original task instruction
     │   ├── data/chunk-000/file-000.parquet
     │   ├── videos/observation.images.<camera>/chunk-000/file-000.mp4
-    │   └── meta/                  # features、统计、任务、轨迹边界与视频偏移
+    │   └── meta/                  # Features, statistics, tasks, episode boundaries, and video offsets
     └── robot_instruction/<episode>/
-        ├── index.json             # 对齐结果、片段和排除原因
-        └── segment_000/           # 模型子任务指令
-            ├── data/ / videos/ / meta/ # 同样使用标准 LeRobot v3
-            └── instruction.json   # 指令原文、教师角色/模型、委托证据、原控制步范围
+        ├── index.json             # Alignment results, segments, and exclusions
+        └── segment_000/           # Subtask instruction from the model
+            ├── data/ / videos/ / meta/ # Standard LeRobot v3 layout
+            └── instruction.json   # Instruction, teacher role/model, delegation record, and source steps
 ```
 
-多个实验使用同一个集合，不用逐个进入日志目录寻找训练文件。`catalog.json` 汇总所有来源；`dataset_info.json` 统一注册 VLM 分片，训练时可选择其中一个或多个。机器人片段仍按实际动作接口保存为独立的标准 LeRobot 数据集，索引中保留 `action_schema`、任务和帧数；不会将不同动作定义直接拼成一个训练集。
+Multiple experiments use the same dataset collection, eliminating the need to individually navigate log directories to locate training files. The `catalog.json` consolidates all sources; `dataset_info.json` uniformly registers VLM shards, allowing selection of one or more during training. Robot fragments are still saved as independent standard LeRobot datasets according to actual action interfaces, preserving `action_schema`, tasks, and frame counts in the index; they are not combined into a single training set by directly merging different action definitions.
 
-集合中的图片是经过校验的独立副本，视频和数值数据也实际存放在集合内，不使用指向日志的软链接。删除原日志不会破坏训练数据，搬迁时复制整个集合即可。`source.json` 与 `index.json` 中的原日志位置仅用于追溯，训练不需要它们存在；原事件 ID 和机器人 `source_event_sequences` 保持不变。
+The images in the collection are independently verified copies; videos and numerical data are actually stored within the collection and are not linked via symbolic links to logs. Deleting the original log does not affect the training data; simply copying the entire collection during migration suffices. The original log locations in `source.json` and `index.json` are only for tracing purposes and are not required for training; the original event IDs and robot `source_event_sequences` remain unchanged.
 
-`manifest.recording.primary: dual-v1` 表示已生成训练数据并保留 JSON 日志。`manifest.dataset_store.root` 是集合位置，`source` 指定 `sources/` 下的分片；`manifest.datasets` 内的 `llm_file`、`llm_index`、机器人 `path` 相对此分片，而 `samples.json` 中的图片路径相对整个集合。训练数据发布并校验后，日志内的 `llm/`、`robot/`、`robot_instruction/` 会移除，避免保留两套训练副本。界面仍读取原始交互，不会重复计数。
+`manifest.recording.primary: dual-v1` indicates that training data has been generated and JSON logs are preserved. `manifest.dataset_store.root` specifies the dataset collection location, with `source` referring to the shard under `sources/`. Within `manifest.datasets`, the `llm_file`, `llm_index`, and robot `path` refer to this shard, while the image paths in `samples.json` are relative to the entire collection. After training data is published and validated, the logs in the `llm/`, `robot/`, and `robot_instruction/` directories are removed to avoid retaining two copies of the training data. The interface still reads the original interactions and does not count them twice.
 
-并发实验的发布由集合锁协调；同一 `run_id` 重复导出不追加重复样本。复制或校验失败时保留本地导出和原日志，重试即可继续，已发布分片不会被覆盖。
+Concurrent experiments are coordinated by a collection lock; duplicate samples are not appended when the same `run_id` is exported again. In case of copy or validation failure, the locally exported data and original log are preserved, and retries can continue. Published shards will not be overwritten.
 
-## LLM：LLaMA-Factory 多模态格式
+## LLM conversations: LLaMA-Factory multimodal format
 
-训练数据采用 [LLaMA-Factory 官方 ShareGPT 图像格式](https://github.com/hiyouga/LLaMA-Factory/blob/main/data/README.md#multimodal-image-dataset)，不再将 RoboUse-RSI 的内部 `messages + training + metadata` 包装作为默认训练文件。
+Training data uses [LLaMA-Factory’s multimodal ShareGPT format](https://github.com/hiyouga/LLaMA-Factory/blob/main/data/README.md#multimodal-image-dataset). The internal `messages + training + metadata` wrapper is no longer the default training file.
 
-下面是结构示意；真实导出保留全部输入文本、历史记忆和本轮原始回答，不用示意文本替换它们：
+The example illustrates the structure. An export retains the complete input, history, and original reply for that turn.
 
 ```json
 [
   {
     "conversations": [
-      {"from": "human", "value": "根据观测生成动作。\n<image>"},
+      {"from": "human", "value": "Generate an action from the observation.\n<image>"},
       {"from": "gpt", "value": "{\"actions\": [[0.01, 0.0, 0.0]]}"}
     ],
     "images": ["sources/example--run/images/image-000001.jpg"],
-    "system": "输出约束或系统指令",
+    "system": "Output constraints or system instructions",
     "tools": ""
   }
 ]
 ```
 
-- `conversations[].value` 是文本，图片位置用 `<image>` 表示，与 `images` 按顺序一一对应；图片路径相对于训练集合根目录。训练副本独立于日志，同一分片内的重复图片引用共用一份文件。
-- Codex 导出实际 prompt 与解析前的回答文本；适配器生成的 `act` 包装不作为训练目标。HTTP 对话按消息顺序转换，连续 user 文本合为一轮；工具调用与返回对应 `function_call` / `observation`。
-- API 单独传入的输出格式、JSON Schema、工具选择约束转成显式 `system` 指令，原始值保存在 `index.json`。工具定义以 JSON 字符串存入 `tools`。这是训练格式的转换，原始请求仍以交互记录为准。
-- 最后一条回答是本次训练目标。使用 `mask_history: true`、`train_on_prompt: false`，避免将历史回答与输入一起作为监督目标。
-- token 用量、运行角色（planner / screen / judge）、任务结果和原记录链接放在 `index.json`。失败任务的完整真实交互也可导出，**格式有效不等于成功示范**，需按用途进一步筛选。
-- Responses API 的公开对话按请求与回复配对。公开说明和同轮工具调用一起出现时，保存为一个 `gpt` 回合，说明后依次放置 `<tool_call>` JSON；只有工具调用时使用 `function_call`。输入输出中的私有推理项仅在索引中计数，记录为 `projection: responses_public_v1`，原始交互保留在日志。
-- 上下文不完整、只有适配器输出、非标准角色排列或未支持模态的记录不会混入训练数组；索引中 `row: null` 并说明原因。原始 JSON 在默认 `both` 模式下仍保留。
+- `conversations[].value` is text; image locations are represented by `<image>`, corresponding one-to-one with the `images` list; image paths are relative to the root directory of the training dataset. Training replicas are independent of logs, and repeated image references within the same shard share the same file.
+- Codex exports the actual prompt and the text of the parsed response; adapter-generated `act` wrappers are not used as training targets. HTTP dialogues are converted in message order, with continuous user text merged into a single round; function calls and returns correspond to `function_call` and `observation`.
+- The output format, JSON Schema, and tool selection constraints provided separately in the API are converted into explicit `system` instructions, with the original values saved in `index.json`. Tool definitions are stored as a JSON string in `tools`. This is the format conversion for training, with the original request still based on interactive records.
+- The final response is the goal of this training. Use `mask_history: true` and `train_on_prompt: false` to avoid treating historical responses and the input together as supervised targets.
+- Token usage, role execution (planner / screen / judge), task outcomes, and original observation links are stored in `index.json`. Complete real-time interaction logs for failed tasks can also be exported, but "format valid" does not equate to a successful demonstration; further filtering by purpose is required.
+- The public conversation in the Responses API is paired by request and reply. When public explanations and same-turn tool calls are present, they are saved as a `gpt` turn, with the explanation followed by a `<tool_call>` JSON; only tool calls use `function_call`. Private reasoning terms in inputs and outputs are counted only in indexing and recorded as `projection: responses_public_v1`, while the original interactions are preserved in the logs.
+- Incomplete context, only adapter output, non-standard role ordering, or records without supported modes will not be mixed into the training array; the index with `row: null` is noted and explained. The original JSON remains preserved in the default `both` mode.
 
-在 LLaMA-Factory 自己的训练 YAML 中加入以下数据设置，再配置实际的模型、template 和训练参数：
+Add the following data settings to the YAML configuration file of LLaMA-Factory itself, and then configure the actual model, template, and training parameters.
 
 ```yaml
 dataset_dir: /absolute/path/to/data/datasets/default
 media_dir: /absolute/path/to/data/datasets/default
-dataset: <dataset_info.json 中的一个或多个名称，以逗号分隔>
+dataset: <comma-separated dataset names from dataset_info.json>
 mask_history: true
 train_on_prompt: false
 ```
 
-`dataset_info.json` 已生成字段映射，不用手工注册；多条 episode 分别注册。无有效样本的 episode 保留空数组和索引，但不注册成可训练数据集。多个实验的名称均在同一注册表内；搬迁时保留整个训练集合，并更新上述两个路径。
+The `dataset_info.json` file has been generated with field mapping, so manual registration is not required; multiple episodes are registered separately. Episodes with no valid samples are retained with empty arrays and indices, but are not registered as trainable datasets. All experiment names are registered in the same registry; during migration, the entire training set is preserved, and the two paths are updated accordingly.
 
-集合中的 `llm`、`robot`、`robot_instruction` 分别保存三类标准训练数据；日志中的 `episodes` 面向查看与诊断。可选 `primary: training` 模式下，`episodes/llm/round-*.json` 仍是供界面使用的精简内部记录，不是 LLaMA-Factory 的数据入口。
+The `llm`, `robot`, and `robot_instruction` fields in the collection store three types of standard training data; the `episodes` log is intended for viewing and diagnostics. In the optional `primary: training` mode, the `episodes/llm/round-*.json` files remain as internal, simplified records for the interface and are not the data entry point for LLaMA-Factory.
 
-## 模型指令策略：画面、指令与动作如何对齐
+## Instruction-conditioned policies: align observations, instructions, and actions
 
-两类机器人数据的控制字段、相机和频率遵循同一 benchmark 接口。区别是语言条件与轨迹边界：普通 `robot` 使用观测中的原任务指令；`robot_instruction` 把 LeRobot 的任务文本设为上层模型交给策略的指令原文。不是把模型整段对话、理由或工具 JSON 当作策略指令。
+The control fields, camera settings, and frequency for two types of robot data follow the same benchmark interface. The distinction lies in the language conditions and trajectory boundaries: the standard `robot` uses the original task instruction from the observed data; in contrast, `robot_instruction` sets the LeRobot task text as the raw instruction input to the strategy, rather than treating the entire model conversation, reasoning, or tool JSON as a strategy instruction.
 
-当前自动识别以下真实调用链，其他方法可以通过同一记录协议接入：
+Currently, automatic identification of the real call chain is supported, and other methods can also access through the same recording protocol.
 
 ```text
-同一 decision 下：LLM request/response → runtime policy.run(instruction, policy)
+Within one decision: LLM request/response → runtime policy.run(instruction, policy)
                                           ├── policy predict_actions(instruction, observation)
                                           └── benchmark execute → robot.transition
 ```
 
-导出器核对父子调用关系、事件顺序、模型输出中的 `policy.run` 参数、策略实际收到的指令，以及执行完成回执。只有对应的实际控制帧进入新数据集，预测但没有执行的后续动作不进入。Python cells 还支持 `LLM → python → policy.delegate → predict_actions / execute`：核对模型输出的代码与实际执行代码一致，再使用运行时求值且实际传给策略的指令，标记 `instruction_source=model_code`。普通动作原语、shell/python 中的直接运动命令不会被猜成自然语言子任务；缺少证据、参数不一致或多个回答无法唯一匹配时，在索引中说明原因。
+Exporter validates parent-child call relationships, event ordering, model output's `policy.run` parameter, the actual instructions received by the policy, and completion acknowledgments. Only actual control frames that were executed are included in the dataset; subsequent predicted actions that were not executed are excluded. Python cells also support the flow: `LLM → python → policy.delegate → predict_actions / execute`, ensuring that the code output matches the actual execution code, and using runtime evaluation with the actual instructions passed to the policy, marked as `instruction_source=model_code`. Primitive actions, shell/python direct motion commands are not interpreted as natural language subtasks. When evidence is missing, parameters are inconsistent, or multiple responses cannot be uniquely matched, the index explicitly states the reason.
 
-Harness-VLA / RPent 的策略技能（例如 `pi0_pick(prompt=...)`）也会记录 `policy.delegate`，导出时核对实际工具名、完整调用参数和 `prompt` 原文；原生工具会话与结构化 Agent 使用同一规则。三种入口都保留完整的模型响应证据：
+The policy skills of Harness-VLA / RPent (e.g., `pi0_pick(prompt=...)`) also record `policy.delegate`, and during export, verify the actual tool name, complete call parameters, and the original `prompt`; native tool sessions and structured Agent usage follow the same rules. All three entry points preserve the complete model response evidence.
 
-| 入口 | 代表配置 | 指令来源 |
+| Entrypoint | Representing configuration | Instruction Source |
 | --- | --- | --- |
-| `policy.run` | EMERGE、通用 Harness-VLA | 模型工具参数 `instruction` |
-| 策略技能 → `policy.delegate` | RPent / Harness-VLA 的 `pi0_pick` | 模型工具参数 `prompt` |
-| `python` → `policy.delegate` | PyRUA-Lean | 模型代码求值后的 `prompt` |
+| `policy.run` | EMERGE, General Harness-VLA | Model tool parameters `instruction` |
+| Policy skill → `policy.delegate` | RPent / Harness-VLA's `pi0_pick` | Model tool parameters `prompt` |
+| `python` → `policy.delegate` | PyRUA-Lean | The `prompt` generated after model code evaluation |
 
-没有显式传指令、回退到 benchmark 原任务文本的技能调用，仅生成普通 `robot`；Spotter 的自主 policy 控制和直接动作原语也不会被误标为模型委托。监督中的 policy 动作与干预动作均在 benchmark 控制边界保存标准前后观测、实际动作和频率，供普通 LeRobot 与 UI 拼接视频共用。
+No explicit instruction or fallback to benchmark original task text is used, so only standard `robot` is generated; the Spotter's autonomous policy control and direct action primitives are not misclassified as model delegation. Supervised policy actions and intervention actions are preserved within the benchmark control boundary, including standard prior and post-observations, actual actions, and frequencies, for use by the ordinary LeRobot and UI in concatenating video streams.
 
-每一次指令委托单独分段，即使两次指令文字相同也不会合并；动作接口改变或过滤步骤造成缺口时继续分段。训练时应按 LeRobot episode 边界采样动作窗口，避免把下一条指令的动作作为当前指令的目标。每段保留原始 `robouse_rsi.control_step`；视频时间从片段起点重新计算。
+Each instruction delegation is segmented independently, even if the text of two instructions is identical; segments are split further when the action interface changes or filtering steps cause gaps. During training, action windows should be sampled according to LeRobot episode boundaries to avoid treating the action of the next instruction as the target of the current one. Each segment retains the original `robouse_rsi.control_step`; video time is recalculated from the segment's start.
 
-例如在同一条折衣服轨迹里：
+For example, within the same folding trajectory:
 
-| 原控制步（包含两端） | 普通策略的 task | 指令策略的 task |
+| Original control steps (including both ends) | Standard strategy task | task instruction strategy |
 | --- | --- | --- |
-| 0–49 | `Fold the clothes neatly.` | 第一轮模型传给 `policy.run` 的完整指令原文 |
-| 50–99 | `Fold the clothes neatly.` | 第二轮模型传给 `policy.run` 的完整指令原文 |
+| 0–49 | `Fold the clothes neatly.` | The complete original instruction passed to `policy.run` in the first round |
+| 50–99 | `Fold the clothes neatly.` | The complete original instruction text passed to `policy.run` in the second round |
 
-这里仅说明索引关系；实际文件保存完整指令，不保存表格中的说明文字。`instruction.json` 提供 `teacher_model`、`teacher_role`、模型响应事件、策略预测调用、原事件序号、控制步起止与整条任务结果，便于追溯。原始调用 ID 属于溯源信息，用户用顺序命名的 `segment_000` 等目录选择数据即可。
+This section only describes the index relationship; the complete file saving instructions are not saved, and the explanatory text in the table is not saved. The `instruction.json` file provides information such as `teacher_model`, `teacher_role`, response events, strategy prediction calls, original event sequence numbers, control step start and end, and the full task result, enabling traceability. The original call ID is part of the traceability information; users can use the directory names such as `segment_000` in sequence to select data.
 
-**选择模仿学习样本时，请查看评分层级。** `episode_task` 保存整回合结果。指令片段记录已经执行的动作，没有独立的子任务评分，因此 `subtask_success` 为 `null`，`quality` 为 `executed_not_semantically_verified`。需要成功子任务示范时，请根据轨迹另行标注。
+When selecting samples for imitation learning, please refer to the scoring hierarchy. The `episode_task` stores the results of the entire episode. Instruction fragments record the executed actions, and there are no separate subtask scores, so `subtask_success` is `null` and `quality` is `executed_not_semantically_verified`. If you need to demonstrate successful subtasks, annotate the trajectory separately.
 
-集合根目录的 `catalog.json` 分别提供 `robot` 和 `robot_instruction` 索引及帧数，`dataset_info.json` 提供模型蒸馏入口。两类机器人产品可能重复使用同一批物理控制帧，帧数不可相加作为独立示范数量；划分训练集与验证集时按来源 `run_id` 分组，避免泄漏。两个产品各自包含完整的视频、数值和元数据，可以单独交给标准 LeRobot 读取器。
+The `catalog.json` in the root directory provides indices and frame counts for both `robot` and `robot_instruction`, while `dataset_info.json` serves as the entry point for model distillation. Both robot products may reuse the same physical control frames, and the number of frames cannot be added as an independent demonstration count. Training and validation sets are divided by `run_id` to prevent data leakage. Each product contains complete video, numerical, and metadata, which can be independently provided to the standard LeRobot reader.
 
-已有发布分片保持不可变，重复终结不会自动重建历史数据；新运行按本规则导出。若要重新提取历史交互，应对原始日志的隔离副本执行导出，不覆盖已发布集合。
+Published shards are immutable; repeated terminations do not automatically re-restore historical data; new runs are exported according to this rule. To re-extract historical interactions, export the isolated copies of the original logs, without overwriting the published set.
 
-## 原始日志与可复用样本的边界
+## How training samples are selected from raw logs
 
-默认 `both` 模式完整保留原交互记录中的 IK 拒绝、框架恢复与保持步骤，训练数据则单独筛选：
+Default `both` mode fully preserves the IK rejection, frame recovery, and maintenance steps from the original interaction records, while training data is separately filtered.
 
-| 情况 | 原始 JSON 日志 | LLM 训练对话 | Robot 训练帧 |
+| Situation | Original JSON log | LLM Training Dialog | Robot training frame |
 | --- | --- | --- | --- |
-| LLM 返回动作，但被 IK 拒绝、未执行 | 保留模型调用和拒绝原因 | 保留真实请求与回答 | 不生成帧 |
-| 框架自动生成保持动作，没有调用模型 | 保留来源、命令和结果 | 不新增对话 | 排除已确认的框架保持步骤 |
-| 拒绝或恢复反馈确实进入下一轮模型输入 | 保留 | 按实际提交内容保留 | 反馈本身不生成帧 |
-| 模型/策略要求等待或保持抓取，并实际执行 | 保留 | 有实际模型调用则保留 | 保留，不按位移大小过滤 |
+| LLM returns an action, but IK rejects it and does not execute | Preserve model calls and rejection reasons | Preserve the original request and response | Do not generate frames |
+| The framework generates actions without invoking the model. | Preserve source, command, and results | No new dialogue added | Exclude confirmed framework steps |
+| Rejecting or recovering feedback indeed enters the next round of model input. | retain | Preserve the actual submitted content | Feedback itself does not generate frames. |
+| Model/Strategy requires waiting or maintaining grasp, and then executing | retain | Keep the model if an actual model is called | Do not filter by displacement size |
 
-只有适配器本地输出、没有真实请求/响应证据的 `generate` 调用不生成训练对话。原生 SDK 的 `next` 若仅有工具调用边界、缺少完整模型请求与响应，索引会标明上下文不完整并排除出训练数组；能记录完整交互证据的原生会话按普通对话导出。
+Only `generate` calls with adapter-local output and no real request/response evidence are not generated for training dialogs. For the native SDK, `next` calls with only tool-call boundaries and lacking complete model request and response are flagged with incomplete context and excluded from the training array; conversational sessions that record complete interaction evidence are exported as regular dialogs.
 
-Robot 的过滤依据是显式 `action_source: harness_safety_hold`，或能够对应同一个控制步骤的框架下发与完成回执。`executed: false` 的转换记录也被排除。`manifest.datasets.<episode>.robot_selection` 保存候选数量、保留数量、排除原因和来源事件序号。筛选不改写原始日志，也不更改模型当时真实收到的输入。
+The robot selection filter is based on explicitly defined `action_source: harness_safety_hold`, or on framework-issued acknowledgments that correspond to the same control step and completion confirmation. Conversion records with `executed: false` are excluded. The `manifest.datasets.<episode>.robot_selection` field stores the number of candidate robots, the number of retained robots, reasons for exclusion, and the source event sequence number. The filtering process does not rewrite the original log entries nor modify the model's actual received inputs at that time.
 
-例如，原实验执行了“1 步框架保持 + 10 步模型末端控制”，训练集只保留后 10 步，原始控制步号仍为 1–10。同一轨迹中间若排除了一个已执行步骤，两侧分为不同 segment，避免训练读取时误认为状态连续；每个样本的执行前后观测仍来自原控制步，不跨越缺口拼接。
+For example, the original experiment executed "1 step frame keeping + 10 steps model end-effector control," with the training set retaining only the last 10 steps, while the original control step numbers remain 1–10. In the same trajectory, if a step has been excluded during execution, the two sides are split into different segments to prevent the training data from incorrectly interpreting the state as continuous. Observations from the execution before and after each sample still come from the original control steps, without stitching across the gap.
 
-## Robot：逐控制步采集
+## Robot trajectories: record each control step
 
-筛选后的每一帧对齐 `observation_t → action_t → observation_{t+1}`。保存的是环境实际接受并执行的命令，不是 VLA 尚未执行的预测动作块，也不是 LLM 提出的但被 IK 拒绝的动作。执行命令和传感器测得的下一步状态分别保存；执行成功并不意味着精确到达目标。
+Each filtered frame is aligned to `observation_t → action_t → observation_{t+1}`. The saved data represents the actual commands received and executed by the environment, not the predicted action blocks that have not yet been executed by VLA, nor the actions proposed by LLM but rejected by IK. Separate records are saved for the executed command and the sensor-measured next state; success in execution does not imply precise arrival at the target.
 
-| Feature | 含义 |
+| Feature | meaning |
 | --- | --- |
-| `observation.state` | 动作执行前的机器人状态；维度名称在 `meta/info.json` |
-| `observation.images.<camera>` | 同一控制步的各相机 RGB 图像 |
-| `action` | 下发给环境控制接口的动作向量 |
-| `next.observation.state` | 执行后的实测状态 |
-| `timestamp` | 本片段的控制时间 `frame_index / fps`，不含 LLM 等待时间 |
-| `robouse_rsi.control_step` | 原实验控制步号；历史单步服务记录使用已确认执行序列索引 |
-| `episode_index / frame_index / index / task_index` | LeRobot 的轨迹、帧和任务索引 |
+| `observation.state` | Robot state before action execution; dimension names are in `meta/info.json` |
+| `observation.images.<camera>` | RGB images from each camera at the same control step |
+| `action` | action vector sent to the environment control interface |
+| `next.observation.state` | Post-execution measured state |
+| `timestamp` | The control time `frame_index / fps` is not included in the time for LLM waiting |
+| `robouse_rsi.control_step` | Original experiment control step number; history of single-step service records uses confirmed execution sequence index |
+| `episode_index / frame_index / index / task_index` | LeRobot trajectory, frame, and task index |
 
-从 `manifest.datasets` 查看动作字段的顺序、形状和控制接口。关节命令与末端位姿命令分段保存；动作表示切换时，新的 segment 会保留原轨迹标识与控制步偏移。关节实测位置属于状态，IK 下发的关节目标属于动作。
+View the order, shape, and control interface of action fields in `manifest.datasets`. Joint commands and end-effector pose commands are saved separately; when an action switch occurs, the new segment retains the original trajectory identifier and control step offset. Joint measured positions are part of the state, while joint targets sent via IK are part of the action.
 
-当前使用[官方 LeRobot v3](https://huggingface.co/docs/lerobot/lerobot-dataset-v3) 写入器，**每个相机保存 MP4，动作与状态保存 Parquet**：
+The [official LeRobot v3 writer](https://huggingface.co/docs/lerobot/lerobot-dataset-v3) stores **one MP4 per camera and actions and states in Parquet**.
 
-- `data/chunk-000/file-000.parquet`：一行对应一次实际控制，包含上表的数值字段；不再内嵌相机图片。
-- `videos/observation.images.<camera>/chunk-000/file-000.mp4`：该相机每次动作执行前的 RGB 观测，采用 H.264 / YUV420P / CRF 18；帧数与控制行数一致。该编码有损，默认 `both` 模式仍在原始附件中保留采集图片。
-- `meta/info.json`：`codebase_version: v3.0`、FPS、动作维度名称、相机 `dtype: video`、分片路径模板。
-- `meta/episodes/chunk-000/file-000.parquet`：轨迹的行号范围、数据分片、各相机视频分片及起止时间；视频位置是 `from_timestamp + timestamp`，不能只凭文件名或原实验步号定位。
-- `meta/stats.json`、`meta/tasks.parquet`：归一化统计和任务文本索引。
+- `data/chunk-000/file-000.parquet`: One row corresponds to a single control action, containing the numerical fields listed in the table; no camera images are embedded.
+- `videos/observation.images.<camera>/chunk-000/file-000.mp4`: RGB observations captured before each action execution, using H.264 / YUV420P / CRF 18 encoding; frame count matches control line count. The encoding is lossy, and the `both` mode still preserves the original image files.
+- `meta/info.json`: `codebase_version: v3.0`, FPS, action dimension name, camera `dtype: video`, shard path template.
+- `meta/episodes/chunk-000/file-000.parquet`: episode number range, data shards, video shards for each camera, and start and end times; video position is `from_timestamp + timestamp`, and cannot be determined solely from file name or original step number.
+- `meta/stats.json`, `meta/tasks.parquet`: Normalized statistics and task text indexing.
 
-例如 200 次控制、25 Hz、3 个相机，会生成 200 行动作/状态，以及 3 段各 200 帧、8 秒的视频。第 10 行（零起始）对应片段时间 0.4 秒的执行前图像及本次动作，不额外添加末尾观测帧，也不把等待 LLM 的时间算进训练视频。原实验的演示视频可以包含额外画面，不用它替代训练相机流。
+For example, 200 control steps, 25 Hz, and 3 cameras generate 200 action/state rows, and 3 segments of 200 frames each, totaling 8 seconds of video. The 10th row (zero-based) corresponds to the pre-execution image at 0.4 seconds before the action, without adding an extra observation frame, nor including the time spent waiting for the LLM in the training video. The demonstration video can include additional frames and is not required to replace the training camera stream.
 
-写入完成后校验所有动作值、各相机视频的帧数和时间戳，并用官方 `LeRobotDataset` 抽取首、中、末帧读回。没有相机观测的环境只导出数值数据，不生成空视频。编码失败时保留原记录，不静默降级为图片内嵌模式；临时 PNG 在视频写完后由官方写入器清理，空目录也会移除。LLM 的图像可能经过裁剪、拼接或压缩，因此仍保存其实际输入版本。
+After writing, validate all action values, frame counts, and timestamps for each camera video, and extract the first, middle, and last frames using the official `LeRobotDataset` to re-read them. For environments without camera observations, only numerical data is exported, and no empty video is generated. In case of encoding failure, the original record is preserved without silent downgrade to embedded image mode. Temporary PNGs are cleaned up by the official writer after video writing completes, and empty directories are also removed. The LLM-generated images may have been cropped, stitched, or compressed, so their original input versions are still preserved.
 
 ```python
 from lerobot.datasets.lerobot_dataset import LeRobotDataset
@@ -187,14 +187,14 @@ path = "data/datasets/default/sources/<source>/robot/episode_000/segment_000"
 dataset = LeRobotDataset("robouse_rsi/example", root=path, video_backend="pyav")
 frame = dataset[0]
 print(frame["observation.state"], frame["action"])
-print(frame["observation.images.cam_head"].shape)  # 实际相机名见 meta/info.json
+print(frame["observation.images.cam_head"].shape)  # Camera names are in meta/info.json.
 ```
 
-通用 benchmark codec 在每个动作块内部逐步采集；RoboDojo ICL 的单步服务记录和窗口监督路径也已接入。自定义环境需要提供完整状态、图像、明确的控制频率及动作语义。缺失控制频率、动作间观测或不支持的数据类型时，整理失败并保留原记录，不自动补帧或猜测 FPS。机器人数据集的正常读写不代表该 benchmark 的仿真兼容性或任务成功率已重新验证。
+The general benchmark codec collects data incrementally within each action block; the single-step service recording and window supervision path for RoboDojo ICL has been integrated. Custom environments must provide complete state, images, explicit control frequency, and action semantics. If control frequency is missing, observations between actions are not available, or unsupported data types are present, the compilation fails and the original recording is preserved without automatically interpolating frames or guessing FPS. The normal reading and writing of robot data does not imply that the benchmark's simulation compatibility or task success has been re-verified.
 
-## 配置与恢复
+## Configure and resume export
 
-默认相当于：
+The defaults are equivalent to the following settings.
 
 ```yaml
 recording:
@@ -203,15 +203,15 @@ recording:
   dataset_root: data/datasets/default
 ```
 
-路径相对于启动命令的工作目录，保存到 manifest 时转为绝对路径。不设置 `dataset_root` 时使用项目 `data/datasets/default`；环境变量 `ROBOUSE_RSI_DATASET_ROOT` 可指定默认集合，显式配置优先。
+Paths are converted to absolute paths when saved to the manifest relative to the working directory of the startup command. If `dataset_root` is not set, the default dataset is `data/datasets/default`; the environment variable `ROBOUSE_RSI_DATASET_ROOT` can specify a default dataset, with explicit configuration taking precedence.
 
-`primary` 支持 `both`（默认，两种都保存）、`interactions`（仅 JSON 交互及附件）、`training`（仅训练数据与精简诊断，校验后移除原交互）。也可用 `ROBOUSE_RSI_RECORDING_PRIMARY` 覆盖。`debug` 模式保留完整调试记录，不自动生成训练数据。正常结束（`completed` 或 `budget_exhausted`）的实验导出有效样本。后续运行错误、超时或中断不再整条排除：至少有一个完整执行的 chunk 时，保留已确认的控制片段和完整 LLM 交互；不完整 chunk、未执行预测和无响应请求不进入训练样本。启动即失败、没有完整执行 chunk 的失败实验以及空实验仅保留日志；跳过原因记录在 `manifest.recording.training_export`。正常运行但任务得分为 0、`task.success=false` 的轨迹仍可导出，任务成功与否不作为运行有效性的判断。
+`primary` supports `both` (default, both saved), `interactions` (only JSON interactions and attachments), and `training` (only training data and simplified diagnostics; validation-removed original interactions). `ROBOUSE_RSI_RECORDING_PRIMARY` can also override this. In `debug` mode, full debugging logs are preserved, and training data is not automatically generated. Valid samples are exported for experiments that complete successfully (`completed`) or exhaust the budget (`budget_exhausted`). Subsequent runs with errors, timeouts, or interruptions are not fully excluded: only complete chunks are retained, and confirmed control fragments and full LLM interactions are preserved. Incomplete chunks, unexecuted predictions, and no-response requests are excluded from training samples. Experiments that fail immediately, lack complete chunks, or are empty are only logged; reasons for skipping are recorded in `manifest.recording.training_export`. Trajectories with `task.success=false` (i.e., tasks with zero score) can still be exported, and task success is not considered a criterion for run validity.
 
-失败实验的 `execution_selection` 记录原执行状态、`truncated: true`、已保留 chunk 的控制步范围和未保留帧的原因；不会把原来的 `error` 改成 `completed`。chunk 是一次实际执行批次，不固定为 50 帧：例如 policy 预测 50 步、按配置执行 10 步，则完成的 10 步就是一次执行 chunk。新运行记录 `action_chunk.started/finished`，旧记录结合预测边界、执行回执及已完成的委托判断；无法证明完整执行的片段只保留在原日志。原生直控按 benchmark `execute` 批次判断。连续且控制格式一致的多个 chunk 仍可合并成一个 LeRobot segment。
+The `execution_selection` record for failed experiments captures the original execution state, `truncated: true`, the control step range of the preserved chunk, and the reason for the discarded frames; it does not change the `error` status to `completed`. A chunk represents an actual execution batch and is not fixed at 50 frames: for example, if a policy predicts 50 steps and execution is configured to run 10 steps, the completed 10 steps constitute one execution chunk. New run records include `action_chunk.started/finished`, which are combined with predicted boundaries, execution feedback, and completed delegation judgments; it cannot be proven that only the complete execution fragment is retained in the original log. Native direct control uses benchmark `execute` batches to determine execution. Multiple consecutive chunks with consistent control formats can still be merged into a single LeRobot segment.
 
-Robot Inst 继续要求真实模型指令与 policy 输入、已执行动作的因果关联；默认 benchmark 指令不会改写成模型子指令。LLM 数据只收录请求与响应完整的真实交互，超时且无响应的调用在索引中列出排除原因。
+Robot Inst continues to require that real model instructions be causally linked to policy inputs and executed actions; default benchmark instructions are not rewritten into sub-instructions. LLM data is collected only from complete real interactions between requests and responses, with timeouts and no responses listed as excluded reasons in indexing.
 
-LeRobot 的依赖与仿真环境分开安装：
+LeRobot's dependencies and simulation environment are installed separately.
 
 ```bash
 uv venv .venvs/datasets --python 3.12
@@ -219,22 +219,22 @@ uv pip install --python .venvs/datasets/bin/python -r environment/training/datas
 export ROBOUSE_RSI_DATASET_PYTHON="$PWD/.venvs/datasets/bin/python"
 ```
 
-默认先使用项目 `.venvs/datasets/bin/python`，没有该环境时使用当前解释器；也可通过上述环境变量指定。写入器通过独立进程运行，不要求每个 Isaac Sim / RoboCasa 环境安装 LeRobot。
+Default to using the project's `.venvs/datasets/bin/python` environment, falling back to the current interpreter if that environment is not available; this can also be specified via environment variables. The writer runs in an independent process and does not require that each Isaac Sim / RoboCasa environment be installed with LeRobot.
 
-如果依赖或字段问题导致整理失败，错误保存在 `manifest.recording.finalization_error`，原记录保留。解决后可以重试；也可对历史 `interactions-v1` 运行显式执行：
+If dependency or field issues cause the compilation to fail, the error is saved in `manifest.recording.finalization_error`, and the original records are preserved. After resolution, you can retry; or explicitly execute the history `interactions-v1` for historical records.
 
 ```bash
 python -m robouse_rsi datasets finalize runs/<experiment>/<run>
-# 首次导出到指定集合：
+# First export to the specified dataset:
 python -m robouse_rsi datasets finalize runs/<experiment>/<run> --output data/datasets/my-study
 ```
 
-命令只处理已结束的实验，自动和手动导出使用相同筛选规则；多 episode 实验逐个筛选。失败或中断的 episode 有完整执行 chunk 时可以恢复，无完整 chunk 时返回 `skipped`。恢复过程始终保留原始交互与附件，即使指定 `training` 模式也不删除错误现场。其余数据在暂存目录中完成官方读回验证后发布结果，遵循 manifest 中记录的目标格式；没有目标设置的历史交互记录默认保留 JSON 并生成训练数据。失败时原文件不变。已完成整理的实验不可继续追加事件，应启动新的实验。
+Commands only process completed experiments, with identical filtering rules applied automatically and manually; multiple episodes are processed one by one. Failed or interrupted episodes can be recovered when complete chunks are available, returning `skipped` if no complete chunk exists. Recovery always preserves the original interaction and attachments, regardless of the `training` mode, and does not delete error states. All other data is stored in a temporary directory and released after official read-back validation, conforming to the manifest's specified target format. Historical interactions without target settings are preserved as JSON and generate training data. Original files remain unchanged upon failure. Completed experiments cannot be further appended with events; a new experiment must be initiated instead.
 
-`datasets finalize` 对当前格式重复执行是幂等的。已经终结的数据若使用不受支持的训练格式，会明确报错并保留来源文件，不自动重写或升级已发布样本。
+`datasets finalize` is idempotent; it will repeat execution on the current format without error. If already finalized data is used in an unsupported training format, it will explicitly report an error and preserve the source file without automatically rewriting or upgrading published samples.
 
-符合当前格式的本地训练导出可用此命令集中发布。已发布的集合不因再次传入不同 `--output` 自动复制或移动；需要搬迁时整体复制集合，并更新日志 `manifest.dataset_store.root` 供界面定位。独立训练只需要新集合路径，无需保留或修改日志。
+Local training export in the current format can be published using this command set. Published sets are not automatically copied or moved when a different `--output` is passed again; a full copy of the set must be performed and the log `manifest.dataset_store.root` updated to allow interface location. For independent training, only the new set path is required, and no retention or modification of the log is needed.
 
-## 用训练集合微调
+## Fine-tune with the exported dataset
 
-[LLaMA-Factory + Qwen3-VL LoRA 指南](../../docs/finetuning.md)提供独立环境、配置、完整上下文预检和 adapter 重新加载的命令。训练直接使用集合的 `dataset_info.json` 和图片，不需要读取原日志。
+[LLaMA-Factory + Qwen3-VL LoRA Guide](../../docs/finetuning.md) provides an independent environment, configuration, complete context pre-check, and command for adapter reload. Training uses the `dataset_info.json` and images directly from the collection, without reading the original logs.

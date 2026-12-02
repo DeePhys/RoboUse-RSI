@@ -1,10 +1,10 @@
-# 使用 LIBERO-PRO
+# Run LIBERO-PRO
 
-本指南将 LIBERO-PRO 接入 RoboUse-RSI 的 Agent、运动原语和 Pi0.5 策略。适用于 Linux/NVIDIA 环境；需要仿真资产、模型权重以及配置中选择的模型服务。以下命令从项目根目录执行。
+This guide will integrate LIBERO-PRO with the RoboUse-RSI Agent, motion primitives, and Pi0.5 policy. It is applicable to Linux/NVIDIA environments; requires simulation assets, model weights, and the model service selected in the configuration. The following commands are executed from the project root directory.
 
-## 准备依赖与资产
+## Install dependencies and assets
 
-LIBERO-PRO 使用独立的 Python 3.11、MuJoCo 3.3.0 和 robosuite 1.5.2 环境。源码位置与固定提交见 [LIBERO 源码清单](../environment/sources/libero-reference-sources.json) 和 [模型源码清单](../environment/sources/model-sources.json)。先安装仿真器。若同时使用下列参考策略，请另外按模型源码清单准备其依赖。
+LIBERO-PRO uses an independent Python 3.11, MuJoCo 3.3.0, and robosuite 1.5.2 environment. Source code locations and fixed commits are available in [LIBERO source list](../environment/sources/libero-reference-sources.json) and [model source list](../environment/sources/model-sources.json). First install the simulator. If you also use the reference policies, prepare their dependencies according to the model source list.
 
 ```bash
 bash environment/install.sh --env libero-pro
@@ -16,38 +16,38 @@ python -m robouse_rsi assets download --manifest assets/manifests/libero_pi05.js
 python -m robouse_rsi assets download --manifest assets/manifests/libero_perception_tokenizer.json --destination . --receipt runs/libero-perception-assets.json
 ```
 
-下载器默认不读取环境代理，已有且校验一致的文件会复用。LIBERO-PRO 的场景资产来自对应源码版本。模型配置选择 Codex 原生会话时，还需要在运行用户下完成登录；服务接口见 [原生工具会话](native-tool-setup.md)。
+By default, the downloader ignores proxy settings in environment variables and reuses existing files that pass verification. Assets for LIBERO-PRO come from the corresponding source code version. When selecting the Codex native conversation model configuration, a login must be completed under the running user; see [Native Tool Conversation](native-tool-setup.md) for service interfaces.
 
-## 配置并运行
+## Configure and run an episode
 
-复制 [实验配置](../robouse_rsi/recipes/experiments/native_tool_libero.yaml)，按机器修改服务解释器、权重路径、任务、seed 和预算。默认使用本地经验目录 `data/memory/libero-local`；它不自动载入公开经验库。
+Copy [experiment configuration](../robouse_rsi/recipes/experiments/native_tool_libero.yaml), modify the service interpreter, weight path, task, seed, and budget according to the machine. By default, it uses the local experience directory `data/memory/libero-local`; it does not automatically load public experience libraries.
 
 ```bash
 python -m robouse_rsi agent --config robouse_rsi/recipes/experiments/native_tool_libero.yaml --output runs/libero-pro-example --dry-run
 MUJOCO_GL=egl PYOPENGL_PLATFORM=egl .venvs/libero-pro/bin/python -m robouse_rsi agent --config robouse_rsi/recipes/experiments/native_tool_libero.yaml --output runs/libero-pro-example
 ```
 
-预览只检查配置。实际运行时由仿真环境管理控制，Pi0.5 和 SAM3 在独立服务进程内运行。每次实验使用新的输出目录。需要方法级探索与冻结时，从 [HarnessVLA](../robouse_rsi/methods/harness_vla/README.md) 的设置开始。
+Preview checks only the configuration. Actual execution is managed by the simulation environment, with Pi0.5 and SAM3 running in separate service processes. A new output directory is used for each experiment. When exploring and freezing at the method level, start from the settings in [HarnessVLA](../robouse_rsi/methods/harness_vla/README.md).
 
-如需使用公开参考经验，显式下载并修改 `experience.root`：
+To use publicly available reference experiences, explicitly download and modify `experience.root`:
 
 ```bash
 python -m robouse_rsi assets download --manifest assets/manifests/libero_reference_memory.json --destination . --receipt runs/libero-memory-assets.json
 ```
 
-比较有无经验的配置时，记录经验库的来源和快照哈希。评估新场景时，请选用经验库中未出现的任务或 seed，测试前后使用同一快照。
+When comparing configurations with and without experience, record the source of the experience library and the snapshot hash. When evaluating a new scenario, choose tasks or seeds absent from the experience library, and ensure the same snapshot is used before and after the test.
 
-## 控制与结果
+## Control and scoring
 
-LIBERO-PRO 适配器提供图像、状态、标定反投影与 OSC 原语。模型图像和标定图像有各自的方向约定，不能直接把显示像素当作另一视图中的像素。输入转换由适配器负责。
+The LIBERO-PRO adapter provides image data, status information, calibration inverse projection, and OSC primitives. Model images and calibration images have their own direction conventions and cannot be directly treated as pixels in another view. Input transformations are handled by the adapter.
 
-从 `benchmark-result.json` 读取环境给出的任务结果。Agent 的 `finish` 表示它请求结束，环境终止后动作执行立即停止。可在查看器中按时间对照工具回执、相机图像和最终评分。[轨迹查看器](../robouse_rsi/ui/README.md)
+Read the task results from `benchmark-result.json`. The agent calls `finish` to request termination. Action execution stops as soon as the environment terminates. View the results in the viewer using the time-stamped logs, camera images, and final scores. [Trajectory Viewer](../robouse_rsi/ui/README.md)
 
-| 实现 | 入口 |
+| Component | Entry point |
 | --- | --- |
-| 生命周期与任务选择 | [libero.py](../robouse_rsi/integrations/benchmarks/libero.py) |
-| 公共环境协议 | [Benchmark 指南](../robouse_rsi/integrations/benchmarks/README.md) |
-| 模型和原语服务 | [服务指南](../robouse_rsi/runtime/services/README.md) |
-| 经验选择与冻结 | [Memory](../robouse_rsi/context/README.md) |
+| Lifecycle and Task Selection | [libero.py](../robouse_rsi/integrations/benchmarks/libero.py) |
+| Public Environment Protocol | [Benchmark Guide](../robouse_rsi/integrations/benchmarks/README.md) |
+| Model and Primitive Services | [Service Guide](../robouse_rsi/runtime/services/README.md) |
+| Experience Selection and Freezing | [Memory](../robouse_rsi/context/README.md) |
 
-`libero_pro` 与标准 `libero` 分开注册。它们的依赖、任务集和策略权重不能仅通过改名互换；标准 LIBERO 方法入口见 [EMERGE-Policy](../robouse_rsi/methods/emerge_policy/README.md) 和 [EmbodiedEVO](../robouse_rsi/methods/embodied_evo/README.md)。
+`libero_pro` is registered separately from the standard `libero`. Their dependencies, task sets, and policy weights cannot be interchanged simply by renaming; for the standard LIBERO method, see [EMERGE-Policy](../robouse_rsi/methods/emerge_policy/README.md) and [EmbodiedEVO](../robouse_rsi/methods/embodied_evo/README.md).

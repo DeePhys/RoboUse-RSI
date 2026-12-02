@@ -1,53 +1,53 @@
-# PyRUA-Lean：持久 Python 控制
+# PyRUA-Lean: persistent Python control
 
-**论文：** [arXiv:2610.01939](https://arxiv.org/abs/2610.01939) · **原始代码：** [DAGroup-PKU/PyRUA-Lean](https://github.com/DAGroup-PKU/PyRUA-Lean) · **许可与适配：** [来源说明](#来源与实现范围)
+**Paper:** [arXiv:2610.01939](https://arxiv.org/abs/2610.01939) · **Original Code:** [DAGroup-PKU/PyRUA-Lean](https://github.com/DAGroup-PKU/PyRUA-Lean) · **License and Adaptation:** [Source Information](#upstream-source-and-implementation-scope)
 
-`pyrua_lean` 使用 next-cell loop：模型提交一段 Python，执行器返回输出、异常和显式请求的图片，模型再决定下一段代码。Python 变量与函数跨 cell 保留；观察、控制、检查和局部重试可以在一个 cell 内完成。
+`pyrua_lean` uses a next-cell loop: the model submits a Python snippet, the executor returns output, exceptions, and explicit requests, and the model decides the next code segment. Python variables and functions are preserved across cells; observations, control, checks, and local retries can be completed within a single cell.
 
-## 准备与运行
+## Set up and run
 
-需要 RoboDojo、匹配的 Isaac Sim 环境、独立的代码策略解释器、SAM3 权重，以及支持图像与工具调用的模型服务。默认直控不需要 VLA 权重。
+Requires RoboDojo, a matching Isaac Sim environment, an independent code policy interpreter, SAM3 weights, and a model service supporting image input and tool calls. VLA weights are not required for default direct control.
 
-先按[环境指南](../../../environment/README.md)准备仿真。策略解释器需要 `runtime,pyrualean` 可选依赖及匹配的 PyTorch / SAM3；固定模型源码见[模型清单](../../../environment/sources/model-sources.json)。
+Prepare the simulator using the [environment guide](../../../environment/README.md). Install the `runtime,pyrualean` extras and compatible PyTorch and SAM3 versions in the policy environment. See the [model manifest](../../../environment/sources/model-sources.json) for pinned sources.
 
 ```bash
 robouse-rsi methods run pyrua_lean --dry-run
 robouse-rsi methods run pyrua_lean
 ```
 
-[runtime.yaml](runtime.yaml) 中填写 `policy_python`、`sam3_checkpoint`、模型端点和密钥环境变量名。可选择 `model_transport: codex` 使用已登录的本机服务，或 HTTP 模型接口。解释器与 SAM3 相对路径按配置位置解析；密钥值不写入文件。
+Set `policy_python`, `sam3_checkpoint`, the model endpoint, and the name of the API-key environment variable in [runtime.yaml](runtime.yaml). Use `model_transport: codex` with a signed-in CLI, or configure an HTTP model service. Relative interpreter and SAM3 paths resolve against the configuration file. Keep the key itself in the environment.
 
-底层入口提供启动检查和任务覆盖：
+The low-level entry provides startup checks and task coverage.
 
 ```bash
 robouse-rsi pyrualean --check
 robouse-rsi pyrualean --task general_pickup --capture-only --sim-python .venvs/robodojo/bin/python --data-root data/robodojo
 ```
 
-`--check` 检查导入；`--capture-only` 启动仿真采集初始观测，不调用决策模型。两者不能代替完整任务执行。
+`--check` checks import; `--capture-only` starts simulation with initial observation capture without calling the decision model. The two cannot replace full task execution.
 
-## 修改方法
+## Customize the method
 
-| 内容 | [components.yaml](components.yaml) 中的位置（另注除外） |
+| Content | position in [components.yaml](components.yaml) (excluding the note) |
 | --- | --- |
-| 外层进程协调流程 | [settings.yaml](settings.yaml) 中的 `components.loop.workflow` |
+| Outer process coordination workflow | `components.loop.workflow` in [settings.yaml](settings.yaml) |
 | Prompt | `components.coder.execution.prompt_file` |
-| HTTP 输出 token 限额 | `components.coder.execution.max_tokens` |
-| cell 轮次和墙钟预算 | `components.code_policy.execution.max_turns/max_wall_seconds` |
+| HTTP output token rate limit | `components.coder.execution.max_tokens` |
+| episode and wall clock budget | `components.code_policy.execution.max_turns/max_wall_seconds` |
 
-[prompts/controller.md](prompts/controller.md) 使用 `{{execution}}`、`{{api}}`、`{{knowledge}}`、`{{task}}` 插入执行契约、机器人接口、说明和任务。自定义指导写在模板中，不复制公共 API 的签名与数值约束。
+[prompts/controller.md](prompts/controller.md) inserts the execution contract, robot API, guidance, and task through `{{execution}}`, `{{api}}`, `{{knowledge}}`, and `{{task}}`. Add custom guidance to the template. The shared API supplies signatures and numeric limits.
 
-`execution/code/dialogue/` 管代码交互，`execution/code/primitives/` 提供原语，`execution/code/native/` 协调独立策略进程与仿真主线程。模型生成代码仍属于模型决策；Python 执行器负责执行和预算。
+`execution/code/dialogue/` manages code interaction, `execution/code/primitives/` provides primitives, and `execution/code/native/` coordinates independent policy processes with the simulation main thread. Model-generated code remains under model decision; the Python executor is responsible for execution and budgeting.
 
-## 反馈与图片
+## Feedback and images
 
-模型通过 `python` 提交代码，通过 `finish` 停止尝试。代码中的 `print(...)` 形成文本反馈，`robo.show(...)` 请求图片。完整内部控制 trace 保存为实验记录，不会自动把每个仿真帧发送给模型。
+The model submits code with `python` and ends an attempt with `finish`. Use `print(...)` for text feedback and `robo.show(...)` to request images. The run records the full control trace; the model only receives requested frames.
 
-一次 cell 可以执行多个控制步，也可能仅查询状态。执行中报错不会撤销已发生的动作；回执记录实际控制步和错误。观测使用公开 RGB、机器人本体状态和任务说明，不向该方法提供隐藏物体位置或评分。
+A cell may execute multiple control steps, or simply query the state. Errors during execution do not undo previously performed actions; the feedback record logs the actual control steps and errors. Observations use publicly available RGB, robot body state, and task description, without providing hidden object positions or scores.
 
-## 可选 VLA 委托
+## Delegate to a VLA policy
 
-配置策略服务后，模型代码可调用：
+After configuring the policy service, the model code can invoke:
 
 ```python
 result = robo.pi0_pick(max_chunks=2)
@@ -55,28 +55,28 @@ print(result)
 robo.show("cam_head")
 ```
 
-省略 `prompt` 时，策略接收原任务指令。要委托子任务，请传入子任务文本。每次委托有独立的 chunk 和步数预算。抓取停止规则触发后，查看下一帧观测决定是否继续，最终评分由环境给出。
+When the `prompt` is omitted, the strategy receives the original task instruction. To delegate subtasks, pass the subtask text. Each delegation has its own chunk and step budget. After the capture stop rule is triggered, check the next frame observation to determine whether to continue, and the final score is provided by the environment.
 
 ```bash
 robouse-rsi launch --config robouse_rsi/recipes/launch/pyrualean_policy_robodojo.yaml --dry-run
 ```
 
-此示例还需 Pi0.5 权重和策略服务。默认 no-VLA 设置与开启委托的设置应分开报告。
+This example also requires Pi0.5 weights and policy service. Default no-VLA settings should be reported separately from settings that enable delegation.
 
-## 查看与范围
+## Inspect results and supported features
 
-`robouse-rsi ui` 可按 cell 查看代码、标准输出、异常、图片和真实控制区间，并关联到对应模型请求。模型自述 `finish` 不覆盖 benchmark 判定。
+`robouse-rsi ui` can view code, standard output, exceptions, images, and real control intervals per cell, and associate them with corresponding model requests. Model self-descriptions such as `finish` do not override benchmark evaluation.
 
-此入口运行 RoboDojo 在线 cells。离线候选程序进化和 Coder 训练需使用其他流程。只运行来自可信来源的代码，Python 导入和 builtin 限制仅约束可用接口。
+This entry runs RoboDojo online cells. Offline candidate programs evolve and Coder training require other workflows. Only run code from trusted sources; Python imports and built-in restrictions only constrain available interfaces.
 
-[来源与许可](../../../THIRD_PARTY_NOTICES.md#pyrua-lean) · [记录格式](../../runtime/RECORDING.md)
+[Source and License](../../../THIRD_PARTY_NOTICES.md#pyrua-lean) · [Format for Recording](../../runtime/RECORDING.md)
 
-## 来源与实现范围
+## Upstream source and implementation scope
 
-| 项目 | 说明 |
+| Project | Explanation |
 | --- | --- |
-| 参考版本 | [`a8ed9fab9084`](https://github.com/DAGroup-PKU/PyRUA-Lean/tree/a8ed9fab9084c971d684136faf6d21e1afabd5b0) |
-| RoboUse-RSI 实现 | 迁入并适配在线 cells、RoboDojo RGB 原语及可选策略委托；不包含 PyRUA-RSI 离线自进化或 Coder 训练 |
-| 许可 | [Apache-2.0](../../../LICENSE) · [NOTICE 与修改说明](../../../THIRD_PARTY_NOTICES.md#pyrua-lean)，包括适用的 RPent 派生归属 |
+| Reference version | [`a8ed9fab9084`](https://github.com/DAGroup-PKU/PyRUA-Lean/tree/a8ed9fab9084c971d684136faf6d21e1afabd5b0) |
+| RoboUse-RSI Implementation | Import and adapt online cells, RoboDojo RGB primitives, and optional policy delegation; does not include PyRUA-RSI offline self-evolution or Coder training |
+| License | [Apache-2.0](../../../LICENSE) · [NOTICE and Change Log](../../../THIRD_PARTY_NOTICES.md#pyrua-lean), including applicable RPent derivative licenses |
 
-引用 PyRUA-Lean 时请注明执行方式，分别报告在线 Lean、离线固定程序和训练后 Coder 的结果。
+When citing PyRUA-Lean, please indicate the execution method, and report results for online Lean, offline fixed program, and trained Coder.

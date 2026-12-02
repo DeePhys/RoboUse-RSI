@@ -1,17 +1,17 @@
-# 原生工具会话与参考模型
+# Native tool sessions and reference models
 
-这套配置让 LLM 在一个持久 SDK 会话里读取经验、调用 SAM3 定位、委托 Pi0.5 或执行运动原语。RoboUse-RSI 的执行器执行动作并返回真实回执；SDK 管理模型会话和上下文压缩。第三方只提供 SDK、模型和 benchmark，不导入 RPent。
+This configuration enables an LLM to read experience, invoke SAM3 for localization, delegate to Pi0.5, or execute motion primitives within a persistent SDK session. The RoboUse-RSI executor executes actions and returns real feedback; the SDK manages the session and context compression. Third parties provide only the SDK, model, and benchmark, without importing RPent.
 
-## 依赖与下载
+## Dependencies and downloads
 
-需要 Linux、NVIDIA GPU、本机 Codex 登录，以及已配置好的 RoboDojo / Isaac Sim 5.1 环境。仿真准备见 [环境指南](../environment/README.md)。仿真、Pi0.5 和 SAM3 会共同占用显存，应为三个进程预留资源。
+Requires Linux, NVIDIA GPU, and a local Codex login, along with a pre-configured RoboDojo / Isaac Sim 5.1 environment. See [Environment Guide](../environment/README.md) for simulation setup. Simulation, Pi0.5, and SAM3 will jointly consume GPU memory; ensure three processes are allocated sufficient resources.
 
-源码固定版本见 [model-sources.json](../environment/sources/model-sources.json) 和 [benchmark-sources.json](../environment/sources/benchmark-sources.json)。将源码检出到清单中的目录，分别准备 Python 3.11 环境。以下命令从项目根目录运行：
+Source code is available in fixed versions at [model-sources.json](../environment/sources/model-sources.json) and [benchmark-sources.json](../environment/sources/benchmark-sources.json). Checkout the source code to the directories listed in the manifest, and prepare Python 3.11 environments. Run the following commands from the project root directory:
 
 ```bash
 uv venv --python 3.11 .venvs/planner
 uv venv --python 3.11 .venvs/reference-policy
-# env -u 仅影响当前命令，不改系统代理设置。
+# env -u unsets the proxy only for this command.
 env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u all_proxy \
   uv pip install --python .venvs/planner/bin/python \
   --index-url https://pypi.org/simple -r environment/controller/native-planner-requirements.in
@@ -19,12 +19,12 @@ env -u HTTP_PROXY -u HTTPS_PROXY -u ALL_PROXY -u http_proxy -u https_proxy -u al
   uv pip install --python .venvs/reference-policy/bin/python \
   --index-url https://pypi.tuna.tsinghua.edu.cn/simple \
   -r environment/policies/reference-policy-requirements.in
-# 在已有仿真环境中安装参考 benchmark 包；不重新解析其大体积依赖。
+# Install the reference benchmark into the simulator environment using its existing dependencies.
 uv pip install --python .venvs/robodojo-cloth/bin/python --no-deps \
   -e third_party/robodojo-runtime
 ```
 
-Pi0.5 使用 RoboDojo 官方 `59999` checkpoint，SAM3 使用 `facebook/sam3`。下载清单包含 tokenizer，并固定仓库 revision、文件长度和可用的 SHA256；默认忽略环境代理，支持断点续传：
+Pi0.5 uses the official RoboDojo checkpoint `59999`, and SAM3 uses `facebook/sam3`. The download list includes the tokenizer, and the repository revision, file length, and available SHA256 are fixed. By default, environment proxies are ignored, and support for resume transmission is enabled.
 
 ```bash
 python -m robouse_rsi assets download \
@@ -32,7 +32,7 @@ python -m robouse_rsi assets download \
   --destination . --receipt runs/reference-assets.json
 ```
 
-Pi0.5 大文件走 `hf-mirror.com`，SAM3 走 ModelScope。模型原始权重合计约 16GB，转换后的 Pi0.5 另占约 7GB。下载后的 receipt 保存实际 SHA256；不会因为修改全局代理而影响其他程序。只有显式 `--allow-proxy` 才读取环境代理。
+Pi0.5 uses `hf-mirror.com` for large files, while SAM3 uses ModelScope. The total original model weights amount to approximately 16GB, and the converted Pi0.5 version occupies about 7GB. The downloaded receipt file saves the actual SHA256 hash; changes to the global proxy will not affect other programs. Only explicitly using `--allow-proxy` will read the environment proxy.
 
 ```bash
 JAX_PLATFORMS=cpu CUDA_VISIBLE_DEVICES='' \
@@ -45,22 +45,22 @@ cp data/checkpoints/pi05_robodojo_59999_jax/assets/arx_x5_sim/norm_stats.json \
   data/checkpoints/pi05_robodojo_59999_torch/RoboDojo/arx_x5/norm_stats.json
 ```
 
-这里 `pi05_aloha` 是转换器使用的网络结构配置；推理使用 `pi05_robodojo_arx_x5`。配置里的 tokenizer 指向 `data/tokenizers/paligemma/tokenizer.model`，应使用官方 PaliGemma tokenizer（对应 MD5 `1420adc9856720a559e8a87284b195e2`），不更换词表。
+Here `pi05_aloha` is the network structure configuration used by the converter; inference uses `pi05_robodojo_arx_x5`. The tokenizer in the configuration points to `data/tokenizers/paligemma/tokenizer.model`, which should use the official PaliGemma tokenizer (corresponding MD5 `1420adc9856720a559e8a87284b195e2`), and should not be replaced with a different vocabulary.
 
-**checkpoint 的排列需要显式配置。** 指定 `59999` 的训练状态、动作与归一化统计采用 `[左臂6, 左夹爪1, 右臂6, 右夹爪1]`。参考 RLinf 接口默认却按 `[左臂6, 右臂6, 左夹爪1, 右夹爪1]` 处理。本项目示例设置 `checkpoint_layout: interleaved`，在适配边界重排输入/输出，并将增量动作 mask 修正为 `(6,-1,6,-1)`。权重和网络不变。`grouped` 保留字面参考行为用于诊断，不能用于该 checkpoint 的有效结果比较。
+**Set the checkpoint layout explicitly.** The training state, actions, and normalization statistics for checkpoint `59999` use `[left arm (6), left gripper (1), right arm (6), right gripper (1)]`. The reference RLinf interface defaults to grouping both arms before both grippers. The example sets `checkpoint_layout: interleaved` to reorder inputs and outputs at the adapter and applies the delta-action mask `(6,-1,6,-1)`. This preserves the network and weights. Use `grouped` only to diagnose the reference behavior; its results are unsuitable for comparisons with this checkpoint.
 
-## 运行
+## Run an episode
 
-[单轮配置](../robouse_rsi/recipes/experiments/native_tool_robodojo.yaml) 使用 `gpt-6-astra / medium`、SAM3、Pi0.5 horizon 50、5 次去噪、最多 40 次模型响应。抓取委托默认最多 8 个 chunk；机器人完成任务时立即停止剩余动作。
+[Single-rotor Configuration](../robouse_rsi/recipes/experiments/native_tool_robodojo.yaml) Uses `gpt-6-astra / medium`, SAM3, Pi0.5 horizon 50, 5 denoising steps, up to 40 model responses. Maximum of 8 chunks for captured delegation; the robot stops all actions immediately upon completing the task.
 
-[探索配置](../robouse_rsi/recipes/experiments/native_exploration_robodojo.yaml) 增加独立提炼角色、经验发布和最多两次尝试，成功即停。两个配置中的解释器、权重和记忆目录均可替换。模型名称和推理强度在 `services.model.settings` 中设置。
+[Explore Configuration](../robouse_rsi/recipes/experiments/native_exploration_robodojo.yaml) increases independent extraction of roles, experience publishing, and up to two attempts, stopping on success. The interpreters, weights, and memory directory can be replaced in both configurations. Model name and reasoning effort are set in `services.model.settings`.
 
 ```bash
 mkdir -p data/memory/robodojo-local
-# 仅在首次创建空库时初始化索引，保留已有经验。
+# Initialize the index only for a new, empty knowledge base.
 test -f data/memory/robodojo-local/MEMORY.md || \
   printf '# Memory\n\nNo published experience yet.\n' > data/memory/robodojo-local/MEMORY.md
-# 使用已接受许可并设置好 EULA 环境变量的终端。
+# Run in a terminal where you have accepted the license and set the EULA environment variable.
 PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m robouse_rsi serve robodojo \
   --task general_pickup --layout 0 --seed 0 --data-root data/robodojo \
   --results-root runs/native-exploration \
@@ -70,31 +70,31 @@ PYTHONPATH=. .venvs/robodojo-cloth/bin/python -m robouse_rsi serve robodojo \
   --max-steps 700 --headless --enable_cameras
 ```
 
-实际控制步数受 `max-steps` 与任务原生上限共同约束。例如 `general_pickup` 的原生上限是 200 步。每次运行请使用新的结果目录，保留各次尝试的轨迹和评分。
+The number of actual steps controlled is constrained by both `max-steps` and the task's native upper limit. For example, the native upper limit for `general_pickup` is 200 steps. Each run should use a new result directory, preserving the trajectory and scores from each attempt.
 
-要复用已有经验，将探索配置中的 `run` 单独作为运行配置，设置 `experience.mode: evaluate`。运行器会在测试前后比较经验库快照。要重放一次成功尝试，使用下文的冻结与重放命令。[探索和记忆配置](../robouse_rsi/methods/harness_vla/README.md)
+To reuse existing experience, separate the `run` configuration into its own run configuration and set `experience.mode: evaluate`. The runner will compare experience library snapshots before and after the test. To replay a successful attempt, use the freeze and replay commands described below. [Exploration and Memory Configuration](../robouse_rsi/methods/harness_vla/README.md)
 
-## 服务边界
+## Service responsibilities
 
-| 配置项 | 职责 |
+| Configuration Options | Responsibilities |
 | --- | --- |
-| `native_session` | 独立 Python 进程中的 Codex SDK + 本地 MCP，持久工具对话；目前 native backend 为 Codex |
-| `local_policy / pi05_rlinf` | 隔离 RLinf/OpenPI 依赖，接收观测，返回动作 chunk |
-| `local_adapter / sam3` | 隔离分割模型环境，通过通用 RPC 暴露 `segment` |
-| `attached_benchmark` + `steppable` | 在仿真主线程执行基准控制、观测、重置与评分 |
-| `codex_structured` reflection | 从已保存的观测、动作和反馈中提炼经验，供后续回合读取 |
+| `native_session` | Codex SDK in independent Python processes + local MCP, persistent tool dialogue; currently, the native backend is Codex |
+| `local_policy / pi05_rlinf` | Isolate RLinf/OpenPI dependencies, receive observations, and return action chunks |
+| `local_adapter / sam3` | Isolate and segment the model environment, exposing the `segment` via a universal RPC. |
+| `attached_benchmark` + `steppable` | Run benchmark control, observations, reset, and scoring in the simulation main thread |
+| `codex_structured` reflection | Extract experience from previously saved observations, actions, and feedback for subsequent episodes. |
 
-此配置使用 Codex 的原生持续会话。其他角色可选 OpenAI-compatible 或 Qwen structured 服务，其历史压缩方式取决于后端。Claude 和通用 API 的原生持续会话暂未接入。机器人操作须通过已注册的 capability 调用。
+This configuration uses Codex's native persistent conversation. Other roles can optionally use OpenAI-compatible or Qwen structured services, with the historical compression method depending on the backend. Native persistent conversations for Claude and the general API are not yet supported. Robot operations must be invoked through registered capabilities.
 
 
-复用成功轨迹生成只读重放配置：
+Reuse successful trajectory generation for read-only replay configuration:
 
 ```bash
 python -m robouse_rsi memory freeze --run /path/to/successful-attempt \
   --task general_pickup --output runs/pickup-plan.json
 ```
 
-生成可直接交给宿主的重放配置：
+Generate replay configuration that can be directly passed to the host.
 
 ```bash
 python - <<'PYCONFIG'
@@ -112,4 +112,4 @@ Path("runs/pickup-replay.yaml").write_text(yaml.safe_dump(config, sort_keys=Fals
 PYCONFIG
 ```
 
-沿用上面的宿主命令，将 `--agent-config` 改为 `runs/pickup-replay.yaml`，并使用新的 `--results-root`。重放复用同一 capability 执行器，`GroundedPlanAgent` 不调用规划模型。
+Use the same host command, replace `--agent-config` with `runs/pickup-replay.yaml`, and use the new `--results-root`. Reuse the same capability executor, and the `GroundedPlanAgent` does not invoke the planning model.

@@ -1,39 +1,39 @@
-# Detection：检测与证据
+# Detection and diagnostics
 
-检测负责判断当前状态、事件或动作风险；不负责启动模型服务、执行动作或写入记忆。
+Detection is responsible for assessing the current state, events, or action risks; it does not handle initiating model services, executing actions, or writing to memory.
 
-| 文件 | 职责 |
+| File | Responsibilities |
 | --- | --- |
-| `../verification/subgoal.py` | `SubgoalVerifier` 根据 `DecisionInput` 中的观测和工具反馈返回 `passed/failed/unknown` 与证据；不计恢复次数、不决定停止。 |
-| `types.py` | `DetectionInput → DetectionOutput`；结论、风险、置信度与调用状态分开表达。 |
-| `pipeline.py` | `DetectorMonitor` 把检测器接入 `MonitorPipeline`，生成供工作流处理的建议；支持 off/passive/active。 |
-| `screener.py` | 遥测规则与注入模型的风险筛查。 |
-| `vlm.py` | 对已经确认的失败生成诊断。返回状态表示诊断调用是否完成。 |
-| `telemetry.py` | 从遥测计算停滞、空抓等观测证据。 |
-| `action_tracking.py` | 根据目标与真实机器人状态计算跟踪回执和中断依据。 |
-| `ik_continuity.py` | 检查 IK 关节目标连续性；记录通过注入的回调交给 runtime。 |
-| `window_review.py` | 窗口筛查的输出 schema；修复计划 schema 属于 intervention。 |
+| `../verification/subgoal.py` | `SubgoalVerifier` uses observations and tool feedback from `DecisionInput` to return a verdict (`passed/failed/unknown`) and supporting evidence. The workflow handles recovery counts and stopping. |
+| `types.py` | `DetectionInput → DetectionOutput`; conclusions, risks, confidence, and call status are expressed separately. |
+| `pipeline.py` | `DetectorMonitor` connects detectors to the `MonitorPipeline`, generating recommendations for workflow processing; supports off/passive/active modes. |
+| `screener.py` | Telemetry rules and risk screening for the injection model. |
+| `vlm.py` | Diagnose a confirmed failure. The return status indicates whether the diagnostic call completed. |
+| `telemetry.py` | From telemetry indicating stalled computation, empty grasp, etc. observations. |
+| `action_tracking.py` | Compute tracking receipts and interrupt criteria based on the target and the actual robot state. |
+| `ik_continuity.py` | Check the continuity of IK joint targets; record the callbacks injected into runtime. |
+| `window_review.py` | The output schema of window screening; the repair plan schema belongs to intervention. |
 
-`detected=True/False` 是该检测类别的结论，`None` 表示没有结论。
-`status=ok/unknown/error` 分别表示正常返回、无法判断、调用异常。
-`risk` 是 0–10 的风险评分，`confidence` 是可选的 0–1 置信度，二者不相互换算。
-用 `failure_risk` 决定哪些窗口需要复查。失败已确认后，再从 `diagnosis` 读取原因分析。
+`detected=True/False` is the conclusion for this detection category, and `None` indicates no conclusion.
+`status=ok/unknown/error` indicates normal return, cannot be determined, and call exception, respectively.
+`risk` is a risk score ranging from 0 to 10, and `confidence` is optional, a confidence value ranging from 0 to 1; the two are not interchangeable.
+Use `failure_risk` to determine which windows require re-review. After failure is confirmed, retrieve the root cause analysis from `diagnosis`.
 
-`monitor_result()` 默认将检测命中转为 recover、未知/异常转为 interrupt。
-active 模式由工作流交给恢复执行器；passive 仅记录，不改变执行。是否在执行前/后检查、多久筛查一次、连续几次报警才升级，属于 `methods` 的流程配置。
-窗口监督接口使用 `screen()` 的 flag/risk/why 格式，其中 flag 表示需要复核。
+`monitor_result()` defaults to converting detection hits to recover and unknown/exception cases to interrupt.
+Active mode is delegated to the recovery executor by the workflow; passive mode only records without modifying execution. Whether to check before or after execution, how often to screen, and how many consecutive alarms trigger an upgrade, are configuration items for the `methods` process.
+Window supervision interface uses the `screen()` flag/risk/why format, where flag indicates a need for review.
 
-服务连接与副本选择在 `runtime/services/chat_client.py`，提示与证据排列在
-`context/assembly/screening.py`、`context/assembly/diagnosis.py`。检测器通过注入的 service 调用模型，
-本地模型或远程 API 由服务配置选择，经 `integrations/providers` 接入。
-`config/defaults/detection.json` 保存默认设置和提示；runtime 可通过
-`ROBOUSE_RSI_DETECTION_CONFIG=/path/detection.yaml` 加载设置，原有 SCREENER_HOST、
-QWEN_PORTS 等显式环境设置继续覆盖文件中的对应值。
+Service connection and replica selection are in `runtime/services/chat_client.py`, with hints and evidence arranged as follows.
+`context/assembly/screening.py` and `context/assembly/diagnosis.py`. The detector invokes the model via injected services.
+Local models or remote API are selected by the service and accessed via `integrations/providers`.
+`config/defaults/detection.json` is used to store default settings and prompts; runtime can be accessed through
+`ROBOUSE_RSI_DETECTION_CONFIG=/path/detection.yaml`, load configuration, and preserve SCREENER_HOST,
+QWEN_PORTS and other explicit environment settings continue to override values in the file.
 
-仿真特权真值评估位于 `evaluation/runners/oracle.py`，不能作为在线模型证据。
+Oracle truth evaluation is located in `evaluation/runners/oracle.py` and cannot be used as online model evidence.
 
-## 检测结论如何驱动流程
+## How detection results drive the workflow
 
-例如检测器依次给出风险 `8、3、9、8`，阈值为 7、连续次数为 2 时，`orchestration/rules.py` 中的 `ConsecutiveRisk` 在第二次清空计数，在第四次触发专家。检测器不负责保存这个升级计数。
+For example, consider risk scores of 8, 3, 9, and 8. With a threshold of 7 and two consecutive alerts required, `ConsecutiveRisk` in `orchestration/rules.py` resets on the second window and requests expert review on the fourth. The rule maintains the count.
 
-`EpisodeWorkflow` 按动作执行前后调用检测；`WindowSupervisionWorkflow` 按窗口安排筛查、异步结果处理和修复后验证。两者调用时机不同，可以复用检测能力，但必须匹配各自执行上下文。规则替换方法见 [Methods 指南](../../methods/README.md)。
+`EpisodeWorkflow` calls detection routines before and after action execution; `WindowSupervisionWorkflow` performs screening, asynchronous result processing, and validation after window scheduling and post-remediation. The two workflows operate at different timing points, allowing reuse of detection capabilities, but their execution contexts must be matched. See [Methods Guide](../../methods/README.md) for replacement methods.

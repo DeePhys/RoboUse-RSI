@@ -1,12 +1,12 @@
-# HexaShell：机器人 API 与持久 cells
+# HexaShell: robot APIs and persistent code cells
 
-**Preview 论文：** [arXiv:2610.23479](https://arxiv.org/abs/2610.23479) · **原始代码：** [HexaFuture/HexaShell](https://github.com/HexaFuture/HexaShell) · **许可与适配：** [来源说明](#来源与实现范围)
+**Preview Paper:** [arXiv:2610.23479](https://arxiv.org/abs/2610.23479) · **Original Code:** [HexaFuture/HexaShell](https://github.com/HexaFuture/HexaShell) · **License and Adaptation:** [Source Information](#upstream-source-and-implementation-scope)
 
-`hexa_shell` 让模型通过明确的机器人 API 编写 Python 控制程序。执行器保留跨 cell 状态，返回感知、运动回执和请求图片；上下文组件控制保留哪些图像。默认不加载已有任务 skill，也不自动生成并发布新 skill。
+`hexa_shell` enables the model to write Python control programs using a clear robot API. The executor maintains state across cells, returning perception, motion feedback, and image requests; context components control which images are retained. By default, no existing tasks are loaded, and no new skills are automatically generated or published.
 
-## 准备与运行
+## Set up and run
 
-需要 RoboDojo ARX X5 仿真、独立策略解释器、SAM3 权重与机器人几何资产。模型默认使用本机已登录的 Codex，也可配置 HTTP 服务。
+Requires RoboDojo ARX X5 simulation, independent policy interpreter, SAM3 weights, and robot geometric assets. The model defaults to the Codex accessible via the local machine, and can be configured to use an HTTP service.
 
 ```bash
 python -m pip install -e '.[runtime,hexashell]'
@@ -15,61 +15,61 @@ robouse-rsi methods run hexa_shell --dry-run
 robouse-rsi methods run hexa_shell
 ```
 
-运行前修改 [runtime.yaml](runtime.yaml) 的策略解释器、SAM3 路径与模型通道；在策略环境中安装相应依赖。仿真与模型部署见[环境指南](../../../environment/README.md)。导入检查可用 `robouse-rsi hexashell --check`，任务可通过底层入口的 `--task` 选择。
+Modify the policy interpreter, SAM3 path, and model channels in [runtime.yaml](runtime.yaml) before running; install required dependencies in the strategy environment. For simulation and model deployment, see the [environment guide](../../../environment/README.md). Use `robouse-rsi hexashell --check` to import and verify availability; tasks can be selected via the underlying entrypoint with the `--task` flag.
 
-## 配置入口
+## Configuration reference
 
-| 内容 | [components.yaml](components.yaml) 中的位置（另注除外） |
+| Content | position in [components.yaml](components.yaml) (excluding the note) |
 | --- | --- |
-| 工作流 | [settings.yaml](settings.yaml) 中的 `components.loop.workflow` |
-| 角色与工具使用指导 | `components.coder.execution.system_prompt_files` |
-| 启用的 API | `components.code_policy.execution.robot_api` |
-| 图片窗口 | `components.images.execution.images_max/images_low` |
-| 模型轮次和总时间 | `components.code_policy.execution.max_turns/max_wall_seconds` |
+| Workflow | `components.loop.workflow` in [settings.yaml](settings.yaml) |
+| Role and Tool Usage Guidelines | `components.coder.execution.system_prompt_files` |
+| Enabled API | `components.code_policy.execution.robot_api` |
+| Image window | `components.images.execution.images_max/images_low` |
+| Model Epochs and Total Time | `components.code_policy.execution.max_turns/max_wall_seconds` |
 
-Prompt 分为 [rules](prompts/rules.md)、[world](prompts/world.md)、[api](prompts/api.md)、[perception](prompts/perception.md)、[actions](prompts/actions.md)、[verification](prompts/verification.md)。`{{robot_api}}` 从实际注册的接口生成；未开放的 API 在宿主派发前拒绝。新增名字还必须实现对应代理、宿主和结果契约。
+The prompt is divided into [rules](prompts/rules.md), [world](prompts/world.md), [api](prompts/api.md), [perception](prompts/perception.md), [actions](prompts/actions.md), and [verification](prompts/verification.md). `{{robot_api}}` is generated from the actual registered interfaces; any unexposed API is rejected before the host dispatches it. Additionally, new names must implement corresponding proxies, hosts, and result contracts.
 
-## 机器人 API
+## Robot API
 
-| 接口 | 用途 |
+| Interface | Purpose |
 | --- | --- |
-| `goto / gripper / home / wait` | 运动、夹爪、回位与等待 |
-| `find / measure` | 分割候选、多视角尺寸与位置估计、对象跟踪 |
-| `to_world / to_pixel` | 公开图像与几何坐标转换 |
-| `state / image / look / camera` | 机器人状态、图片反馈、可视化与相机信息 |
+| `goto / gripper / home / wait` | Motion, gripper, reset, and wait |
+| `find / measure` | Candidate segmentation, multi-view size and pose estimation, object tracking |
+| `to_world / to_pixel` | Public image to geometric coordinate transformation |
+| `state / image / look / camera` | Robot state, image feedback, visualization, and camera information |
 
-模型顶层调用 `python` 或 `finish`；一个 cell 内可多次调用 `robot.*`。`goto(dry_run=True)` 只检查可达性与路径。无法执行、受阻或掉落分别通过 `NotExecuted / Blocked / Dropped` 中断当前 cell，模型可据此重新观察与调整。
+The model top-level calls `python` or `finish`; multiple `robot.*` calls are allowed within a single cell. `goto(dry_run=True)` only checks reachability and path; execution failure, blocking, or dropping are respectively handled by `NotExecuted / Blocked / Dropped` to interrupt the current cell, allowing the model to re-examine and adjust its observations.
 
-## 图像与技能文本
+## Images and skill instructions
 
-调整图像窗口时可设置图片数量和字节上限。模型始终看到固定的初始图像，较早的普通图片移出窗口后会留下文字占位。完整图像和对应调用可在回合记录中查看。
+When adjusting the image window, you can set the number of images and the byte limit. The model always sees a fixed initial image; earlier ordinary images that are removed from the window leave text placeholders. The complete image and the corresponding call can be viewed in the episode record.
 
-要复用一段技能说明，用 `skill_file` 指定文本文件，用 `score_file` 指定可选的评分说明。运行记录保存文件来源和 SHA-256。复用以前回合总结的草稿时，先选定文件，再在新配置中引用它。模型将这些文件作为文本指导读取。
+To reuse a skill description, specify a `skill_file` for the text file, and optionally a `score_file` for scoring notes. The run records save the source of the recording and the SHA-256 hash. When reusing a draft from a previous episode summary, first select the file, then reference it in the new configuration. The model reads these files as text guidance.
 
-## 扩展与记录
+## Extensions and recording
 
-共享流程在 `orchestration/workflows/robot_cells.py`，执行装配在 `execution/code/cells/`，API 在 `execution/tools/robot_cells.py`，运动和感知在 `robotics/`，图像窗口在 `context/assembly/image_window.py`。方法只配置这些能力。
+The shared workflow is in `orchestration/workflows/robot_cells.py`, the assembly execution is in `execution/code/cells/`, the API is in `execution/tools/robot_cells.py`, motion and perception are in `robotics/`, and the image window is in `context/assembly/image_window.py`. Only these capabilities are configured.
 
-`robouse-rsi ui` 展示每个 cell 的代码、输出、异常、API 调用及控制区间。请求的图片与最终提交给模型的图片分别记录。`finish` 表示停止尝试，任务成功由 benchmark 判定。
+`robouse-rsi ui` displays the code, output, exceptions, API calls, and control interval for each cell. The requested image is recorded separately from the image submitted to the model. The `finish` flag indicates stopping the attempt; task success is determined by the benchmark.
 
-## Shell 模式
+## Shell mode
 
-另一个入口由外部 coding agent 管理 shell、文件和工具循环：
+Another entry point is managed by an external coding agent, which controls the shell, files, and tool cycles.
 
 ```bash
 robouse-rsi hexashell --mode shell --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/hexashell.example.json" --task general_pickup
 ```
 
-它需要 Codex CLI 和 bubblewrap，通过 `robo` 命令访问机器人；与持久 Python namespace 的 cells 协议不同。SDK 内部完整模型上下文不可见时，不将公开会话事件当作完整训练对话。任务专用工具包须显式下载并配置 `source_root`。
+It requires Codex CLI and bubblewrap, accessed via the `robo` command to interact with the robot; unlike the Python namespace cells protocol with a persistent namespace, the SDK does not treat public session events as complete training dialogues when the internal complete model context is not visible. Task-specific toolkits must be explicitly downloaded and configured with `source_root`.
 
-当前 cells 适配针对 RoboDojo ARX X5，其他 benchmark 需要对应控制和标定适配。[来源与许可](../../../THIRD_PARTY_NOTICES.md#hexashell)
+Current cells are adapted for RoboDojo ARX X5; other benchmarks require corresponding control and calibration adaptation. [Source and License](../../../THIRD_PARTY_NOTICES.md#hexashell)
 
-## 来源与实现范围
+## Upstream source and implementation scope
 
-| 项目 | 说明 |
+| Project | Explanation |
 | --- | --- |
-| 参考版本 | 通用 cells：[`e0190ddb7579`](https://github.com/HexaFuture/HexaShell/tree/e0190ddb757955131578e9f9071f4ee8e7113f7a)；旧 shell 工具：[`d1a2a24dc4c5`](https://github.com/HexaFuture/HexaShell/tree/d1a2a24dc4c528a652b359fd689398530ef941d8) |
-| RoboUse-RSI 实现 | 迁入并适配通用机器人 API、感知、运动和图像窗口；旧 shell 使用单独入口及可选外部工具包，不包含原版完整工具进化循环 |
-| 许可 | [Apache-2.0](../../../LICENSE) · [第三方归属](../../../THIRD_PARTY_NOTICES.md#hexashell) · [上游通知](../../../NOTICE) · [来源与文件映射](../../../docs/provenance/integration-sources.json) |
+| Reference version | General cells: [`e0190ddb7579`](https://github.com/HexaFuture/HexaShell/tree/e0190ddb757955131578e9f9071f4ee8e7113f7a); old shell tools: [`d1a2a24dc4c5`](https://github.com/HexaFuture/HexaShell/tree/d1a2a24dc4c528a652b359fd689398530ef941d8) |
+| RoboUse-RSI Implementation | Migrate and adapt to the general robot API, perception, motion, and image windows; the old shell uses a separate entry point and optional external toolkits, without the original complete tool evolution cycle |
+| License | [Apache-2.0](../../../LICENSE) · [Attribution](../../../THIRD_PARTY_NOTICES.md#hexashell) · [Upstream notices](../../../NOTICE) · [Source file mappings](../../../docs/provenance/integration-sources.json) |
 
-引用 HexaShell 时请注明所用版本。复现榜单 Preview 还需要相应的任务 skill 和运行配置，通用 cells 提供基础机器人接口。任务 skill 和历史回合需另行准备。
+When referencing HexaShell, please cite the version used. The Preview leaderboard also requires corresponding tasks, skill, and run configurations. General cells provide a basic robot interface. Tasks, skills, and historical episodes must be prepared separately.

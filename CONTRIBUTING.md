@@ -1,18 +1,18 @@
-# 贡献指南
+# Contributing
 
-为已有方法修改提示词、历史策略或超参，从方法目录开始。新增通用算法放在所属子系统，外部模型或仿真器通过适配器接入。[代码架构](robouse_rsi/README.md) · [方法开发](robouse_rsi/methods/README.md)
+To change a method’s prompts, history selection, or hyperparameters, start in its method directory. Put reusable algorithms in the subsystem that owns them. Integrate external models and simulators through adapters. [Code architecture](robouse_rsi/README.md) · [Method development](robouse_rsi/methods/README.md)
 
-## 实现约定
+## Implementation guidelines
 
-- 工作流处理顺序与分支，Runner 负责调用、预算与取消，组件实现决策、执行或判断。对外接口注明输入、返回值、单位与资源所有权。
-- 在配置入口校验类型、取值和必填项。未支持的操作应在产生副作用前抛出带能力名称的 `NotImplementedError`，并保留依赖缺失、参数错误和运行失败各自的原因。
-- 由创建者关闭进程、线程、文件和服务连接。修改执行逻辑时覆盖中途失败、取消和重试，保留原始执行结果与环境评分。
-- 模型指令属于行为定义。修改方法的 Prompt、默认配置、输出格式或历史选择时，检查对调用者及旧记录的影响。
-- 模型权重、训练示范、完整实验目录和测试 fixtures 独立存放。供网站和 UI 公开展示的材料按[展示数据约定](website/README.md)随包分发。接入第三方方法时，注明来源、版本、修改范围和许可。[来源记录](docs/provenance/README.md)
+- Workflows define execution order and branching. The runner handles calls, budgets, and cancellation. Components make decisions, execute actions, or evaluate outcomes. Document inputs, return values, units, and resource ownership for public interfaces.
+- Validate types, values, and required fields when reading configuration. For an unsupported operation, raise `NotImplementedError` with the capability name before causing side effects. Preserve the specific cause of missing dependencies, invalid parameters, and runtime failures.
+- The code that creates a process, thread, file, or service connection is responsible for closing it. When changing execution logic, cover partial failures, cancellation, and retries. Preserve the original execution result and environment score.
+- Model instructions define behavior. When changing prompts, defaults, output formats, or history selection, check the impact on callers and on existing recordings.
+- Store model weights, training demonstrations, full experiment directories, and test fixtures separately. Public website and viewer examples ship with the package as described in the [display data guide](website/README.md). For third-party adaptations, record the source, version, changes, and license. [Source records](docs/provenance/README.md)
 
-## 本地检查
+## Local checks
 
-在仓库根目录的开发环境中运行。前端用 Node.js 22，浏览器测试还需要 Chrome 或 Chromium。
+Run the checks below from the repository root in your development environment. Frontend checks use Node.js 22. Browser tests also require Chrome or Chromium.
 
 ```bash
 python -m pip install -e '.[runtime,dev]'
@@ -22,8 +22,8 @@ python -m pytest -q
 node --test tests/ui_records.test.mjs
 ```
 
-用 `ROBOUSE_RSI_ASSETS` 指定测试资产根目录。需要外部 fixtures 的测试在没有自动发现资源时会跳过；显式指定的目录缺文件则会报错。提交时说明运行的检查及跳过的集成条件。
+Set `ROBOUSE_RSI_ASSETS` to the root of your test assets. Tests skip external fixtures they cannot discover automatically. If you explicitly specify an incomplete fixture directory, the tests report an error. In your pull request, list the checks you ran and any integration checks you skipped.
 
-写指南时，从读者要完成的任务开始。运行说明给出前置条件、可复制的命令、输出位置和结果的读法；方法说明列出支持的场景和影响复现的差异。将某次开发或测试的经过放在 PR 中，用户会遇到的限制则写在相应操作旁。文档之间使用仓库相对链接。
+Write guides in English and organize them around the reader’s task. Only the project homepage has both English and Simplified Chinese editions. For a walkthrough, give prerequisites, commands, output locations, and guidance on interpreting results. For a method guide, describe supported settings and differences that affect reproduction. Put development history in the pull request, document limitations next to the relevant instructions, and use repository-relative links.
 
-新增指南时，将入口加入[仓库文档首页](docs/README.md)的对应栏目。
+When adding a new guide, add the entry to the corresponding section on the [repository documentation homepage](docs/README.md).

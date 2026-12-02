@@ -1,16 +1,16 @@
-# Robotics：公共机器人能力
+# Robotics: shared robot capabilities
 
-公共感知、运动学和运动控制集中在本子系统，通过观测、机器人参数和注入的执行接口工作。这里不决定实验阶段、不管理 LLM 会话，也不启动仿真或模型服务。
+The public perception, kinematics, and motion control are handled by this subsystem, operating through observations, robot parameters, and injected execution interfaces. This system does not manage experiment stages, does not handle LLM sessions, and does not initiate simulation or model services.
 
-| 目录 | 职责 |
+| Table of Contents | Responsibilities |
 | --- | --- |
-| `perception/` | 分割结果处理、多视角定位、深度/几何测量和机器人遮挡 |
-| `motion/` | 关节/末端目标编译、运动路径、IK 和位姿控制 |
-| `representations/` | 动作块、位姿和坐标表示转换 |
-| [guidance/](guidance/) | 面向模型的 ARX X5 关节与末端操作说明，包含坐标系、夹爪约定及安装几何 |
+| `perception/` | Segmentation result processing, multi-view pose estimation, depth/geometric measurement, and robot occlusion |
+| `motion/` | Joint/End-effector Goal Compilation, Motion Path, IK, and Pose Control |
+| `representations/` | Action blocks, pose, and coordinate representation conversion |
+| [guidance/](guidance/) | Model-Based ARX X5 Joint and End-Effectors Instructions, Including Coordinate Systems, Gripper Convention, and Installation Geometry |
 
-机器人几何、关节通道和控制限制来自 `config/robots`；第三方原生格式在 `integrations/benchmarks` 转换。部分算法仍针对双臂 ARX X5，接入其他机器人需要补充其参数和适配。
+Robot geometry, joint channels, and control limits are sourced from `config/robots`; third-party native formats are converted via `integrations/benchmarks`. Some algorithms are still tailored for the dual-arm ARX X5; additional parameters and adaptation are required for other robots.
 
-方法通过 Execution 使用这些能力。感知代码不反向依赖工具注册，运动学不从代码执行模块读取机器人常量。
+The methods use these capabilities through Execution. Perception code does not reverse-depend on tool registration, and kinematics does not read robot constants from the execution module.
 
-[感知实现](perception/multiview/scene.py) · [运动控制](motion/README.md) · [整体架构](../README.md)
+[Perception Implementation](perception/multiview/scene.py) · [Motion Control](motion/README.md) · [Overall Architecture](../README.md)

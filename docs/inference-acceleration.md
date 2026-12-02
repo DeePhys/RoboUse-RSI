@@ -1,12 +1,12 @@
-# 共享策略服务与并发评测
+# Shared policy services and concurrent evaluation
 
-多个 RoboDojo 实验可以共用一个策略进程。使用 `compare` 模式，可在同一批任务上比较串行独立加载策略与并发复用策略的耗时、吞吐和成功率。两组使用相同的传输组件。[RoboScope Kit](https://github.com/MINT-SJTU/RoboScope-Kit)
+Multiple RoboDojo experiments can share one policy process. Run `compare` to measure wall-clock time, throughput, and task success on the same set of tasks under two conditions. The first runs episodes sequentially and loads the policy separately for each experiment. The second runs episodes concurrently and shares the policy. Both use the same transport. [RoboScope Kit](https://github.com/MINT-SJTU/RoboScope-Kit)
 
-## 安装
+## Installation
 
-需要已配置好的控制器、策略和 RoboDojo 仿真环境，见 [环境安装](../environment/README.md)。集成固定使用 `roboscope-kit==0.8.0b33`，源码回退版本为 `9174d1b6fb557c0285deb4b3d7d28cc66e2f4ba4` 下的 `packages/roboscope-kit`。
+Set up the controller, policy, and RoboDojo simulator before installing the transport. The integration pins `roboscope-kit==0.8.0b33`. The source fallback is `packages/roboscope-kit` at commit `9174d1b6fb557c0285deb4b3d7d28cc66e2f4ba4`. [Environment setup](../environment/README.md)
 
-从项目根目录，为实际导入集成的各解释器安装：
+From the repository root, install the transport into each interpreter used by your experiment.
 
 ```bash
 bash environment/setup-roboscope.sh
@@ -14,67 +14,67 @@ bash environment/setup-roboscope.sh .venvs/reference-policy/bin/python
 ROBOUSE_RSI_SETUP_NATIVE_FFMPEG=1 bash environment/setup-roboscope.sh .venvs/robodojo/bin/python
 ```
 
-默认使用 `.venv/bin/python`。脚本要求已有虚拟环境，以 `--no-deps` 安装 Kit，仅在缺少时补装 MessagePack，并检查 Torch、torchvision、NumPy、Triton 和 NVIDIA 包版本没有改变。FFmpeg 选项仅在缺少可执行文件时链接已有的 `imageio-ffmpeg` 二进制。
+Default uses `.venv/bin/python`. The script requires an existing virtual environment, installing Kit with `--no-deps` only if it is missing, and checking that the versions of Torch, torchvision, NumPy, Triton, and NVIDIA packages have not changed. FFmpeg options are only linked to the existing `imageio-ffmpeg` binary if the executable is missing.
 
-仿真和任务评分由 RoboUse-RSI 的 RoboDojo 宿主执行。这里安装 Kit 的传输组件，沿用现有仿真器。
+Simulation and task scoring are executed by the RoboDojo host of RoboUse-RSI. The Kit's transmission components are installed here, using the existing simulator.
 
-## 比较的含义
+## What the comparison measures
 
-两组都使用相同 Kit RPC、策略权重和方法设置：
+Both groups use the same Kit RPC, policy weights, and method settings.
 
-| 条件 | 调度 | 策略生命周期 |
+| Conditions | Scheduling | Policy Lifecycle |
 | --- | --- | --- |
-| `off` | 逐条串行 | 每条需要 VLA 的实验启动自己的策略服务 |
-| `on` | 有界并发 | 每个方法阶段共享一个 Pi0.5 服务 |
-| `compare` | 两组配对，方法之间交替组别顺序 | 分别采用上述设置 |
+| `off` | Sequentially one by one | Each VLA-required experiment starts its own policy service |
+| `on` | bounded concurrency | Each method phase shares a Pi0.5 service |
+| `compare` | Two paired groups, with group order alternating between methods | Use the above settings separately |
 
-两组同时改变策略的生命周期和调度方式，RPC 保持相同。根据可用显存设置 `workers`、`policy_workers` 和 `sam3_workers`。如果机器只能容纳一个仿真器，两组的仿真部分都会串行执行。
+Two groups simultaneously change their lifecycle and scheduling methods, while RPC remains unchanged. The `workers`, `policy_workers`, and `sam3_workers` are set based on available GPU memory. If the machine can only accommodate one simulator, both groups' simulation portions will execute sequentially.
 
-每个回合独立维护任务指令、随机状态、reset 和请求标识，同一回合的动作按顺序执行。批量请求是否向量化取决于模型后端。
+Each episode is independently maintained for task instructions, random states, reset, and request identifiers, with actions executed in order within the same episode. Whether batch requests are vectorized depends on the model backend.
 
-## 配置方法与资源
+## Configure methods and resources
 
-在 `runs/acceleration-config.json` 中填写当前机器的解释器、服务和资产路径。外部资产目录的 `robouse_rsi/config/experiments/acceleration_8methods.local.json` 可作配置起点。
+Fill in the interpreter, service, and asset paths for the current machine in `runs/acceleration-config.json`. The file `robouse_rsi/config/experiments/acceleration_8methods.local.json` can serve as a starting point for external asset directories.
 
-| 配置 | 内容 |
+| Configuration | Content |
 | --- | --- |
-| `output` | 未占用的结果目录 |
-| `cases` | 明确的 task、seed、layout |
-| `machine` | 解释器、模型服务、资产、端口、模型与推理档位 |
-| `machine.benchmark_root` | 含 `env/global_configs.py` 与 `third_party/IsaacLab` 的 RoboDojo 源码根目录 |
-| `machine.data_root` | 仿真资产根目录；不要混同模型权重目录 |
-| `policy` | `pi05_rlinf` 及 checkpoint、tokenizer、动作排列等设置 |
-| `max_steps` | 控制步上限 |
-| `case_timeout_seconds / startup_timeout_seconds` | 轨迹与服务启动超时 |
+| `output` | Unused result directory |
+| `cases` | Clear task, seed, and layout |
+| `machine` | Interpreter, Model Service, Assets, Port, Model and Inference Levels |
+| `machine.benchmark_root` | Root directory of RoboDojo source code containing `env/global_configs.py` and `third_party/IsaacLab` |
+| `machine.data_root` | Simulation asset root directory; do not confuse with model weight directory |
+| `policy` | `pi05_rlinf` and settings such as checkpoint, tokenizer, and action ordering |
+| `max_steps` | Control Step Limit |
+| `case_timeout_seconds / startup_timeout_seconds` | Trajectory and Service Start Timeout |
 
-Pi0.5 `59999` 的动作排列配置见 [参考模型指南](native-tool-setup.md)。两个比较组必须保持相同的权重、精度、工具、SAM3 设备、提示、记忆、任务、种子和预算。
+Pi0.5 `59999` action sequence configuration see [Reference Model Guide](native-tool-setup.md). The two comparison groups must maintain identical weights, precision, tools, SAM3 device, prompts, memory, task, seed, and budget.
 
-此运行器支持八种方法的特定配置，使用范围见 [各方法指南](../robouse_rsi/methods/README.md)。只有实际调用 VLA 的配置才使用共享 Pi0.5；纯 LLM 或代码动作的吞吐变化不意味着外部 LLM 推理被加速。
+The runner supports specific configurations for eight methods. Only configurations that call a VLA use the shared Pi0.5 service. For methods driven entirely by LLMs or generated code, a change in throughput cannot establish that external LLM inference is faster. [Method guides](../robouse_rsi/methods/README.md)
 
-EMERGE 使用 `emerge_policy_robodojo.yaml` 的验证恢复预设；EmbodiedEVO 使用附着 RoboDojo 的单次 Playground，不自动安排完整冻结与测试。刚体可同场景 reset，布料和流体不支持该快照重置。比较其他工作流时应同时修改两组配置。
+EMERGE uses the `emerge_policy_robodojo.yaml` validation recovery preset; EmbodiedEVO uses a single Playground attached to RoboDojo without automatically arranging full freeze and testing. Bodies can be reset in the same scene, but fabrics and fluids do not support snapshot reset. When comparing other workflows, both sets of configurations must be modified simultaneously.
 
-## 运行与恢复
+## Run and resume an evaluation
 
 ```bash
 python -m robouse_rsi evaluate acceleration --config runs/acceleration-config.json --acceleration compare --dry-run
 python -m robouse_rsi evaluate acceleration --config runs/acceleration-config.json --acceleration compare
 ```
 
-使用 `--dry-run` 可在所选解释器中检查方法依赖、Isaac 包、FFmpeg 和源码路径。启动模型和仿真前，按空闲 GPU 容量设置并发数。
+Use `--dry-run` to check method dependencies, Isaac packages, FFmpeg, and source code paths in the selected interpreter. Set the number of concurrent processes to the available idle GPU capacity before starting the model and simulation.
 
-只运行一个条件时，使用 `--acceleration on` 或 `--acceleration off`，并为其指定独立的 `--output`。CLI 覆盖配置；省略时默认 `compare`。YAML 中必须写字符串 `acceleration: "on"` 或 `"off"`，避免被解析为布尔值。两种模式均需安装 Kit。
+Run a single condition using `--acceleration on` or `--acceleration off`, and specify a separate `--output`. The CLI overrides configuration; omitted values default to `compare`. In YAML, must specify a string `acceleration: "on"` or `"off"` to avoid being interpreted as a boolean. Both modes require the Kit to be installed.
 
 ```bash
 python -m robouse_rsi evaluate acceleration --config runs/acceleration-config.json --resume
-python -m robouse_rsi evaluate acceleration --report runs/<比较输出目录>
+python -m robouse_rsi evaluate acceleration --report runs/<comparison-output>
 ```
 
-恢复要求有效配置、模式和输出目录与原运行一致，保留已完成任务。更换模式或参数应使用新目录。`--report` 读取已记录的模式，不能同时覆盖模式或输出；不同独立运行不会自动配对。
+Recovery requires an effective configuration, mode, and output directory consistent with the original run, preserving completed tasks. Changes to mode or parameters should use the new directory. The `--report` option reads previously recorded modes and cannot overwrite them or the output; independent runs do not automatically pair.
 
-## 阅读报告
+## Interpret the report
 
-同时报告任务成功率、执行状态、实际控制步、模型调用量和墙钟耗时。正常完成且有评分的任务失败仍是有效执行；超时、策略异常、记录缺失或对照未完成不能充当成功的计时样本。
+Report task success rate, execution status, actual steps controlled, model invocation count, and wall-clock time. A task that completes normally and receives a score is still considered a successful execution; tasks that timeout, have strategy errors, lack recorded observations, or fail to meet the control condition cannot be used as valid timing samples for success.
 
-单条件运行保留 `acceleration`、`requested_modes`、`single_mode_run`，不填写配对加速倍数。恢复过的比较保留任务结果，但禁用加速报告，因为中断后的时间不是连续配对测量。模型请求重试不重放机器人动作，重试耗时计入总时间；无法取得的 token 用量保留未知。
+Single-condition runs preserve `acceleration`, `requested_modes`, and `single_mode_run`, without filling in the paired acceleration factor. Recovered comparisons retain task results but disable acceleration reporting, as the interrupted time is not continuous for paired measurements. Model requests for retries do not replay robot actions; retry time is included in the total time. Unavailable tokens are retained with unknown usage.
 
-若两组实际步数或调用次数不同，应同时解释工作量差异。冷启动、模型加载、策略请求、仿真执行和总时间有记录时应分开报告；不能仅根据一组更早失败就认定系统更快。
+If the actual number of steps or call counts differs between two groups, the corresponding workload differences should also be explained. Differences in cold start, model loading, policy requests, simulation execution, and total time should be reported separately; it should not be concluded that a system is faster simply because one group failed earlier.

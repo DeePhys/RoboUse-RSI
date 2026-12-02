@@ -1,10 +1,10 @@
 <h1 align="center">RoboUse-RSI</h1>
 
 <p align="center">
-  <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-6A46A5?logo=readthedocs&logoColor=white" alt="仓库文档"></a>
-  <a><img src="https://img.shields.io/badge/Hugging_Face-777777" alt="Hugging Face (尚未发布)" title="Hugging Face (尚未发布)"></a>
-  <a><img src="https://img.shields.io/badge/ModelScope-777777" alt="ModelScope (尚未发布)" title="ModelScope (尚未发布)"></a>
-  <a><img src="https://img.shields.io/badge/arXiv-777777" alt="arXiv (尚未发布)" title="arXiv (尚未发布)"></a>
+  <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-8A2BE2?logo=readthedocs&amp;logoColor=white" alt="仓库文档"></a>
+  <a><img src="https://img.shields.io/badge/Hugging_Face-yellow?logo=huggingface&amp;logoColor=white" alt="Hugging Face (尚未发布)" title="Hugging Face (尚未发布)"></a>
+  <a><img src="https://img.shields.io/badge/ModelScope-4D6BFE" alt="ModelScope (尚未发布)" title="ModelScope (尚未发布)"></a>
+  <a><img src="https://img.shields.io/badge/arXiv-Coming_Soon-lightgrey?labelColor=B31B1B&amp;logo=arxiv&amp;logoColor=white" alt="arXiv（即将发布）" title="arXiv（即将发布）"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 许可证"></a>
 </p>
 
@@ -18,7 +18,7 @@ RoboUse-RSI 是一个研究机器人智能体如何从交互经验中改进的�
 
 ## 快速开始
 
-在 RoboDojo 的方块对齐任务上运行一个零示范 RoboICL 回合。请从仓库根目录执行。需要 Linux、兼容 Isaac Sim 5.1 的 NVIDIA RTX GPU、Python 3.10+、uv，以及已登录的 Codex CLI。仿真器许可与场景资产要求见安装指南。 [安装指南](docs/quickstart.md#运行第一个回合)
+在 RoboDojo 的方块对齐任务上运行一个零示范 RoboICL 回合。请从仓库根目录执行。需要 Linux、兼容 Isaac Sim 5.1 的 NVIDIA RTX GPU、Python 3.10+、uv，以及已登录的 Codex CLI。仿真器许可与场景资产要求见安装指南。 [安装指南](docs/quickstart.md#run-your-first-episode)
 
 ```bash
 python3 -m venv .venv
@@ -30,7 +30,7 @@ python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickst
 python -m robouse_rsi ui ./runs/quickstart
 ```
 
-示例最多执行 10 个控制步。打开 `http://127.0.0.1:8765` 即可查看观测、动作和环境评分。手边只有 Python 时，也可以直接[回放随库实验](docs/quickstart.md#回放一次实验)。
+示例最多执行 10 个控制步。打开 `http://127.0.0.1:8765` 即可查看观测、动作和环境评分。手边只有 Python 时，也可以直接[回放随库实验](docs/quickstart.md#replay-a-recorded-episode)。
 
 ## 最新动态
 

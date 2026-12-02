@@ -1,38 +1,38 @@
-# RoboDojo 监督运行
+# Run supervised episodes on RoboDojo
 
-这条流程让 Pi0.5 执行动作，LLM 按窗口检查任务进展。连续出现风险后，LLM 用当前观测判定是否干预；RoboUse-RSI 执行有限的修复原语，交回策略，再复核一次。执行、筛查和判定是不同角色，筛查与判定可以共用一个模型服务。
+This workflow causes the Pi0.5 to execute actions, while the LLM checks task progress via a window. If risk appears repeatedly, the LLM uses the current observation to determine whether intervention is needed. RoboUse-RSI then executes limited repair primitives, returns the strategy, and rechecks it. Execution, screening, and judgment are distinct roles; screening and judgment can share a model service.
 
-Spotter 的 short/full context、1-shot 和无 screener 条件见 [实验配置](EXPERIMENTS.md)。本页给出底层监督入口；通过方法配置使用时见 [Spotter](../../methods/spotter/README.md)。RoboCasa/RoboTwin 使用 [另一套入口](README.md)，参数不能混用。
+Spotter's short/full context, 1-shot, and no screener conditions are detailed in [Experiment Configuration](EXPERIMENTS.md). This page provides the underlying supervised entry point; for method configuration, see [Spotter](../../methods/spotter/README.md). RoboCasa/RoboTwin use a separate entry point [here](README.md), and parameters cannot be mixed.
 
-## 启动一条轨迹
+## Start an episode
 
-以下命令均在项目根目录执行。需要已安装 RoboDojo 仿真依赖并准备任务资产，见 [环境说明](../../../environment/README.md)。本地还需要 Pi0.5 权重、PaliGemma tokenizer、模型环境，以及已登录且可联网的 Codex CLI。
+All commands are executed in the project root directory. RoboDojo simulation dependencies must be installed and task assets prepared, see [Environment Setup](../../../environment/README.md). Additionally, a Pi0.5 weight, PaliGemma tokenizer, model environment, and a logged-in, internet-connected Codex CLI are required locally.
 
-若尚未准备 Pi0.5 独立环境，先按 `environment/sources/model-sources.json` 准备 FlashVLA，再运行 `bash environment/install-pi05.sh`。该脚本安装依赖，不下载权重。模型配置里的 checkpoint 必须匹配 RoboDojo 和 ARX X5。
+If the Pi0.5 independent environment has not been prepared, first prepare FlashVLA using `environment/sources/model-sources.json`, then run `bash environment/install-pi05.sh`. This script installs dependencies without downloading weights. The checkpoint in the model configuration must match RoboDojo and ARX X5.
 
-### 1. 启动策略服务
+### 1. Start the policy service
 
-检查 模型配置（外部资源 `robouse_rsi/config/models/pi05_flash_robodojo.example.json`） 中的本地路径和端口：
+Check the local path and port in the model configuration (external resource `robouse_rsi/config/models/pi05_flash_robodojo.example.json`).
 
-| 配置项 | 示例值 | 含义 |
+| Configuration Options | Example values | meaning |
 | --- | --- | --- |
-| `settings.weights` | `data/checkpoints/pi05-robodojo-step50000` | 本地 checkpoint 目录 |
-| `settings.tokenizer` | `data/tokenizers/paligemma` | 已下载的 tokenizer |
-| `settings.horizon` | `10` | 每次策略调用返回的执行动作数 |
-| `port` | `19120` | 策略服务端口，与仿真命令中的 `--port` 一致 |
+| `settings.weights` | `data/checkpoints/pi05-robodojo-step50000` | local checkpoint directory |
+| `settings.tokenizer` | `data/tokenizers/paligemma` | Downloaded tokenizer |
+| `settings.horizon` | `10` | Number of actions returned by each policy call |
+| `port` | `19120` | Policy server port, consistent with the `--port` parameter in the simulation command. |
 
-在第一个终端运行：
+Run in the first terminal:
 
 ```bash
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 .venvs/pi05/bin/python -m robouse_rsi.cli.main serve policy \
   --config "${ROBOUSE_RSI_ASSETS}/robouse_rsi/config/models/pi05_flash_robodojo.example.json"
 ```
 
-等待服务完成模型加载。离线开关只作用于本地策略服务；监督模型仍需要网络连接。
+Waiting for the model to load the service. The offline switch only affects the local policy service; the supervised model still requires network connectivity.
 
-### 2. 配置筛查与判定模型
+### 2. Configure the screening and judging models
 
-为这条轨迹使用一个新的结果目录。下面让两个角色都使用 `xhigh`，可按实验要求分别调整：
+Use a new result directory for this trajectory. Have both agents use `xhigh`, and adjust them separately according to experimental requirements.
 
 ```bash
 mkdir -p runs/my-supervised-trial
@@ -58,19 +58,19 @@ cat > runs/my-supervised-trial/reviewer.json <<'JSON'
 JSON
 ```
 
-`screen` 只输出风险与理由，`judge` 输出继续、修复或停止。共用服务不代表共享对话历史；每次请求由当前证据和记忆重新组装。可通过 `supervision.history` 配置遥测长度和 judge 历史图片保留轮数。
+The `screen` command only outputs risks and reasons, while `judge` outputs "continue," "fix," or "stop." Shared services do not imply shared conversation history; each request is reassembled from the current evidence and memory. The telemetry length and number of judge history images retained can be configured via `supervision.history`.
 
-不指定 `--reviewer-config` 时，当前默认值是 **screen=`medium`、judge=`xhigh`**，模型由 `--review-model` 指定。指定配置后，服务与模型以配置文件为准；开启筛查时必须同时提供 `screen` 和 `judge`，无筛查判定可只提供 `judge`。该入口支持 JSON 和 YAML。
+When `--reviewer-config` is not specified, the default values are `screen=`medium` and `judge=`xhigh`, with the model specified by `--review-model`. When a configuration is provided, the service and model are governed by the configuration file. Screening must be enabled by providing both `screen` and `judge`; if screening is not enabled, only `judge` can be provided. This entry supports JSON and YAML formats.
 
-配置可添加 `method: {name: window_supervision, settings: {screening: true, screen_every: 1, verify_repairs: true}}`，分别控制是否筛查、每几个执行窗口筛查一次、是否验证修复。下文运行顺序描述默认设置；扩展方式见 [Methods 指南](../../methods/README.md)。
+Configuration can include `method: {name: window_supervision, settings: {screening: true, screen_every: 1, verify_repairs: true}}`, which controls whether screening is enabled, how often the window screening occurs (every 1 window), and whether repairs are verified. The following description of execution order refers to the default settings; for extended options, see [Methods Guide](../../methods/README.md).
 
-要做 no-screener 实验，设置 `screening: false, judge_without_screen: true`，每个执行窗口直接进入 judge，修复后窗口仍只允许验证。仅设置 `screening: false` 保留原来的“关闭监督”语义。
+To conduct a no-screener experiment, set `screening: false, judge_without_screen: true`, so each execution window directly enters the judge, and after repair, the window is still restricted to validation only. Only setting `screening: false` preserves the original meaning of "disable supervision."
 
-角色可以绑定不同服务，适配器必须支持本流程的 `prompt / images / schema → 结构化 JSON` 契约。`structured_chat` 对接 Qwen，支持 `enable_thinking: false`；`structured_responses` 对接 GPT Responses；`codex_structured` 使用本机 Codex。调用时必须提供与所选服务匹配的地址、模型和凭据。`chat_http` 的消息合同不同，不能直接替换。
+Roles can bind different services, and adapters must support the contract `prompt / images / schema → structured JSON`. `structured_chat` connects to Qwen, with `enable_thinking: false`; `structured_responses` connects to GPT Responses; `codex_structured` uses the local Codex. Calls must provide the address, model, and credentials matching the selected service. `chat_http` has a different message contract and cannot be directly replaced.
 
-### 3. 启动仿真与监督循环
+### 3. Start the simulator and supervision loop
 
-先按[环境指南](../../../environment/README.md)准备 Python 3.11 / Sim 5.1，再在第二个终端运行。已有 `.venvs/robodojo-cloth` 也可替换下例的 `.venvs/robodojo`。下例中的 `OMNI_KIT_ACCEPT_EULA=YES` 表示已接受 NVIDIA 许可条款；`PATH` 用于让仿真找到虚拟环境中的视频编码工具。
+First, follow the [Environment Guide](../../../environment/README.md) to prepare Python 3.11 / Sim 5.1, then run it in the second terminal. The `.venvs/robodojo-cloth` can be replaced with the `.venvs/robodojo` in the example. The `OMNI_KIT_ACCEPT_EULA=YES` indicates that you have accepted the NVIDIA license terms; the `PATH` is used to let the simulation locate the video encoding tools in the virtual environment.
 
 ```bash
 PATH="$PWD/.venvs/robodojo/bin:$PATH" OMNI_KIT_ACCEPT_EULA=YES \
@@ -85,100 +85,100 @@ PATH="$PWD/.venvs/robodojo/bin:$PATH" OMNI_KIT_ACCEPT_EULA=YES \
   --kit_args "--enable isaacsim.replicator.behavior --enable isaacsim.sensors.camera"
 ```
 
-该配置每个策略 chunk 为 10 步，每个筛查窗口包含 1 个 chunk，因此通常每窗口执行 10 步。`--window-chunks` 不修改策略的 `horizon`。窗口可能因环境结束而不足 10 步；修复原语的控制步数也不固定。
+Each policy chunk is set to 10 steps, and each screening window contains one chunk, so typically one step is executed per window. The `--window-chunks` option does not modify the strategy's `horizon`. Windows may be incomplete due to environment termination; the control step count for the repair primitive is also not fixed.
 
-`--max-steps` 同时计入策略和修复步数，且只能收紧 benchmark 原有上限。任务可能在上限之前结束。每条轨迹应使用新目录；模型调用目录不会覆盖已有目录。仿真结束后，独立启动的策略服务仍在第一个终端运行，可自行停止。
+`--max-steps` counts toward both the policy and repair steps, and only tightens the original benchmark limit. The task may end before the limit is reached. Each trajectory must use a new directory; the model call directory will not overwrite existing directories. After simulation ends, the independent policy service runs in the first terminal and can be stopped independently.
 
-## 筛查、干预与复核
+## Screen, intervene, and review
 
 ```text
-Pi0.5 生成动作 → 环境执行一个窗口 → 写入交互记忆
-  → screen 检查窗口前后图像、状态与近期摘要
-  → 连续两次 risk >= 7
-  → 暂停策略推进，重新获取当前观测 → judge
-      continue → 继续策略
-      stop     → 结束当前回合，由 benchmark 评分
-      repair   → 校验计划与预算 → 主线程执行原语
-               → 保存反馈、清空策略待执行预测
-               → 策略再执行一个窗口 → judge 直接复核
-               → 继续策略或停止
+Pi0.5 predicts actions → environment executes one window → record interaction in memory
+  → screen checks before/after images, state, and recent summaries
+  → two consecutive windows with risk >= 7
+  → pause the policy and get a current observation → judge
+      continue → resume the policy
+      stop     → end the episode and obtain the benchmark score
+      repair   → validate plan and budget → execute primitives on the main thread
+               → save feedback and discard pending policy predictions
+               → execute one more policy window → judge reviews the repair
+               → resume the policy or stop
 ```
 
-筛查在后台进行，策略最多超前执行一个窗口。达到边界后等待筛查结果；筛查线程只处理已复制的证据，不调用仿真。判定和修复使用当前状态，而不是直接在旧筛查帧上执行计划。
+Screening runs in the background and is limited to executing up to one window ahead of the current strategy. Once the boundary is reached, the system waits for screening results. The screening thread only processes replicated evidence and does not invoke simulation. Decisions and repairs are based on the current state rather than directly executing plans on previous screening frames.
 
-例如第 4、5 个筛查窗口若分别是 30–40、40–50 步；处理第二次报警时，策略已经执行到第 60 步，因此专家看的是第 50、60 步图像。它在第 60 步决定修复，而不是回到第 50 步。全程没有场景回滚。
+For example, if the first and second screening windows are 30–40 and 40–50 steps respectively, and the strategy has already reached step 60 during the second alarm, the expert is viewing images at steps 50 and 60. The decision to repair is made at step 60, rather than reverting to step 50. No scene rollback occurred throughout the process.
 
-修复后调用策略 `reset()`，丢弃干预前的待执行预测；这不是重置仿真。策略从修复后的观测重新生成动作。下一窗口绕过普通筛查，直接由 `judge` 复核；复核 schema 只允许 `continue / stop`，计划必须为空，不能立刻再次干预。`continue` 表示允许策略继续，不等于确认修复成功。
+After a repair, the runner calls the policy’s `reset()` to discard pending pre-intervention predictions. The simulator stays in its current state. The policy acts on a fresh observation. The next window goes straight to the `judge` for review, skipping screening. Allowed responses are `continue / stop` with an empty plan. A `continue` verdict permits the policy to proceed; it does not certify that the repair succeeded.
 
-### 当前预算与可配置范围
+### Budgets and configurable limits
 
-| 项目 | 当前值 / 约束 | 配置位置 |
+| Project | Current value / Constraint | Configuration files |
 | --- | --- | --- |
-| 策略动作数 | 示例为每 chunk 10 步 | 策略配置 `settings.horizon` |
-| 每个监督窗口 | 默认 1 个 chunk | CLI `--window-chunks` |
-| 筛查升级条件 | 默认连续 2 次 `risk >= 7`；低风险清零连续计数 | reviewer 的 `supervision.confirm_windows / risk_threshold` |
-| 后台超前 | `bounded: true` 最多超前 1 窗；false 同步等待 | reviewer 的 `supervision.bounded` |
-| 整条轨迹干预次数 | 构造默认 2 次，方法配置可以覆盖 | reviewer 的 `supervision.max_interventions` |
-| 单次修复 | 最多 4 个原语、40 个控制步 | `config/control/supervision.py` |
-| 原语 | `nudge / rotate / gripper`，显式选择左右臂 | 判定 schema 与执行桥接 |
-| 平移 / 旋转幅度 | 向量范数最多 0.05 m / 0.35 rad | 共享修复约束 |
-| 总步数 | benchmark 上限与 `--max-steps` 的较小值 | 仿真入口 |
+| Strategy Action Count | Example: 10 steps per chunk | Strategy configuration `settings.horizon` |
+| each supervised window | Default: 1 chunk | CLI `--window-chunks` |
+| Screening upgrade conditions | Default: 2 consecutive `risk >= 7` triggers a reset; low-risk clears the consecutive count. | reviewer.supervision.confirm_windows / risk_threshold |
+| background lead | `bounded: true` — up to 1 window ahead; false — synchronously waits | reviewer's `supervision.bounded` |
+| Number of trajectory intervention attempts | Construct default 2 times, method configuration can be overridden | reviewer's `supervision.max_interventions` |
+| Single repair | At most 4 primitives and 40 control steps | `config/control/supervision.py` |
+| primitive | `nudge / rotate / gripper`, with an explicit choice of arm | Decision schema and execution bridging |
+| Translation: Translation / Rotation Amplitude | Vector norm at most 0.05 m / 0.35 rad | Shared repair constraints |
+| Total Steps | benchmark upper limit and the smaller value of `--max-steps` | Simulation Entry Point |
 
-`nudge` 使用世界坐标系位移，`rotate` 使用世界坐标系旋转向量；`gripper` 使用零 `delta` 和 `open / close`。另一只手臂保持测得的关节状态。执行经过 IK/伺服检查，遇到失败、空抓或超调反馈可提前结束计划；一次原语可能消耗多个控制步。
+`nudge` takes a world-frame displacement and `rotate` takes a world-frame rotation vector. For `gripper`, use a zero `delta` and `open / close`. The other arm holds its measured joint state. IK or servo failure, an empty grasp, or overshoot can stop the plan early. A primitive can consume multiple control steps.
 
-次数预算耗尽后，仍可筛查和判定，但新的修复建议会被拦截，策略继续执行。回合已经结束时也不会执行新的修复。模型调用超时、非法响应或服务错误会保存诊断并终止运行，不会当作低风险或任务失败评分吞掉。
+After the number of attempts has been exhausted, screening and determination can still be performed, but new repair suggestions will be blocked, and the strategy will continue to execute. No new repairs will be executed when the episode ends. Model calls that timeout, return invalid responses, or encounter service errors will be saved for diagnostics and terminated, and will not be discarded as low-risk or task failure.
 
-这里的预算与 RoboCasa/RoboTwin 的 `supervise --action-budget / --max-interventions` 属于不同入口，不能混用参数。
+The RoboCasa/RoboTwin `supervise` command has its own `--action-budget` and `--max-interventions` settings. Use the budget options for the selected entry point.
 
-## 模型输入与记忆
+## Model inputs and memory
 
-| 角色 | 当前证据 | 输出 |
+| Agent | Current evidence | output |
 | --- | --- | --- |
-| `screen` | 窗口起止步数、任务指令、两端机器人状态、两张相机拼图、近期交互摘要 | `risk`（0–10）与 `reason` |
-| `judge` | 当前状态、最近执行交互起点与当前的两张图、近期摘要、触发筛查结果；按配置加入历史判定与示范 | `verdict`、`reason`、`plan` |
-| 修复后复核 | 修复后的策略窗口证据、近期摘要，`verification=true` | `continue / stop`，空计划 |
+| `screen` | Window start/end steps, task instructions, robot states at both ends, two camera panoramas, recent interaction summaries | `risk` (0–10) and `reason` |
+| `judge` | Current state, recent interaction start point, the two images, recent summary, screening trigger result; add historical judgment and demonstration according to configuration | `verdict`, `reason`, `plan` |
+| Post-repair review | Fixed strategy window evidence, recent summary, `verification=true` | `continue / stop`, empty plan |
 
-图像包含头部和两只腕部相机，以图中标签识别视角和步数。模型可见本体状态，包括关节、末端位姿及夹爪状态；benchmark 的成功谓词、评分和隐藏物体位姿不进入这些提示。
+The image contains a head and two wrist cameras, with the viewpoint and step count identified by labels in the figure. The model provides the visible body state, including joint angles, end-effector poses, and gripper status; the success predicate, score, and hidden object poses for the benchmark are not included in these prompts.
 
-本路径使用 `InteractionMemory()` 保存完整的策略窗口、修复交互和零动作 judge 注释。未配置历史选项时，`recent_memory` 仍取最近6条执行交互摘要，字段是 `start / end / source / executed / feedback`。`supervision.history.telemetry_chunks` 可改变该长度；普通策略窗口的 `feedback` 为空，修复交互携带执行反馈。筛查与判定也记录在事件和调用文件中。
+This path uses `InteractionMemory()` to store the complete policy window, repair interactions, and zero-action judge annotations. When no history options are configured, `recent_memory` still takes the most recent 6 interaction summaries, with fields `start / end / source / executed / feedback`. The `supervision.history.telemetry_chunks` parameter can modify this length; for regular policy windows, the `feedback` field is empty, while repair interactions include execution feedback. Screening and judgment are also recorded in event and call files.
 
-`keep_recent_turns > 0` 时，judge 还接收首轮及近期判定的图片和决定，较旧轮保留截短文本；screen 不接收 judge 历史与示范。此选择不采用 ICL 时间采样或 GAP，也不发送完整策略动作数组。运行时从进程内统一记忆取上下文，`memory.json` 是结束时的导出文件。在 UI 中选择对应模型请求即可检查实际保留的证据。
+When `keep_recent_turns > 0`, the judge receives images and decisions from the first turn and recent turns, with older turns truncated; the screen does not receive the judge's history or demonstrations. This option does not use ICL time sampling or GAP, and does not send the full strategy action array. Context is retrieved from a unified memory within the process, and `memory.json` is the exported file at the end. Select the corresponding model in the UI to check the actual evidence retained.
 
-## 结果与文件
+## Results and output files
 
-按上述目录运行后：
+Run the above directory:
 
-| 位置 | 内容 |
+| Position | Content |
 | --- | --- |
-| `trajectory/supervision/result.json` | 终止原因、控制步数、窗口数、干预数、模型调用数、记忆单元数与任务是否成功 |
-| `trajectory/supervision/events.jsonl` | `policy_window / screen / judgment / repair / verification` 及预算、错误事件 |
-| `trajectory/supervision/NNN-screen/`、`NNN-judge/` | `prompt.txt`、`schema.json`、`output.json`、`call.json`、图片与模型诊断日志 |
-| `trajectory/supervision/observations/` | 带步号的机器人状态 JSON 和相机拼图 |
-| `trajectory/supervision/memory.json` | 策略与修复的统一 `MemoryUnit` 导出 |
-| `trajectory/supervision/bindings.json` | 本次角色绑定与操作描述 |
-| `trajectory/eval_result/` | benchmark 原生 `_result.json` 和各相机视频 |
+| `trajectory/supervision/result.json` | Termination reason, control steps, window count, intervention count, model call count, memory unit count, and task success |
+| `trajectory/supervision/events.jsonl` | `policy_window / screen / judgment / repair / verification`, budget, error events |
+| `trajectory/supervision/NNN-screen/`, `NNN-judge/` | `prompt.txt`, `schema.json`, `output.json`, `call.json`, image and model diagnostic logs |
+| `trajectory/supervision/observations/` | Robot state JSON with step numbers and camera puzzle |
+| `trajectory/supervision/memory.json` | Unified Strategy and Repair via `MemoryUnit` Export |
+| `trajectory/supervision/bindings.json` | This episode describes the role binding and operations. |
+| `trajectory/eval_result/` | benchmark native `_result.json` and camera video streams |
 
-`NNN` 是筛查与判定共用的模型调用序号，不是控制步数；修复后复核也保存在 `NNN-judge/`。`feedback.ok=true` 只说明修复计划执行反馈正常，不能替代 benchmark 的任务评分。
+`NNN` is a shared model invocation number used for screening and judgment, not for control steps; the rechecked results are saved in `NNN-judge/`. The `feedback.ok=true` flag only indicates that the repair plan execution feedback is normal and cannot replace the scoring of benchmark tasks.
 
-生成本地视频、关键帧和筛查曲线：
+Generate local video, keyframes, and screening curves
 
 ```bash
 .venv/bin/python -m robouse_rsi.cli.main analysis supervision runs/my-supervised-trial
 ```
 
-参数是包含 `trajectory/` 的父目录。输出位于 `visualization/`，包括 `three-cameras.mp4`、`keyframes.jpg`、`screening.png`，并生成 `summary.json`。视频由已记录观测帧合成，不代表实际运行的墙钟时间。加 `--audit` 会额外调用模型做事后审查；它不属于在线筛查，也不会修改原来的动作或分数。
+Parameters are the parent directory containing `trajectory/`. The output is located in `visualization/`, including `three-cameras.mp4`, `keyframes.jpg`, and `screening.png`, and generates `summary.json`. The video is synthesized from recorded observation frames and does not represent the actual wall-clock time. Adding `--audit` will invoke the model for post-processing review; it is not part of the online screening and will not modify the original actions or scores.
 
-## 实现与扩展边界
+## Implementation and extension points
 
-| 职责 | 文件 |
+| Responsibilities | File |
 | --- | --- |
-| 窗口执行、异步资源、记忆与交回 | `runtime/runners/window_supervision.py` |
-| 输入证据与提示组装 | `context/assembly/screening.py` |
-| 可替换的窗口流程 | `orchestration/workflows/window_supervision.py` |
-| 筛查输出与风险门控 | `evaluation/detection/window_review.py`、`orchestration/rules.py` |
-| 判定、计划校验与复核约束 | `orchestration/recovery/planning/window_review.py` |
-| 结构化模型调用 | `integrations/providers/codex_structured.py` |
-| 原语调用与实际仿真动作 | `execution.tools.ModelAPI.execute_plan`、`execution/recovery/robodojo_supervision.py` |
-| Pi0.5 模型加载与推理 | `integrations/models/pi05_flash.py` |
+| Window execution, asynchronous resources, memory, and return | `runtime/runners/window_supervision.py` |
+| Evidence and hints assembly | `context/assembly/screening.py` |
+| Replaceable window flow | `orchestration/workflows/window_supervision.py` |
+| Screening output and risk gatekeeping | `evaluation/detection/window_review.py`, `orchestration/rules.py` |
+| Decision, Planning Validation, and Review Constraints | `orchestration/recovery/planning/window_review.py` |
+| Structured model invocation | `integrations/providers/codex_structured.py` |
+| Primitive calls and actual simulation actions | `execution.tools.ModelAPI.execute_plan`, `execution/recovery/robodojo_supervision.py` |
+| Loading and inference for Pi0.5 model | `integrations/models/pi05_flash.py` |
 
-运行编排由 RoboUse-RSI 实现，第三方仅提供模型和 benchmark；不导入 Spotter 或 RoboICL 方法包。当前原生修复分支未接入 VLA 委托修复、多轮交互规划、在线经验学习或完整像素反投影规划。该入口以窗口策略为被监督对象，不提供任意 Agent 图的后台监督。
+RoboUse-RSI orchestrates the run. External packages supply models and benchmarks; the runtime does not import the Spotter or RoboICL method packages. Native repair supports windowed policies only. VLA-delegated repairs, multi-turn interactive repair planning, online experience learning, full pixel back-projection plans, and background supervision of arbitrary agent graphs are outside this entry point.

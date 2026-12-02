@@ -1,20 +1,20 @@
 # RoboDojo · Generalization Random
 
-HarnessVLA 在 12 项 Generalization Random 任务上的平均成功率为 **39.1%**。每项任务最多计划 25 个布局，以环境给出的原生判定计分。各任务实际计分数不同，因此任务等权平均与合并回合的结果不同。
+HarnessVLA achieved a mean per-task success rate of **39.1%** across 12 Generalization Random tasks. Each task had up to 25 planned layouts. The environment scored each episode. Because tasks have different numbers of scored episodes, pooling episodes gives a different result from averaging the per-task rates.
 
-| 发布范围 | 汇总方式 | 结果 |
+| Release Scope | Summary method | Results |
 | --- | --- | ---: |
-| 先期汇总，7 个任务，每项 25 回合 | 合并回合 | 91 / 175 = 52.0% |
-| 榜单，12 个任务 | 先计算各任务成功率，再对 12 项等权平均 | 39.1% |
-| 同一批榜单记录，12 个任务 | 合并全部已计分回合 | 116 / 246 = 47.2% |
+| Initial report, 7 tasks with 25 episodes each | Pooled episodes | 91 / 175 = 52.0% |
+| Leaderboard, 12 tasks | Unweighted mean of per-task success rates | 39.1% |
+| Same leaderboard records, 12 tasks | All scored episodes pooled | 116 / 246 = 47.2% |
 
-先期 7 项任务的报告估算 API 成本为 **3.60 美元/回合**，未公开逐回合费用和当时的计价表。12 项任务榜单更新于 2026-11-29。
+The estimated API cost for the report of the first 7 tasks is **$3.60 per episode**, with no publicly disclosed per-episode costs or pricing table at the time. The list of 12 tasks was updated on November 29, 2026.
 
-## 任务、布局和配置
+## Tasks, layouts, and configuration
 
-环境 seed 固定为 0，每个任务计划使用布局 0–24。规划器为 GPT-6 Astra，通过 Codex 原生会话调用，推理强度为 high，决策上限为 100。底层 VPP2 策略使用 `joint2b_s100000`，每个 chunk 预测 32 步、执行 24 步；采样使用 Euler 10 步、shift 1、策略 seed 1。感知使用 SAM3。下表的步数上限是各任务的原生控制步预算。
+The environment seed was 0, with layouts 0–24 planned for each task. GPT-6 Astra planned through a native Codex session using high reasoning effort and a limit of 100 decisions. The VPP2 policy used the `joint2b_s100000` checkpoint. It predicted 32 steps per chunk and executed 24, using 10 Euler sampling steps, shift 1, and policy seed 1. SAM3 handled perception. The table gives each task’s native control-step limit.
 
-| 任务 | 成功 / 已计分 | 步数上限 |
+| Task | Succeeded / Scored | Step limit |
 | --- | ---: | ---: |
 | `stack_bowls_random` | 22 / 25 | 800 |
 | `push_T_random` | 17 / 25 | 600 |
@@ -29,13 +29,13 @@ HarnessVLA 在 12 项 Generalization Random 任务上的平均成功率为 **39.
 | `store_laptop_and_headphones_random` | 4 / 25 | 800 |
 | `stack_blocks_random` | 23 / 25 | 550 |
 
-例如，扫方块在 16 个已计分布局中成功 1 次，成功率为 6.25%。该任务触发了连续 8 个计分回合失败的暂停规则。计划数与计分数的差额包含未执行的布局；中断重试需要按尝试日志单独统计。公开 CSV 只包含最终计分回合。
+For example, `sweep_blocks_random` succeeded on 1 of 16 scored layouts (6.25%). Evaluation paused after eight consecutive scored failures. The gap between planned and scored episodes includes layouts that never ran. The public CSV contains only the final scored episodes. Use the attempt logs to count interrupted attempts and retries.
 
-参考工具与提示词对应 RPent 提交 `d59dbd2ba5ea2c440222ae200e5f451707e739cf`，冻结经验来自 `RLinf/RPent-memory` 的 `4675606a62d57dd339d829d1a41d8c8b2f7e9d0a`。各任务读取全局经验和可用的任务族经验。该批回合的 RoboUse-RSI 主仓库提交号未记录。
+Reference tools and prompts correspond to RPent commit `d59dbd2ba5ea2c440222ae200e5f451707e739cf`, with experience frozen from `RLinf/RPent-memory` at `4675606a62d57dd339d829d1a41d8c8b2f7e9d0a`. Each task reads global experience and available experience from the task family. The RoboUse-RSI main repository commit ID for this batch of episodes is not recorded.
 
-## 从逐回合记录复算
+## Recompute the results from episode records
 
-[下载 246 个计分回合的 CSV](../results/robodojo-harness-vla.csv)。每行以 `task, seed, layout` 唯一标识一个回合。`success` 是原生成功判定（0 或 1），`steps` 是实际步数。模型调用数和输入、缓存输入、输出 Token 沿用原始记录；缓存输入已包含在总输入中。以下命令从仓库根目录执行，只需要 Python 标准库。
+[Download the CSV for all 246 scored episodes](../results/robodojo-harness-vla.csv). Each row identifies an episode by `task, seed, layout`. The environment reports `success` as 0 or 1, and `steps` records the number of steps executed. Model-call and token counts come from the episode records. Total input tokens include cached input. Run the following command from the repository root using Python’s standard library.
 
 ```bash
 python3 - <<'PY'
@@ -52,7 +52,7 @@ for task, outcomes in tasks.items():
     print(f"{task:36} {sum(outcomes):2}/{len(outcomes):2}  {mean(outcomes):.2%}")
 wins = sum(map(sum, tasks.values()))
 scored = sum(map(len, tasks.values()))
-print(f"任务等权平均 {mean(map(mean, tasks.values())):.1%}")
-print(f"回合合并 {wins}/{scored} = {wins/scored:.1%}")
+print(f"Task average: {mean(map(mean, tasks.values())):.1%}")
+print(f"Pooled episodes: {wins}/{scored} = {wins/scored:.1%}")
 PY
 ```
