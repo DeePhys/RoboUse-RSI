@@ -47,3 +47,8 @@ edition rather than combining results under one method label.
 The [shared adaptation](../hexa_shell/README.md) remains available as `hexa_shell`.
 It is a port into RoboUse-RSI components at an earlier source revision and is not
 an exact substitute for this official runtime. [All editions](../../../docs/experiments/hexashell-editions.md)
+
+For the official LIBERO-PRO adapter, use `libero-baseline --method hexashell` with
+an explicit `--skills` selection. It has separate simulator environments and
+budgets; [reproduction commands](../../../docs/experiments/libero-reference-baselines.md)
+describe the frozen source version and the 250-episode plan.

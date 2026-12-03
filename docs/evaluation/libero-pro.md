@@ -23,6 +23,13 @@ Skills. The LIBERO adapter, prompts and Skills have no source changes through
 `761ad63a0a798a090ec1dd6ecd58ba64def9ffb9`; this run explicitly selects the model
 rather than inheriting the newer default.
 
+The 250-episode campaign used the published OpenRSI `3560c2b` launcher. The same
+reference entry has been ported into RoboUse-RSI as `libero-baseline`, including
+the wrapper's `--skills` switch, which forwards the official `skills` setting.
+A separate namespace integration check completed a genuine Skills-on API episode
+on task 0, state 45, and a PyRUA-Lean simulator camera/action check. These checks
+are excluded from the 250 reported episodes.
+
 - Model: `gpt-6-astra`, reasoning effort `high`, original API service.
 - Budget: 40 replies, 7,200 seconds, 520 control steps plus 10 settling steps.
 - Perception: official SAM3, RGB-only, 20/14 image window; motion v1; ladder off.
@@ -38,5 +45,5 @@ SHA-256. Full images, cells and videos remain in the original run directory.
 [Skills result record](results/libero-10-swap-hexashell-skills-2026-12-03.json) ·
 [Earlier no-Skills and PyRUA-Lean records](results/libero-10-swap-baselines-2026-12-02.json) ·
 [Leaderboard data](results/benchmark-results.json) ·
-[Reproduction commands](../experiments/libero-pro.md) ·
+[Official reference reproduction commands](../experiments/libero-reference-baselines.md) ·
 [HexaShell edition selection](../experiments/hexashell-editions.md)

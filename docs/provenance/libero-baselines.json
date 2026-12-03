@@ -1,0 +1,35 @@
+{
+  "scope": "External official LIBERO-PRO LIBERO-10-Swap runtimes; no policy source or weights are bundled.",
+  "wrapperSource": {
+    "repository": "https://github.com/DeePhys/OpenRSI",
+    "commit": "3560c2b0f2b6a4fc0a62e8691f3836fecd92c3e6",
+    "changes": "Namespace and module ownership port: run/batch/simulator functions live in runtime.launch; argument parsing lives in cli.commands; the smoke worker is registered through the CLI; receipt edition is explicit. Upstream SDK calls, source pins, action/turn/time budgets and native verdict classification are unchanged."
+  },
+  "sourceSpecification": "robouse_rsi/config/integrations/libero_baselines.json",
+  "sources": [
+    {
+      "name": "pyrualean",
+      "url": "https://github.com/DAGroup-PKU/PyRUA-Lean.git",
+      "commit": "a8ed9fab9084c971d684136faf6d21e1afabd5b0",
+      "path": "PyRUA-Lean",
+      "license": "Apache-2.0",
+      "licenseSha256": "4135cedb444c19860a53c85dc984b9c0a9644cba632c8ef44c45cbb1f88699b2"
+    },
+    {
+      "name": "hexashell",
+      "url": "https://github.com/HexaFuture/HexaShell.git",
+      "commit": "0a2099b227019e15fe2f86cce88aeb0d0d31abe0",
+      "path": "HexaShell",
+      "license": "Apache-2.0",
+      "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "name": "rpent",
+      "url": "https://github.com/RLinf/RPent.git",
+      "commit": "886b3b274d3dd30bbc15615ea512d65ae90bc8b3",
+      "path": "RPent",
+      "license": "Apache-2.0",
+      "licenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    }
+  ]
+}

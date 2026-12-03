@@ -17,4 +17,4 @@ jobs:
       - run: python dev/check_code.py --report /tmp/robouse-rsi-code-review.json
       - run: python dev/check_docs.py
       - run: node --test tests/ui_records.test.mjs
-      - run: python -m pytest -q tests/test_method_packages.py tests/test_methods.py tests/test_unimplemented_capabilities.py tests/test_method_yaml.py tests/test_hexashell_reference.py tests/test_architecture.py tests/test_license_inventory.py
+      - run: python -m pytest -q tests/test_method_packages.py tests/test_methods.py tests/test_unimplemented_capabilities.py tests/test_method_yaml.py tests/test_hexashell_reference.py tests/test_libero_reference_baselines.py tests/test_libero_reference_batch.py tests/test_architecture.py tests/test_license_inventory.py

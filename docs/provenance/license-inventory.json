@@ -31,7 +31,8 @@
       "hexashell-d1a2a24d"
     ],
     "hexa_shell_standard": [
-      "hexashell-761ad63"
+      "hexashell-761ad63",
+      "hexashell-libero-0a2099b2"
     ]
   },
   "benchmarks": {
@@ -969,6 +970,46 @@
       "source_mapping": "docs/experiments/hexashell-editions.md",
       "distribution": "Launcher and configurations in the source/wheel; official source is separately downloaded with its own LICENSE and NOTICE.",
       "note": "The official runtime and RoboDojo policy adapter are invoked unchanged, separately from the Preview task-tool adaptation."
+    },
+    {
+      "id": "hexashell-libero-0a2099b2",
+      "name": "HexaShell standard LIBERO official reference",
+      "category": "external-reference",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "0a2099b227019e15fe2f86cce88aeb0d0d31abe0",
+      "evidence": [
+        {
+          "url": "https://github.com/HexaFuture/HexaShell/raw/0a2099b227019e15fe2f86cce88aeb0d0d31abe0/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "path": "docs/provenance/libero-baselines.json"
+        }
+      ],
+      "source_mapping": "docs/experiments/libero-reference-baselines.md",
+      "distribution": "Only launchers/specification are bundled; clean official source and its license are separately downloaded. No weights are distributed."
+    },
+    {
+      "id": "rpent-libero-886b3b27",
+      "name": "RPent LIBERO official reference dependency",
+      "category": "external-reference",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "repository": "https://github.com/RLinf/RPent",
+      "revision": "886b3b274d3dd30bbc15615ea512d65ae90bc8b3",
+      "evidence": [
+        {
+          "url": "https://github.com/RLinf/RPent/raw/886b3b274d3dd30bbc15615ea512d65ae90bc8b3/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "path": "docs/provenance/libero-baselines.json"
+        }
+      ],
+      "source_mapping": "docs/experiments/libero-reference-baselines.md",
+      "distribution": "Only launchers/specification are bundled; clean official source and its license are separately downloaded. No weights are distributed."
     }
   ],
   "open_items": [

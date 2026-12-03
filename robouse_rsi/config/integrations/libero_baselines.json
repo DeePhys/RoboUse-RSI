@@ -1,0 +1,30 @@
+{
+  "suite": "libero_10_swap",
+  "tasks": 10,
+  "sources": {
+    "pyrualean": {
+      "url": "https://github.com/DAGroup-PKU/PyRUA-Lean.git",
+      "commit": "a8ed9fab9084c971d684136faf6d21e1afabd5b0",
+      "path": "PyRUA-Lean"
+    },
+    "hexashell": {
+      "url": "https://github.com/HexaFuture/HexaShell.git",
+      "commit": "0a2099b227019e15fe2f86cce88aeb0d0d31abe0",
+      "path": "HexaShell"
+    },
+    "rpent": {
+      "url": "https://github.com/RLinf/RPent.git",
+      "commit": "886b3b274d3dd30bbc15615ea512d65ae90bc8b3",
+      "path": "RPent"
+    }
+  },
+  "simulator_sources": {
+    "libero_pro": "d1e11fb181b8544487d27742c0caa3a4d46452ad",
+    "libero": "a8323074d93a09e32bd898630a70531b1f51bc77",
+    "assets": "RLinf/LIBERO-PRO-assets@e4b10c9adc5735c9c8776917527178e693ef10b3"
+  },
+  "protocols": {
+    "pyrualean": {"max_steps": 10000, "max_turns": 40, "budget_s": 7200, "primitives": "full"},
+    "hexashell": {"max_steps": 520, "settle_steps": 10, "max_turns": 40, "budget_s": 7200, "skills": false}
+  }
+}

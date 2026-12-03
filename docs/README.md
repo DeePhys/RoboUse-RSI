@@ -12,6 +12,7 @@ RoboUse-RSI connects methods, models, and simulators through a shared runner. Ea
 - [Choose a configuration by benchmark](experiments/configurations.md) · Find the simulator version, policy weights, and planner settings for a task set. [Launch configuration](../robouse_rsi/recipes/launch/README.md)
 - [RoboDojo native tools](experiments/native-tool-setup.md) · Configure the tools available to the planner and start the simulator.
 - [LIBERO-PRO policy evaluation](experiments/libero-pro.md) · Select task perturbations, set initial states, and configure the π₀.₅ policy.
+- [Official LIBERO-10-Swap baselines](experiments/libero-reference-baselines.md) · Run pinned PyRUA-Lean and HexaShell standard, with an explicit Skills switch and resumable episode plans.
 - [Cross-episode workflows](experiments/research-workflows.md) · Configure exploration and testing stages. To measure the effect of experience on the same layout, run the [paired experiment](experiments/paired-knowledge.md).
 - [Concurrent evaluation](experiments/inference-acceleration.md) · Compare sequential episodes with concurrent episodes that share a policy service.
 - [HexaShell editions](experiments/hexashell-editions.md) · Select Preview, the pinned official standard runtime, or the shared adaptation.
