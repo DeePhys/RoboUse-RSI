@@ -2,9 +2,10 @@
 
 <p align="center">
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-8A2BE2?logo=readthedocs&amp;logoColor=white" alt="仓库文档"></a>
-  <a><img src="https://img.shields.io/badge/Hugging_Face-yellow?logo=huggingface&amp;logoColor=white" alt="Hugging Face (尚未发布)" title="Hugging Face (尚未发布)"></a>
-  <a><img src="https://img.shields.io/badge/ModelScope-4D6BFE?logo=modelscope&amp;logoColor=white" alt="ModelScope (尚未发布)" title="ModelScope (尚未发布)"></a>
-  <a><img src="https://img.shields.io/badge/arXiv-Coming_Soon-lightgrey?labelColor=B31B1B&amp;logo=arxiv&amp;logoColor=white" alt="arXiv（即将发布）" title="arXiv（即将发布）"></a>
+  <a href="https://deephys.github.io/RoboUse-RSI-Website/"><img src="https://img.shields.io/badge/Website-00ADEF?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSI%2BPGNpcmNsZSBjeD0iOCIgY3k9IjgiIHI9IjYuNSIvPjxlbGxpcHNlIGN4PSI4IiBjeT0iOCIgcng9IjMiIHJ5PSI2LjUiLz48cGF0aCBkPSJNMS41IDhoMTMiLz48L3N2Zz4%3D" alt="项目网站"></a>
+  <a href="https://huggingface.co/spaces/deephys/RoboUse-RSI"><img src="https://img.shields.io/badge/Hugging_Face-yellow?logo=huggingface&amp;logoColor=white" alt="RoboUse-RSI Hugging Face Space"></a>
+  <a href="https://modelscope.cn/datasets/DeePhys/RoboUse-RSI"><img src="https://img.shields.io/badge/ModelScope-4D6BFE?logo=modelscope&amp;logoColor=white" alt="ModelScope 魔搭数据集"></a>
+  <img src="https://img.shields.io/badge/arXiv-Coming_Soon-lightgrey?labelColor=B31B1B&amp;logo=arxiv&amp;logoColor=white" alt="arXiv（即将发布）" title="arXiv（即将发布）">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 许可证"></a>
 </p>
 
