@@ -13,26 +13,29 @@ import time
 import traceback
 from pathlib import Path
 
-from robouse_rsi.config.benchmark_runtime import simulator_python
-from robouse_rsi.config.icl_tasks import (
+from robouse_rsi.config.execution.policies.icl_protocol import load_profile, load_task
+from robouse_rsi.config.integrations.benchmark_runtime import simulator_python
+from robouse_rsi.config.paths import CODE, ICL_PRESETS, icl_preset_path
+from robouse_rsi.config.paths import data_root as get_data_root
+from robouse_rsi.config.paths import results_root as get_results_root
+from robouse_rsi.context.assembly.image_budget import anchored_image_budget, reference_image_count
+from robouse_rsi.integrations.benchmarks.dependencies import source_lock, verify_submodules
+from robouse_rsi.integrations.benchmarks.references.robodojo.reference_setting import (
+    load_reference_setting,
+    reference_record,
+)
+from robouse_rsi.integrations.benchmarks.references.robodojo.reference_setting import (
+    reference_path as configured_reference_path,
+)
+from robouse_rsi.integrations.benchmarks.robodojo import ASSET_LOCK
+from robouse_rsi.integrations.benchmarks.robodojo.task_catalog import (
     layout_path as configured_layout_path,
 )
-from robouse_rsi.config.icl_tasks import (
-    load_profile,
-    load_task,
+from robouse_rsi.integrations.benchmarks.robodojo.task_catalog import (
     render_official_task_prompt,
     task_name,
     task_source,
 )
-from robouse_rsi.config.icl_tasks import (
-    reference_path as configured_reference_path,
-)
-from robouse_rsi.config.paths import CODE, ICL_CONFIG_DIR
-from robouse_rsi.config.paths import data_root as get_data_root
-from robouse_rsi.config.paths import results_root as get_results_root
-from robouse_rsi.config.reference_setting import load_reference_setting, reference_record
-from robouse_rsi.context.assembly.image_budget import anchored_image_budget, reference_image_count
-from robouse_rsi.integrations.benchmarks.dependencies import source_lock, verify_submodules
 from robouse_rsi.integrations.providers.responses_protocol import (
     validate_api_mode,
     validate_endpoint,
@@ -85,13 +88,8 @@ def asset_preflight(data_root, layout_path):
     from robouse_rsi.integrations.benchmarks.robodojo.materials import validate_layout_visual_assets
 
     visual_paths = validate_layout_visual_assets(data_root, json.loads(layout_path.read_text()))
-    lock = json.loads((ICL_CONFIG_DIR / "data.lock.json").read_text())["assets"]
+    lock = json.loads(ASSET_LOCK.read_text())
     manifest_path = data_root / ".robouse-rsi-assets.json"
-    if not manifest_path.is_file():
-        # Read-only compatibility with already downloaded asset manifests.
-        legacy_manifest = data_root / ".roboicl-assets.json"
-        if legacy_manifest.is_file():
-            manifest_path = legacy_manifest
     if not manifest_path.is_file():
         raise FileNotFoundError(
             f"Missing {manifest_path}; run python -m robouse_rsi.cli.main assets robodojo"
@@ -341,6 +339,7 @@ def check(
     profile=None,
     reference=None,
     preflight_report=None,
+    task_overrides_file=None,
 ):
     data_root = get_data_root(data_root)
     sim_python = python_path(simulator_python(explicit=sim_python))
@@ -349,12 +348,12 @@ def check(
     )
     if profile is None:
         profile = load_profile(
-            os.environ.get("ROBOUSE_RSI_PROFILE", ICL_CONFIG_DIR / "protocols/zero_shot_b25.json")
+            os.environ.get("ROBOUSE_RSI_PROFILE", ICL_PRESETS / "protocols/zero_shot_b25.json")
         )
     validate_api_mode(profile.get("api_mode", "responses"))
     if "endpoint" in profile:
         validate_endpoint(profile.get("api_mode", "responses"), profile["endpoint"])
-    task_config = load_task(task)
+    task_config = load_task(task, overrides_file=task_overrides_file)
     if profile.get("shot_count") is not None and shots != profile["shot_count"]:
         raise ValueError(f"Protocol {profile['id']} requires shots={profile['shot_count']}")
     task_horizons = profile.get("task_horizons")
@@ -369,7 +368,7 @@ def check(
         sim_python,
         policy_python,
     ]
-    config = json.loads((ICL_CONFIG_DIR / "shared_harness.json").read_text())
+    config = json.loads((ICL_PRESETS / "shared_harness.json").read_text())
     config.update(profile.get("harness_overrides", {}))
     # Task contracts refine the shared/protocol defaults. Keeping this last
     # makes task-specific constraints authoritative without duplicating the
@@ -474,12 +473,12 @@ def run_from_options(args):
     results_root = absolute_path(args.results_root)
     sim_python = python_path(args.sim_python)
     policy_python = python_path(args.policy_python)
-    profile_path = absolute_path(
+    profile_path = icl_preset_path(
         args.harness_profile
-        or ICL_CONFIG_DIR
+        or ICL_PRESETS
         / "protocols"
         / ("one_shot_j12_b12.json" if args.shots else "zero_shot_b25.json")
-    )
+    ).absolute()
     profile = load_profile(profile_path)
     args.model = args.model or os.environ.get("ASTRA_MODEL") or profile.get("model", "gpt-6-astra")
     if args.memory_capacity is not None:
@@ -493,10 +492,11 @@ def run_from_options(args):
     if args.endpoint:
         profile["endpoint"] = args.endpoint
     selector = getattr(args, "memory_selector", None)
+    selector_config = json.loads(selector) if selector is not None else None
     if selector is not None:
-        from robouse_rsi.config.memory_selection import validate_selector
+        from robouse_rsi.config.context.selection import validate_selector
 
-        validate_selector({"selector": json.loads(selector)}, protocol="trajectory")
+        validate_selector({"selector": selector_config}, protocol="trajectory")
     api_mode = profile.get("api_mode", "responses")
     if profile.get("launch_blocked_reason") and not (args.dry_run or args.capture_only):
         raise RuntimeError(
@@ -517,6 +517,7 @@ def run_from_options(args):
         policy_python=policy_python,
         profile=profile,
         reference=args.reference,
+        task_overrides_file=args.task_overrides_file,
         preflight_report=preflight_report,
     )
     asset_report = asset_preflight(data_root, layout_path)
@@ -534,7 +535,7 @@ def run_from_options(args):
         port_probe.bind(("127.0.0.1", args.port or 0))
         port = port_probe.getsockname()[1]
 
-    from robouse_rsi.config.experiment import experiment_identity
+    from robouse_rsi.config.evaluation.experiment import experiment_identity
     from robouse_rsi.runtime.launch.run_paths import run_directory
 
     experiment = {
@@ -582,7 +583,7 @@ def run_from_options(args):
             if selector or args.memory_strategy == "full"
             else "robouse_rsi.methods.robo_icl.memory.AnchoredTrajectoryMemory"
         ),
-        "memory_selector": json.loads(selector) if selector else None,
+        "memory_selector": selector_config,
         "provider": args.provider,
         "robodojo_task": task,
         "layout_file": str(layout_path),
@@ -811,10 +812,6 @@ def _policy_environment(
     args, *, profile, data_root, results_root, run_id, output, effort, reference
 ):
     selector = getattr(args, "memory_selector", None)
-    if selector is not None:
-        from robouse_rsi.config.memory_selection import validate_selector
-
-        validate_selector({"selector": json.loads(selector)}, protocol="trajectory")
     api_mode = profile.get("api_mode", "responses")
     policy_environment = os.environ.copy()
     policy_environment.pop("ROBOUSE_RSI_POLICY_PROMPT_FILES", None)

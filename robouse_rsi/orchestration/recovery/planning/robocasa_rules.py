@@ -4,11 +4,11 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robocasa import (
+from robouse_rsi.config.execution.control.robocasa import (
     _BLOWUP_MOVE_TO_MAX_M,
     _BLOWUP_TASK_PREFIXES,
 )
-from robouse_rsi.config.intervention import PlanRules, rules_for
+from robouse_rsi.config.orchestration.intervention import PlanRules, rules_for
 
 
 class RoboCasaPlanRules:

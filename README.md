@@ -18,19 +18,17 @@ RoboUse-RSI is an open-source framework for studying how robot agents improve th
 
 ## Quick Start
 
-Run a zero-shot RoboICL episode on RoboDojo’s block-alignment task. From the repository root, use a Linux machine with an Isaac Sim 5.1-compatible NVIDIA RTX GPU, Python 3.10+, uv, and a signed-in Codex CLI. Follow the setup guide for the simulator license and asset requirements. [Setup guide](docs/quickstart.md#run-your-first-episode)
+From a Linux checkout, install the controller and preview the first experiment. This step runs on CPU and requires Python 3.10+.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[runtime]'
-bash environment/install.sh --env robodojo
-python -m robouse_rsi assets robodojo --task align_blocks
-python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickstart.yaml
-python -m robouse_rsi ui ./runs/quickstart
+python -m robouse_rsi methods list
+python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickstart.yaml --dry-run
 ```
 
-The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect the observations, actions, and native task score.
+The preview prints a zero-shot RoboICL command for `align_blocks`, seed 0, with a 10-step budget. To run it on an NVIDIA RTX machine, install RoboDojo, prepare the scene, and open the built-in viewer. [Run your first episode](docs/quickstart.md#run-your-first-episode)
 
 ## What's New
 
@@ -41,7 +39,7 @@ The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect 
 ## Key Features
 
 - **Configurable workflows.** Use the same task and model to compare direct action generation, control code, or calls to a learned policy. Each method declares its workflow, components, and runtime in YAML. [Architecture](robouse_rsi/README.md)
-- **Learning across episodes.** Let an agent explore, freeze its skills and lessons, then test them in a fresh session on a held-out layout. An empty snapshot provides the paired control. [Paired experiment](docs/paired-knowledge.md)
+- **Learning across episodes.** Let an agent explore, freeze its skills and lessons, then test them in a fresh session on a held-out layout. An empty snapshot provides the paired control. [Paired experiment](docs/experiments/paired-knowledge.md)
 - **Trajectory analysis.** Replay an episode to see what the planner observed, what it asked the policy to do, and how the robot moved. Use task scores, model calls, and token usage to compare the success and cost of different methods on the same task. [Trajectory viewer](robouse_rsi/ui/README.md)
 
 ## Methods and benchmarks
@@ -73,7 +71,7 @@ The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect 
           <li><a href="docs/evaluation/robocasa365.md">RoboCasa365</a> ✅</li>
           <li><a href="environment/README.md">RoboTwin 2.0</a> ✅</li>
           <li><a href="robouse_rsi/integrations/benchmarks/README.md">LIBERO</a> ✅</li>
-          <li><a href="docs/libero-pro.md">LIBERO-PRO</a> ✅</li>
+          <li><a href="docs/experiments/libero-pro.md">LIBERO-PRO</a> ✅</li>
         </ul>
       </td>
     </tr>

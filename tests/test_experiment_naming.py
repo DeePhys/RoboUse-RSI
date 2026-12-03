@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
-from robouse_rsi.config.experiment import experiment_identity, validate_experiment
+from robouse_rsi.config.evaluation.experiment import experiment_identity, validate_experiment
 from robouse_rsi.runtime.launch.run_paths import configured_output, run_directory
 
 

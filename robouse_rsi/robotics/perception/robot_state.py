@@ -8,8 +8,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import ARMS
-from robouse_rsi.core.execution import EXECUTION_STATUS_KEY
+from robouse_rsi.config.robotics.robodojo_x5 import ARMS
 from robouse_rsi.robotics.representations.geometry3d import pose_from_xyzwxyz
 
 #: RoboDojo camera keys -> the names the agent uses.
@@ -72,7 +71,7 @@ def parse_obs(obs: dict[str, Any], seq: int, previous: Snapshot | None = None) -
         arr = np.asarray(color)
         if arr.ndim == 3 and arr.shape[2] >= 3:
             images[name] = np.ascontiguousarray(arr[:, :, :3]).astype(np.uint8, copy=False)
-    info = dict(((obs.get("additional_info") or {}).get(EXECUTION_STATUS_KEY)) or {})
+    info = dict((obs.get("additional_info") or {}).get("execution") or {})
     instruction = obs.get("instruction") or ""
     if isinstance(instruction, (list, tuple)):
         instruction = instruction[0] if instruction else ""

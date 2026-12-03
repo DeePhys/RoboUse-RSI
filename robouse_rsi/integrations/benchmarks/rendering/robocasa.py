@@ -62,8 +62,7 @@ VERBOSE = os.environ.get("RENDER_GUARD_VERBOSE", "0") not in ("0", "", "false", 
 # GC gets to it, and the safe __del__ logs the moment -- which is the moment frames used to go bad).
 REAP = os.environ.get("RENDER_GUARD_REAP", "1") not in ("0", "false", "no", "off")
 
-# Failure signature, from scanning the frames of 10 runs: natural 256-px frames have a mean
-# |horizontal neighbour difference| (grey) below 8; garbage frames 20-60; black frames mean < 5.
+# Detect corrupted frames by horizontal intensity differences and black frames by brightness.
 NDIFF_BAD = 16.0
 MEAN_BLACK = 5.0
 DARK_FRAC_BAD = 0.9

@@ -332,14 +332,21 @@ def test_llm_message_field_names_are_clear_and_restore_exact_protocol(tmp_path):
 
 
 def test_field_aliases_do_not_rename_tool_arguments_or_colliding_keys():
-    from robouse_rsi.core.recording._conversation import (
-        conversation_fields,
-        restore_conversation_fields,
-    )
-
     for value in ({"input": {"temperature": 1}}, {"input": [], "messages": ["existing"]}):
-        assert conversation_fields(value, "input") == (value, {})
-    with pytest.raises(ValueError):
-        restore_conversation_fields({"messages": [], "input": [1]}, {"messages": "input"})
-    with pytest.raises(ValueError):
-        restore_conversation_fields({"messages": []}, {"messages": "instructions"})
+        rows = [{"category": "llm", "event": "request.submitted", "data": {"body": value}}]
+        document = pack_interaction(rows)
+        assert document["input"] == value
+        assert "field_aliases" not in document
+        assert unpack_interaction(document) == rows
+
+
+@pytest.mark.parametrize(
+    ("payload", "alias"),
+    [({"messages": [], "input": [1]}, "input"), ({"messages": []}, "instructions")],
+)
+def test_unpack_rejects_invalid_conversation_aliases(payload, alias):
+    rows = [{"category": "llm", "event": "request.submitted", "data": {"body": payload}}]
+    document = pack_interaction(rows)
+    document["field_aliases"] = {"input": {"messages": alias}}
+    with pytest.raises(ValueError, match="Invalid conversation field aliases"):
+        unpack_interaction(document)

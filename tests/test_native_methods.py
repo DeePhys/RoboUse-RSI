@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.agent import validate_config
+from robouse_rsi.config.orchestration.agent import validate_config
 from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
 from robouse_rsi.core.decisions import (
     Capability,

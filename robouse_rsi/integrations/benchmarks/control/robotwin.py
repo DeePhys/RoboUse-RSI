@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robotwin import (
+from robouse_rsi.config.execution.control.robotwin import (
     _SIDES,
     AIM_WINDUP_M,
     CONTROL_POINT,

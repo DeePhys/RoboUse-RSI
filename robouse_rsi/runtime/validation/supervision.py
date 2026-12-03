@@ -4,7 +4,6 @@ from pathlib import Path
 from robouse_rsi.config.runtime import Settings
 
 REQUIRED_FILES = (
-    "robouse_rsi/cli/scripts/run.sh",
     "robouse_rsi/runtime/launch/supervision.sh",
     "robouse_rsi/runtime/launch/environment.sh",
     "robouse_rsi/runtime/launch/children.sh",
@@ -12,10 +11,9 @@ REQUIRED_FILES = (
     "robouse_rsi/runtime/launch/supervision_lane.sh",
     "robouse_rsi/cli/commands/tools.py",
     "robouse_rsi/cli/commands/memory.py",
-    "robouse_rsi/cli/scripts/service.sh",
-    "robouse_rsi/config/prompts/JUDGE_BRIEF_V7.md",
-    "robouse_rsi/config/prompts/BRIEF_PNP.md",
-    "robouse_rsi/config/prompts/BRIEF_MECH.md",
+    "robouse_rsi/orchestration/supervision/prompts/JUDGE_BRIEF_V7.md",
+    "robouse_rsi/orchestration/supervision/prompts/BRIEF_PNP.md",
+    "robouse_rsi/orchestration/supervision/prompts/BRIEF_MECH.md",
 )
 
 _DEFAULT_ROBOTWIN_BANKS = (
@@ -66,7 +64,7 @@ def preflight(settings: Settings, environment: dict[str, str]) -> dict:
     root = Path(settings.repo_root)
     required = list(REQUIRED_FILES)
     if settings.family == "robotwin":
-        required.append("robouse_rsi/config/prompts/BRIEF_RT.md")
+        required.append("robouse_rsi/orchestration/supervision/prompts/BRIEF_RT.md")
     if environment.get("SCREEN", "1") == "1":
         required.append("robouse_rsi/cli/commands/supervision.py")
     checks = [

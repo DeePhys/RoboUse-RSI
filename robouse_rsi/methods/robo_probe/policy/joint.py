@@ -7,7 +7,7 @@ import uuid
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from robouse_rsi.config.motion_planning import (
+from robouse_rsi.config.execution.policies.roboprobe import (
     _DEFAULT_IMAGE_HORIZON,
     _DEFAULT_MAX_LLM_CALLS,
     _DEFAULT_REASONING_EFFORT,
@@ -36,15 +36,8 @@ from robouse_rsi.context.memory.ingestion.motion_demonstrations import (
 )
 from robouse_rsi.context.selection.factory import build_index_selector
 from robouse_rsi.context.selection.recent_images import recent_image_messages
-from robouse_rsi.core.motion import (
-    Action,
-    ActionSpec,
-    CapabilityFailure,
-    InfrastructureFailure,
-    MotionOutcome,
-    MotionPlan,
-    Observation,
-)
+from robouse_rsi.core.errors import CapabilityFailure, InfrastructureFailure
+from robouse_rsi.core.types import Action, Observation
 from robouse_rsi.methods.robo_probe.memory import HistorySelection, protect_image_turn
 from robouse_rsi.methods.robo_probe.policy.source_revision import source_revision
 from robouse_rsi.methods.robo_probe.policy.tool_schema import tool_schemas
@@ -54,6 +47,7 @@ from robouse_rsi.methods.robo_probe.prompts.recipes import (
     use_task_recipe,
 )
 from robouse_rsi.methods.robo_probe.prompts.render import joint_system, task_goal
+from robouse_rsi.robotics.motion.actions import ActionSpec, MotionOutcome, MotionPlan
 from robouse_rsi.robotics.motion.joint_targets import (
     _interpolate_chunk,
     _named_targets_to_vector,

@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_default, command_defaults
+from robouse_rsi.config.runtime.cli_defaults import command_default, command_defaults
 
 
 def environment(argv=None):
@@ -144,7 +144,7 @@ def _add_environment_service_arguments(
 
 
 def build_robocasa_parser() -> argparse.ArgumentParser:
-    from robouse_rsi.config.control.robocasa import DEFAULT_PORT, DEFAULT_RENDER_SIZE
+    from robouse_rsi.config.execution.control.robocasa import DEFAULT_PORT, DEFAULT_RENDER_SIZE
 
     cli_defaults = command_defaults("serve.robocasa")
     parser = argparse.ArgumentParser(description="Command-line arguments for serve robocasa.")

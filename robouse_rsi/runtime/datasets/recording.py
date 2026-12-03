@@ -1,4 +1,4 @@
-"""Extract verified training datasets and publish them separately from run logs.
+"""Export recorded conversations and robot trajectories separately from run logs.
 
 A verified staging tree replaces the journal atomically. Conversion failures
 leave the original evidence intact, so dependency/schema errors cannot lose data.
@@ -132,7 +132,7 @@ def _compact_episode(root, episode_id, *, keep_interactions=False, recover_parti
     if keep_interactions:
         llm_export = export_episode(root, episode_id, samples)
         # Keep the exact public interaction files and their attachment references.
-        # Training samples live outside episodes, so dashboard readers cannot
+        # Exported samples live outside episodes, so dashboard readers cannot
         # count the same provider call or control frame twice.
         for dataset, segment in zip(robot, segments):
             dataset["source_event_sequences"] = [frame["sequence"] for frame in segment]
@@ -437,5 +437,5 @@ def finalize_with_runtime(root, *, dataset_root=None):
         text=True,
     )
     if result.returncode:
-        raise RuntimeError(f"Training dataset finalization failed:\n{result.stderr}")
+        raise RuntimeError(f"Dataset export failed:\n{result.stderr}")
     return json.loads((Path(root) / "manifest.json").read_text())["datasets"]

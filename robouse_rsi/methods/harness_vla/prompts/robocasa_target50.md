@@ -101,7 +101,7 @@ VLA EXECUTION RULES (the single most important rule):
    a held object, fixture progress, or a rising task counter means productive
    progress: continue the identical full-task call without inserting manual
    motion. Manual commands wipe VLA frame history.
-3. {policy_window}
+3. The chunk limit per OpenWAM delegation is {policy_max_chunks}, with {policy_window} control steps per chunk. The tool checks grasp contact and task success after each chunk. Reassess the scene when the tool returns.
 4. A 'cap' alone is not failure. After an initial no-contact call with no visible
    semantic progress, continue the same full-task call once. Only after two
    consecutive calls with no contact and no visible semantic progress should

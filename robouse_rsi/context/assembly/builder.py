@@ -1,7 +1,7 @@
 from copy import deepcopy
 
-from robouse_rsi.context.interfaces import InteractionMemory
 from robouse_rsi.core.decisions import DecisionInput
+from robouse_rsi.core.ports import InteractionMemory
 
 
 class MemoryContext:

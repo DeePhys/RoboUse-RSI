@@ -127,3 +127,21 @@ def test_file_download_retries_interrupted_response_from_saved_offset(tmp_path, 
     assert requests == [{}, {"Range": "bytes=3-7"}]
     assert (tmp_path / "weights.bin").read_bytes() == payload
     assert not (tmp_path / ".download-parts/weights.bin").exists()
+
+
+@pytest.mark.parametrize("adapter", ["pi05_rlinf", "pi05_libero_rlinf"])
+def test_rlinf_preflight_accepts_checkpoint_with_bundled_config(tmp_path, adapter):
+    from robouse_rsi.integrations.models.preflight import preflight_model
+
+    weights = tmp_path / "model.safetensors"
+    tokenizer = tmp_path / "tokenizer.model"
+    settings = {"weights": str(tmp_path), "tokenizer": str(tokenizer)}
+    with pytest.raises(FileNotFoundError, match="model.safetensors"):
+        preflight_model(adapter, settings)
+    weights.touch()
+    with pytest.raises(FileNotFoundError, match="tokenizer.model"):
+        preflight_model(adapter, settings)
+    tokenizer.touch()
+    preflight_model(adapter, settings)
+    with pytest.raises(FileNotFoundError, match="config.json"):
+        preflight_model("pi05", settings)

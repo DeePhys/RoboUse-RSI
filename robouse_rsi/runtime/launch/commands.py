@@ -12,7 +12,7 @@ def launch_environment(environment=None):
     return result
 
 
-def run_legacy(method, arguments, *, environment=None):
+def run_supervision(method, arguments, *, environment=None):
     return run_process(
         [
             "bash",

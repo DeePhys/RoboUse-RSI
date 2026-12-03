@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from robouse_rsi.config.icl import DialogueConfig
-from robouse_rsi.config.image_profiles import image_encoding
+from robouse_rsi.config.context.image_profiles import image_encoding
+from robouse_rsi.config.execution.policies.action_dialogue import DialogueConfig
 from robouse_rsi.execution.policies.action_dialogue import ActionDialogue
 from robouse_rsi.utils.image.encoding import image_url
 from robouse_rsi.utils.image.processing import prompt_image

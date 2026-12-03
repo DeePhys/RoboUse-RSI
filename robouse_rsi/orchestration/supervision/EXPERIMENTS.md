@@ -74,7 +74,7 @@ Store demonstrations in `data/fewshot_bank/<family>/<task>/<example>/`. Set `app
 
 The 1-shot mode checks the number of demonstrations, approval flag, and image upon startup. If the image is missing or damaged, repair the demonstration library and retry. When the number of task examples is insufficient, the selector sequentially searches for similar tasks and the same strategy family. Therefore, for reproducible experiments, the library version must be fixed, and the actual selected demonstration must be read from the episode records.
 
-Each request, image, and model output is saved to a unified experiment log; effective supervision parameters and demonstration sources are written to the `metrics.supervision` field of the `episode.result.json`. Training data is generated according to public export rules, and the runtime interface reads the same log.
+Each request, image, and model output is saved to a unified experiment log; effective supervision parameters and demonstration sources are written to the `metrics.supervision` field of the `episode.result.json`. The viewer reads this log. The exporter uses its model calls and executed actions to produce conversations and trajectories.
 
 ## Compare multiple runs
 

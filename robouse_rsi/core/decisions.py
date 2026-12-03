@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from robouse_rsi.core.types import Observation
 
@@ -68,6 +68,12 @@ class DecisionInput:
     trigger: Mapping[str, Any] = field(default_factory=dict)
 
 
+class Agent(Protocol):
+    """Choose the next tool calls or terminal decision from the current evidence."""
+
+    def decide(self, request: DecisionInput, **options) -> Decision: ...
+
+
 @dataclass(frozen=True)
 class ToolExecutionContext:
     """Callbacks for checking cancellation and recording evidence while a tool call runs."""
@@ -76,3 +82,13 @@ class ToolExecutionContext:
     observation: Observation
     cancelled: Callable[[], bool]
     record: Callable[[Mapping[str, Any]], None]
+
+
+ToolHandler = Callable[[dict, ToolExecutionContext], ToolOutcome]
+
+
+class ToolAccess(Protocol):
+    """Expose callable tool signatures and resolve a requested call to its validated handler."""
+
+    def specifications(self) -> tuple[Capability, ...]: ...
+    def resolve(self, call: ToolCall) -> tuple[Capability, ToolHandler]: ...

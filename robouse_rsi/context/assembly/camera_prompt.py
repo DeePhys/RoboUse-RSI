@@ -5,7 +5,7 @@ import json
 import numpy as np
 from PIL import Image
 
-from robouse_rsi.config.image_profiles import TRIPTYCH_PANEL_SIZE_WH, image_encoding
+from robouse_rsi.config.context.image_profiles import TRIPTYCH_PANEL_SIZE_WH, image_encoding
 from robouse_rsi.utils.image.calibration import camera_arrays
 from robouse_rsi.utils.image.processing import image_size
 

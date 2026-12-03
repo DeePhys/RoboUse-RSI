@@ -78,6 +78,7 @@ from robouse_rsi.integrations.transport.inference.client import (
 from robouse_rsi.integrations.transport.inference.validation import (
     validate_single_response as _validate_single_response,
 )
+from robouse_rsi.utils.arrays import array_sha256 as _array_sha256
 from robouse_rsi.utils.arrays import copy_arrays as _copy_observation
 from robouse_rsi.utils.io.json import atomic_write_json as _atomic_write_json
 from robouse_rsi.utils.random import seed_everywhere as _set_seed_everywhere
@@ -405,17 +406,6 @@ def _validate_rgb_image(image: Any, name: str) -> np.ndarray:
 
 def _image_sha256(image: np.ndarray) -> str:
     return _array_sha256(image)
-
-
-def _array_sha256(array: np.ndarray) -> str:
-    value = np.ascontiguousarray(array)
-    digest = hashlib.sha256()
-    digest.update(str(value.dtype).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(json.dumps(value.shape).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(value.tobytes())
-    return digest.hexdigest()
 
 
 def _privileged_snapshot(

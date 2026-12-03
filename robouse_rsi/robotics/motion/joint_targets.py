@@ -6,8 +6,9 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
-from robouse_rsi.core.motion import Action, ActionSpace, MotionPlan
+from robouse_rsi.config.robotics.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.core.types import Action
+from robouse_rsi.robotics.motion.actions import ActionSpace, MotionPlan
 
 
 def _label_index(labels: Sequence[str]) -> dict[str, int]:

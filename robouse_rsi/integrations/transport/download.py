@@ -1,10 +1,11 @@
-import hashlib
 import os
 import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import requests
+
+from robouse_rsi.utils.hashing import file_sha256
 
 
 def download_file(url, destination, *, size, sha256=None, allow_proxy=False, retries=6):
@@ -14,17 +15,10 @@ def download_file(url, destination, *, size, sha256=None, allow_proxy=False, ret
     destination.parent.mkdir(parents=True, exist_ok=True)
     partial = destination.with_name(destination.name + ".partial")
 
-    def digest(path):
-        value = hashlib.sha256()
-        with path.open("rb") as stream:
-            for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-                value.update(block)
-        return value.hexdigest()
-
     def verify(path):
         if path.stat().st_size != size:
             raise ValueError("Artifact size mismatch")
-        value = digest(path)
+        value = file_sha256(path)
         if sha256 and value != sha256:
             raise ValueError("Artifact SHA256 mismatch")
         return value

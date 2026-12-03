@@ -98,8 +98,3 @@ def builtin_workflows():
         "robouse_rsi.orchestration.workflows.window_supervision:WindowSupervisionWorkflow",
     )
     return registry
-
-
-# Public names used by existing workflow plugins.
-MethodRegistry = WorkflowRegistry
-builtin_methods = builtin_workflows

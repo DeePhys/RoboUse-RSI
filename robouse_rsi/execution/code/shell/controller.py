@@ -5,15 +5,15 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-from robouse_rsi.config.hexashell import HexaShellConfig
-from robouse_rsi.config.joint_motion import JointMotionSettings
-from robouse_rsi.config.shell_profiles import (
+from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
+from robouse_rsi.config.execution.policies.shell_profiles import (
     activate,
     digest,
     profile,
     task_prompt,
     verify_source,
 )
+from robouse_rsi.config.robotics.joint_motion import JointMotionSettings
 from robouse_rsi.core.recording import current_sink, record_evidence
 from robouse_rsi.execution.actions.robodojo import RoboDojoExecution
 from robouse_rsi.integrations.providers.codex_shell import (

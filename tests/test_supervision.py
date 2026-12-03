@@ -15,9 +15,9 @@ from unittest.mock import Mock
 
 import pytest
 
-from robouse_rsi.config.detection import ScreeningSettings
+from robouse_rsi.config.evaluation.detection import ScreeningSettings
+from robouse_rsi.config.orchestration.supervision import SupervisionConfig
 from robouse_rsi.config.runtime import Settings
-from robouse_rsi.config.supervision import SupervisionConfig
 from robouse_rsi.evaluation.detection import screener
 from robouse_rsi.evaluation.detection.types import DetectionInput
 from robouse_rsi.runtime.launch.supervision import SupervisorLoop
@@ -420,7 +420,7 @@ def test_result_summary_counts_model_call_duration_once(tmp_path):
         "0",
     ]
     completed = subprocess.run(
-        [sys.executable, "-m", "robouse_rsi.cli.supervision_result", *arguments],
+        [sys.executable, "-m", "robouse_rsi.cli.entrypoints.supervision_result", *arguments],
         text=True,
         capture_output=True,
         timeout=10,

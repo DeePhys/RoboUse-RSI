@@ -3,7 +3,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from robouse_rsi.config.robots.robodojo_observation import STATE_KEYS
+from robouse_rsi.config.robotics.robodojo_observation import STATE_KEYS
 from robouse_rsi.utils.image.calibration import array, camera_arrays
 from robouse_rsi.utils.serialization import plain
 

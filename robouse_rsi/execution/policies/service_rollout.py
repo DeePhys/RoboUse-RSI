@@ -5,7 +5,8 @@ import os
 import time
 from pathlib import Path
 
-from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.integrations.registry import AdapterRegistry
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 
 

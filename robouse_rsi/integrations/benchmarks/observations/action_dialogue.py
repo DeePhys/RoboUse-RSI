@@ -1,6 +1,6 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-from robouse_rsi.config.robots.robodojo_observation import CAMERAS, STATE_KEYS
+from robouse_rsi.config.robotics.robodojo_observation import CAMERAS, STATE_KEYS
 from robouse_rsi.evaluation.detection.action_tracking import tracking_receipt
 from robouse_rsi.utils.image.encoding import image_url
 from robouse_rsi.utils.serialization import plain

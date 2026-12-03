@@ -1,6 +1,6 @@
 import importlib.util
 
-from robouse_rsi.config.python_cells_source import ROBOT, verify_source
+from robouse_rsi.config.execution.policies.python_cells_source import ROBOT, verify_source
 
 
 def check_dependencies():

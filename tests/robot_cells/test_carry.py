@@ -5,7 +5,7 @@ import math
 
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import ARMS, GRASP_REACH, TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import ARMS, GRASP_REACH, TABLE_Z
 from robouse_rsi.execution.code.cells.host import RobotHost
 from robouse_rsi.robotics.motion.pose_control.chain import slide
 from robouse_rsi.robotics.perception.multiview.scene import Scene

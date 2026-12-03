@@ -243,7 +243,7 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
         raise RuntimeError("simulator import failed")
 
     with (
-        patch("robouse_rsi.config.benchmark_runtime.validate_runtime"),
+        patch("robouse_rsi.config.integrations.benchmark_runtime.validate_runtime"),
         patch.object(module.importlib, "import_module", side_effect=importing),
     ):
         with pytest.raises(SystemExit) as stopped:

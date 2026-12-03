@@ -8,14 +8,13 @@ import threading
 import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from robouse_rsi.config.pyrualean import PyRUALeanConfig
-from robouse_rsi.config.python_cells_source import COMMIT, verify_source
+from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+from robouse_rsi.config.execution.policies.python_cells_source import COMMIT, verify_source
 from robouse_rsi.integrations.benchmarks.observations.python_cells import (
     ACTION,
     CAMERAS,
@@ -25,14 +24,9 @@ from robouse_rsi.integrations.benchmarks.observations.python_cells import (
 from robouse_rsi.integrations.transport.native_policy import MAX_MESSAGE, receive, send
 from robouse_rsi.orchestration.registry import builtin_workflows
 
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "robouse_rsi/config"
-
 
 @pytest.fixture
 def upstream():
-    if not (SOURCE / "pyrualean.py").is_file():
-        pytest.skip("Packaged Python cells configuration is missing")
     for name in ("httpx", "PIL", "scipy"):
         pytest.importorskip(name)
 
@@ -302,7 +296,7 @@ def fake_sam3_worker(upstream, monkeypatch):
     original = runtime.owned_process
     bootstrap = """
 import sys
-from robouse_rsi.config.pyrualean import PyRUALeanConfig
+from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
 from robouse_rsi.integrations.models import sam3_local
 import numpy as np
 class FakeSam3:

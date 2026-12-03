@@ -38,7 +38,7 @@ def _apply_step_limit(environment, max_steps):
 
 
 def run_from_options(args) -> int:
-    from robouse_rsi.config.benchmark_runtime import validate_runtime
+    from robouse_rsi.config.integrations.benchmark_runtime import validate_runtime
 
     validate_runtime()
     if getattr(args, "reviewer_config", None) is not None:
@@ -53,8 +53,8 @@ def run_from_options(args) -> int:
             raise ValueError("hexashell rollout requires --agent-config")
         args.agent_config = args.agent_config.resolve()
         # Validate the workflow and frozen profile before starting Isaac Sim.
-        from robouse_rsi.config.hexashell import HexaShellConfig
-        from robouse_rsi.config.shell_profiles import activate, profile
+        from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
+        from robouse_rsi.config.execution.policies.shell_profiles import activate, profile
         from robouse_rsi.orchestration.registry import builtin_workflows
 
         hexa = HexaShellConfig.load(args.agent_config)
@@ -62,8 +62,8 @@ def run_from_options(args) -> int:
         activate(hexa.source_root)
         profile(hexa.source_root, args.task)
     if getattr(args, "rollout", "policy") in ("pyrualean", "robot_cells"):
-        from robouse_rsi.config.pyrualean import PyRUALeanConfig
-        from robouse_rsi.config.python_cells_source import verify_source
+        from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+        from robouse_rsi.config.execution.policies.python_cells_source import verify_source
         from robouse_rsi.orchestration.registry import builtin_workflows
 
         if getattr(args, "runtime_backend", "eval") != "eval":
@@ -72,8 +72,12 @@ def run_from_options(args) -> int:
             raise ValueError("pyrualean rollout requires --agent-config")
         args.agent_config = args.agent_config.resolve()
         if args.rollout == "robot_cells":
-            from robouse_rsi.config.robot_cells import RobotCellsConfig as PyRUALeanConfig
-            from robouse_rsi.config.robot_cells import source_record as verify_source
+            from robouse_rsi.config.execution.policies.robot_cells import (
+                RobotCellsConfig as PyRUALeanConfig,
+            )
+            from robouse_rsi.config.execution.policies.robot_cells import (
+                source_record as verify_source,
+            )
         pyrua = PyRUALeanConfig.load(args.agent_config)
         builtin_workflows().build(pyrua.method, context_kind="native_policy")
         verify_source()
@@ -292,7 +296,7 @@ def run_from_options(args) -> int:
         experiment_output = None
         experiment_spec = None
         if args.rollout in {"supervised", "agent", "motion_joint", "motion_eef"}:
-            from robouse_rsi.config.experiment import experiment_identity
+            from robouse_rsi.config.evaluation.experiment import experiment_identity
             from robouse_rsi.runtime.launch.run_paths import run_directory
 
             experiment_spec = {

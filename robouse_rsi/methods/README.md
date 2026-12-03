@@ -12,7 +12,7 @@ Copy and modify the file in `robouse_rsi/methods/my_method/`. Use lowercase `sna
 
 | File | Modification Timing |
 | --- | --- |
-| [settings.yaml](spotter/settings.yaml) | Method entry point. Set the name, task, and workflow, choose a Runner, and bind responsibilities to named components. |
+| [settings.yaml](spotter/settings.yaml) | Method entry point. Set the display title and description under `method`, specify the task and workflow, choose a Runner, and bind responsibilities to named components. |
 | [components.yaml](spotter/components.yaml) | Define the specific implementations, prompts, and algorithm parameters for Agent, Context, Execution, Evaluation, and Learning. |
 | [runtime.yaml](spotter/runtime.yaml) | Configure the execution backend, services, connections, and resources |
 | `prompts/*.md` | Modify the expression or output requirements for role instructions and visible information. |

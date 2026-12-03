@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
-from robouse_rsi.config.motion_planning import _optional_bool
+from robouse_rsi.config.execution.policies.roboprobe import _optional_bool
 
 RECIPE_DIR = Path(__file__).resolve().parent / "tasks"
 

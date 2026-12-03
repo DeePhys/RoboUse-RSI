@@ -105,7 +105,7 @@ def test_every_control_before_and_after_code_error_has_video_and_action(tmp_path
     from acceptance_records import check_products
     from test_native_methods_recording import Scene, call, finish
 
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.core.services import BaseAdapter
     from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
     from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession

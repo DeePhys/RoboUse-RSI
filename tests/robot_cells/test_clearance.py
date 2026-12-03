@@ -6,8 +6,8 @@ import types
 
 import numpy as np
 
-import robouse_rsi.core.robot_results as R
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+import robouse_rsi.robotics.results as R
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_Z
 from robouse_rsi.execution.code.cells.host import RobotHost
 from robouse_rsi.robotics.motion.pose_control import ik
 from robouse_rsi.robotics.motion.pose_control.driver import Solid, current, first_hit, path_points
@@ -54,8 +54,6 @@ def _on_the_swing(arms):
 
 
 def test_swing_through_a_measured_thing_is_noted_and_not_offered():
-    """R1: 9 of 10 runs of one task took the refusal's own offer of path='swing' to a pose beside a cup
-    at grasp height; 2 of the swings knocked the cup over and lost the run."""
     driver, cup = _on_the_swing(_Arms())
     refused = driver.goto("left", **SWING, dry_run=True, things=[cup])
     assert not refused.ok and "joint swing would carry the grasp point" in str(refused), str(
@@ -91,8 +89,6 @@ def _holding_a_bottle(arms):
 
 
 def test_carry_into_a_box_through_its_wall_is_noted():
-    """R1: two carries that lowered a held shoe into a box through its near wall pushed the box out of
-    reach; the hand cleared the box's top, the shoe hanging below it did not."""
     arms = _Arms()
     driver, bottle = _holding_a_bottle(arms)
     box = _box(3, "box", -0.10, -0.15, 0.10, half=(0.05, 0.05), round=False)
@@ -133,7 +129,6 @@ def test_ordinary_grasp_next_to_others_is_quiet():
 
 
 def test_things_measured_again_leave_no_ghost():
-    """R1: a cup knocked over and measured again got a new number; its old box sat where it had stood."""
     old = _box(1, "cup", 0.0, 0.0, 0.08, step=0)
     new = _box(7, "cup", 0.3, 0.0, 0.08, step=40)
     inside = _box(8, "at (100, 200)", 0.30, 0.01, 0.08, step=50)  # the same cup measured by a pixel

@@ -1,5 +1,5 @@
-from robouse_rsi.config.pyrualean import PyRUALeanConfig
-from robouse_rsi.config.python_cells_source import verify_source
+from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+from robouse_rsi.config.execution.policies.python_cells_source import verify_source
 from robouse_rsi.execution.code.native.controller import NativeCodeContext
 from robouse_rsi.execution.code.native.controller import run as run_policy
 

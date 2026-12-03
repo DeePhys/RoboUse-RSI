@@ -673,17 +673,26 @@
       "id": "roboscope-kit",
       "name": "RoboScope-Kit",
       "category": "external-code",
-      "license": null,
-      "status": "unverified",
+      "license": "Apache-2.0",
+      "status": "metadata-verified",
+      "version": "0.8.0b33",
       "repository": "https://github.com/MINT-SJTU/RoboScope-Kit",
       "revision": "9174d1b6fb557c0285deb4b3d7d28cc66e2f4ba4",
       "evidence": [
         {
           "path": "pyproject.toml"
+        },
+        {
+          "path": ".venv/lib/python3.12/site-packages/roboscope_kit-0.8.0b33.dist-info/METADATA",
+          "sha256": "8934f008c4fcc390e39a6e8142212d1fa9e1f2f12506cf20b4ecc746d1765680",
+          "license_metadata": "Apache-2.0"
+        },
+        {
+          "path": ".venv/lib/python3.12/site-packages/roboscope_kit-0.8.0b33.dist-info/licenses/LICENSE",
+          "sha256": "7f450bcacd2dfb090bd8d7f0dd61a03512aaacfc1b5c283ee4a4fa3f95c3b343"
         }
       ],
-      "distribution": "Optional acceleration extra, installed separately",
-      "note": "Pinned upstream LICENSE request timed out; no local installation evidence. Do not infer license."
+      "distribution": "Optional acceleration extra, installed separately"
     },
     {
       "id": "lerobot",
@@ -910,7 +919,7 @@
       "status": "user-supplied",
       "evidence": [
         {
-          "path": "robouse_rsi/config/policies.py"
+          "path": "robouse_rsi/config/integrations/policies.py"
         }
       ],
       "distribution": "User-supplied checkpoint or remote policy service",
@@ -961,13 +970,6 @@
         "paligemma-tokenizer"
       ],
       "required": "Obtain explicit license and base-model scope for the pinned downloadable resources; do not infer from code licenses."
-    },
-    {
-      "id": "roboscope-license-retrieval",
-      "entries": [
-        "roboscope-kit"
-      ],
-      "required": "Read the pinned upstream license or installed distribution license; public retrieval failed during review."
     },
     {
       "id": "spotter-secondary-files",

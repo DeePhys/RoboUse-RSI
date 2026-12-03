@@ -4,7 +4,7 @@ import json
 import os
 from copy import deepcopy
 
-from robouse_rsi.config.icl import load_config
+from robouse_rsi.config.execution.policies.action_dialogue import load_config
 from robouse_rsi.context.assembly.cache import anchored_breakpoints
 from robouse_rsi.context.assembly.image_budget import assert_image_budget, reference_image_count
 from robouse_rsi.context.memory.trajectory import TrajectoryMemory

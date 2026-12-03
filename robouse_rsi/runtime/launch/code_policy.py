@@ -3,7 +3,7 @@ import os
 import re
 import time
 
-from robouse_rsi.config.experiment import experiment_identity
+from robouse_rsi.config.evaluation.experiment import experiment_identity
 from robouse_rsi.config.paths import results_root
 from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.runtime.launch.processes import owned_process

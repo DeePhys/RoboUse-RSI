@@ -4,7 +4,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from robouse_rsi.config.benchmark_runtime import simulator_python
+from robouse_rsi.config.integrations.benchmark_runtime import simulator_python
 from robouse_rsi.integrations.benchmarks.loading import BENCHMARKS
 from robouse_rsi.utils.paths import PROJECT_ROOT as ROOT
 

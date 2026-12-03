@@ -4,7 +4,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robocasa import (
+from robouse_rsi.config.execution.control.robocasa import (
     GRIP_EMPTY_W,
     GRIP_EMPTY_W_MUG,
     MOVE_TO_STEP_CLIP,

@@ -37,6 +37,7 @@ from robouse_rsi.integrations.benchmarks.codecs.robocasa import (
 )
 from robouse_rsi.integrations.benchmarks.observations.robocasa import (
     _grasped_object_names,
+    _gripper_aperture,
 )
 from robouse_rsi.integrations.benchmarks.observations.robocasa import (
     prepare_arm_observation as prepare_observation,
@@ -118,12 +119,6 @@ def validate_config(cfg: RemoteEvalConfig) -> None:
         raise ValueError("failed-grasp aperture threshold must be non-negative")
     if not cfg.request_future_images:
         raise ValueError("targeted recovery collection requires future images")
-
-
-def _gripper_aperture(observation: Mapping[str, np.ndarray]) -> float:
-    return float(
-        np.linalg.norm(np.asarray(observation["proprio"], dtype=np.float64)[:2])
-    )
 
 
 @dataclass(frozen=True)

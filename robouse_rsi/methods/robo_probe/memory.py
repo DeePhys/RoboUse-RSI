@@ -2,7 +2,7 @@
 from collections.abc import Mapping
 from typing import Any
 
-from robouse_rsi.config.motion_planning import _WATCH_MESSAGE_PREFIX
+from robouse_rsi.config.execution.policies.roboprobe import _WATCH_MESSAGE_PREFIX
 from robouse_rsi.context.memory.ingestion.motion_demonstrations import _ICL_MESSAGE_PREFIX
 from robouse_rsi.context.selection.indices import IndexSelection
 

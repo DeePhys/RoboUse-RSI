@@ -16,13 +16,9 @@ import numpy as np
 
 from robouse_rsi.evaluation.detection.action_tracking import tracking_receipt
 from robouse_rsi.evaluation.records.experiments import events
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.runtime.launch.policy import load_policy
-from robouse_rsi.runtime.services import (
-    AdapterRegistry,
-    RoleBinding,
-    ServiceRuntime,
-    ServiceSpec,
-)
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 from robouse_rsi.utils.serialization import plain
 

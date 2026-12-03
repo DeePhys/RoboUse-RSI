@@ -9,9 +9,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from robouse_rsi.config.hexashell import HexaShellConfig
-from robouse_rsi.config.shell_profiles import COMMIT, profile, task_prompt, verify_source
-from robouse_rsi.config.task_packs import pack_root
+from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
+from robouse_rsi.config.execution.policies.shell_profiles import (
+    COMMIT,
+    profile,
+    task_prompt,
+    verify_source,
+)
+from robouse_rsi.config.integrations.task_packs import pack_root
 from robouse_rsi.execution.tools.shell_protocol import base_commands, parse_command
 from robouse_rsi.orchestration.registry import builtin_workflows
 
@@ -28,7 +33,7 @@ def hexa():
         )
     for package in ("numpy", "scipy", "cv2", "PIL", "transforms3d"):
         pytest.importorskip(package)
-    from robouse_rsi.config.shell_profiles import activate
+    from robouse_rsi.config.execution.policies.shell_profiles import activate
 
     activate(SOURCE)
     from robouse_rsi.execution.tools.shell_registry import Registry
@@ -135,7 +140,7 @@ def test_prompt_uses_native_instruction_and_released_text(hexa):
 
 def test_source_drift_is_rejected_before_import(hexa, monkeypatch):
     # Owned algorithms may be extended; profile paths are validated without changing sys.path.
-    from robouse_rsi.config.shell_profiles import activate
+    from robouse_rsi.config.execution.policies.shell_profiles import activate
 
     before = list(sys.path)
     assert activate(SOURCE)["implementation"] == "robouse_rsi"

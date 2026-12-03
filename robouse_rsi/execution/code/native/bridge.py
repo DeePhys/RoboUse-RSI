@@ -40,8 +40,9 @@ import threading
 import time
 from typing import Any
 
-from robouse_rsi.core.execution import EXECUTION_STATUS_KEY, POLICY_WAIT
 from robouse_rsi.core.recording import current_operation
+
+POLICY_WAIT = [{"robouse_rsi_control": "wait"}]
 
 
 class EpisodeOver(RuntimeError):
@@ -74,7 +75,7 @@ class Bridge:
 
     def update_obs(self, obs: dict[str, Any]) -> None:
         with self._cv:
-            info = (obs.get("additional_info") or {}).get(EXECUTION_STATUS_KEY)
+            info = (obs.get("additional_info") or {}).get("execution")
             if isinstance(info, dict):
                 self._status = dict(info)
             # An older RoboDojo client hands out the frame rendered before the current

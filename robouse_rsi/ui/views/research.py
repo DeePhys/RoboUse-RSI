@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
-from robouse_rsi.config.experiment import experiment_identity
+from robouse_rsi.config.evaluation.experiment import experiment_identity
 from robouse_rsi.core.recording import SCHEMA_VERSION
 
 MAX_JSON = 4 * 1024 * 1024

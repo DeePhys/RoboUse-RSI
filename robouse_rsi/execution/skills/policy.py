@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from robouse_rsi.config.policy_skill import validate_skill
+from robouse_rsi.config.execution.policy_skill import validate_skill
 from robouse_rsi.core.decisions import Capability, ToolOutcome
 from robouse_rsi.core.recording import current_sink, record_evidence
 from robouse_rsi.core.types import ActionChunk

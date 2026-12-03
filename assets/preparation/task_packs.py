@@ -8,7 +8,12 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from urllib.request import ProxyHandler, build_opener
 
-from robouse_rsi.config.task_packs import content_digest, descriptor, pack_root, verify_pack
+from robouse_rsi.config.integrations.task_packs import (
+    content_digest,
+    descriptor,
+    pack_root,
+    verify_pack,
+)
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 

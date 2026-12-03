@@ -5,7 +5,7 @@ from pathlib import Path
 from threading import Event
 from uuid import uuid4
 
-from robouse_rsi.config.exploration import validate_exploration
+from robouse_rsi.config.orchestration.exploration import validate_exploration
 from robouse_rsi.context.assembly.evidence import encode_evidence
 from robouse_rsi.context.knowledge.corpus import ExperienceCorpus
 from robouse_rsi.core.types import EpisodeResult

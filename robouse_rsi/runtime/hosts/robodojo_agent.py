@@ -1,9 +1,9 @@
 from copy import deepcopy
 
-from robouse_rsi.config.agent import validate_config
-from robouse_rsi.config.agent_paths import resolve_agent_paths
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.exploration import validate_exploration
+from robouse_rsi.config.orchestration.agent import validate_config
+from robouse_rsi.config.orchestration.agent_paths import resolve_agent_paths
+from robouse_rsi.config.orchestration.exploration import validate_exploration
 from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from robouse_rsi.integrations.benchmarks.control.dual_arm_bridge import DualArmPrimitiveBridge
 from robouse_rsi.orchestration.campaign.exploration import ExplorationRunner

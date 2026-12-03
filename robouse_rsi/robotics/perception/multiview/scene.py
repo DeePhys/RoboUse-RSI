@@ -31,10 +31,8 @@ import numpy as np
 
 import robouse_rsi.robotics.motion.pose_control.ik as ik
 import robouse_rsi.robotics.perception.multiview.hull as hull
-from robouse_rsi.config.robots.robodojo_x5 import ARM_BASES, ARMS, GRASP_REACH, TABLE_Z
-from robouse_rsi.core.robot_errors import Refused
-from robouse_rsi.core.robot_results import Mask, MaskList, Spot, Thing
-from robouse_rsi.core.segmentation import Sam3Error, Sam3Unavailable
+from robouse_rsi.config.robotics.robodojo_x5 import ARM_BASES, ARMS, GRASP_REACH, TABLE_Z
+from robouse_rsi.core.errors import Refused
 from robouse_rsi.robotics.motion.pose_control.chain import arm_chain, slide
 from robouse_rsi.robotics.motion.pose_control.pose import rotation_of
 from robouse_rsi.robotics.motion.pose_control.rig import ROBODOJO
@@ -66,7 +64,9 @@ from robouse_rsi.robotics.perception.multiview.robotmask import (
 )
 from robouse_rsi.robotics.perception.multiview.spots import ON_ROBOT_PATCH, on_plane, pixel_of
 from robouse_rsi.robotics.perception.robot_state import ArmReading, Snapshot
+from robouse_rsi.robotics.perception.segmentation import Sam3Error, Sam3Unavailable
 from robouse_rsi.robotics.representations.geometry3d import homogeneous
+from robouse_rsi.robotics.results import Mask, MaskList, Spot, Thing
 
 #: Text prompts: outlines scoring below this are dropped.
 TEXT_MIN_SCORE = 0.25
@@ -89,28 +89,10 @@ LOG_TOP = 3
 #: An outline lying this much on the robot, with a score below ROBOT_SCORE, shows the robot.
 ON_ROBOT = 0.5
 ROBOT_SCORE = 0.5
-# An object clicked at a pixel the robot covers (spots.ON_ROBOT_PATCH: the pixel, or more than half of the
-# 5 x 5 pixels around it, in the robot's outline drawn without a margin) and not measured is reported as
-# covered by that arm.  (R1: 33 of the 48 pixel measures that found nothing had the pixel on an arm in
-# the head picture measured - in 12 the arm had moved there in the same cell - and printed "the outline
-# does not reach the table" (26), "lies on the robot's own arm or gripper" (6) or "no footprint fits"
-# (1); the 44 found with the pixel on an arm print as before.  Open R1: a block the arm had just moved
-# over.)
 #: With three views, one whose outline the shape explains less than this is left out; with two, flagged.
 DISAGREE = 0.75
-#: When the first camera sees all of an object and every other one only part of it (cut off by the
-#: picture's edge or the robot), the others may not rule out the space the object hides from the first
-#: camera: the standing reading runs along it, and an object standing up reads as one lying low and long
-#: down the first camera's view.  Such a box is flagged when the others' outlines meet fewer than
-#: CONFIRMED_MIN of the first one's rays, its footprint is LONG_ALONG times longer down that camera's
-#: view than across it, and the first camera alone reads the object at least TALLER_RATIO times and
-#: TALLER_BY (m) taller.  (Open R0/R1/R0-A: a 213 mm bottle standing in front of the head camera, seen
-#: at the edge of the start-pose wrist pictures, read 18-94 mm high and 0.17-0.30 m long down the
-#: head's view in 21 of 24 episodes, 7 of them with no warning; the head alone read it 170 mm high.
-#: Colour outlines of those start pictures: 15-23% of the head's rays met.  R1, the printed boxes
-#: replayed: 5 of 2880 measures from two or more cameras flagged.  Measuring from the first camera
-#: alone instead read worse than the box in 10 of the 17 R1 cases a later clean measure could judge,
-#: better in 3, so the box stays and the warning gives the other reading.)
+#: Flag elongated boxes when the secondary views barely overlap the primary rays
+#: and the primary view alone gives a substantially taller object.
 CONFIRMED_MIN = 0.5
 LONG_ALONG = 1.5
 TALLER_RATIO = 1.5
@@ -123,20 +105,11 @@ SAME_THING_COLOUR = 25.0
 #: and have the remembered colour.
 REFIND_IOU = 0.25
 REFIND_COVER = 0.6
-#: A remembered object not found again, whose old place the robot covers more than REFIND_HIDDEN of in a
-#: picture (drawn without a margin), is reported with the arm that covers it.  (R1: 18 of 839 re-measures
-#: found nothing.  9 printed "nothing is where it was last measured (it moved?)" or "not where it was":
-#: in 4 an arm covered 95-100% of the place in the head picture, in the other 5 at most 9%.  9 re-found
-#: an outline that measured badly - "lies on the robot's own arm or gripper" (5), "an object of that
-#: height does not fit" (3), "does not reach the table" (1): an arm covered 54-82% of the place in 4,
-#: 0-43% in 5.  5 of the 8 covered ones were measured again later within 7 mm of where they had been.)
+#: Report arm occlusion when its outline covers this fraction of a missing object's last footprint.
 REFIND_HIDDEN = 0.5
 #: A re-measured object this far (m) from where it was has moved.
 MOVED = 0.015
-#: An object read as hanging from its rim gets the note on how its top errs only from this height (m):
-#: thinner ones are tiles, coins and blocks lying flat or tilted.  (R1: 20 of 98 such notes were for
-#: things 2-22 mm high - tiles, coins, blocks, a bottle lying down, two 'bowls' measured 2 mm high;
-#: bowls, cups and mugs read 30 mm high and more, in the Open tasks too.)
+#: Minimum object height (m) for the hanging-rim warning.
 HANG_NOTE_MIN = 0.025
 #: An outline whose footprint is longer than this (m) is a surface, not an object (the largest
 #: objects on these tables are about 0.42 m long); one seen by one camera and narrower than THIN is
@@ -181,12 +154,7 @@ HELD_PAD_PX = 3
 #: wrist picture is advised.  (Over an object near the robot's middle, the arm hides it from the head.)
 HOVER_ABOVE = 0.15
 HOVER_MIN_Z = 0.95
-#: A big object is looked at from farther, where its top fills at most HOVER_SHARE of the wrist picture,
-#: when an arm reaches that: from closer its outline covers more than MAX_PICTURE_SHARE, is dropped as the
-#: table, and the object is matched by a part of it.  (Open R0/R1/R0-A: a box 0.22 m square, advised from
-#: 23 cm, filled about half the picture; the next measure of it read a slice 10-38 mm wide in 8 of 11.
-#: R1: 48 of 1017 advices were for objects that big, 37 of them over the cut; 31 now advise a farther
-#: pose, and the other 17 are as before - no arm reaches farther, or it is within 5 mm.)
+#: Choose a farther wrist pose for large objects so the full outline fits in the image.
 HOVER_SHARE = 0.25
 LOOK_PITCHES = (60, 45, 30)
 LOOK_ASIDE = 0.08

@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from robouse_rsi.config.services import parse_services
+from robouse_rsi.config.runtime.services import parse_services
 from robouse_rsi.context.assembly.posthoc import audit_payload
 from robouse_rsi.evaluation.records.experiments import events
 from robouse_rsi.runtime.services import (

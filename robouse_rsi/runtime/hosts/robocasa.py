@@ -24,7 +24,6 @@ from __future__ import annotations
 import json
 import math
 import os
-import socket
 import sys
 import threading
 import time
@@ -36,14 +35,14 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robocasa import (
+from robouse_rsi.config.execution.control.robocasa import (
     AIM_MAX_STEPS,
     COSMOS_SEED_ORIGIN,
     DEFAULT_RENDER_SIZE,
     GRIP_NOTEMPTY_W,
     MAX_RESETS,
 )
-from robouse_rsi.config.intervention import PlanRules
+from robouse_rsi.config.orchestration.intervention import PlanRules
 from robouse_rsi.evaluation.recovery import anchors as snapshot_bridge
 from robouse_rsi.execution.actions import candidates as cosmos_call
 from robouse_rsi.execution.actions.candidates_run import ChunkResult, run_best_of_k_closed_loop
@@ -66,6 +65,7 @@ from robouse_rsi.integrations.transport.http_rpc import (
     RpcFacade,
     configure_egl_device,
 )
+from robouse_rsi.runtime.launch.ports import pick_port
 
 
 def _utc_now() -> str:
@@ -119,8 +119,7 @@ class RecoveryEnvService(
         if policy_family not in ("cosmos", "pi05"):
             raise ValueError(f"unknown policy_family {policy_family!r}")
         self._policy_family = str(policy_family)
-        # Step-budget multiplier: TASK_MAX_STEPS is the official benchmark constant; once scaled, results are only comparable within the batch,
-        # not against the baseline or earlier experiments. Control and treatment arms share one service, so it applies to both.
+        # The same budget scale applies to both arms of the experiment.
         if not 0.1 <= float(step_budget_scale) <= 5.0:
             raise ValueError("step_budget_scale must be in [0.1, 5.0]")
         self._step_budget_scale = float(step_budget_scale)
@@ -1058,9 +1057,7 @@ class RecoveryEnvService(
         # centimeter-level micro-actions, hence repeated servo_missed / closed_empty, while the policy can grasp fine from a decent
         # pose. After positioning, letting the policy do the final move often beats fine-tuning all the way by hand.
         "policy": ("chunks", "hold"),
-        # Soft undo: return to the takeover pose and aperture. In non-rollback runs this is the only "start over";
-        # in rollback rounds 33/70 interventions ended with an undo, while in non-rollback rounds the same judgement left 10+
-        # actions in the scene and kept repairing until the quota ran out. retreat lets non-rollback runs also "hand back as found".
+        # Return to the takeover pose and aperture without rewinding simulation time.
         "retreat": ("to",),
         # depth-camera grasp aimer (see ``aim``)
         "aim": ("hint", "z", "hover"),
@@ -2378,24 +2375,6 @@ class RecoveryEnvService(
 
 
 #  Launcher
-
-
-def _port_is_free(host: str, port: int) -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            probe.bind((host, port))
-        except OSError:
-            return False
-    return True
-
-
-def pick_port(host: str, port: int, tries: int = 16) -> int:
-    """First free port at or after ``port`` -- start at 8410, move up if taken."""
-    for candidate in range(int(port), int(port) + int(tries)):
-        if _port_is_free(host, candidate):
-            return candidate
-    raise RuntimeError(f"no free port in [{port}, {port + tries})")
 
 
 def run_from_options(args):

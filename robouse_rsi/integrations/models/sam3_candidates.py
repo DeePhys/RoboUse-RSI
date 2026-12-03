@@ -30,7 +30,7 @@ import httpx
 import numpy as np
 from PIL import Image
 
-from robouse_rsi.core.segmentation import Sam3Error, Sam3Unavailable, Segment
+from robouse_rsi.robotics.perception.segmentation import Sam3Error, Sam3Unavailable, Segment
 
 DEFAULT_URL = "http://127.0.0.1:18300"
 
@@ -254,5 +254,5 @@ class Sam3Client:
             mask=mask,
             score=float(m["score"]),
             box=tuple(int(v) for v in m["box"]),
-            area=int(m.get("area", mask.sum())),
+            area=int(m["area"] if "area" in m else mask.sum()),
         )

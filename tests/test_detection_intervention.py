@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from robouse_rsi.config.intervention import PlanRules
+from robouse_rsi.config.orchestration.intervention import PlanRules
 from robouse_rsi.context.assembly.strategies import ICLContextStrategy
 from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
@@ -226,7 +226,7 @@ def test_automatic_rewrite_is_opt_in_and_reports_original_even_on_rejection():
 
 
 def test_config_file_controls_rules_and_screening(tmp_path):
-    from robouse_rsi.config.detection import ScreeningSettings
+    from robouse_rsi.config.evaluation.detection import ScreeningSettings
 
     path = tmp_path / "intervention.yaml"
     path.write_text("require_lift_after_close: true\n")

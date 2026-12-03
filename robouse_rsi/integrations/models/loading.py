@@ -3,7 +3,7 @@ from __future__ import annotations
 import importlib
 from collections.abc import Mapping
 
-from robouse_rsi.config.policies import POLICIES, ModelDefinition  # noqa: F401
+from robouse_rsi.config.integrations.policies import POLICIES, ModelDefinition  # noqa: F401
 from robouse_rsi.integrations.models.policy import PolicyModel
 
 MODELS = {name: entry for name, entry in POLICIES.items() if entry.kind == "model"}

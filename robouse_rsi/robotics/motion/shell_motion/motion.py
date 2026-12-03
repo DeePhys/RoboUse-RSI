@@ -14,7 +14,7 @@ Timing uses only the limits of the official robot: the joint velocity limit of t
 
 import numpy as np
 
-from robouse_rsi.config.joint_motion import JointMotionSettings
+from robouse_rsi.config.robotics.joint_motion import JointMotionSettings
 from robouse_rsi.robotics.motion.shell_motion import geometry as geo
 
 CONTROL_HZ = 25.0

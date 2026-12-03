@@ -17,7 +17,7 @@ from typing import Any
 import cv2
 import numpy as np
 
-from robouse_rsi.core.robot_errors import Refused
+from robouse_rsi.core.errors import Refused
 
 GRID_COLOR = (255, 255, 0)
 LABEL_COLOR = (255, 255, 255)

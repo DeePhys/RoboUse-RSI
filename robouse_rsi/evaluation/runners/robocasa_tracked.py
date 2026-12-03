@@ -28,6 +28,7 @@ from robouse_rsi.integrations.benchmarks.codecs.robocasa import (
 )
 from robouse_rsi.integrations.benchmarks.observations.robocasa import (
     _grasped_object_names,
+    _gripper_aperture,
 )
 from robouse_rsi.integrations.benchmarks.observations.robocasa import (
     prepare_arm_observation as prepare_observation,
@@ -79,12 +80,6 @@ class PendingQuery:
     grasped_16: list[str] | None = None
     task_success_16: bool | None = None
     task_state_16: dict[str, Any] | None = None
-
-
-def _gripper_aperture(observation: Mapping[str, np.ndarray]) -> float:
-    return float(
-        np.linalg.norm(np.asarray(observation["proprio"], dtype=np.float64)[:2])
-    )
 
 
 def _finite_or_none(value: float) -> float | None:

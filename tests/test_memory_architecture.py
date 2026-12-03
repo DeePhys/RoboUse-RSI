@@ -35,7 +35,7 @@ class MemoryArchitectureTests(unittest.TestCase):
         from robouse_rsi.utils.paths import external_assets
 
         self.assertEqual(BANK_ROOT, external_assets() / "data/memory/robocasa")
-        from robouse_rsi.config.memory import bank_root, fewshot_root
+        from robouse_rsi.config.context.memory import bank_root, fewshot_root
 
         self.assertEqual(bank_root({}), BANK_ROOT)
         self.assertEqual(fewshot_root({}), external_assets() / "data/fewshot_bank")

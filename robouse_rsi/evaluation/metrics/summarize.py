@@ -63,7 +63,6 @@ def run(batch):
                 info["head_video"] = str(dest)
                 break
         results.append(info)
-    (batch_dir / "summary.json").write_text(
-        json.dumps(results, indent=2, ensure_ascii=False) + "\n"
-    )
-    print(json.dumps(results, indent=2, ensure_ascii=False))
+    report = json.dumps(results, indent=2, ensure_ascii=False)
+    (batch_dir / "summary.json").write_text(report + "\n")
+    print(report)

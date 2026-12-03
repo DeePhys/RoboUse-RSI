@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 
+from robouse_rsi.config.paths import icl_preset_path
+
 
 class PolicyRecording:
     """Lazy recorder for a policy with cfg, log_root and request_count attributes."""
@@ -16,8 +18,10 @@ class PolicyRecording:
             root = Path(os.environ.get("ROBOUSE_RSI_RECORDING_ROOT", self.log_root))
             saved_config = {k: v for k, v in self.cfg.items() if k != "planner"}
             harness = os.environ.get("ASTRA_HARNESS_CONFIG")
-            if harness and Path(harness).is_file():
-                saved_config["harness"] = json.loads(Path(harness).read_text())
+            if harness:
+                harness_path = icl_preset_path(harness)
+                if harness_path.is_file():
+                    saved_config["harness"] = json.loads(harness_path.read_text())
             self._experiment_recorder = ExperimentRecorder(
                 root,
                 saved_config,

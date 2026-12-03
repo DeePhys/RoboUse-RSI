@@ -10,11 +10,6 @@ from __future__ import annotations
 import hashlib
 import json
 
-from robouse_rsi.core.recording._conversation import (
-    conversation_fields,
-    restore_conversation_fields,
-)
-
 LAYOUT = "interactions-v1"
 
 
@@ -23,6 +18,40 @@ def is_interaction_layout(manifest):
     if storage not in (None, LAYOUT):
         raise ValueError("Unsupported experiment storage layout")
     return storage == LAYOUT
+
+
+def _conversation_fields(value, direction):
+    """Return a shallow view and reversible key aliases; preserve unknown shapes."""
+    if not isinstance(value, dict):
+        return value, {}
+    old, new = ("input", "messages") if direction == "input" else ("output", "items")
+    if old not in value or new in value:
+        return value, {}
+    content = value[old]
+    message_items = isinstance(content, list) and all(
+        isinstance(item, dict) and ("role" in item or "type" in item) for item in content
+    )
+    markers = (
+        {"instructions", "model", "tools", "reasoning"}
+        if direction == "input"
+        else {"id", "status", "usage"}
+    )
+    if not message_items and not (markers & value.keys()):
+        return value, {}
+    return {new if key == old else key: child for key, child in value.items()}, {new: old}
+
+
+def _restore_conversation_fields(value, aliases):
+    if not isinstance(value, dict) or not isinstance(aliases, dict):
+        raise ValueError("Invalid conversation field aliases")
+    if any(
+        (source, target) not in {("messages", "input"), ("items", "output")}
+        or source not in value
+        or target in value
+        for source, target in aliases.items()
+    ):
+        raise ValueError("Invalid conversation field aliases")
+    return {aliases.get(key, key): child for key, child in value.items()}
 
 
 def _preferred_payloads(rows):
@@ -137,7 +166,7 @@ def pack_interaction(rows):
                 direction = "output"
             else:
                 continue
-            payloads[name], renamed = conversation_fields(payloads[name], direction)
+            payloads[name], renamed = _conversation_fields(payloads[name], direction)
             if renamed:
                 aliases[name] = renamed
     return {
@@ -158,7 +187,7 @@ def unpack_interaction(document):
             or name not in values
         ):
             raise ValueError("Invalid conversation payload alias")
-        values[name] = restore_conversation_fields(values[name], aliases)
+        values[name] = _restore_conversation_fields(values[name], aliases)
     rows = []
     for entry in document["events"]:
         row = {k: v for k, v in entry.items() if k not in {"bindings", "data_binding"}}

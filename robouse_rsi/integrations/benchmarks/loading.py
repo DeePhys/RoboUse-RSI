@@ -1,7 +1,7 @@
 import sys
 
-from robouse_rsi.config.benchmarks import BENCHMARKS as CATALOG
-from robouse_rsi.config.benchmarks import definition
+from robouse_rsi.config.integrations.benchmarks import BENCHMARKS as CATALOG
+from robouse_rsi.config.integrations.benchmarks import definition
 from robouse_rsi.config.paths import benchmark_root
 from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
 from robouse_rsi.utils.plugins import load_factory

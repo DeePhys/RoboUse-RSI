@@ -9,7 +9,8 @@ import h5py
 import numpy as np
 
 from robouse_rsi.config.paths import data_root
-from robouse_rsi.config.robots.robodojo_observation import CAMERAS
+from robouse_rsi.config.robotics.robodojo_observation import CAMERAS
+from robouse_rsi.utils.hashing import file_sha256 as file_hash
 from robouse_rsi.utils.image.calibration import camera_arrays
 
 ARMS = ("left", "right")
@@ -49,14 +50,6 @@ def train_calibration_profile(root=None):
         "train_world_origin": [0.0, 0.0, 0.0],
         "train_camera_convention": "camera_to_world_usd",
     }
-
-
-def file_hash(path):
-    value = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            value.update(block)
-    return value.hexdigest()
 
 
 def source_state(data, step, group="state"):

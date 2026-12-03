@@ -17,9 +17,9 @@ from typing import Any
 
 import numpy as np
 
-import robouse_rsi.core.robot_results as R
 import robouse_rsi.robotics.perception.multiview.overlay as overlay
-from robouse_rsi.core.robot_errors import Refused
+import robouse_rsi.robotics.results as R
+from robouse_rsi.core.errors import Refused
 from robouse_rsi.execution.code.kernel.host import CallFailed, Stop
 from robouse_rsi.execution.tools.robot_api import select_api
 from robouse_rsi.robotics.motion.pose_control.chain import slide
@@ -130,8 +130,6 @@ class RobotHost:
         try:
             return method(*args, **kwargs)
         except EpisodeOver as exc:
-            # name the call it ended in: R0 and R1 ended 6 of 6 successes inside home(), which printed
-            # nothing, and three analyses took them for successes "at the lift before homing"
             self.verdict = exc.verdict or {}
             end = self.verdict.get("step")
             into = (
@@ -218,8 +216,6 @@ class RobotHost:
             # refused: the cell stops here (unless it catches NotExecuted), so that its next motions
             # do not run from the wrong place
             raise CallFailed("NotExecuted", str(move))
-        # the same when the move ran but something stopped it, or what it held slipped out (R1: cells
-        # went on to open, place or press from there)
         if move.halt == "Dropped":
             rest = (
                 "the rest of the motion and the cell were skipped - look where it went"

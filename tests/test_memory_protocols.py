@@ -101,7 +101,7 @@ def test_same_archive_supports_two_output_protocols_without_reselection():
 
 
 def test_configuration_injects_conversion_protocols():
-    config = PipelineConfig.load("robouse_rsi/config/profiles/icl_zero_shot.json")
+    config = PipelineConfig.load("robouse_rsi/recipes/pipelines/icl_zero_shot.json")
     memory = build_memory(
         config,
         maximum=200,

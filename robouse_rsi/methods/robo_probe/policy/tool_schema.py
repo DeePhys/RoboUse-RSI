@@ -4,8 +4,8 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from robouse_rsi.config.motion_planning import _optional_bool
-from robouse_rsi.core.motion import ActionSpec
+from robouse_rsi.config.execution.policies.roboprobe import _optional_bool
+from robouse_rsi.robotics.motion.actions import ActionSpec
 
 
 def _format_bound(value: float) -> str:

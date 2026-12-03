@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.agent import validate_config
+from robouse_rsi.config.orchestration.agent import validate_config
 from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window

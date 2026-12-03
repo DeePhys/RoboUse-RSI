@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from robouse_rsi.config.control.supervision import REPAIR_LIMITS
+from robouse_rsi.config.execution.control.supervision import REPAIR_LIMITS
 from robouse_rsi.core.errors import PrimitiveExecutionError
 from robouse_rsi.core.recording import current_sink, record_evidence
 from robouse_rsi.core.types import Action, ActionChunk, Observation

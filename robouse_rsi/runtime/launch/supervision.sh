@@ -10,10 +10,9 @@
 #   --lanes N        parallel lanes (default 1); lane N uses simulation port 8450+N
 #   --sim-gpus N     GPUs the simulation services are spread over, GPU 0..N-1 (default: all visible)
 #   --arm A          both (control + treatment on each episode, default) | treat | ctrl
-#   --one-shot       add one worked example to the judge (needs the example bank, see README)
+#   --one-shot       add one worked example from the example bank to the judge
 #   --experiment-name NAME  experiment group; each launch creates a new time/seed run
 #   --dry-run        print the commands instead of running them
-# Every paper setting can still be overridden through the environment (see README, "Configuration").
 set -euo pipefail
 
 CALLER_PWD=$PWD
@@ -22,10 +21,11 @@ export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
 cd "$REPO"
 source "$REPO/robouse_rsi/runtime/launch/children.sh"
 # Help and command previews must not source machine-specific shell configuration.
+print_usage() { sed -n '1d; /^#/!q; s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 PREVIEW=0
 [ "$#" -gt 0 ] || PREVIEW=1
 for arg in "$@"; do
-  case "$arg" in --dry-run) PREVIEW=1 ;; -h|--help|help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+  case "$arg" in --dry-run) PREVIEW=1 ;; -h|--help|help) print_usage; exit 0 ;; esac
 done
 # Remember the requested condition before machine configuration can alter it.
 requested_spotter_preset="${ROBOUSE_RSI_SPOTTER_PRESET:-}"
@@ -40,7 +40,7 @@ if [ -n "$requested_spotter_preset" ]; then
 import os
 import sys
 
-from robouse_rsi.config.supervision import spotter_preset
+from robouse_rsi.config.orchestration.supervision import spotter_preset
 
 try:
     spotter_preset(sys.argv[1], sys.argv[2]).validate_environment(os.environ, require_all=True)
@@ -50,7 +50,7 @@ PY
 fi
 
 die() { echo "robouse_rsi/runtime/launch/supervision.sh: $*" >&2; exit 1; }
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { print_usage; exit "${1:-0}"; }
 
 need_value() { [ "$#" -ge 2 ] && [ -n "$2" ] || die "option $1 requires a value"; }
 positive_int() { [[ "$2" =~ ^[1-9][0-9]*$ ]] || die "$1 must be a positive integer"; }
@@ -170,9 +170,7 @@ cmd_policy() {
   fi
   export CUDA_VISIBLE_DEVICES=$gpu OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 TORCHINDUCTOR_COMPILE_THREADS=4
   if [ "$fam" = robotwin ]; then
-    # RoboTwin 2.0 pi0.5 (motus-robotics/pi0.5_robotwin2 by default), wrapped in RoboTwin's own
-    # policy/pi05 adapter and served with openpi's websocket protocol (robot/robotwin_policy_server.py).
-    # It must run from the RoboTwin tree (pi_model.py uses relative checkpoint paths), see README "RoboTwin 2.0".
+    # The RoboTwin adapter resolves checkpoint paths from its source tree.
     local rt_root=${ROBOTWIN_ROOT:-$REPO/third_party/RoboTwin}
     [ -f "${rt_root:-}/envs/_base_task.py" ] || die "initialize third_party/RoboTwin or set ROBOTWIN_ROOT"
     [ -x "${ROBOTWIN_POLICY_PYTHON:-}" ] || die "ROBOTWIN_POLICY_PYTHON is not an executable python (the venv with RoboTwin's policy/pi05 + openpi); set it in environment/env.sh"
@@ -264,12 +262,8 @@ cmd_run() {
     fi
   fi
 
-  # paper settings (Table 3, "full context"); anything already exported in the environment wins
   local window=2 tel=40 keep=20 compact=110000 maxint=8
   [ "$fam" = pi05 ] && { window=1; tel=10; }
-  # RoboTwin 2.0 (dual-arm tabletop): the settings of the RoboTwin runs -- 2 chunks per window, the last 10
-  # chunks of action history in the telemetry, 5 interventions per episode, a shorter Qwen history (10 turns,
-  # compaction at 40k tokens: the judge prompt carries three cameras per chunk), its own lesson bank.
   [ "$fam" = robotwin ] && { window=2; tel=10; keep=10; compact=40000; maxint=5; }
   local judge_engine=${ENGINE:-qwen} judge_model=${MODEL:-}
   if [ -z "$judge_model" ]; then

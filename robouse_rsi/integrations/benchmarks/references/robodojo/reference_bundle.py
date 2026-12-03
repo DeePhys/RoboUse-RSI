@@ -12,9 +12,9 @@ from copy import deepcopy
 
 import numpy as np
 
-from robouse_rsi.config.icl_tasks import supported_task
-from robouse_rsi.config.image_profiles import image_encoding
-from robouse_rsi.config.robots.robodojo_observation import CAMERAS
+from robouse_rsi.config.context.image_profiles import image_encoding
+from robouse_rsi.config.robotics.robodojo_observation import CAMERAS
+from robouse_rsi.integrations.benchmarks.robodojo.task_catalog import supported_task
 
 BUNDLE_VARIANT = "train_reference_bundle_v2"
 CHILD_VARIANT = "train_action_chunks_world_ee_delta_v1"

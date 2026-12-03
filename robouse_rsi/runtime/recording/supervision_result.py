@@ -19,7 +19,7 @@ def _duration_seconds(directory, pattern, key, scale):
     return round(total, 1)
 
 
-def _async_metrics(directory, events_json, treatment_seconds, stale_steps, stale_interventions):
+def _async_metrics(directory, events, treatment_seconds, stale_steps, stale_interventions):
     timing_path = os.path.join(directory, "async_timing.jsonl")
     if not os.path.exists(timing_path):
         return {}
@@ -48,7 +48,6 @@ def _async_metrics(directory, events_json, treatment_seconds, stale_steps, stale
             elif kind == "rule_stop":
                 rule_stops += 1
 
-    events = json.loads(events_json)
     # Policy time hidden behind screening/judging adds to an equivalent synchronous run.
     hidden_seconds = advance_seconds - wait_seconds
     return {
@@ -81,7 +80,7 @@ def result_record(arguments):
         treatment_success,
         judge_calls,
         interventions,
-        events,
+        events_json,
         window_chunks,
         lane,
         family,
@@ -98,6 +97,7 @@ def result_record(arguments):
         + _duration_seconds(directory, "act*/*/exec_*.json", "duration_ms", 1000.0)
     )
     screen_seconds = _duration_seconds(directory, "screen_w*.json", "dt", 1.0)
+    events = json.loads(events_json)
     async_metrics = _async_metrics(
         directory,
         events,
@@ -116,7 +116,7 @@ def result_record(arguments):
         "treatment_success": treatment_success == "True",
         "judge_calls": int(judge_calls),
         "interventions": int(interventions),
-        "events": json.loads(events),
+        "events": events,
         "window_chunks": int(window_chunks),
         "lane": int(lane),
         "policy_family": family,

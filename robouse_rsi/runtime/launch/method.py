@@ -11,7 +11,7 @@ def validate_prepared(prepared, path):
 
     config = prepared.config
     if prepared.kind == "agent":
-        from robouse_rsi.config.agent import validate_config
+        from robouse_rsi.config.orchestration.agent import validate_config
         from robouse_rsi.orchestration.assembly.agent import validate_workflow_capabilities
 
         validate_config(config)
@@ -22,23 +22,23 @@ def validate_prepared(prepared, path):
 
         CampaignRunner(config, path.parent / "validation-only")
     elif prepared.kind == "native_policy":
-        from robouse_rsi.config.pyrualean import PyRUALeanConfig
-        from robouse_rsi.config.robot_cells import RobotCellsConfig
+        from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+        from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
 
         loader = PyRUALeanConfig if prepared.command[0] == "pyrualean" else RobotCellsConfig
         loader.load(path)
         builtin_workflows().build(config.get("method"), context_kind="native_policy")
     elif prepared.kind == "window_supervision":
         from robouse_rsi.config.context import review_templates
-        from robouse_rsi.config.services import parse_services
-        from robouse_rsi.config.window_supervision import validate_extensions
+        from robouse_rsi.config.runtime.services import parse_services
+        from robouse_rsi.orchestration.supervision.assembly import validate_extensions
 
         review_templates(config.get("supervision", {}).get("prompt_files"))
         validate_extensions(config.get("supervision", {}))
         parse_services(config["services"], config["bindings"])
         builtin_workflows().build(config.get("method"), context_kind="window_supervision")
     elif prepared.kind == "motion":
-        from robouse_rsi.config.motion_batch import load_manifest
+        from robouse_rsi.config.evaluation.roboprobe_batch import load_manifest
         from robouse_rsi.config.prompt_sources import validate_prompt_files
 
         load_manifest(path)
@@ -50,10 +50,13 @@ def validate_prepared(prepared, path):
         for factory in factories.values():
             load_factory(factory)
     elif prepared.kind == "icl":
-        from robouse_rsi.config.launch import LaunchConfig
+        from robouse_rsi.config.documents import load_mapping
         from robouse_rsi.config.prompt_sources import validate_prompt_files
+        from robouse_rsi.config.runtime.launch import LaunchConfig
 
         launch = LaunchConfig.load(path)
+        if launch.options.get("task-overrides-file") is not None:
+            load_mapping(launch.options["task-overrides-file"])
         if "prompt-files" in launch.options:
             validate_prompt_files(json.loads(launch.options["prompt-files"]))
         if "policy-factory" in launch.options:

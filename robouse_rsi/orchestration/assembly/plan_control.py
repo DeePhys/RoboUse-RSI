@@ -1,7 +1,7 @@
 from dataclasses import replace
 from pathlib import Path
 
-from robouse_rsi.config.plan_control import control_tools
+from robouse_rsi.config.orchestration.plan_control import control_tools
 from robouse_rsi.core.decisions import Capability, ToolOutcome
 from robouse_rsi.evaluation.verification.plan import PlanVerifier
 from robouse_rsi.execution.tools.guards import GuardedTools

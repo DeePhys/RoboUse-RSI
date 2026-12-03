@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_X, TABLE_Y, TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_X, TABLE_Y, TABLE_Z
 from robouse_rsi.robotics.perception.multiview.cameras import Camera
 
 #: An outline is trusted to half a pixel: a point counts as inside when it lands this close.

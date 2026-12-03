@@ -6,9 +6,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from robouse_rsi.config.motion_planning import client_config_from_env
-from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
-from robouse_rsi.core.motion import ActionSpec, InfrastructureFailure
+from robouse_rsi.config.execution.policies.roboprobe import client_config_from_env
+from robouse_rsi.config.robotics.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.core.errors import InfrastructureFailure
 from robouse_rsi.integrations.providers import codex_structured
 from robouse_rsi.integrations.providers.tool_codex import (
     CodexAgentClient,
@@ -17,6 +17,7 @@ from robouse_rsi.integrations.providers.tool_codex import (
 )
 from robouse_rsi.methods.robo_probe.policy.eef import EefAgentPolicy
 from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
+from robouse_rsi.robotics.motion.actions import ActionSpec
 from robouse_rsi.runtime.hosts.motion.host import resolve_environment_paths
 
 TOOLS = [

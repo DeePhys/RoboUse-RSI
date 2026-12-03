@@ -4,7 +4,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.services import parse_services
+from robouse_rsi.config.runtime.services import parse_services
 from robouse_rsi.core.recording import recording_scope
 from robouse_rsi.integrations.transport.file_exchange import write_message
 from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry

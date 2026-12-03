@@ -4,7 +4,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.detection import defaults
+from robouse_rsi.config.evaluation.detection import defaults
 from robouse_rsi.utils.image.encoding import thumbnail_url
 
 SYSTEM_PROMPT = defaults()["prompts"]["diagnosis"]

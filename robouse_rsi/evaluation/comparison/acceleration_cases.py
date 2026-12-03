@@ -14,7 +14,8 @@ import sys
 from pathlib import Path
 
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.launch import LaunchConfig
+from robouse_rsi.config.paths import ICL_PRESETS
+from robouse_rsi.config.runtime.launch import LaunchConfig
 from robouse_rsi.utils.paths import PROJECT_ROOT, external_assets
 
 METHODS = (
@@ -229,7 +230,7 @@ def prepare_case(
     options["rollout"] = rollout
 
     if method == "roboicl":
-        harness = source("icl/shared_harness.json")
+        harness = load_mapping(ICL_PRESETS / "shared_harness.json")
         harness.update(
             predict_horizon=machine["action_horizon"],
             execute_horizon=machine["action_horizon"],
@@ -311,7 +312,7 @@ def prepare_case(
                 "command": [
                     machine["policy_python"],
                     "-m",
-                    "robouse_rsi.cli.roboscope_bridge",
+                    "robouse_rsi.cli.entrypoints.roboscope_bridge",
                     "--socket",
                     str(socket_path),
                     "--port",

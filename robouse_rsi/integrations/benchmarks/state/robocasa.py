@@ -6,7 +6,6 @@ Serialized controller state contains data only; restoration resolves live target
 
 from __future__ import annotations
 
-import hashlib
 import json
 import pickle
 import random
@@ -24,6 +23,7 @@ from robouse_rsi.integrations.benchmarks.state.physics import (
 from robouse_rsi.integrations.benchmarks.state.physics import (
     _capture_simulator_snapshot as _capture_physics_snapshot,
 )
+from robouse_rsi.utils.arrays import array_sha256 as _array_sha256
 from robouse_rsi.utils.arrays import copy_arrays as _copy_observation
 
 _UNSNAPSHOTTABLE = object()
@@ -138,17 +138,6 @@ def capture_simulator_snapshot(env: Any) -> SimulatorSnapshot:
         environment_values=environment_values,
         controller_states=tuple(_snapshot_object(target) for target in _controller_objects(env)),
     )
-
-
-def _array_sha256(array: np.ndarray) -> str:
-    value = np.ascontiguousarray(array)
-    digest = hashlib.sha256()
-    digest.update(str(value.dtype).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(json.dumps(value.shape).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(value.tobytes())
-    return digest.hexdigest()
 
 
 def restore_simulator_snapshot(

@@ -1,7 +1,7 @@
 import math
 from copy import deepcopy
 
-from robouse_rsi.config.control.supervision import REPAIR_LIMITS
+from robouse_rsi.config.execution.control.supervision import REPAIR_LIMITS
 from robouse_rsi.core.types import Action, ActionChunk, InterventionEvent
 from robouse_rsi.orchestration.recovery.planning.pipeline import InterventionDecision
 

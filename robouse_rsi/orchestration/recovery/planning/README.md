@@ -28,7 +28,7 @@ Controller faults, motion amplitude, and execution budget checks are still retai
 
 - `ROBOUSE_RSI_INTERVENTION_PROFILE=policy_recovery`: Require repair before returning policy, attempt policy first, then manually close, and lift after closure.
 - `ROBOUSE_RSI_INTERVENTION_PROFILE=automatic_recovery`: Enables RoboTwin's built-in automatic rewriting and repetition failure plan limits; the `plan_revision` in the results saves the original plan, the revised plan, and the rationale.
-- `ROBOUSE_RSI_INTERVENTION_CONFIG=/path/intervention.yaml`: Use a separate YAML/JSON configuration file to define rules, taking precedence over the profile. See `config/intervention.py` for field details.
+- `ROBOUSE_RSI_INTERVENTION_CONFIG=/path/intervention.yaml`: Use a separate YAML/JSON configuration file to define rules, taking precedence over the profile. See `config/orchestration/intervention.py` for field details.
 
 These configurations are loaded during runner initialization; they should be set before starting the experiment and recorded with the used profile.
 

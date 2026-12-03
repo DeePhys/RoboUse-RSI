@@ -2,9 +2,12 @@ import argparse
 import json
 from pathlib import Path
 
-from robouse_rsi.config.benchmark_runtime import simulator_python
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.motion_batch import DEFAULT_MANIFEST, load_manifest
+from robouse_rsi.config.evaluation.roboprobe_batch import (
+    DEFAULT_MANIFEST,
+    load_manifest,
+)
+from robouse_rsi.config.integrations.benchmark_runtime import simulator_python
 
 
 def evaluate(argv=None):

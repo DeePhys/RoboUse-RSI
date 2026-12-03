@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robocasa import (
+from robouse_rsi.config.execution.control.robocasa import (
     _FAULT_STOPS,
     AIM_MAX_BOTTOM_M,
     AIM_MAX_STEPS,
@@ -208,7 +208,6 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
 
             # a graspable thing stands on the support plane, and a third-person
             # view's 12-18 pixel fragment (often floating 16-23 cm up: a shelf lip, a door edge) is noise.
-            # Those closed on nothing or slipped 9 of 10 times; wrist-view blobs with real area held 4 of 4.
             def keep(bs):
                 return [
                     b
@@ -479,9 +478,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
                     # hand-back that raises part-way (policy server 500, render error) keeps the
                     # steps it ran charged. Its limit min(horizon, budget - committed) keeps it
                     # inside the budget, so _raw_step's refusal never fires in here.
-                    # right after a held aim the policy, handed an object, opened the gripper and
-                    # dropped it in 5 of 6 cases. A hand-back right after a held aim (or with "hold": true) keeps the
-                    # gripper shut while the policy moves the arm; "hold": false turns that off.
+                    # Keep the gripper closed after a held aim unless the hand-back explicitly overrides hold.
                     hold = raw.get("hold")
                     if hold is None:
                         hold = any(

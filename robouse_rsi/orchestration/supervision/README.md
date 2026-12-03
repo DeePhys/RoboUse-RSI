@@ -52,7 +52,7 @@ The experiment configuration snapshot of RoboDojo includes `supervision_backend:
 | Environment Lifecycle, Actions, and Observations | `runtime/hosts/` combined with `integrations/benchmarks/` |
 | Historical camera frames, action telemetry, and montage | `context/assembly/telemetry.py`, `utils/image/montage.py`, `cli/commands/tools.py` |
 | Risk scoring, telemetry rules, and model anomaly handling | `evaluation/detection/screener.py` and `evaluation/runners/screening.py` are responsible for file I/O and GPU lease management. |
-| VLM Decision, Planning, and Contextual Continuation | `integrations/providers/` and `config/prompts/` are orchestrated by the driver. |
+| VLM Decision, Planning, and Contextual Continuation | The driver sends the [review prompts](prompts/) through the configured [provider](../../integrations/providers/). |
 | Action Capabilities and Parameter Validation | `execution.tools.ModelAPI`; native execution in `integrations/benchmarks/control/` |
 | Experience retrieval, demonstration, and repair records | `context/selection/`; user data in `data/memory/` |
 | Example build, pending review draft | `context/memory/ingestion/`, `context/memory/storage/` |

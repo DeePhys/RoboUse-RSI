@@ -37,7 +37,7 @@ def worker(argv=None):
     add_policy_worker_arguments(parser)
     args = parser.parse_args(argv)
     if args.check:
-        from robouse_rsi.config.pyrualean import PyRUALeanConfig
+        from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
         from robouse_rsi.runtime.validation.code_policy import check_dependencies
 
         PyRUALeanConfig.load(args.config)

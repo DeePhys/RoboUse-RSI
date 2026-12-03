@@ -16,7 +16,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robocasa import (
+from robouse_rsi.config.execution.control.robocasa import (
     ANCHOR_TOL_M,
     MAIN_CAMERA,
     MAX_RESETS,

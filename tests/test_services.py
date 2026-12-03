@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.services import parse_services
+from robouse_rsi.config.runtime.services import parse_services
 from robouse_rsi.context.assembly.strategies import ICLContextStrategy
 from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.core.services import BaseAdapter
@@ -20,14 +20,9 @@ from robouse_rsi.core.types import (
 )
 from robouse_rsi.integrations.models.http import LocalPi05Adapter
 from robouse_rsi.integrations.providers.judge_contracts import SessionInput
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.runtime.runners.episode import EpisodeRunner
-from robouse_rsi.runtime.services import (
-    AdapterRegistry,
-    RoleBinding,
-    ServiceRuntime,
-    ServiceSpec,
-    builtin_registry,
-)
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec, builtin_registry
 from robouse_rsi.runtime.services.assembly import build_services
 from robouse_rsi.runtime.services.objects import EnvironmentAdapter, ObjectAdapter
 from robouse_rsi.runtime.services.roles import ServiceMonitor

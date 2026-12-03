@@ -8,7 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from robouse_rsi.config.policies import definition
+from robouse_rsi.config.integrations.policies import definition
 from robouse_rsi.core.services import BaseAdapter, ServiceSpec
 from robouse_rsi.integrations.configuration import endpoint, settings
 from robouse_rsi.integrations.models.preflight import preflight_model

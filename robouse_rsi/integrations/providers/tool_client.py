@@ -13,7 +13,7 @@ import uuid
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
-from robouse_rsi.config.motion_planning import (
+from robouse_rsi.config.execution.policies.roboprobe import (
     _DEFAULT_API_STYLE,
     _DEFAULT_HARD_TIMEOUT_S,
     _DEFAULT_KEY_ENV,
@@ -26,7 +26,7 @@ from robouse_rsi.config.motion_planning import (
     api_key_pool,
     client_config_from_env,
 )
-from robouse_rsi.core.motion import CapabilityFailure, InfrastructureFailure
+from robouse_rsi.core.errors import CapabilityFailure, InfrastructureFailure
 from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.integrations.providers.tool_responses import (
     ReasoningReplayStore,
@@ -454,7 +454,7 @@ class AzureAgentClient:
         worker_env[self.api_key_env] = self.api_key
         record_evidence("llm", "request.submitted", body=request)
         process = subprocess.Popen(
-            [sys.executable, "-m", "robouse_rsi.cli.tool_worker"],
+            [sys.executable, "-m", "robouse_rsi.cli.entrypoints.tool_worker"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

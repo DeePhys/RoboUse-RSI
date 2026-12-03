@@ -5,8 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from robouse_rsi.config.icl_tasks import load_adaptive_horizons
-from robouse_rsi.config.reference_setting import load_reference_setting
+from robouse_rsi.config.execution.policies.icl_protocol import load_adaptive_horizons
+from robouse_rsi.integrations.benchmarks.references.robodojo.reference_setting import (
+    load_reference_setting,
+)
 
 
 class ReferenceSettingTest(unittest.TestCase):
@@ -133,3 +135,47 @@ class ReferenceSettingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_robodojo_task_descriptions_and_roboicl_overrides():
+    from robouse_rsi.config.execution.policies.icl_protocol import load_task
+    from robouse_rsi.integrations.benchmarks.robodojo import task_catalog
+
+    for task in task_catalog.task_names():
+        document = task_catalog.load_task(task)
+        assert set(document) == {"official_task_documentation"}
+        assert (
+            load_task(task)["official_task_documentation"]
+            == document["official_task_documentation"]
+        )
+
+    assert load_task("insert_key")["harness_overrides"]["max_rotation_rad"] == 0.16
+    assert load_task("sweep_blocks")["reference_instruction_aliases"]["random"]
+
+
+def test_packaged_and_local_roboicl_paths_work_outside_checkout(tmp_path, monkeypatch):
+    from robouse_rsi.config.execution.policies.action_dialogue import load_config
+    from robouse_rsi.config.execution.policies.icl_protocol import load_profile
+    from robouse_rsi.config.paths import CODE, ICL_PRESETS
+    from robouse_rsi.config.runtime.icl_batch import ICLBatchConfig
+    from robouse_rsi.runtime.launch.icl_batch import run_batch
+
+    monkeypatch.chdir(tmp_path)
+    profile = Path("protocols/zero_shot_b25.json")
+    reference = Path("references/one_shot_j12_b12.json")
+    root = ICL_PRESETS.relative_to(CODE)
+    assert load_profile(root / profile) == load_profile(ICL_PRESETS / profile)
+    assert load_config(root / "shared_harness.json") == load_config(
+        ICL_PRESETS / "shared_harness.json"
+    )
+    assert load_reference_setting(root / reference) == load_reference_setting(reference)
+    assert run_batch(ICLBatchConfig(), template=root / profile, dry_run=True) == run_batch(
+        ICLBatchConfig(), dry_run=True
+    )
+
+    local = profile
+    local.parent.mkdir(parents=True)
+    custom = json.loads((ICL_PRESETS / profile).read_text())
+    custom["id"] = "custom-protocol"
+    local.write_text(json.dumps(custom))
+    assert load_profile(local)["id"] == "custom-protocol"

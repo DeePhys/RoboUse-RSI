@@ -47,7 +47,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
-from robouse_rsi.config.robots.robodojo_x5 import TCP_OFFSET
+from robouse_rsi.config.robotics.robodojo_x5 import TCP_OFFSET
 from robouse_rsi.execution.code.primitives.adapters import RobotAdapter
 from robouse_rsi.execution.code.primitives.robot import RobotBase
 

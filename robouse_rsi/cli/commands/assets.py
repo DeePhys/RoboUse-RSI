@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_defaults
+from robouse_rsi.config.runtime.cli_defaults import command_defaults
 
 
 def build_models_parser():

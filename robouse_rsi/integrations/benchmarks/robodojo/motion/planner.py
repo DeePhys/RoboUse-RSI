@@ -4,7 +4,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from robouse_rsi.core.motion import InfrastructureFailure
+from robouse_rsi.core.errors import InfrastructureFailure
 
 
 def _planner(task_env: Any):

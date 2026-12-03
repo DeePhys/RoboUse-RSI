@@ -116,7 +116,7 @@ def test_c21_unknown_executor_fails_before_creating_output(tmp_path):
 
 
 def test_c22_current_limit_post_freeze_sampler_is_not_a_supported_stage():
-    from robouse_rsi.config.campaign import validate_campaign
+    from robouse_rsi.config.orchestration.campaign import validate_campaign
 
     config = campaign_config()
     config["stages"][0]["sampler"] = {"after_freeze": True, "count": 2}

@@ -5,7 +5,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robocasa import (
+from robouse_rsi.config.execution.control.robocasa import (
     ANCHOR_TOL_M,
     BASE_MAX_CMD,
     BASE_MAX_STEPS,
@@ -211,17 +211,6 @@ class RoboCasaMotionMixin:
         # not sim.data.site_xpos -- the latter is internal simulator state. The two are numerically equivalent.
         # The per-action translation limit is MAX_STEP_M, with one exception: when the target lies within ANCHOR_TOL_M
         # of "a point the end effector visited this episode", it is lifted to RECALL_MAX_M.
-        #
-        # Why the exception: human review kept pointing at the same thing -- what needs fixing is the moment of the "first miss":
-        # reach a bit lower, shift a bit left. But after an empty grasp the policy pulls the hand back 30-40 cm,
-        # and a 5 cm per-step limit times 8 actions does not cover half that distance, so every intervention was spent on the long
-        # trip and never reached the spot to fix. In round two, 12 of 15 interventions used the full budget and were still 10+ cm short.
-        #
-        # Why not a "return to last landing point" primitive: the coordinates at the empty grasp were themselves wrong,
-        # so returning exactly to that wrong point is pointless; the path back should also be chosen by the model (pressing down from
-        # above-side rather than sliding along the counter, which knocks over the neighboring container). So what is lifted is the allowance, not an action:
-        # target point, approach direction and number of steps are all written by the model.
-        # Anchors can only be places the arm actually reached, so this retraces the path rather than teleporting.
         target = np.asarray(xyz, dtype=np.float64).reshape(3)
         cur = np.asarray(self._obs_value("robot0_eef_pos"), dtype=np.float64)
         delta = target - cur

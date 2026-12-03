@@ -99,12 +99,10 @@ import math
 import os
 import random
 import socket
-import struct
 import subprocess
 import sys
 import threading
 import time
-import zlib
 from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
@@ -114,6 +112,8 @@ import numpy as np
 
 from robouse_rsi.integrations.models.robotwin_observation import build_policy_request
 from robouse_rsi.integrations.transport.http_rpc import MainThreadServeMixin, RpcFacade
+from robouse_rsi.runtime.launch.ports import pick_port
+from robouse_rsi.utils.image.png import write_png_scanlines
 
 DEFAULT_PORT = 8480  # 8410 RoboCasa, 8460 RoboDojo; keep the families apart
 DEFAULT_TASK_CONFIG = "demo_randomized"
@@ -233,21 +233,8 @@ def _write_png(path: Path, image: np.ndarray) -> None:
         raw.append(0)
         raw.extend(row.tobytes())
 
-    def chunk(tag: bytes, data: bytes) -> bytes:
-        return (
-            struct.pack(">I", len(data))
-            + tag
-            + data
-            + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-        )
-
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(bytes(raw), 6))
-        + chunk(b"IEND", b"")
-    )
+    write_png_scanlines(path, width, height, raw)
 
 
 def _resize_nearest(image: np.ndarray, size: int) -> np.ndarray:
@@ -1738,23 +1725,6 @@ class RobotwinEnvService(
 
 
 #  CLI
-
-
-def _port_is_free(host: str, port: int) -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            probe.bind((host, port))
-        except OSError:
-            return False
-    return True
-
-
-def pick_port(host: str, port: int, tries: int = 16) -> int:
-    for candidate in range(int(port), int(port) + int(tries)):
-        if _port_is_free(host, candidate):
-            return candidate
-    raise RuntimeError(f"no free port in [{port}, {port + tries})")
 
 
 def run_from_options(args):

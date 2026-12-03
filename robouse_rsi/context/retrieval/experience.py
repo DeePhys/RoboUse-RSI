@@ -1,7 +1,7 @@
 import re
 from copy import deepcopy
 
-from robouse_rsi.config.memory import defaults
+from robouse_rsi.config.context.memory import defaults
 from robouse_rsi.context.memory.definition.protocol import UnsupportedMemoryFormat
 from robouse_rsi.context.memory.definition.query import MemoryMatch, RetrievalResult
 

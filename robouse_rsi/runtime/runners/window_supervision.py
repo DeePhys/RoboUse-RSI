@@ -21,15 +21,8 @@ from robouse_rsi.config.context import (
     review_templates,
 )
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.recording import validate_recording
-from robouse_rsi.config.services import parse_services
-from robouse_rsi.config.window_supervision import (
-    build_criteria,
-    build_recovery,
-    example_loader,
-    reviewer_config_path,
-    validate_extensions,
-)
+from robouse_rsi.config.runtime.recording import validate_recording
+from robouse_rsi.config.runtime.services import parse_services
 from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.context.selection.reviews import review_history
 from robouse_rsi.core.types import (
@@ -50,6 +43,12 @@ from robouse_rsi.orchestration.recovery.planning.pipeline import (
 from robouse_rsi.orchestration.recovery.planning.window_review import validate_judgment
 from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.orchestration.rules import ConsecutiveRisk
+from robouse_rsi.orchestration.supervision.assembly import (
+    build_criteria,
+    build_recovery,
+    example_loader,
+    validate_extensions,
+)
 from robouse_rsi.orchestration.supervision.context import review_payload
 from robouse_rsi.runtime.recording import ExperimentRecorder
 from robouse_rsi.runtime.services import (
@@ -613,7 +612,7 @@ def run_episode(
             "judge": RoleBinding("vlm", ("generate",), {"effort": "xhigh"}),
         }
     else:
-        reviewer_config = reviewer_config_path(reviewer_config)
+        reviewer_config = Path(reviewer_config).expanduser().resolve()
         config = load_mapping(reviewer_config)
         services, bindings = parse_services(config["services"], config["bindings"])
         method_spec = config.get("method")

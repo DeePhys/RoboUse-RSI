@@ -1,6 +1,6 @@
 # Model adapters
 
-`loading.load_model()` loads the native model asynchronously from `config/policies.py`, and checks compatibility with declared benchmarks. The lifecycle contract is defined in `integrations/models/policy.py`, including methods `reset`, `update_obs`, `get_action`, and `close`.
+`loading.load_model()` loads the native model asynchronously from `config/integrations/policies.py`, and checks compatibility with declared benchmarks. The lifecycle contract is defined in `integrations/models/policy.py`, including methods `reset`, `update_obs`, `get_action`, and `close`.
 
 Pi0.5, OpenWAM, and RoboTwin models are placed in this directory; files such as `observation.py` are converted to the required input format; `service.py` and `http.py` handle process or remote policy connections; `servers/` provides protocol server endpoints.
 
@@ -18,7 +18,7 @@ Model compatibility does not imply that any checkpoint can be executed for the t
 | `pi05` | RoboCasa | `pi05.py` |
 | `robotwin_pi05` | RoboTwin | `robotwin_pi05.py` |
 
-The username and action format are defined by [config/policies.py](../../config/policies.py). The `icl` is marked as a workflow in the same deployment directory, assembled by `runtime.launch.policy.load_policy()`, and cannot be passed to `load_model()` which only accepts native models.
+The username and action format are defined by [config/integrations/policies.py](../../config/integrations/policies.py). The `icl` is marked as a workflow in the same deployment directory, assembled by `runtime.launch.policy.load_policy()`, and cannot be passed to `load_model()` which only accepts native models.
 
 Preview the configuration from the project root directory without loading the model:
 
@@ -28,4 +28,4 @@ python -m robouse_rsi serve policy --config "$ROBOUSE_RSI_ASSETS/robouse_rsi/con
 
 Modify the model configuration to specify the weight path and device before actual execution, and use the interpreter pre-installed with the model dependencies. See [Environment Installation](../../../environment/README.md) and [Configuration Startup](../../recipes/launch/README.md).
 
-Reference RLinf/OpenPI and SAM3 are loaded separately in isolated processes. Fixed versions, no-agent downloads, and JAX checkpoint conversion are described in [Native Tool Session Guide](../../../docs/native-tool-setup.md).
+Reference RLinf/OpenPI and SAM3 are loaded separately in isolated processes. Fixed versions, no-agent downloads, and JAX checkpoint conversion are described in [Native Tool Session Guide](../../../docs/experiments/native-tool-setup.md).

@@ -36,6 +36,7 @@ The following components are installed separately from the RoboUse-RSI wheel. Re
 | Isaac Lab / Isaac Sim | Isaac Lab uses BSD-3-Clause, with Apache-2.0 for the mimic component. NVIDIA’s proprietary terms apply to Isaac Sim. |
 | LeRobot, LLaMA-Factory, Transformers, MuJoCo, SAPIEN | At the revisions checked, SAPIEN uses MIT and the others use Apache-2.0. Transitive dependencies and binaries retain their own notices. |
 | Qwen, Pi0.5 weights, RPent memory, tokenizers, task packages | Check the terms for each asset. The inventory records gaps in the license information for the pinned RPent memory dataset, LIBERO Pi0.5 weights, and PaliGemma tokenizer. |
-| RoboScope-Kit, user-supplied models, remote services | The inventory has no license text for the pinned RoboScope-Kit release. For user-supplied models and APIs, consult the terms for the selected checkpoint, base model, or service. |
+| RoboScope Kit | The `roboscope-kit==0.8.0b33` wheel includes the Apache-2.0 license. |
+| User-supplied models and remote services | Consult the terms for the selected checkpoint, base model, or service. |
 
 This inventory covers registered integrations and download sources. When changing versions or redistributing external runtimes, also check the notices for transitive dependencies and binaries. Rights to redistribute or distill data exported in ShareGPT or LeRobot format depend on the terms for the original data, model, and service.

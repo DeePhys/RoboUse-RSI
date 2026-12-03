@@ -1,4 +1,4 @@
-from robouse_rsi.config.memory_selection import selector_spec
+from robouse_rsi.config.context.selection import selector_spec
 from robouse_rsi.context.selection.trajectory import FullTrajectoryView
 from robouse_rsi.utils.plugins import load_factory
 

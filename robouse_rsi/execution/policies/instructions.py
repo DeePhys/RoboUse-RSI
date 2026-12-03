@@ -1,5 +1,5 @@
 # Adapted from RoboICL (MIT); see licenses/RoboICL-MIT.txt.
-from robouse_rsi.config.robots.robodojo_observation import DUAL_ARM_CONTROL_NOTES
+from robouse_rsi.config.robotics.robodojo_observation import DUAL_ARM_CONTROL_NOTES
 
 
 def action_tensor_instructions(config):

@@ -1,4 +1,4 @@
-from robouse_rsi.config.delegation import validate_delegates as validate_delegates
+from robouse_rsi.config.orchestration.delegation import validate_delegates as validate_delegates
 from robouse_rsi.core.decisions import Capability
 
 

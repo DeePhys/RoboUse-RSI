@@ -13,8 +13,9 @@ from robouse_rsi.core.ports import Environment
 from robouse_rsi.core.types import Action, ActionChunk, Observation
 from robouse_rsi.execution.actions.capabilities import RobotCapabilities
 from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.runtime.runners.episode import EpisodeRunner
-from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.runtime.services.objects import EnvironmentAdapter, ObjectAdapter
 
 SECRET = "private-native-evidence"

@@ -505,7 +505,7 @@ def test_http_lists_shared_robot_videos_without_copying_them(server, recording, 
 
 
 def test_shell_progress_reaches_http_before_session_finishes(server, recording, tmp_path):
-    from robouse_rsi.config.hexashell import HexaShellConfig
+    from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
     from robouse_rsi.integrations.providers.codex_shell import CodexShellSession
 
     episode = recording.episode()

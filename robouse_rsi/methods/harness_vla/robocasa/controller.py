@@ -9,9 +9,6 @@ REFERENCE_RULES = {
     "stop_rule": "- Stop when state.success == True. Call finish(status='success', ...).\n"
     "- If genuinely stuck after honest exploration, call finish(status='stuck', ...).",
     "finish_tool": "- finish(status, summary): Signal task completion.",
-    "policy_window": "Omit max_chunks. Ordinary RoboCasa defaults to 70; Target50 exports\n"
-    "   maximum chunk count=40 to lock its protocol. Do NOT pass settle_patience\n"
-    "   (default 999 disables settle detection).",
     "finish_workflow": "6. FINISH: When state.success == true, call finish(status='success').\n"
     "7. If stuck, call finish(status='stuck', summary='...').",
     "audit_rule": "- Save artifacts BEFORE calling finish. Stop immediately after writing the audit; "
@@ -24,8 +21,6 @@ ACTION_LIMIT_RULES = {
     "stop_rule": "- The environment ends the episode automatically. If stuck, inspect the "
     "observations and try another grounded action.",
     "finish_tool": "",
-    "policy_window": "Each delegation executes up to {chunks} OpenWAM chunks of {window} steps each. After each chunk, check grasp contact and use fresh observations for the next prediction. The planner regains control after the delegation, "
-    "clipped at environment termination.",
     "finish_workflow": "6. Reassess after each action window and continue until the environment "
     "terminates.",
     "audit_rule": "- Write the audit as needed while the environment is active.",
@@ -37,14 +32,15 @@ def build_runner(session, tools, ep, *, max_decisions=100):
     registry = tools.registry()
     bounded_by_actions = world.action_limit is not None
     rules = dict(ACTION_LIMIT_RULES if bounded_by_actions else REFERENCE_RULES)
-    if bounded_by_actions:
-        rules["policy_window"] = rules["policy_window"].format(
-            window=tools.policy_window, chunks=tools.policy_max_chunks
-        )
     prompt = (
         (Path(__file__).resolve().parents[1] / "prompts/robocasa_target50.md")
         .read_text()
-        .format(memory_files="\n".join(tools.memory), **rules)
+        .format(
+            memory_files="\n".join(tools.memory),
+            policy_max_chunks=tools.policy_max_chunks,
+            policy_window=tools.policy_window,
+            **rules,
+        )
     )
     prompt += f"\nTask: {world.sim.task_name} / {world.sim.split}. Seed: {world.sim.seed}. Audit filename: {tools.audit_name}."
     schema = {

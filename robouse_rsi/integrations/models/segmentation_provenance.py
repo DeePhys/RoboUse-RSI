@@ -1,7 +1,8 @@
-import hashlib
 import json
 import platform
 from importlib.metadata import PackageNotFoundError, distribution
+
+from robouse_rsi.utils.hashing import file_sha256
 
 
 def dependency_record(checkpoint=None):
@@ -31,13 +32,9 @@ def dependency_record(checkpoint=None):
             )
     record = {"python": platform.python_version(), "packages": packages, "sam3_checkpoint": None}
     if checkpoint is not None:
-        digest = hashlib.sha256()
-        with checkpoint.open("rb") as stream:
-            for block in iter(lambda: stream.read(1024 * 1024), b""):
-                digest.update(block)
         record["sam3_checkpoint"] = {
             "path": str(checkpoint),
             "bytes": checkpoint.stat().st_size,
-            "sha256": digest.hexdigest(),
+            "sha256": file_sha256(checkpoint),
         }
     return record

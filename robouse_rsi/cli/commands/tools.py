@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_default, command_defaults
+from robouse_rsi.config.runtime.cli_defaults import command_default, command_defaults
 
 _HARNESS_RPC_WITHOUT_ARGUMENTS = {
     "reset": "reset_to_failure",

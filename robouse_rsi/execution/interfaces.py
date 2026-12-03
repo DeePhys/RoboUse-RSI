@@ -1,17 +1,4 @@
-from collections.abc import Callable
 from typing import Protocol, TypeVar
-
-from robouse_rsi.core.decisions import Capability, ToolCall, ToolExecutionContext, ToolOutcome
-
-ToolHandler = Callable[[dict, ToolExecutionContext], ToolOutcome]
-
-
-class ToolAccess(Protocol):
-    """Expose callable tool signatures and resolve a requested call to its validated handler."""
-
-    def specifications(self) -> tuple[Capability, ...]: ...
-    def resolve(self, call: ToolCall) -> tuple[Capability, ToolHandler]: ...
-
 
 Proposal = TypeVar("Proposal")
 

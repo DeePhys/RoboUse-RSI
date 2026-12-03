@@ -40,7 +40,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from robouse_rsi.config.memory import bank_root
+from robouse_rsi.config.context.memory import bank_root
 from robouse_rsi.context.memory.definition import schema
 from robouse_rsi.context.memory.definition.schema import SchemaError
 

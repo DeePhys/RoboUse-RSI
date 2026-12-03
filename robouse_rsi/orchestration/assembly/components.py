@@ -2,10 +2,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from robouse_rsi.context.interfaces import ContextBuilder, InteractionMemory
+from robouse_rsi.core.decisions import Agent, ToolAccess
+from robouse_rsi.core.ports import ContextBuilder, InteractionMemory
 from robouse_rsi.core.types import Observation
-from robouse_rsi.execution.interfaces import ToolAccess
-from robouse_rsi.orchestration.interfaces import Agent, Workflow
+from robouse_rsi.core.workflows import Workflow
 
 
 @dataclass

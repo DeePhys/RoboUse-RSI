@@ -2,9 +2,9 @@ import os
 import sys
 from pathlib import Path
 
-from robouse_rsi.config.benchmark_runtime import validate_runtime
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.experiment import experiment_identity
+from robouse_rsi.config.evaluation.experiment import experiment_identity
+from robouse_rsi.config.integrations.benchmark_runtime import validate_runtime
 from robouse_rsi.integrations.benchmarks.robodojo.steppable import Environment, create_native
 from robouse_rsi.runtime.artifacts import ArtifactStore
 from robouse_rsi.runtime.hosts.kit_args import isolated_kit_arguments

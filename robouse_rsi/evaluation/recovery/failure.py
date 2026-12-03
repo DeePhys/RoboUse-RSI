@@ -48,21 +48,13 @@ class FailureState:
     detail: dict[str, Any]
 
 
-# Chunking parameters per policy family. Cosmos Policy is 32/16 (RethinkEvalConfig defaults);
-# pi0.5 is 50/25, taken from rpc/run_remote_robocasa_policy_n1.py's
-# ``--chunk-size 50 --n-action-steps 25`` (the pi05 server log reports
-# ``chunk_size=50 n_action_steps=25 action_dim=12``).
-# ``decision_horizon`` must equal ``num_open_loop_steps`` or validate_config fails
-# (this module does not call validate_config, but keep them consistent for other callers).
+# Runner validation requires decision_horizon to equal num_open_loop_steps.
 POLICY_FAMILY_CHUNKING: dict[str, dict[str, int]] = {
     "cosmos": {"chunk_size": 32, "num_open_loop_steps": 16, "decision_horizon": 16},
     "pi05": {"chunk_size": 50, "num_open_loop_steps": 25, "decision_horizon": 25},
 }
 POLICY_FAMILY_ACTION_DIM: dict[str, int] = {"cosmos": 7, "pi05": 12}
-# best-of-K width. The pi05 server has no value head (values are always 0.0), so K>1 only
-# wastes compute. Both models' published baselines use a single candidate; control runs must
-# match that, otherwise best-of-K makes our measured policy level incomparable with the
-# published numbers. Override via environment variable; default 1.
+# The pi0.5 server has no value head to rank multiple candidates.
 POLICY_FAMILY_NUM_CANDIDATES: dict[str, int] = {
     "cosmos": int(os.environ.get("COSMOS_NUM_CANDIDATES", "1")),
     "pi05": 1,

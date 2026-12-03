@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import hashlib
-import json
 import random
 from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
+
+from robouse_rsi.utils.arrays import array_sha256
 
 
 @dataclass(frozen=True)
@@ -19,14 +19,7 @@ class SimulatorSnapshot:
 
 
 def _array_sha256(value: np.ndarray) -> str:
-    array = np.ascontiguousarray(value)
-    digest = hashlib.sha256()
-    digest.update(str(array.dtype).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(json.dumps(array.shape).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(array.tobytes())
-    return digest.hexdigest()
+    return array_sha256(value)
 
 
 def _capture_simulator_snapshot(env: Any) -> SimulatorSnapshot:

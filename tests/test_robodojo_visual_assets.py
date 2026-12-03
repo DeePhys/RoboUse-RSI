@@ -71,7 +71,7 @@ def test_color_only_visual_needs_no_material_file(tmp_path):
 
 
 def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
-    from robouse_rsi.config.paths import ICL_CONFIG_DIR
+    from robouse_rsi.integrations.benchmarks.robodojo import ASSET_LOCK
     from robouse_rsi.runtime.launch.icl import asset_preflight
 
     layout = tmp_path / "Assets/Eval_Layout/RoboDojo/arx_x5/0/fold_clothes_0.json"
@@ -88,7 +88,7 @@ def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         }
 
-    lock = json.loads((ICL_CONFIG_DIR / "data.lock.json").read_text())["assets"]
+    lock = json.loads(ASSET_LOCK.read_text())
     manifest = {
         "repo_id": lock["repo_id"],
         "revision": lock["revision"],

@@ -2,7 +2,7 @@ from collections.abc import Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
 SCHEMA_VERSION = "1.0"
 CATEGORIES = frozenset({"llm", "policy", "benchmark", "runtime"})
@@ -35,10 +35,6 @@ class ExperimentEvent:
     links: Mapping[str, Any] = field(default_factory=dict)
     data: Mapping[str, Any] = field(default_factory=dict)
     schema_version: str = SCHEMA_VERSION
-
-
-class EvidenceSink(Protocol):
-    def event(self, category, event, **values): ...
 
 
 _sink = ContextVar("robouse_rsi_evidence_sink", default=None)

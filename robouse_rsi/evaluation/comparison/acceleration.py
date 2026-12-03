@@ -281,7 +281,7 @@ def _policy(config, directory, stop):
     command = [
         config["machine"]["policy_python"],
         "-m",
-        "robouse_rsi.cli.roboscope_policy",
+        "robouse_rsi.cli.entrypoints.roboscope_policy",
         "--config",
         str(path),
         "--socket",

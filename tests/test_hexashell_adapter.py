@@ -5,7 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from robouse_rsi.config.task_packs import pack_root
+from robouse_rsi.config.integrations.task_packs import pack_root
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -14,7 +14,7 @@ AVAILABLE = (HEXASHELL / "interface/INTERFACE.md").is_file() and all(
     importlib.util.find_spec(name) is not None for name in ("numpy", "transforms3d", "cv2", "PIL")
 )
 if AVAILABLE:
-    from robouse_rsi.config.shell_profiles import activate
+    from robouse_rsi.config.execution.policies.shell_profiles import activate
 
     activate(HEXASHELL)
     import numpy as np

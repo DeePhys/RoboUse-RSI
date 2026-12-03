@@ -12,8 +12,9 @@ import pytest
 from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.core.services import RoleBinding, ServiceSpec
 from robouse_rsi.evaluation.records.experiments import events, resolve_artifact
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.runtime.recording import ExperimentRecorder
-from robouse_rsi.runtime.services import AdapterRegistry, ServiceRuntime
+from robouse_rsi.runtime.services import ServiceRuntime
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 
 

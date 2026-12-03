@@ -2,8 +2,8 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from robouse_rsi.config.agent import validate_config
 from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.orchestration.agent import validate_config
 from robouse_rsi.orchestration.assembly.agent import assemble, validate_workflow_capabilities
 from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.runtime.recording import ExperimentRecorder

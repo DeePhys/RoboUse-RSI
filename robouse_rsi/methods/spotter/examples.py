@@ -2,7 +2,7 @@ import re
 from copy import deepcopy
 from pathlib import Path
 
-from robouse_rsi.config.memory import defaults
+from robouse_rsi.config.context.memory import defaults
 from robouse_rsi.context.memory.definition.protocol import UnsupportedMemoryFormat
 from robouse_rsi.context.memory.ingestion.examples import load_examples, resolve_example_images
 

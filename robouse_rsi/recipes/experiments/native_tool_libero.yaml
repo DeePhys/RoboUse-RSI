@@ -118,7 +118,7 @@ agent:
       required:
       - status
       - summary
-    instructions_file: robouse_rsi/config/prompts/libero_hybrid_evaluation.md
+    instructions_file: robouse_rsi/orchestration/agents/prompts/libero_hybrid_evaluation.md
   kind: native_tools
 policies:
   pi05:

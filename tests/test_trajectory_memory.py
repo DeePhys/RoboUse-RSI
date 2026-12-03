@@ -101,7 +101,7 @@ def interaction(start, end):
 
 
 def test_pipeline_context_partial_execution_and_rejection_tail():
-    config = PipelineConfig.load(ROOT / "robouse_rsi/config/profiles/icl_zero_shot.json")
+    config = PipelineConfig.load(ROOT / "robouse_rsi/recipes/pipelines/icl_zero_shot.json")
     memory = build_memory(config, maximum=200)
     assert isinstance(memory, InteractionMemory)
     assert isinstance(memory.live.output, AnchoredTrajectoryView)

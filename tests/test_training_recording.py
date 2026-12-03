@@ -274,7 +274,7 @@ def test_live_cursor_reloads_when_journal_becomes_training_data(tmp_path):
 
 
 def test_dual_default_preserves_json_attachments_and_one_ui_event_stream(tmp_path):
-    from robouse_rsi.config.recording import validate_recording
+    from robouse_rsi.config.runtime.recording import validate_recording
     from robouse_rsi.evaluation.records.experiments import resolve_artifact
     from robouse_rsi.evaluation.records.interaction_records import interaction_paths
 

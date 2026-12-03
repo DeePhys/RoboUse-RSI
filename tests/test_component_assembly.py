@@ -101,8 +101,8 @@ def test_copied_python_recipe_runs_with_local_prompt_and_context(tmp_path, monke
     from external_assets import asset_file
 
     import robouse_rsi.methods
-    from robouse_rsi.config.agent import validate_config
     from robouse_rsi.config.method import prepare_method
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.orchestration.assembly.agent import assemble
 
     directory = tmp_path / "assembly_fixture"

@@ -37,7 +37,7 @@ import numpy as np
 
 import robouse_rsi.robotics.motion.x5_kinematics as kin
 import robouse_rsi.robotics.perception.rgb_geometry as sight
-from robouse_rsi.config.robots.robodojo_x5 import (
+from robouse_rsi.config.robotics.robodojo_x5 import (
     FINGER_CLOSED_M,
     FINGER_FROM_M,
     FINGER_RADIUS_M,
@@ -60,12 +60,10 @@ GRIP_STILL = 0.004
 GRIP_MAX_ACTIONS = 10
 #: Largest joint change commanded in one action of a joint-space swing (radians).
 JOINT_STEP_RAD = 0.15
-#: A pose the IK misses by no more than this is taken (the closest one), with a note: in the
-#: first sweep 11 of 17 refused targets were within 2 cm and 7 degrees of a reachable pose.
+#: Tolerances for accepting the closest reachable pose.
 NEAR_M = 0.02
 NEAR_DEG = 8.0
-#: ``home`` first lifts a grasp point lower than this straight up (by up to HOME_LIFT_M) so the
-#: swing back does not sweep across the table: one swing knocked a placed board off.
+#: Lift a low grasp point before swinging home to clear the table.
 HOME_LIFT_BELOW = 1.0
 HOME_LIFT_M = 0.06
 #: ``locate`` measures a footprint on a grid this fine (metres), one point per occupied cell:
@@ -117,24 +115,15 @@ OFF_TABLE_M = 0.02
 #: (RIM_PX wide) lies on the robot's outline.
 HIDDEN_RIM_SHARE = 0.15
 RIM_PX = 3
-#: Two cameras whose masks fit the measured solid less well than this (F1) agree only roughly:
-#: over 260 objects the height was then off by 7 mm at the median and 35 mm at the worst tenth,
-#: against 3 and 15 above it.
+#: Minimum mask F1 for a reliable two-camera measurement.
 ROUGH_MATCH = 0.9
 PROBE_REACH_PX = 2.5
 PROBE_TABLE_SHARE = 0.25
 #: ``move_pose`` may take the half-turned pose (fingers swapped) only with a gripper this open.
 OPEN_FOR_HALF_TURN = 0.9
-#: A gripper closed on nothing reads an opening of 0.0 (448 closes in the sweeps read under
-#: 0.0025 and six more under 0.01); after a close, an opening above this means the fingers
-#: stopped on something.  It was 0.05 once: a coin, a key or a mug's handle stops them between
-#: 0.01 and 0.05, and 47 such closes were reported as holding nothing.
+#: After closure, a residual opening above this fraction indicates contact.
 HOLD_MIN_OPENING = 0.01
-#: The width of what is held at a measured opening, metres: GRIP_ZERO_M + GRIP_SPAN_M x
-#: opening.  Fitted in the simulator to cubes of 3.0 and 3.5 cm held across two faces
-#: (openings 0.254 and 0.300) and across the diagonal (0.368 and 0.433) and to an 8 cm bottle
-#: (0.711): all five within 0.5 mm.  The fingers' travel in the URDF, 0.088 m, is not the
-#: span: with it a 3.5 cm cube read 2.6 cm.
+#: Estimated grasp width in metres equals GRIP_ZERO_M + GRIP_SPAN_M times the measured opening.
 GRIP_ZERO_M = 0.0023
 GRIP_SPAN_M = 0.1091
 
@@ -402,9 +391,7 @@ def move_pose(
     start = _tcp(arm, q)
     target, want = _target(arm, q, xyz, pitch, yaw, roll)
     flipped, _ = _target(arm, q, xyz, want[0], want[1], want[2] + 180.0)
-    # The fingers are interchangeable only while they hold nothing: with an object in the hand
-    # the half-turned pose turns the object (172 of 3373 moves made holding something arrived
-    # turned 180 degrees: pours tipped the wrong way, a laptop stood up upside down).
+    # A half-turn while holding an object would rotate it along with the fingers.
     empty = gripper_opening(state, arm) >= OPEN_FOR_HALF_TURN and grip != 0.0
     options = []
     first_why: str | None = None

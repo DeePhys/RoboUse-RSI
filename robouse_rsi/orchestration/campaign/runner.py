@@ -4,7 +4,7 @@ from importlib.metadata import entry_points
 from pathlib import Path
 from threading import Event
 
-from robouse_rsi.config.campaign import validate_campaign
+from robouse_rsi.config.orchestration.campaign import validate_campaign
 from robouse_rsi.context.knowledge.publication import CampaignKnowledge
 from robouse_rsi.orchestration.campaign.contracts import TrialExecutor, TrialResult
 from robouse_rsi.orchestration.registry import builtin_workflows
@@ -13,7 +13,7 @@ from robouse_rsi.utils.io.json import atomic_json
 
 class AgentTrial:
     def validate(self, config):
-        from robouse_rsi.config.agent import validate_config
+        from robouse_rsi.config.orchestration.agent import validate_config
         from robouse_rsi.orchestration.assembly.agent import validate_workflow_capabilities
 
         _, bindings = validate_config(config)
@@ -23,7 +23,7 @@ class AgentTrial:
         validate_workflow_capabilities(config, workflow)
 
     def run(self, config, directory, *, reset, cancel):
-        from robouse_rsi.config.agent import validate_config
+        from robouse_rsi.config.orchestration.agent import validate_config
         from robouse_rsi.runtime.launch.agent import execute_agent
         from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
@@ -35,13 +35,13 @@ class AgentTrial:
 
 class ExplorationTrial:
     def validate(self, config):
-        from robouse_rsi.config.exploration import validate_exploration
+        from robouse_rsi.config.orchestration.exploration import validate_exploration
 
         validate_exploration(config)
         builtin_workflows().build(config.get("method"), context_kind="exploration")
 
     def run(self, config, directory, *, reset, cancel):
-        from robouse_rsi.config.exploration import validate_exploration
+        from robouse_rsi.config.orchestration.exploration import validate_exploration
         from robouse_rsi.orchestration.campaign.exploration import ExplorationRunner
         from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 

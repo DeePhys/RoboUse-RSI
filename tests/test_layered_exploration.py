@@ -359,7 +359,7 @@ def test_strict_schema_roundtrip_optional_nested_tool_arguments():
 
 
 def exploration_fixture(tmp_path, reflect):
-    from robouse_rsi.core.services import AdapterRegistry
+    from robouse_rsi.integrations.registry import AdapterRegistry
     from robouse_rsi.runtime.services.objects import ObjectAdapter
 
     corpus = tmp_path / "corpus"
@@ -479,7 +479,7 @@ class MixedEvidenceLearner:
 
 
 def test_invalid_custom_learner_batch_writes_no_drafts(tmp_path):
-    from robouse_rsi.config.exploration import validate_exploration
+    from robouse_rsi.config.orchestration.exploration import validate_exploration
     from robouse_rsi.orchestration.campaign.exploration import ExplorationRunner
     from robouse_rsi.runtime.services import ServiceRuntime
 
@@ -495,7 +495,7 @@ def test_invalid_custom_learner_batch_writes_no_drafts(tmp_path):
 
 @pytest.mark.parametrize("reflect", [True, False])
 def test_full_exploration_reuses_services_and_publishes_only_successful_recipe(tmp_path, reflect):
-    from robouse_rsi.config.exploration import validate_exploration
+    from robouse_rsi.config.orchestration.exploration import validate_exploration
     from robouse_rsi.orchestration.campaign.exploration import ExplorationRunner
     from robouse_rsi.runtime.services import ServiceRuntime
 
@@ -587,7 +587,7 @@ def test_evidence_attaches_images_once_and_preserves_camera_references():
 
 
 def test_host_resource_paths_do_not_depend_on_simulator_working_directory(tmp_path):
-    from robouse_rsi.config.agent_paths import resolve_agent_paths
+    from robouse_rsi.config.orchestration.agent_paths import resolve_agent_paths
 
     config = {
         "run": {
@@ -628,7 +628,7 @@ def test_artifacts_are_lossless_and_deduplicate_camera_pixels(tmp_path):
 
 
 def test_launch_preserves_virtualenv_interpreter_symlink(tmp_path):
-    from robouse_rsi.config.launch import LaunchConfig
+    from robouse_rsi.config.runtime.launch import LaunchConfig
 
     executable = tmp_path / "venv/bin/python"
     executable.parent.mkdir(parents=True)

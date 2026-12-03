@@ -1,4 +1,4 @@
-from robouse_rsi.config.benchmarks import definition
+from robouse_rsi.config.integrations.benchmarks import definition
 from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.integrations.benchmarks.loading import load_benchmark
 from robouse_rsi.integrations.configuration import settings

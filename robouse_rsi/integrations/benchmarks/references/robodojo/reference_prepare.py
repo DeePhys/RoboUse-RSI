@@ -4,7 +4,7 @@ import hashlib
 import json
 from copy import deepcopy
 
-from robouse_rsi.config.robots.robodojo_observation import STATE_KEYS
+from robouse_rsi.config.robotics.robodojo_observation import STATE_KEYS
 from robouse_rsi.context.protocols.tool_calls import omitted_interval
 from robouse_rsi.evaluation.detection.action_tracking import tracking_receipt
 from robouse_rsi.integrations.benchmarks.references.robodojo.reference_checks import (

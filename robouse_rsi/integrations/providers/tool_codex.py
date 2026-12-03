@@ -16,8 +16,8 @@ from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
-from robouse_rsi.config.motion_planning import client_config_from_env
-from robouse_rsi.core.motion import InfrastructureFailure
+from robouse_rsi.config.execution.policies.roboprobe import client_config_from_env
+from robouse_rsi.core.errors import InfrastructureFailure
 from robouse_rsi.core.services import CallContext, ServiceSpec
 from robouse_rsi.integrations.providers.codex_structured import CodexStructuredAdapter
 from robouse_rsi.integrations.providers.tool_responses import chat_messages_to_responses_input

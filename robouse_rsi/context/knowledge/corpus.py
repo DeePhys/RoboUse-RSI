@@ -14,6 +14,7 @@ from robouse_rsi.context.protocols.layered_files import (
     render_document,
     safe_name,
 )
+from robouse_rsi.utils.hashing import file_sha256
 
 
 class ExperienceCorpus:
@@ -40,7 +41,7 @@ class ExperienceCorpus:
                 continue
             target = self.path(relative)
             if target.is_file():
-                files[relative.as_posix()] = hashlib.sha256(target.read_bytes()).hexdigest()
+                files[relative.as_posix()] = file_sha256(target)
         digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
         return {"sha256": digest, "files": files}
 
@@ -77,7 +78,8 @@ class ExperienceCorpus:
             for source in sorted(inbox.glob("*.md")):
                 try:
                     source = self.path(source.relative_to(self.root))
-                    relative, metadata, body = self.protocol.draft(source.name, source.read_text())
+                    draft = source.read_text()
+                    relative, metadata, body = self.protocol.draft(source.name, draft)
                     if cell not in metadata["evidence"]["cells"]:
                         raise ValueError("Draft must cite its producing cell")
                 except (ValueError, PermissionError) as exc:
@@ -89,12 +91,13 @@ class ExperienceCorpus:
                     target.write_text(render_document(metadata, body))
                     report["published"].append(relative)
                 else:
+                    existing = target.read_text()
                     try:
-                        old, old_body = parse_document(target.read_text())
+                        old, old_body = parse_document(existing)
                         if not old:
-                            raise ValueError("Existing plain Markdown has no mergeable evidence")
+                            old_body = existing
                     except ValueError:
-                        old, old_body = {}, target.read_text()
+                        old, old_body = {}, existing
                     credited = cell in (old.get("evidence", {}).get("cells") or [])
                     if old and not credited:
                         merged = self.protocol.merge_evidence(old, metadata)
@@ -103,23 +106,17 @@ class ExperienceCorpus:
                     if not credited and body.strip() != old_body.strip():
                         conflict = self.path(f"_internal/conflicts/{target.stem}__from_{cell}.md")
                         conflict.parent.mkdir(parents=True, exist_ok=True)
-                        if conflict.exists() and conflict.read_text() != source.read_text():
+                        if conflict.exists() and conflict.read_text() != draft:
                             conflict = conflict.with_name(
-                                conflict.stem
-                                + "-"
-                                + hashlib.sha256(source.read_bytes()).hexdigest()[:12]
-                                + ".md"
+                                f"{conflict.stem}-{file_sha256(source)[:12]}.md"
                             )
-                        conflict.write_text(source.read_text())
+                        conflict.write_text(draft)
                         report["conflicts"].append(conflict.relative_to(self.root).as_posix())
                 archive = self.path(f"_internal/merged/{cell}/{source.name}")
                 archive.parent.mkdir(parents=True, exist_ok=True)
                 if archive.exists() and archive.read_bytes() != source.read_bytes():
                     archive = archive.with_name(
-                        archive.stem
-                        + "-"
-                        + hashlib.sha256(source.read_bytes()).hexdigest()[:12]
-                        + archive.suffix
+                        f"{archive.stem}-{file_sha256(source)[:12]}{archive.suffix}"
                     )
                 shutil.move(str(source), archive)
             if solved:

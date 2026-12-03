@@ -122,7 +122,7 @@ def run_from_options(options) -> int:
         return 3
 
     try:
-        from robouse_rsi.config.detection import ScreeningSettings
+        from robouse_rsi.config.evaluation.detection import ScreeningSettings
         from robouse_rsi.runtime.services.chat_client import ReplicatedChatClient
 
         settings = ScreeningSettings.from_environment(os.environ, host=options.host)

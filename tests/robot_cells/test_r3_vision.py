@@ -7,7 +7,7 @@ import re
 import numpy as np
 import pytest
 
-from robouse_rsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import ARMS, TABLE_Z
 from robouse_rsi.robotics.motion.pose_control import ik
 from robouse_rsi.robotics.motion.pose_control.chain import arm_chain
 from robouse_rsi.robotics.motion.pose_control.pose import rotation_of

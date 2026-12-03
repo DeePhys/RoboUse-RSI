@@ -6,8 +6,7 @@ import types
 
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
-from robouse_rsi.core.execution import EXECUTION_STATUS_KEY
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_Z
 from robouse_rsi.execution.code.cells.host import RobotHost
 from robouse_rsi.execution.code.kernel.host import CallFailed
 from robouse_rsi.robotics.motion.pose_control.driver import Solid, held_way
@@ -76,7 +75,7 @@ class _Counted(_Floor):
 
     def obs(self):
         obs = super().obs()
-        obs["additional_info"] = {EXECUTION_STATUS_KEY: {"step": self.seq, "step_limit": 1000}}
+        obs["additional_info"] = {"execution": {"step": self.seq, "step_limit": 1000}}
         return obs
 
 
@@ -91,8 +90,6 @@ def _rest(below, **kw):
 
 
 def test_held_way_names_the_way_the_arm_was_held():
-    """R3's fingertip note came 134 times, 13 of them after moves held back mostly sideways; stops on the
-    round tops of eggs leaned up to 50 degrees from vertical."""
     down = (0.0, 0.0, -0.05)
     assert held_way((0.0, 0.0, -0.01), down) == "up"
     lean = math.radians(50.0)
@@ -106,9 +103,6 @@ def test_held_way_names_the_way_the_arm_was_held():
 
 
 def test_an_open_descent_resting_on_something_refuses_the_next_close_once():
-    """R3 stopped the cell after open, empty descents held up 11-25 mm: 15 of 43 such stops cut short a
-    cell whose next call was not a close (a move, a push, a look); closes right after the note kept what
-    they caught 3 times in 13."""
     arms, driver, moved, error = _rest(0.012)
     assert error is None and moved.halt == "" and moved.blocked, error
     assert "held up from below" in str(moved) and REST + ONCE in str(moved), str(moved)
@@ -163,7 +157,6 @@ def test_past_raise_lag_the_cell_stops_and_the_close_after_it_is_suspect():
 
 
 def test_a_shallower_rest_only_makes_the_close_suspect():
-    """fill_egg_holder (R2, R3): picks after open descents held up 8 mm or more were lost 16 times in 32."""
     arms, driver, moved, error = _rest(0.009)
     assert error is None and moved.blocked and moved.halt == "" and REST not in str(moved), error
     arms.grip_floor = 0.4
@@ -189,8 +182,6 @@ def test_a_shallower_rest_only_makes_the_close_suspect():
 
 
 def test_a_descent_held_back_by_a_wall_does_not_rest_on_it():
-    """R3: 13 of the 134 fingertip notes came after moves held back mostly sideways (insert_key's camera
-    moves at pitch 30 next to the other arm), where its advice did not apply."""
     arms = _Wall(0, -0.20, +1)  # nothing past x -0.20
     driver = arms.driver()
     assert driver.goto("left", (-0.25, -0.15, TABLE_Z + 0.15), **DOWN).ok
@@ -201,8 +192,6 @@ def test_a_descent_held_back_by_a_wall_does_not_rest_on_it():
 
 
 def test_what_it_holds_rests_on_something_below_or_is_pressed_against_something():
-    """R3: the 2 'opening here usually drops it' notes at a headset's cradle came where it already hung,
-    and the opens that followed counted."""
     arms = _Floor(TABLE_Z + 0.06)
     driver = arms.driver()
     assert driver.goto("left", (-0.25, -0.15, TABLE_Z + 0.14), **DOWN).ok
@@ -241,9 +230,6 @@ class _Shoved(_Floor):
 
 
 def test_what_it_holds_is_not_said_to_rest_or_be_pressed_when_the_hands_touch():
-    """fill_pen_holder R3: in 22 cells "what it holds is pressed against something: opening here usually
-    drops it" followed "it is pushing the right arm": the left hand pressed on the right one, which held
-    the cup; obeyed twice (a 31-step swing)."""
     arms = _Shoved(TABLE_Z + 0.06)
     driver = arms.driver()
     assert driver.goto("right", (0.04, -0.20, TABLE_Z + 0.14), **DOWN).ok
@@ -256,8 +242,6 @@ def test_what_it_holds_is_not_said_to_rest_or_be_pressed_when_the_hands_touch():
 
 
 def test_a_closed_empty_lift_held_down_is_hooked_under_an_edge():
-    """store_laptop (R1-R3): straight lifts after a close that read 0.000 ended BLOCKED 12 times of 17, all
-    at the height of the lid's edge."""
     hooked = (
         "the gripper is closed fully and the lift was held down: the fingers are probably hooked under an edge, "
         "not holding anything - open, back out, and grip shallower"
@@ -273,8 +257,6 @@ def test_a_closed_empty_lift_held_down_is_hooked_under_an_edge():
 
 
 def test_the_slip_pitch_note_comes_once_per_grasp():
-    """R3 gave it 88 times in 10 runs of one task, on every tilted carry its method called for, and 1 of
-    them changed a plan."""
     note = "held things slipped 1 time in 3 at pitch 15-30"
     arms = _Arms()
     driver = arms.driver()
@@ -294,10 +276,6 @@ def test_the_slip_pitch_note_comes_once_per_grasp():
 
 
 def test_a_thin_hold_that_reads_closed_fully_may_still_be_held():
-    """deposit_coin R3: every first coin lift (closes of 0.4-1.1 cm) stopped after 1-2 actions with "what it
-    held has slipped out", and in 6 of 18 the coin had come up between the fingertips, turned flat (one
-    agent opened on it).  After a close that caught under THIN_HOLD_M the note says either may be so; the
-    stop itself is as before."""
     thin = (
         "what it held has slipped out, or is still held by its thin side (a hold caught ~0.9 cm wide reads "
         "the same both ways) - look before opening or gripping again"
@@ -365,8 +343,6 @@ def _turn(driver, **kw):
 
 
 def test_after_a_half_turn_a_closed_gripper_keeps_the_fingers_heading():
-    """R3: 9 requests for the old yaw while holding, 8 of them in the cell whose approach turned the fingers
-    (written before its note was read); 3 shifted a bowl in the fingers."""
     kept = (
         "kept the fingers' heading, yaw {}: yaw {} names the same grasp half a turn round, and turning there "
         "would take what it holds half a turn round (with roll=0 too, it turns)"
@@ -438,8 +414,6 @@ def _holding_left(hold=True):
 
 
 def test_while_holding_the_other_arm_is_offered_only_when_nothing_else_is_reachable():
-    """R3: 62 hand-over offers (49 in dry runs, 51 after another alternative), never taken; in an Open task
-    6 hand-overs took 74-107 steps each, where a direct place at a tilted pitch takes 20-35."""
     driver = _holding_left()
     assert driver.goto("left", FAR, **DOWN, dry_run=True).alternatives == [HAND_OVER]
     # once per turn
@@ -459,7 +433,6 @@ def test_while_holding_the_other_arm_is_offered_only_when_nothing_else_is_reacha
         "the right arm reaches this exact pose" in move.alternatives
         and HAND_OVER not in move.alternatives
     ), str(move)
-    # not to a hand that holds something (fill_pen_holder R3 l9: the hand holding the cup)
     driver = _holding_left()
     assert driver.gripper("right", "close").holding is True and driver.carrying("right")
     assert driver.goto("left", FAR, **DOWN, dry_run=True).alternatives == [NOTHING]
@@ -481,8 +454,6 @@ def _solid(id, label, center, radius, bottom, top, step):
 
 
 def test_a_blocked_note_does_not_name_what_the_hand_holds_measured_again():
-    """R3: a slide stopped by a rack's trunk said "touching Thing#4 'gold mug'?" 3 times, of the mug in the
-    hand."""
 
     def blocked(again):
         arms = _Counted(TABLE_Z + 0.06)

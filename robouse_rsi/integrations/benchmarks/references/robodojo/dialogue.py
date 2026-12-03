@@ -6,9 +6,8 @@ import os
 from copy import deepcopy
 from pathlib import Path
 
-from robouse_rsi.config.icl_tasks import supported_task
-from robouse_rsi.config.image_profiles import image_encoding
-from robouse_rsi.config.robots.robodojo_observation import CAMERAS
+from robouse_rsi.config.context.image_profiles import image_encoding
+from robouse_rsi.config.robotics.robodojo_observation import CAMERAS
 from robouse_rsi.context.assembly.observation_images import image_layout_content
 from robouse_rsi.context.assembly.reference_messages import tool_reference_messages
 from robouse_rsi.context.protocols.tool_calls import omitted_interval
@@ -16,9 +15,7 @@ from robouse_rsi.integrations.benchmarks.references.robodojo.reference_bundle im
     is_reference_bundle,
     validate_bundle,
 )
-from robouse_rsi.integrations.benchmarks.references.robodojo.reference_prepare import (
-    prepare_tool_reference,
-)
+from robouse_rsi.integrations.benchmarks.robodojo.task_catalog import supported_task
 from robouse_rsi.utils.image.processing import image_size, prompt_image
 
 
@@ -244,6 +241,10 @@ def build_reference_context(
     prompt = "\n\n".join(system_parts)
     tool_demo = bool(reference)
     if tool_demo:
+        from robouse_rsi.integrations.benchmarks.references.robodojo.reference_prepare import (
+            prepare_tool_reference,
+        )
+
         if not bundle and reference.get("variant") != "train_action_chunks_world_ee_delta_v1":
             raise ValueError("Tool-call few-shot requires action chunk labels")
         if config.action_space != reference["action_space"] or reference["delta_frame"] != "world":

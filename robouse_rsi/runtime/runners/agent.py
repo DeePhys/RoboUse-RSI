@@ -3,18 +3,18 @@ from copy import deepcopy
 from threading import Event, get_ident
 
 from robouse_rsi.context.assembly.builder import MemoryContext
-from robouse_rsi.context.interfaces import ContextBuilder, InteractionMemory
 from robouse_rsi.core.decisions import (
+    Agent,
     Decision,
     DecisionInput,
+    ToolAccess,
     ToolExecutionContext,
     ToolOutcome,
     ToolResult,
 )
+from robouse_rsi.core.ports import ContextBuilder, InteractionMemory
 from robouse_rsi.core.types import Observation
-from robouse_rsi.core.workflows import AgentRunResult, DecisionPreparation
-from robouse_rsi.execution.interfaces import ToolAccess
-from robouse_rsi.orchestration.interfaces import Agent, Workflow
+from robouse_rsi.core.workflows import AgentRunResult, DecisionPreparation, Workflow
 
 
 class AgentRunner:

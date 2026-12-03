@@ -190,7 +190,7 @@ def test_window_partial_append_and_rotation_refresh_cursor(tmp_path):
 
 
 def test_shell_session_is_visible_without_fabricating_training_turns(tmp_path):
-    from robouse_rsi.config.hexashell import HexaShellConfig
+    from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
     from robouse_rsi.integrations.providers.codex_shell import CodexShellSession
     from robouse_rsi.runtime.datasets.dialogues import dialogue
 

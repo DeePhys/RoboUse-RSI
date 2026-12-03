@@ -23,6 +23,7 @@ COMMANDS = {
     "tools": "tools:model",
     "harness": "tools:harness",
     "analysis": "analysis:report",
+    "summary": "analysis:paired",
     "ui": "analysis:ui",
     "organize-records": "analysis:organize_records",
     "organize-artifacts": "analysis:organize_artifacts",
@@ -83,15 +84,15 @@ GROUPS = {
         "qwen": "supervision:qwen",
     },
 }
-LEGACY_COMMANDS = ("run", "policy", "judge", "summary")
+SUPERVISION_COMMANDS = ("run", "policy", "judge")
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m robouse_rsi", description=__doc__)
-    parser.add_argument("command", choices=(*COMMANDS, *GROUPS, *LEGACY_COMMANDS))
+    parser.add_argument("command", choices=(*COMMANDS, *GROUPS, *SUPERVISION_COMMANDS))
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
-    if args.command in LEGACY_COMMANDS:
+    if args.command in SUPERVISION_COMMANDS:
         from robouse_rsi.cli.dispatch import run
 
         return run(args.command, args.arguments)

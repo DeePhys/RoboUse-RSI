@@ -65,13 +65,7 @@
   }, ];
 
   const PHASE_ORDER = ["orchestration", "execution", "evaluation", "learning", "context"];
-  const ROLE_LABEL = {
-    orchestration: "Agent",
-    context: "Context",
-    execution: "Execution",
-    evaluation: "Evaluation",
-    learning: "Learning",
-  };
+  const ROLE_LABEL = Object.fromEntries(FW_NODES.map(node => [node.key, node.label]));
 
   const FW_GRAPH = {
     orchestration: ["execution"],
@@ -134,12 +128,33 @@
     return n == null ? "—" : String(n).padStart(3, "0");
   }
 
-  // Precompute normalized relative times for each run
+  function tokenUsage(calls) {
+    const totals = {
+      input: 0,
+      cached: 0,
+      output: 0,
+      reasoning: 0,
+      reported: false
+    };
+    for (const { tokens } of calls) {
+      if (!tokens) continue;
+      totals.reported = true;
+      totals.input += tokens.input || 0;
+      totals.cached += tokens.cached || 0;
+      totals.output += tokens.output || 0;
+      totals.reasoning += tokens.reasoning || 0;
+    }
+    return totals;
+  }
+
   function prepare(run) {
     run._shortName = run.shortName || run.title;
     run._taskName = run.taskName || run._shortName;
     run._zhTask = run.zhTask || run.task;
-    run._llmCount = run.events.filter(event => event.lane === "llm" && event.counted).length;
+    const llmCalls = run.events.filter(event => event.lane === "llm" && event.counted);
+    run._llmCount = llmCalls.length;
+    const usage = tokenUsage(llmCalls);
+    run._totalTokens = usage.reported ? usage.input + usage.output : null;
     run._policyCount = run.events.filter(event => event.lane === "policy" && event.counted).length;
     run._displaySteps = run.reportedSteps ?? run.maxStep;
     run.events.forEach(event => {
@@ -597,27 +612,10 @@
     const pct = currentRun.maxStep > 0 ? Math.min(100, Math.round((ev.step / currentRun.maxStep) * 100)) : 0;
 
     $("dash-progress-pct").textContent = `${pct}%`;
-    $("kpi-step").textContent = `${ev.step} / ${currentRun.maxStep}`;
     $("kpi-step-bar").style.width = `${pct}%`;
 
     const llmSoFar = slice.filter((e) => e.lane === "llm" && e.counted);
-    const allLlm = currentRun.events.filter((e) => e.lane === "llm" && e.counted);
-    const sumTok = (list) =>
-      list.reduce(
-        (acc, e) => {
-          const t = e.tokens || {};
-          acc.input += t.input || 0;
-          acc.cached += t.cached || 0;
-          acc.output += t.output || 0;
-          acc.reasoning += t.reasoning || 0;
-          return acc;
-        }, {
-          input: 0,
-          cached: 0,
-          output: 0,
-          reasoning: 0
-        }
-      );
+    const tokCur = tokenUsage(llmSoFar);
     const fmtTok = (n) => {
       if (!n) return "0";
       if (n >= 1000000) return `${(n / 1000000).toFixed(2)}M`;
@@ -625,10 +623,7 @@
       return String(n);
     };
 
-    const tokCur = sumTok(llmSoFar);
-    const tokAll = sumTok(allLlm);
     const curTotal = tokCur.input + tokCur.output;
-    const runTotal = tokAll.input + tokAll.output;
 
     const avgDur = llmSoFar.length ?
       (llmSoFar.reduce((acc, e) => acc + (e.duration || 0), 0) / llmSoFar.length).toFixed(1) :
@@ -638,7 +633,8 @@
 
     // Update dedicated Token Consumption card
     $("tok-total").textContent = fmtTok(curTotal);
-    $("tok-run-total").textContent = `/ ${fmtTok(runTotal)}`;
+    $("tok-run-total").textContent = currentRun._totalTokens == null ?
+      "No per-call usage recorded" : `/ ${fmtTok(currentRun._totalTokens)}`;
     $("tok-in").textContent = fmtTok(tokCur.input);
     $("tok-cache").textContent = fmtTok(tokCur.cached);
     $("tok-out").textContent = fmtTok(tokCur.output);
@@ -668,10 +664,9 @@
     $("kpi-fourth-label").textContent = "Episode status";
     fourthEl.textContent = currentRun.status;
     $("kpi-fourth-sub").textContent = currentRun.outcome.label;
-    if (!llmSoFar.some(e => e.tokens)) {
+    if (!tokCur.reported) {
       for (const id of ["tok-total", "tok-in", "tok-cache", "tok-out", "tok-reason", "tok-avg", "tok-cache-rate"]) $(id).textContent = "—";
     }
-    if (!allLlm.some(e => e.tokens)) $("tok-run-total").textContent = "No per-call usage recorded";
     renderLatencyChart(slice);
 
     // Module call distribution
@@ -1094,9 +1089,12 @@
     $("image-dialog").showModal();
   }
 
-  $("stage-single").addEventListener("click", () => {
+  function expandHeadCamera() {
     openImageModal($("stage-main-img").src, `${currentRun._shortName} · Head · Step ${pad3(currentRun.events[cursor].step)}`);
-  });
+  }
+
+  $("stage-single").addEventListener("click", expandHeadCamera);
+  $("btn-expand").addEventListener("click", expandHeadCamera);
 
   $("stage-triple").addEventListener("click", (e) => {
     const tile = e.target.closest(".cam-tile");
@@ -1104,10 +1102,6 @@
     const img = tile.querySelector("img");
     const cap = tile.querySelector("figcaption")?.textContent || "Camera";
     openImageModal(img.src, `${currentRun._shortName} · ${cap} · Step ${pad3(currentRun.events[cursor].step)}`);
-  });
-
-  $("btn-expand").addEventListener("click", () => {
-    openImageModal($("stage-main-img").src, `${currentRun._shortName} · Head · Step ${pad3(currentRun.events[cursor].step)}`);
   });
 
   $("open-video-btn").addEventListener("click", () => {

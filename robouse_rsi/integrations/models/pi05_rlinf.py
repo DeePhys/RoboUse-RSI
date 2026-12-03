@@ -78,7 +78,7 @@ class Model(BasePolicy):
         root = Path(settings["weights"]).expanduser().resolve()
         if not (root / "model.safetensors").is_file():
             raise FileNotFoundError(root / "model.safetensors")
-        config_path = Path(__file__).resolve().parents[2] / "config/references" / self.config_file
+        config_path = Path(__file__).resolve().parents[2] / "config/integrations" / self.config_file
         if settings.get("tokenizer"):
             tokenizer = Path(settings["tokenizer"]).expanduser().resolve()
             cache = root / "openpi-cache"

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import subprocess
 
+from robouse_rsi.config.orchestration.supervision import SupervisionConfig
 from robouse_rsi.config.runtime import Settings
-from robouse_rsi.config.supervision import SupervisionConfig
 from robouse_rsi.runtime.validation.supervision import preflight
 
 
@@ -38,7 +38,7 @@ class SupervisorLoop:
     def command(self, *, dry_run: bool = False) -> list[str]:
         return [
             "bash",
-            str(self.settings.repo_root / "robouse_rsi" / "cli" / "scripts" / "run.sh"),
+            str(self.settings.repo_root / "robouse_rsi/runtime/launch/supervision.sh"),
             *self.settings.run_args(dry_run=dry_run),
         ]
 

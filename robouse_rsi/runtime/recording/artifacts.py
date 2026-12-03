@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from robouse_rsi.runtime.recording.artifact_format import artifact_file
 from robouse_rsi.runtime.recording.names import artifact_name
+from robouse_rsi.utils.hashing import file_sha256
 
 
 def artifact_index(root):
@@ -18,7 +19,7 @@ def artifact_index(root):
             continue
         relative = path.relative_to(root)
         group = relative.parent.relative_to("artifacts").as_posix()
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        digest = file_sha256(path)
         index["files"][f"{group}/{digest}{path.suffix}"] = relative.as_posix()
         match = re.match(r"^[a-z]+-(\d+)\.", path.name)
         number = int(match[1]) if match else index["next"].get(group, 1)

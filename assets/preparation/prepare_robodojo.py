@@ -1,5 +1,4 @@
 import concurrent.futures
-import hashlib
 import http.client
 import json
 import os
@@ -11,7 +10,9 @@ import urllib.request
 from functools import partial
 
 from robouse_rsi.config.paths import data_root
+from robouse_rsi.integrations.benchmarks.robodojo import ASSET_LOCK
 from robouse_rsi.integrations.benchmarks.robodojo.materials import layout_visual_assets
+from robouse_rsi.utils.hashing import file_sha256
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
@@ -136,10 +137,6 @@ class _SourceAddressHandler(urllib.request.HTTPSHandler):
         return self.do_open(_SourceAddressConnection, request, context=self._context)
 
 
-def _asset_digest(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def _prepare_asset(path, *, destination, cache, legacy_cache, revision):
     raw = subprocess.check_output(["git", "-C", str(cache), "show", f"{revision}:{path}"])
     target = destination / path
@@ -153,7 +150,7 @@ def _prepare_asset(path, *, destination, cache, legacy_cache, revision):
             return (
                 candidate.is_file()
                 and candidate.stat().st_size == size
-                and _asset_digest(candidate) == expected_digest
+                and file_sha256(candidate) == expected_digest
             )
 
         if not valid(target):
@@ -173,13 +170,14 @@ def _prepare_asset(path, *, destination, cache, legacy_cache, revision):
         print("VERIFIED", path, flush=True)
     else:
         target.write_bytes(raw)
-    return {"path": path, "size": target.stat().st_size, "sha256": _asset_digest(target)}
+    return {"path": path, "size": target.stat().st_size, "sha256": file_sha256(target)}
 
 
 def _prepare_layout(dest, task, seed, layout):
     cache = dest.parent / "robodojo-assets-cache"
     legacy_cache = PROJECT_ROOT / "third_party/RoboDojo/.cache/robodojo_assets_repo"
-    revision = "0a709fe7863f6c869a8d141676585a883fce4270"
+    lock = json.loads(ASSET_LOCK.read_text())
+    revision = lock["revision"]
     layout_path = f"Assets/Eval_Layout/RoboDojo/arx_x5/{seed}/{task}_{layout}.json"
     prepare_asset = partial(
         _prepare_asset, destination=dest, cache=cache, legacy_cache=legacy_cache, revision=revision
@@ -217,11 +215,11 @@ def _prepare_layout(dest, task, seed, layout):
         relative = output.relative_to(dest).as_posix()
         rows = [r for r in rows if r["path"] != relative]
         rows.append(
-            {"path": relative, "size": output.stat().st_size, "sha256": _asset_digest(output)}
+            {"path": relative, "size": output.stat().st_size, "sha256": file_sha256(output)}
         )
     manifest = {
         "schema": "robouse_rsi.assets.install.v1",
-        "repo_id": "RoboDojo-Benchmark/RoboDojo",
+        "repo_id": lock["repo_id"],
         "revision": revision,
         "scope": "explicit-files",
         "files": rows,

@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image
 from scipy.spatial.transform import Rotation
 
-from robouse_rsi.config.joint_motion import JointMotionSettings
+from robouse_rsi.config.robotics.joint_motion import JointMotionSettings
 from robouse_rsi.core.types import Action, ActionChunk
 from robouse_rsi.integrations.benchmarks.camera_readiness import blank_cameras
 from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec

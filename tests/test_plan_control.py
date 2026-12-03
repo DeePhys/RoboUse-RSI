@@ -7,9 +7,9 @@ from types import SimpleNamespace
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.agent import validate_config
 from robouse_rsi.config.method import prepare_method
-from robouse_rsi.config.plan_control import control_settings
+from robouse_rsi.config.orchestration.agent import validate_config
+from robouse_rsi.config.orchestration.plan_control import control_settings
 from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.orchestration.assembly.agent import assemble
 from robouse_rsi.orchestration.planning.control import PlanController

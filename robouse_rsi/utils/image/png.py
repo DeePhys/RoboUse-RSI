@@ -14,6 +14,12 @@ def write_png(path: Path, rows) -> None:
         for px in row:
             raw.extend((int(px[0]) & 255, int(px[1]) & 255, int(px[2]) & 255))
 
+    write_png_scanlines(path, w, h, raw)
+
+
+def write_png_scanlines(path: Path, width: int, height: int, scanlines: bytearray) -> None:
+    """Write RGB8 scanlines, each prefixed with its PNG filter byte."""
+
     def chunk(tag: bytes, data: bytes) -> bytes:
         return (
             struct.pack(">I", len(data))
@@ -24,8 +30,8 @@ def write_png(path: Path, rows) -> None:
 
     png = (
         b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(bytes(raw), 6))
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(scanlines, 6))
         + chunk(b"IEND", b"")
     )
     path.write_bytes(png)

@@ -4,8 +4,9 @@ The public perception, kinematics, and motion control are handled by this subsys
 
 | Table of Contents | Responsibilities |
 | --- | --- |
-| `perception/` | Segmentation result processing, multi-view pose estimation, depth/geometric measurement, and robot occlusion |
-| `motion/` | Joint/End-effector Goal Compilation, Motion Path, IK, and Pose Control |
+| [perception/](perception/) | Segmentation results, multi-view pose estimation, depth measurements, and occlusion |
+| [results.py](results.py) | Motion and perception results exchanged between the Python cell worker and its host |
+| [motion/](motion/README.md) | Action spaces, motion plans, joint and end-effector targets, inverse kinematics, and pose control |
 | `representations/` | Action blocks, pose, and coordinate representation conversion |
 | [guidance/](guidance/) | Model-Based ARX X5 Joint and End-Effectors Instructions, Including Coordinate Systems, Gripper Convention, and Installation Geometry |
 

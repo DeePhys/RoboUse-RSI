@@ -7,7 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_default, command_defaults
+from robouse_rsi.config.runtime.cli_defaults import command_default, command_defaults
 
 
 def build_annotate_parser():
@@ -90,7 +90,7 @@ def fewshot(argv=None):
     parser = build_fewshot_parser()
     options = parser.parse_args(argv)
 
-    from robouse_rsi.config.memory import defaults, fewshot_root
+    from robouse_rsi.config.context.memory import defaults, fewshot_root
     from robouse_rsi.context.assembly.examples import examples_text
     from robouse_rsi.context.memory.ingestion.examples import load_examples
     from robouse_rsi.methods.spotter.examples import load_supervision_examples, pick
@@ -245,7 +245,7 @@ def select(argv=None):
     parser = build_select_parser()
     options = parser.parse_args(argv)
 
-    from robouse_rsi.config.memory import bank_root
+    from robouse_rsi.config.context.memory import bank_root
     from robouse_rsi.context.assembly.experience import experience_text
     from robouse_rsi.context.memory.definition.query import MemoryQuery, MemoryScope
     from robouse_rsi.context.memory.ingestion.experience import load_experiences

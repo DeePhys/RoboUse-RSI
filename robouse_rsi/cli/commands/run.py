@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 from robouse_rsi.cli.arguments import add_run_output_arguments
-from robouse_rsi.config.benchmark_runtime import simulator_python, validate_runtime
-from robouse_rsi.config.cli_defaults import command_defaults, engine_model
+from robouse_rsi.config.integrations.benchmark_runtime import simulator_python, validate_runtime
+from robouse_rsi.config.runtime.cli_defaults import command_defaults, engine_model
 
 
 def agent(argv=None):
@@ -36,7 +36,7 @@ def explore(argv=None):
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     from robouse_rsi.config.documents import load_mapping
-    from robouse_rsi.config.exploration import validate_exploration
+    from robouse_rsi.config.orchestration.exploration import validate_exploration
     from robouse_rsi.orchestration.campaign.exploration import run_exploration
     from robouse_rsi.runtime.launch.run_paths import configured_output
     from robouse_rsi.utils.serialization import plain
@@ -52,13 +52,12 @@ def explore(argv=None):
 
 
 def batch(argv=None):
-    from robouse_rsi.config.icl_batch import ICLBatchConfig
+    from robouse_rsi.config.runtime.icl_batch import ICLBatchConfig
 
     defaults = ICLBatchConfig()
     parser = argparse.ArgumentParser(
         description="Run independent ICL trials with configurable task, model and action horizon."
     )
-    # Positional arguments preserve the existing run_icl.sh interface.
     for name, converter in (
         ("episodes", int),
         ("effort", str),
@@ -134,6 +133,7 @@ def build_icl_parser():
     )
     parser.add_argument("--memory-selector", help="JSON factory/settings for the memory selector")
     parser.add_argument("--prompt-files", help="JSON mapping of policy prompt names to documents")
+    parser.add_argument("--task-overrides-file", type=Path, help="Per-task RoboICL settings")
     parser.add_argument(
         "--memory-strategy",
         choices=("full", "anchored"),
@@ -293,8 +293,8 @@ def robodojo(argv=None):
 
 
 def build_supervise_parser():
+    from robouse_rsi.config.orchestration.supervision import SPOTTER_PRESETS
     from robouse_rsi.config.runtime import SUPPORTED_FAMILIES
-    from robouse_rsi.config.supervision import SPOTTER_PRESETS
 
     cli_defaults = command_defaults("run.supervise")
     parser = argparse.ArgumentParser(
@@ -351,8 +351,8 @@ def supervise(argv=None):
     cli_defaults = command_defaults("run.supervise")
     parser = build_supervise_parser()
     args = parser.parse_args(argv)
+    from robouse_rsi.config.orchestration.supervision import SupervisionConfig, spotter_preset
     from robouse_rsi.config.runtime import Settings
-    from robouse_rsi.config.supervision import SupervisionConfig, spotter_preset
     from robouse_rsi.runtime.launch.supervision import SupervisorLoop
 
     overrides = {
@@ -440,9 +440,9 @@ def launch(argv=None):
         "--dry-run", action="store_true", help="Print the launch recipe without starting a child"
     )
     args = parser.parse_args(argv)
-    from robouse_rsi.cli.main import COMMANDS, GROUPS, LEGACY_COMMANDS
+    from robouse_rsi.cli.main import COMMANDS, GROUPS, SUPERVISION_COMMANDS
     from robouse_rsi.cli.output import emit
-    from robouse_rsi.config.launch import LaunchConfig
+    from robouse_rsi.config.runtime.launch import LaunchConfig
     from robouse_rsi.runtime.launch.configured import run_configured
 
     try:
@@ -462,7 +462,7 @@ def launch(argv=None):
         if name in GROUPS:
             valid = len(operation) == 1 and operation[0] in GROUPS[name]
         else:
-            valid = not operation and name in {*COMMANDS, *LEGACY_COMMANDS}
+            valid = not operation and name in {*COMMANDS, *SUPERVISION_COMMANDS}
         if not valid:
             raise ValueError("Unknown RoboUse-RSI command: " + " ".join(config.command))
         result = run_configured(config, dry_run=args.dry_run)
@@ -485,7 +485,7 @@ def directory(argv=None):
     parser.add_argument("--root", type=Path)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    from robouse_rsi.config.experiment import experiment_identity
+    from robouse_rsi.config.evaluation.experiment import experiment_identity
     from robouse_rsi.runtime.launch.run_paths import run_directory
 
     experiment_spec = {
@@ -509,7 +509,7 @@ def campaign(argv=None):
     add_run_output_arguments(parser)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
-    from robouse_rsi.config.campaign import load_campaign
+    from robouse_rsi.config.orchestration.campaign import load_campaign
     from robouse_rsi.orchestration.campaign.runner import run_campaign
     from robouse_rsi.runtime.launch.run_paths import configured_output
 

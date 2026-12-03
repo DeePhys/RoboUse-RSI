@@ -11,8 +11,8 @@ from copy import deepcopy
 import h5py
 import numpy as np
 
-from robouse_rsi.config.image_profiles import image_encoding
-from robouse_rsi.config.robots.robodojo_observation import CAMERAS
+from robouse_rsi.config.context.image_profiles import image_encoding
+from robouse_rsi.config.robotics.robodojo_observation import CAMERAS
 from robouse_rsi.integrations.benchmarks.references.robodojo.reference_checks import (
     file_hash,
     source_path,

@@ -163,7 +163,7 @@ def test_role_guidance_does_not_offer_repairs_during_verification():
 
 
 def test_robot_api_selection_changes_prompt_and_rejects_unselected_call_before_motion():
-    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
     from robouse_rsi.execution.code.cells.episode import task_prompt
     from robouse_rsi.execution.code.cells.host import RobotHost
     from robouse_rsi.execution.code.kernel.host import CallFailed

@@ -1,0 +1,102 @@
+# Adapted from HexaShell e0190ddb757955131578e9f9071f4ee8e7113f7a (Apache-2.0).
+# RoboUse-RSI: separate algorithms, model/benchmark adapters, process execution and recording.
+# See LICENSE and THIRD_PARTY_NOTICES.md#hexashell.
+"""Physical facts of RoboDojo's two-arm table scene.
+
+These are properties of the simulator, not design choices: the table, where the two arm bases
+stand, the gripper geometry and the joint ranges the simulator actually lets the arms reach.
+The arm-base poses were re-fitted from our own recordings.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+from pathlib import Path
+
+from robouse_rsi.utils.paths import external_assets
+
+ARMS = ("left", "right")
+
+#: Height of the table top (world z, metres); the arm bases stand on it.
+TABLE_Z = 0.765
+#: Extent of the table top in world x and y (metres).
+TABLE_X = (-0.70, 0.70)
+TABLE_Y = (-0.60, 0.50)
+
+#: Each arm's base on the table: position and heading (rotation about world z, radians).
+ARM_BASES = {
+    "left": ((-0.30, -0.45, 0.765), 1.5710982518),
+    "right": ((0.30, -0.45, 0.765), 1.5710982518),
+}
+
+#: Joint ranges the simulator enforces (radians), joint1..joint6, with a small margin.
+#: The URDF permits a wider range than the simulator.
+JOINT_RANGES = (
+    (-3.1, 3.1),
+    (-0.2, 3.1),
+    (0.0, 3.1),
+    (-1.75, 1.75),
+    (-1.52, 1.52),
+    (-3.1, 3.1),
+)
+
+#: Grasp point: this far along link6's x axis (between the finger pads).
+GRASP_REACH = 0.145
+#: Fingertips: this far along link6's x axis.
+TIP_REACH = 0.158
+#: The gripper reading RoboDojo reports is the command it applied, which it keeps within 20 % of
+#: the fingers' real position.  While squeezing (command 0) an object of width w, the reading
+#: sits about 0.2 below the real position, and w ~ GAP0 + GAP_PER_UNIT * reading.
+GAP0 = 0.0023
+GAP_PER_UNIT = 0.1091
+#: Finger joint travel per unit of opening is 0.054 m per finger (gripper_scale -0.01 .. 0.044);
+#: the pads touch at an opening of about 0.18.  Free (not squeezing) gap ~ 0.108 g - 0.0193.
+FREE_GAP_PER_UNIT = 0.108
+FREE_GAP_AT_ZERO = -0.0193
+
+
+def finger_gap(reading: float, squeezing: bool) -> float:
+    """Metres between the finger pads for a gripper reading (an estimate)."""
+    if squeezing:
+        return max(0.0, GAP0 + GAP_PER_UNIT * reading)
+    return max(0.0, FREE_GAP_AT_ZERO + FREE_GAP_PER_UNIT * reading)
+
+
+#: One RoboDojo action: 10 physics steps.
+SECONDS_PER_ACTION = 0.04
+
+DEG = math.pi / 180.0
+
+
+# Geometry is downloaded separately; no benchmark assets are bundled in the package.
+
+ROBOT_MODEL_ROOT = Path(
+    os.environ.get(
+        "ROBOUSE_RSI_ROBOT_MODEL_ROOT", str(external_assets() / "data/robot_models/robodojo-x5")
+    )
+).expanduser()
+
+
+# Gripper envelope in the end-effector frame, metres.
+# Adapted from PyRUA-Lean (Apache-2.0); see THIRD_PARTY_NOTICES.md#pyrua-lean.
+RAIL_AT_M = 0.075
+RAIL_HALF_M = 0.09
+RAIL_RADIUS_M = 0.04
+FINGER_FROM_M = 0.09
+FINGER_CLOSED_M = 0.013
+FINGER_TRAVEL_M = 0.045
+FINGER_RADIUS_M = 0.035
+
+
+# The arx_x5 websocket action dict, in channel order.
+# Adapted from RoboProbe (Apache-2.0); see THIRD_PARTY_NOTICES.md#roboprobe.
+JOINT_CHANNELS: tuple[tuple[str, int], ...] = (
+    ("left_arm_joint_state", 6),
+    ("left_ee_joint_state", 1),
+    ("right_arm_joint_state", 6),
+    ("right_ee_joint_state", 1),
+)
+
+# The X5 primitives use the point between the finger pads as their tool center.
+TCP_OFFSET = GRASP_REACH

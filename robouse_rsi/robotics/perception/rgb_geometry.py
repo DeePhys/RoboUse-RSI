@@ -51,7 +51,7 @@ from typing import Any
 import numpy as np
 
 import robouse_rsi.robotics.motion.x5_kinematics as kin
-from robouse_rsi.config.robots.robodojo_x5 import (
+from robouse_rsi.config.robotics.robodojo_x5 import (
     FINGER_CLOSED_M,
     FINGER_FROM_M,
     FINGER_RADIUS_M,

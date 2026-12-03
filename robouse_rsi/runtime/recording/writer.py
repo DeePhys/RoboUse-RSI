@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from collections import Counter
 from contextlib import contextmanager
 from dataclasses import asdict, is_dataclass
 from datetime import datetime, timezone
@@ -82,7 +83,7 @@ class ExperimentRecorder:
             if manifest.exists():
                 raise FileExistsError(manifest)
             self.mode = mode
-            from robouse_rsi.config.experiment import experiment_identity
+            from robouse_rsi.config.evaluation.experiment import experiment_identity
             from robouse_rsi.config.paths import datasets_root
 
             identity = experiment_identity(config)
@@ -390,7 +391,7 @@ class EpisodeRecorder:
         with self.experiment.locked():
             current_manifest = json.loads((self.experiment.root / "manifest.json").read_text())
             if current_manifest["recording"].get("primary") in {"training-v1", "dual-v1"}:
-                raise ValueError("Training dataset is finalized; start a new experiment")
+                raise ValueError("Dataset is finalized; start a new experiment")
             state_path = self.experiment.root / ".recording-sequence"
             sequence = int(state_path.read_text()) + 1 if state_path.exists() else 1
             atomic_json(state_path, sequence)
@@ -485,10 +486,10 @@ class EpisodeRecorder:
         rows = read_episode_events(
             self.directory, storage=self.experiment.manifest["recording"].get("storage")
         )
+        counts = Counter((row["category"], row["event"]) for row in rows)
         for category in CATEGORIES:
-            records = [row for row in rows if row["category"] == category]
-            totals[f"{category}_calls"] = sum(r["event"] == "call.started" for r in records)
-            totals[f"{category}_failed_calls"] = sum(r["event"] == "call.failed" for r in records)
+            totals[f"{category}_calls"] = counts[category, "call.started"]
+            totals[f"{category}_failed_calls"] = counts[category, "call.failed"]
         totals.update(usage_metrics(rows))
         return totals
 

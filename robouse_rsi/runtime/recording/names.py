@@ -16,21 +16,21 @@ def interaction_index(directory):
     index_path = directory / ".recording-index"
     if index_path.exists():
         return json.loads(index_path.read_text())
-    index = {"next": 1, "operations": {}}
-    files = []
+    operations = {}
+    count = 0
+    highest_number = 0
     for path in directory.glob("*.json"):
         document = json.loads(path.read_text())
-        if document.get("format") == LAYOUT:
-            files.append((path, document))
-    index["next"] = len(files) + 1
-    for path, document in files:
+        if document.get("format") != LAYOUT:
+            continue
+        count += 1
         match = re.match(r"^(\d+)-", path.name)
         if match:
-            index["next"] = max(index["next"], int(match[1]) + 1)
+            highest_number = max(highest_number, int(match[1]))
         operation = document["events"][0].get("operation_id")
         if operation:
-            index["operations"][operation] = path.name
-    return index
+            operations[operation] = path.name
+    return {"next": max(count, highest_number) + 1, "operations": operations}
 
 
 def artifact_name(group, number, suffix):

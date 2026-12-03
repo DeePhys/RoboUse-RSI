@@ -1,9 +1,21 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from threading import Event
-from typing import Any, Protocol
+from typing import Any, Protocol, TypedDict
+
+
+class GenerationInput(TypedDict):
+    """Provider-neutral structured request; images are paths or data URLs in order.
+
+    Context builders own evidence/instructions. Services encode API messages,
+    credentials, transport settings and session continuation.
+    """
+
+    prompt: str
+    images: list[str]
+    schema: dict
 
 
 @dataclass(frozen=True)
@@ -47,23 +59,6 @@ class ServiceAdapter(Protocol):
         self, operation: str, payload: Any, options: Mapping[str, Any], context: CallContext
     ) -> Any: ...
     def close(self) -> None: ...
-
-
-class AdapterRegistry:
-    """Build service adapters by name from the factories registered in this runtime."""
-
-    def __init__(self) -> None:
-        self._factories: dict[str, Callable[[ServiceSpec], ServiceAdapter]] = {}
-
-    def register(self, name: str, factory: Callable[[ServiceSpec], ServiceAdapter]) -> None:
-        if name in self._factories:
-            raise ValueError(f"adapter already registered: {name}")
-        self._factories[name] = factory
-
-    def create(self, spec: ServiceSpec) -> ServiceAdapter:
-        if spec.adapter not in self._factories:
-            raise ValueError(f"unknown service adapter: {spec.adapter}")
-        return self._factories[spec.adapter](spec)
 
 
 class BaseAdapter:

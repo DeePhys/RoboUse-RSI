@@ -6,10 +6,10 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robotwin import (
+from robouse_rsi.config.execution.control.robotwin import (
     MOTION_MODE,
 )
-from robouse_rsi.config.intervention import rules_for
+from robouse_rsi.config.orchestration.intervention import rules_for
 from robouse_rsi.core.errors import PrimitiveExecutionError
 
 

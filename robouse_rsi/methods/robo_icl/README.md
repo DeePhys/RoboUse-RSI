@@ -4,11 +4,16 @@
 
 `robo_icl` enables the model to generate action blocks by synthesizing actions from expert trajectories, selected online history, and current observations. Each model call simultaneously handles local planning and action generation; the program is responsible for selecting memories, validating actions, and executing them. The default configuration is 1-shot, without requiring the generation of Skill/Lesson or updating model parameters.
 
+## Experiment settings
+
+Use the [zero-shot protocol](presets/protocols/zero_shot_b25.json) or [one-shot protocol](presets/protocols/one_shot_j12_b12.json) to select the experiment. Both use the [shared harness defaults](presets/shared_harness.json) and [per-task action horizons](presets/adaptive_horizons.json). The [one-shot reference manifest](presets/references/one_shot_j12_b12.json) identifies the demonstrations and action windows for each task. [Task overrides](task_overrides.yaml) set task-specific motion limits and instruction aliases. The benchmark provides the [task descriptions and scoring conditions](../../integrations/benchmarks/robodojo/tasks/).
+
 ## Set up and run
 
-Requires RoboDojo, a compatible simulation environment, available vision-language model service, and expert trajectories with consistent action protocols. First, prepare the resources according to the [Environment Guide](../../../environment/README.md), then run from the repository root directory:
+For the zero-shot example, follow the [quick start](../../../docs/quickstart.md). The default one-shot method also needs a matching expert trajectory and the HDF5 and image-processing dependencies in the policy interpreter. With the default controller environment active, run from the repository root after completing the [simulator setup](../../../environment/README.md):
 
 ```bash
+python -m pip install -e '.[runtime,motion]'
 python -m robouse_rsi methods run robo_icl --dry-run
 python -m robouse_rsi methods run robo_icl
 python -m robouse_rsi ui
@@ -26,6 +31,7 @@ Preview only checks the configuration. The default task is `align_blocks`; when 
 | anchor parameter | `components.history.memory.count/retain_latest` |
 | Strategy History Capacity | `components.policy.execution.memory_capacity` matches the selector's memory capacity. |
 | Action length per generation | `components.policy.execution.action_horizon` |
+| Per-task motion limits and instruction aliases | `components.policy.execution.task_overrides_file`, resolved relative to the YAML file that declares it. Edit [task_overrides.yaml](task_overrides.yaml) in your method copy. |
 | Model Serving and Inference Levels | `components.policy.execution.provider/reasoning_effort` |
 | Control and Memory Prompt | `components.policy.execution.prompt_files` |
 

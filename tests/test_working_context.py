@@ -5,8 +5,8 @@ import pytest
 from external_assets import asset_file
 from test_agent_capabilities import Script, World, build
 
-from robouse_rsi.config.agent import validate_config
 from robouse_rsi.config.method import prepare_method
+from robouse_rsi.config.orchestration.agent import validate_config
 from robouse_rsi.context.working import WorkingContext
 from robouse_rsi.core.decisions import Decision, ToolCall, ToolExecutionContext
 from robouse_rsi.execution.tools.context import register_context_tools

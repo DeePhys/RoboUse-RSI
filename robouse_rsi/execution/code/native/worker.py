@@ -5,9 +5,8 @@ import threading
 import traceback
 from pathlib import Path
 
-from robouse_rsi.config.pyrualean import PyRUALeanConfig
-from robouse_rsi.config.python_cells_source import ROBOT
-from robouse_rsi.core.execution import EXECUTION_STATUS_KEY
+from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+from robouse_rsi.config.execution.policies.python_cells_source import ROBOT
 from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.execution.code.native.bridge import Bridge
 from robouse_rsi.integrations.models.segmentation_provenance import dependency_record
@@ -28,7 +27,7 @@ def serve(
         if request.get("operation") != "start":
             raise ValueError("First policy request must be start")
         observation = request["observation"]
-        info = observation["additional_info"][EXECUTION_STATUS_KEY]
+        info = observation["additional_info"]["execution"]
         if episode_runner is None:
             from robouse_rsi.execution.code.native import host
             from robouse_rsi.execution.code.native.episode import play_episode

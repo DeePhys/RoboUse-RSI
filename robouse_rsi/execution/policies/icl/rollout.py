@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from robouse_rsi.config.icl import DialogueConfig, load_config
+from robouse_rsi.config.execution.policies.action_dialogue import DialogueConfig, load_config
 from robouse_rsi.evaluation.detection.action_tracking import TrackingGuard, tracking_receipt
 from robouse_rsi.execution.policies.failure import PolicyServiceError, policy_call
 from robouse_rsi.integrations.benchmarks.camera_calibration import capture_head_calibration

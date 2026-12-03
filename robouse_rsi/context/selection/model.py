@@ -77,7 +77,3 @@ class ModelHistoryContextBuilder:
                 raise ValueError("Context selection must preserve chronological order")
             history = tuple(history[index] for index in selected)
         return DecisionInput(observation, history, tuple(capabilities), tuple(feedback), trigger)
-
-
-# Saved method configurations also reference this factory by its original name.
-ModelContext = ModelHistoryContextBuilder

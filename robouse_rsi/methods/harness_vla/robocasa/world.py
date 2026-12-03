@@ -6,7 +6,8 @@ from robocasa.wrappers.gym_wrapper import PandaOmronKeyConverter
 
 from robouse_rsi.core.types import Observation
 
-from .robot import CAM_ALIAS, Motion, RolloutTerminal, TargetSimulation
+from .motion import Motion
+from .simulation import CAM_ALIAS, RolloutTerminal, TargetSimulation
 
 
 class World:

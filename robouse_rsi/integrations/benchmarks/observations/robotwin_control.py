@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robotwin import (
+from robouse_rsi.config.execution.control.robotwin import (
     _DEFAULT_CAMERA_ALIASES,
 )
 from robouse_rsi.core.errors import PrimitiveExecutionError

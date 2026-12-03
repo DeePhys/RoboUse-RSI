@@ -33,7 +33,7 @@ from functools import lru_cache
 import cv2
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import ARMS, ROBOT_MODEL_ROOT
+from robouse_rsi.config.robotics.robodojo_x5 import ARMS, ROBOT_MODEL_ROOT
 from robouse_rsi.robotics.motion.pose_control.chain import arm_chain
 from robouse_rsi.robotics.perception.multiview.cameras import Camera
 from robouse_rsi.robotics.perception.robot_state import ArmReading

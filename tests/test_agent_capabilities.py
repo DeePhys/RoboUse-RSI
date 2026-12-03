@@ -5,7 +5,7 @@ import pytest
 from external_assets import asset_file
 
 from robouse_rsi.context.memory.tool_memory import ToolMemory
-from robouse_rsi.core.decisions import Capability, ToolOutcome
+from robouse_rsi.core.decisions import Capability, Decision, DecisionInput, ToolCall, ToolOutcome
 from robouse_rsi.core.types import Action, ActionChunk, ExecutionReceipt, Observation
 from robouse_rsi.execution.actions.capabilities import (
     PolicyBinding,
@@ -13,16 +13,11 @@ from robouse_rsi.execution.actions.capabilities import (
     register_primitive,
 )
 from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.methods.robo_icl.memory import AnchoredTrajectoryView
-from robouse_rsi.orchestration.agents import (
-    Decision,
-    DecisionInput,
-    DecisionPolicy,
-    ModelAgent,
-    ToolCall,
-)
+from robouse_rsi.orchestration.agents import DecisionPolicy, ModelAgent
 from robouse_rsi.runtime.runners.agent import AgentRunner
-from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 
 EMPTY = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -371,7 +366,7 @@ def test_runner_requires_owner_thread():
 
 @pytest.mark.parametrize("empty_experience", [False, True])
 def test_configured_services_execute_vla_and_keep_instruction_local(tmp_path, empty_experience):
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.orchestration.assembly.agent import assemble
 
     world = World()

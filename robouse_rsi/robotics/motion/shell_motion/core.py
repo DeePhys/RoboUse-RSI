@@ -2,7 +2,7 @@
 # Adapted for RoboUse-RSI: package imports and shared execution/recording boundaries.
 import numpy as np
 
-from robouse_rsi.config.joint_motion import JointMotionSettings
+from robouse_rsi.config.robotics.joint_motion import JointMotionSettings
 from robouse_rsi.robotics.motion.shell_motion import geometry as geo
 
 # Public default costs used by explicitly loaded tool packs. Instance execution

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.policies import POLICIES
+from robouse_rsi.config.integrations.policies import POLICIES
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,6 +36,7 @@ def test_public_analysis_commands_reach_relocated_handlers(
 # checking those historical paths against the installed package.
 RECOVERY = "robouse_rsi/orchestration/recovery/execution/"
 SUBSYSTEM_MOVES = {
+    "robouse_rsi/orchestration/agents/contracts.py": "robouse_rsi/core/decisions.py",
     "robouse_rsi/robotics/representations/eef_docs.py": "robouse_rsi/robotics/guidance/x5_cartesian.py",
     "robouse_rsi/robotics/representations/x5_notes.py": "robouse_rsi/robotics/guidance/x5_joints.py",
     "robouse_rsi/integrations/benchmarks/motion/trace.py": "robouse_rsi/integrations/benchmarks/robodojo/motion/trace.py",

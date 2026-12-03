@@ -78,27 +78,23 @@ def test_specialist_context_has_no_main_history_or_tools():
 
 
 def test_orchestration_rejects_unsupported_context_and_imagination_before_startup():
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.method import prepare_method
+    from robouse_rsi.config.orchestration.agent import validate_config
 
-    config = json.loads(
-        asset_file("robouse_rsi/config/emerge.orchestration.example.json").read_text()
-    )
+    config = prepare_method("robouse_rsi/methods/emerge_policy/settings.yaml").config
     config["memory"] = {"strategy": "recent", "count": 2}
     with pytest.raises(ValueError, match="full memory"):
         validate_config(config)
     config["memory"] = {"strategy": "full"}
-    config["planning"]["imagination"] = {"predictor_role": "unconfigured"}
-    with pytest.raises(ValueError, match="does not yet bind Cosmos"):
+    config["planning"] = {"imagination": {"predictor_role": "unconfigured"}}
+    with pytest.raises(ValueError, match="does not bind imagination"):
         validate_config(config)
 
 
-@pytest.mark.parametrize("shared_recipe", [False, True])
-def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(
-    tmp_path, monkeypatch, shared_recipe
-):
+def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(tmp_path, monkeypatch):
     from test_native_methods_recording import Scene, call, finish
 
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.core.recording import record_evidence
     from robouse_rsi.core.services import BaseAdapter
     from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
@@ -112,15 +108,13 @@ def test_runtime_plan_advances_only_after_checks_and_returns_from_recovery(
         lambda *a, **k: BenchmarkSession("libero", scene, StandardLiberoCodec()),
     )
     cfg = json.loads(asset_file("robouse_rsi/config/emerge.example.json").read_text())
-    cfg["emerge"].update(orchestration={"compact_after": 3, "history_tail": 1}, max_recoveries=3)
-    if shared_recipe:
-        from robouse_rsi.config.method import prepare_method
+    from robouse_rsi.config.method import prepare_method
 
-        cfg.pop("emerge")
-        cfg["method"] = prepare_method("robouse_rsi/methods/emerge_policy/settings.yaml").config[
-            "method"
-        ]
-        cfg["method"]["settings"]["control"]["context"] = {"compact_after": 3, "history_tail": 1}
+    cfg.pop("emerge")
+    cfg["method"] = prepare_method("robouse_rsi/methods/emerge_policy/settings.yaml").config[
+        "method"
+    ]
+    cfg["method"]["settings"]["control"]["context"] = {"compact_after": 3, "history_tail": 1}
     cfg["services"]["model"] = {"adapter": "fixture_model"}
     cfg["recording"] = {"dataset_root": str(tmp_path / "datasets")}
     cfg["max_decisions"] = cfg["max_tool_calls"] = 20
@@ -203,7 +197,7 @@ def test_failed_precondition_blocks_execution_and_monitor_stops_remaining_contro
     from test_native_methods import context
     from test_native_methods_recording import Scene
 
-    from robouse_rsi.config.plan_control import control_settings
+    from robouse_rsi.config.orchestration.plan_control import control_settings
     from robouse_rsi.execution.actions.capabilities import RobotCapabilities
     from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
     from robouse_rsi.orchestration.planning.control import PlanController

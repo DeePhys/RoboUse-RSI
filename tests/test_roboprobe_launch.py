@@ -3,7 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from robouse_rsi.config.motion_batch import DEFAULT_MANIFEST, DIMENSIONS, load_manifest
+from robouse_rsi.config.evaluation.roboprobe_batch import (
+    DEFAULT_MANIFEST,
+    DIMENSIONS,
+    load_manifest,
+)
 from robouse_rsi.runtime.launch.motion_planning import build_commands, run_batch
 
 
@@ -79,7 +83,7 @@ def test_batch_dry_run_needs_no_simulator_or_provider(tmp_path, monkeypatch):
 
 def test_batch_stops_at_process_failure_and_records_it(tmp_path, monkeypatch):
     import robouse_rsi.runtime.launch.motion_planning as launch
-    from robouse_rsi.config.motion_batch import TaskSpec
+    from robouse_rsi.config.evaluation.roboprobe_batch import TaskSpec
 
     calls = []
 
@@ -168,7 +172,7 @@ def test_five_dimensions_required_for_lite_total():
 
 @pytest.mark.parametrize("mode", ["joint", "eef"])
 def test_launch_examples_route_to_native_evaluation(mode):
-    from robouse_rsi.config.launch import LaunchConfig
+    from robouse_rsi.config.runtime.launch import LaunchConfig
 
     root = Path(__file__).resolve().parents[1]
     config = LaunchConfig.load(root / f"robouse_rsi/recipes/launch/motion_{mode}.yaml")

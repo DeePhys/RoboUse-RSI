@@ -19,14 +19,15 @@ Relative to `robouse_rsi/`:
 
 | Position | Responsibilities |
 | --- | --- |
-| `core/services.py` | ServiceSpec, RoleBinding, CallContext, ServiceAdapter, and AdapterRegistry |
-| `runtime/services/core.py` | ServiceRuntime, RoleClient; delayed startup, routing, sequential calls, and shutdown |
+| [core/services.py](../../core/services.py) | Service specifications, role bindings, call context, and the adapter interface |
+| [integrations/registry.py](../../integrations/registry.py) | Register adapter factories by name and build the default registry |
+| [runtime/services/service_runtime.py](service_runtime.py) | Route calls through `RoleClient` and manage startup, concurrency, and shutdown with `ServiceRuntime` |
 | `runtime/services/objects.py` | Bind local objects and existing environment to a service, constraining thread creation |
 | `runtime/services/assembly.py` | `build_services(config)` builds services using the PipelineConfig. |
 | `runtime/services/roles.py` | Action strategy, monitor, and environment role façade with data transformation |
 | `runtime/services/chat_client.py` | Rotation of chat service instances and multiple deployed replicas |
-| `config/services.py` | Parse service definitions and bind roles |
-| `integrations/` | Specific models, benchmark, provider, and RPC adapter; `registry.py` registers built-in names |
+| `config/runtime/services.py` | Parse service definitions and bind roles |
+| `integrations/` | Model, benchmark, provider, and RPC adapter implementations |
 
 ## Configure and call a service
 
@@ -87,7 +88,7 @@ Load configuration and construct Runtime without making model requests; the serv
 | `benchmark` | reset/observe/execute/episode_done/result/action_schema | name; settings are constructor parameters, reset_options are scene initialization parameters |
 | `http_rpc` | Operation parameters dict → RPC raw return value | endpoint, methods whitelist; optional read_operations, exclusive, timeout |
 
-`GenerationInput` is in `core/model_input.py`; `SessionInput` and `JudgeResponse` are in `integrations/providers/judge_contracts.py`. The `judge` API engine supports the complete Responses endpoint, `api_key_env`, and `proxy`. The Qwen engine uses QWEN_HOST/QWEN_PORTS. Structured review can be accessed via `structured_chat` with Qwen, or through `structured_responses` with GPT Responses. Both methods preserve input image order, validation results, and history selected by the context module. The Qwen paper's thinking feature is disabled with `enable_thinking: false`. The Responses' `network_mode: system` uses system proxy configuration, while `direct` uses direct connection.
+`GenerationInput` is in `core/services.py`; `SessionInput` and `JudgeResponse` are in `integrations/providers/judge_contracts.py`. The `judge` API engine supports the complete Responses endpoint, `api_key_env`, and `proxy`. The Qwen engine uses QWEN_HOST/QWEN_PORTS. Structured review can be accessed via `structured_chat` with Qwen, or through `structured_responses` with GPT Responses. Both methods preserve input image order, validation results, and history selected by the context module. The Qwen paper's thinking feature is disabled with `enable_thinking: false`. The Responses' `network_mode: system` uses system proxy configuration, while `direct` uses direct connection.
 
 Adapter does not install dependencies, does not download weights, and does not infer robot action format. The model, checkpoint, benchmark, and execution environment must be compatible.
 
@@ -96,7 +97,7 @@ Adapter does not install dependencies, does not download weights, and does not i
 The `environment` is the native RoboDojo environment created by the caller; `encode_plan` converts a ModelContext to the requested model, and `decode_action` converts the response to an ActionChunk. The `config` uses the PipelineConfig defined above.
 
 ```python
-from robouse_rsi.config.services import parse_services
+from robouse_rsi.config.runtime.services import parse_services
 from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
 from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.orchestration.assembly.pipeline import build_context, build_memory
@@ -157,4 +158,4 @@ After passing `recorder=episode_recorder` to `ServiceRuntime`, you can view the 
 
 If `local_policy` cannot find weights or a tokenizer, first verify the local path in the model configuration. Pre-checks are performed before creating logs, temporary configurations, and subprocesses. Only after the pre-checks pass can the policy service check GPU, model dependencies, and weight loading.
 
-Native language, reference Pi0.5 and SAM3 full deployment examples see [Native Tools Guide](../../../docs/native-tool-setup.md). The client implementation for file transfer is `integrations/providers/file_relay.py`, and the worker scheduling is `runtime/services/file_relay.py`; both must access the same shared directory and cannot be configured solely by service names to establish remote network channels.
+Native language, reference Pi0.5 and SAM3 full deployment examples see [Native Tools Guide](../../../docs/experiments/native-tool-setup.md). The client implementation for file transfer is `integrations/providers/file_relay.py`, and the worker scheduling is `runtime/services/file_relay.py`; both must access the same shared directory and cannot be configured solely by service names to establish remote network channels.

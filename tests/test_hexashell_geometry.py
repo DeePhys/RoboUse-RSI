@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from robouse_rsi.config import robot_geometry
+from robouse_rsi.config.robotics import geometry as robot_geometry
 
 
 @pytest.fixture

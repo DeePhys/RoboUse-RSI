@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from assets.preparation import task_packs as installer
-from robouse_rsi.config import task_packs as config
+from robouse_rsi.config.integrations import task_packs as config
 
 
 @pytest.fixture
@@ -128,8 +128,8 @@ def test_invalid_archives_never_publish_partial_packs(small_pack, tmp_path, kind
 
 
 def test_missing_pack_is_actionable_and_never_downloaded(tmp_path, monkeypatch):
-    from robouse_rsi.config.hexashell import HexaShellConfig
-    from robouse_rsi.config.shell_profiles import verify_source
+    from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
+    from robouse_rsi.config.execution.policies.shell_profiles import verify_source
 
     monkeypatch.setenv("ROBOUSE_RSI_TASK_PACK_ROOT", str(tmp_path / "empty"))
     assert HexaShellConfig().source_root is None

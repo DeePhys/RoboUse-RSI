@@ -8,7 +8,7 @@ def worker(argv=None):
     parser = argparse.ArgumentParser(description="Internal worker entry for general robot cells.")
     add_policy_worker_arguments(parser)
     args = parser.parse_args(argv)
-    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
 
     if args.check:
         from robouse_rsi.execution.code.cells.episode import check_dependencies

@@ -15,7 +15,7 @@ from uuid import uuid4
 
 import numpy as np
 
-from robouse_rsi.config.image_profiles import image_encoding
+from robouse_rsi.config.context.image_profiles import image_encoding
 from robouse_rsi.context.assembly.cache import history_breakpoints, observation_end
 from robouse_rsi.context.assembly.observation_images import camera_input_parts
 from robouse_rsi.context.memory.trajectory import TrajectoryMemory

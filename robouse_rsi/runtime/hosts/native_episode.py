@@ -1,10 +1,10 @@
-import hashlib
 import json
 import os
 import types
 from pathlib import Path
 
 from robouse_rsi.runtime.artifacts import ArtifactStore
+from robouse_rsi.utils.hashing import file_sha256
 
 
 def _run_reported_episode(
@@ -44,7 +44,7 @@ def _run_reported_episode(
         if int(row["layout_id"]) != int(environment.env_seeds[0]):
             raise ValueError("Native report refers to a different layout")
         result["native_report"] = str(report)
-        result["native_report_sha256"] = hashlib.sha256(report.read_bytes()).hexdigest()
+        result["native_report_sha256"] = file_sha256(report)
         result["native_score"] = float(row["score"]) * 100
         ArtifactStore(output).write("result.json", result)
         return result

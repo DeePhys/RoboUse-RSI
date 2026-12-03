@@ -119,7 +119,7 @@ After a repair, the runner calls the policy’s `reset()` to discard pending pre
 | Screening upgrade conditions | Default: 2 consecutive `risk >= 7` triggers a reset; low-risk clears the consecutive count. | reviewer.supervision.confirm_windows / risk_threshold |
 | background lead | `bounded: true` — up to 1 window ahead; false — synchronously waits | reviewer's `supervision.bounded` |
 | Number of trajectory intervention attempts | Construct default 2 times, method configuration can be overridden | reviewer's `supervision.max_interventions` |
-| Single repair | At most 4 primitives and 40 control steps | `config/control/supervision.py` |
+| Single repair | At most 4 primitives and 40 control steps | `config/execution/control/supervision.py` |
 | primitive | `nudge / rotate / gripper`, with an explicit choice of arm | Decision schema and execution bridging |
 | Translation: Translation / Rotation Amplitude | Vector norm at most 0.05 m / 0.35 rad | Shared repair constraints |
 | Total Steps | benchmark upper limit and the smaller value of `--max-steps` | Simulation Entry Point |

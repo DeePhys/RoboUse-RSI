@@ -9,13 +9,14 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
-from robouse_rsi.core.motion import ActionSpec, Observation
+from robouse_rsi.config.robotics.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.core.types import Observation
 from robouse_rsi.integrations.benchmarks.robodojo.motion.trace import measured_flange_poses
 from robouse_rsi.methods.robo_probe.policy.eef import EefAgentPolicy
 from robouse_rsi.methods.robo_probe.policy.source_revision import source_revision
 from robouse_rsi.robotics.guidance.x5_cartesian import ARX_X5_EEF_DOCS
 from robouse_rsi.robotics.motion import cartesian as pose
+from robouse_rsi.robotics.motion.actions import ActionSpec
 
 TOP_DOWN = list(pose.TOP_DOWN_QUAT_WXYZ)
 
@@ -947,9 +948,7 @@ def test_an_unreadable_flange_pose_is_named_unavailable_not_dropped():
 
 
 def test_a_missing_flange_pose_is_infrastructure_not_a_model_error():
-    from robouse_rsi.core.motion import (
-        InfrastructureFailure,
-    )
+    from robouse_rsi.core.errors import InfrastructureFailure
 
     client = RecordingClient([response("move_eef", {"targets": {"left_z": 0.90}, "note": "n"})])
     planner, _ = succeeding_planner()

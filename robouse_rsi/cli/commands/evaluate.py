@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from robouse_rsi.cli.arguments import add_run_output_arguments
-from robouse_rsi.config.cli_defaults import command_defaults
+from robouse_rsi.config.runtime.cli_defaults import command_defaults
 
 
 def _add_episode_arguments(parser):

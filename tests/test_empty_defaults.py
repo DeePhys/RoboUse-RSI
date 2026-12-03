@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from robouse_rsi.config.hexashell import HexaShellConfig
-from robouse_rsi.config.shell_profiles import task_prompt
+from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
+from robouse_rsi.config.execution.policies.shell_profiles import task_prompt
 
 
 def test_generic_shell_ignores_installed_task_pack_and_runs_commands(tmp_path, monkeypatch):
@@ -55,7 +55,7 @@ def test_supervision_preflight_accepts_empty_default_but_checks_explicit_bank(tm
     from robouse_rsi.config.runtime import Settings
     from robouse_rsi.runtime.validation.supervision import REQUIRED_FILES, preflight
 
-    for name in (*REQUIRED_FILES, "robouse_rsi/config/prompts/BRIEF_RT.md"):
+    for name in (*REQUIRED_FILES, "robouse_rsi/orchestration/supervision/prompts/BRIEF_RT.md"):
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.touch()
@@ -72,13 +72,13 @@ def test_supervision_preflight_accepts_empty_default_but_checks_explicit_bank(tm
 def test_distributed_data_contains_no_memory_bank_or_score_records():
     root = Path(__file__).parents[1] / "robouse_rsi"
     assert not (root / "memory/banks").exists()
-    references = root / "config/references/roboprobe"
+    references = root / "recipes/roboprobe"
     assert {p.name for p in references.glob("*.json")} == {"smoke.json"}
     assert not json.loads((references / "smoke.json").read_text())["official_subset"]
 
 
 def test_new_corpus_initialization_cannot_override_a_pinned_snapshot():
-    from robouse_rsi.config.experience import validate_experience
+    from robouse_rsi.config.context.experience import validate_experience
 
     validate_experience({"root": "data/memory/new", "initialize_empty": True})
     with pytest.raises(ValueError, match="pinned"):

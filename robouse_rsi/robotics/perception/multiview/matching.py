@@ -23,7 +23,7 @@ import cv2
 import numpy as np
 
 import robouse_rsi.robotics.perception.multiview.hull as hull
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_Z
 from robouse_rsi.robotics.perception.multiview.hull import Sight
 
 #: Heights above the table (m) of the clicks along the first outline's middle ray, in the order tried.

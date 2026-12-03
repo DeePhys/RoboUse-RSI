@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from robouse_rsi.config.context import ReviewPresentation
-from robouse_rsi.config.image_profiles import image_encoding
+from robouse_rsi.config.context.image_profiles import image_encoding
 from robouse_rsi.context.assembly.cache import (
     anchored_breakpoints,
     history_breakpoints,
@@ -183,7 +183,7 @@ def test_review_uses_runtime_threshold_and_executor_presentation():
 def test_image_layout_preserves_native_dimensions_and_order():
     from PIL import Image
 
-    from robouse_rsi.config.image_profiles import TRIPTYCH_CAMERA_ORDER
+    from robouse_rsi.config.context.image_profiles import TRIPTYCH_CAMERA_ORDER
     from robouse_rsi.context.assembly.observation_images import camera_input_parts
 
     colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255)]

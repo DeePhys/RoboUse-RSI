@@ -1,5 +1,5 @@
-from robouse_rsi.config.hexashell import HexaShellConfig
-from robouse_rsi.config.shell_profiles import profile, verify_source
+from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
+from robouse_rsi.config.execution.policies.shell_profiles import profile, verify_source
 from robouse_rsi.execution.tools.shell_registry import Registry
 from robouse_rsi.runtime.launch.code_policy import run
 

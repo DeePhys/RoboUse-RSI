@@ -9,10 +9,12 @@ from xml.etree import ElementTree
 import numpy as np
 import yaml
 
-from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
-from robouse_rsi.core.motion import ActionSpec, InfrastructureFailure, Observation
+from robouse_rsi.config.robotics.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.core.errors import InfrastructureFailure
+from robouse_rsi.core.types import Observation
 from robouse_rsi.integrations.benchmarks.robodojo.motion.trace import env_step
 from robouse_rsi.robotics.guidance.x5_joints import ARX_X5_JOINT_DOCS, build_arx_x5_docs
+from robouse_rsi.robotics.motion.actions import ActionSpec
 from robouse_rsi.utils.image.dataset import decode_image_bit
 
 _GRIPPER_EPS_PATTERN = "gripper_eps="

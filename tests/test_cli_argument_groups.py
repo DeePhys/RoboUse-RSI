@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from robouse_rsi.cli.commands import evaluate, run, serve
-from robouse_rsi.config import cli_defaults
+from robouse_rsi.config.runtime import cli_defaults
 
 EVALUATORS = {
     "branching": evaluate.build_branching_parser,

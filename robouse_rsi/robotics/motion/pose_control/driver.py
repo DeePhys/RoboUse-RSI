@@ -22,13 +22,13 @@ from typing import Protocol
 import numpy as np
 
 import robouse_rsi.robotics.motion.pose_control.ik as ik
-from robouse_rsi.config.robots.robodojo_x5 import ARMS
-from robouse_rsi.core.robot_results import Grip, Homing, Move
+from robouse_rsi.config.robotics.robodojo_x5 import ARMS
 from robouse_rsi.robotics.motion.pose_control.chain import arm_chain, arm_gap, link_points, slide
 from robouse_rsi.robotics.motion.pose_control.pose import angles_of, finger_flip, rotation_of
 from robouse_rsi.robotics.motion.pose_control.rig import ROBODOJO, Rig
 from robouse_rsi.robotics.perception.robot_state import Snapshot
 from robouse_rsi.robotics.representations.geometry3d import angle_between, homogeneous, wrap_deg
+from robouse_rsi.robotics.results import Grip, Homing, Move
 
 #: After the last waypoint: at most this many actions until every joint is within SETTLE_TOL.
 SETTLE_ACTIONS = 8
@@ -43,66 +43,37 @@ NEAR_MISS_M = 0.02
 NEAR_MISS_DEG = 8.0
 #: Gripper: at most this many actions for one opening change.
 GRIP_ACTIONS = 12
-#: The other arm counts as pushed when one of its links is this far off its own command, and as
-#: right next to an arm when their centre lines come this close.  In R0's records the other arm was
-#: never pushed while the arms' centre lines were more than 20 cm apart (336 BLOCKED moves); below
-#: 8 cm it was pushed in 53 of 60.
+#: Use link displacement and arm separation to identify contact with the other arm.
 OTHER_PUSH_M = 0.005
 NEAR_ARM_M = 0.08
 PUSH_GAP_M = 0.20
-#: A BLOCKED note names a measured Thing this close to the hand (its fingers, wrist or what it
-#: carries) before it blames the other arm, and blames the other arm right next to it only when that
-#: one is off its own command by more than NUDGE_M (arms that touch both move).  In a hand-over the
-#: arms are always right next to each other: in R1, 5 blocks against a lock (only its keyhole was
-#: measured) said "perhaps the other arm" while it was off by 0.15 mm; in the other 39 BLOCKED
-#: moves within NEAR_ARM_M it was off by 0.95 mm or more, and with the arms over 20 cm apart by at
-#: most 0.17 mm (663 of 664).
+#: Prefer a nearby measured object when explaining a block. Attribute it to the adjacent
+#: arm only if that arm moved off its command.
 TOUCH_M = 0.02
 NUDGE_M = 0.0005
-#: Pointing at least this steeply down, yaw and roll turn about nearly the same axis, so results print
-#: the fingers' heading as yaw with roll 0 (R0 folded only from 87: at 83-86 they printed pairs like
-#: "pitch 84 yaw -36 roll -126", which agents read as a tilt or copied).
+#: Near vertical, yaw and roll share an axis. Report finger heading as yaw with zero roll.
 FOLD_PITCH = 80.0
-#: An open, empty gripper may arrive with its fingers half a turn round only when asked to point
-#: about straight down (a camera hover at pitch 60 came back upside down 77 times in R0).
+#: Allow a half-turn of the open, empty gripper only near vertical.
 FLIP_PITCH = 85.0
 #: Angles within this of those an arm holds name the orientation it holds (printouts round to whole
 #: degrees), so asking for them keeps that exact orientation.
 SAME_DEG = 0.5
-#: When the straight line fails, path='auto' swings the joints only if the grasp point then stays
-#: within SWING_OFF_M of the line and dips at most SWING_DIP_M below its lower end; a bigger curve
-#: needs path='swing'.  R0 swung on its own 311 times: off the line by 2.4 cm (median), 9 cm (p80),
-#: up to 31 cm; 145 went more than 3 cm off or 1 cm below.  The ones that swept a bottle and tiles
-#: or dropped a held key went 5-15 cm off.
+#: On path='auto', limit lateral deviation and downward dip from the requested straight path.
 SWING_OFF_M = 0.03
 SWING_DIP_M = 0.01
-#: A goto that ends BLOCKED by at least this while the arm holds something has pressed what it holds
-#: against something: in R1, 4 of 4 opens after blocks of 14-55 mm dropped it (after 6-9 mm, 2 of 5 hung).
+#: Minimum blocked distance (m) for reporting pressure on a held object.
 PRESSED_HOLD_M = 0.012
-#: A goto by an arm that holds something says so when the width it holds (see finger_gap) is more than
-#: HELD_SHIFT_M off that when the close caught it, or at the last such note: it slid or turned in the
-#: fingers.  In R1 a key slid ~4 cm up the fingers, 1.0 to 0.6 cm wide, over four moves of 1-2 mm
-#: each, unseen.  Replayed on R1: 378 notes in 340 episodes (1720 grasps).  Back within HELD_SHIFT_M
-#: of the width at the close it says nothing: it was squeezed (a mug pressed on a peg, 7.2 -> 6.5 cm and
-#: back), not moved.  Replayed on R3's non-Open records: 77 of 423 notes were such returns (hang_mugs:
-#: 20 of 44).
+#: Report changes in held width relative to the grasp or the last report.
+#: Returning to the original width is consistent with compression.
 HELD_SHIFT_M = 0.003
-#: Holding moves asked for a pitch in this range slipped 10 of 31 times in R1's non-Open tasks, against
-#: 247 of 5397 (4.6 %) of all holding moves; pitch 30 itself 8 of 92 (46 of them mugs carried at 30 to
-#: hang, 2 slips), level holds below 15: 43 of 850.
+#: Pitch range (degrees) for the slip warning while carrying.
 SLIP_PITCH = (15.0, 30.0)
-#: A near miss that tilts a held object by at least this many degrees says so (R1: lifts that tilted a
-#: held cup by 5-8 degrees dropped it 3 times of 3).
+#: Minimum tilt (degrees) to report when a near miss changes the orientation of a held object.
 TILT_NOTE_DEG = 3.0
-#: Pointing at least this steeply down, "reachable instead" also tries heights down to REACH_LOWER_M
-#: below the asked one (below the hand too), and lists one before a flatter pitch (R1: 155 of 183
-#: refusals at pitch >= 80 offered no height; top-down grasps refused 38-49 cm above the table worked
-#: 17-25 cm above it, and "pitch 0" put a laptop in its slot on its side edge).
+#: For steep downward approaches, try a lower reachable height before suggesting a flatter pitch.
 REACH_LOWER_PITCH = 80.0
 REACH_LOWER_M = 0.25
-#: An open that stops short with the grasp point this close to the table is pressed on the table;
-#: higher up, something beside the fingers holds them (R1: lifting there pulled a headset off its
-#: cradle; the credited runs backed off the way they came).
+#: Distinguish a table-blocked opening from an obstruction beside the fingers.
 NEAR_TABLE_M = 0.03
 #: Path clearance: the planned path is checked every CLEAR_STEP_M of the grasp point against the
 #: measured Things; a point is in one when it is CLEAR_IN_M inside its footprint and below its top
@@ -111,95 +82,40 @@ NEAR_TABLE_M = 0.03
 CLEAR_STEP_M = 0.01
 CLEAR_IN_M = 0.01
 CARRY_HANG_M = 0.15
-#: What the arm carries counts as in a Thing only this much deeper (its hang is a guess): in R1 the
-#: carries flagged 1-3 cm into a box were ordinary places, the two that pushed the box went 5 and 9 cm.
+#: Extra clearance (m) for uncertainty in how far a carried object hangs below the fingers.
 HANG_SLACK_M = 0.02
-#: A goto stops sending the rest of its plan when the arm has stalled against something: its excess
-#: lag (how far the grasp point is behind the command, less the command's own last step) is over
-#: STOP_LAG_M and has grown for 2 actions, and over those 2 actions the grasp point moved less than
-#: STOP_MOVED of the command's travel and less than STOP_MOVED_M (an arm that speeds up or saturates
-#: lags that much too, but keeps moving, then catches up).  Replayed on R1's 14k gotos (stops before
-#: the last action): 48 of 775 BLOCKED moves stop early, saving 486 actions; 4 of 13,281 others,
-#: none in a successful run (without the STOP_MOVED_M limit: 120 and 11, two of them successful).
+#: Stop a stalled move after two actions of growing excess lag and little actual travel.
+#: Excess lag excludes the most recent commanded step.
 STOP_LAG_M = 0.015
 STOP_MOVED = 0.5
 STOP_MOVED_M = 0.006
-#: Settling ends once no joint moved more than SETTLE_STILL (radians) over 2 actions: the arm stands
-#: against something (R1: 574 gotos, 562 of them BLOCKED, spent 1,739 settle actions standing still).
+#: Stop settling after two actions with joint changes below this threshold (radians).
 SETTLE_STILL = 0.001
-#: A goto that ran and ends BLOCKED by more than this (or stopped early) stops the cell, so its next
-#: motions do not run from the wrong place; button presses in R1 ended 14-21 mm BLOCKED.
+#: Stop the cell after a stalled move or a final block beyond this distance (m).
 RAISE_LAG_M = 0.025
-#: A descent with the gripper open and empty that ends held up (see HELD_SHARE) by more than
-#: OPEN_RAISE_LAG_M says the fingertips rest on something: a close there pinches an edge.  R1 (non-Open,
-#: none stopped by a stall): after such descents ending 10-25 mm BLOCKED, 51 of the 63 closes that came
-#: next failed (the fingers stayed open, closed on nothing, or it slipped on the lift), in 17 tasks;
-#: after 5-10 mm, 40 of 80.  R3 stopped the cell there; now the next close is refused once instead
-#: (see SUSPECT_LAG_MM), and only more than RAISE_LAG_M stops the cell.
+#: A blocked descent with an open, empty hand can leave the fingertips resting on an edge.
 OPEN_RAISE_LAG_M = 0.010
-#: While a goto carries what the arm holds, a reading at or below DROP_READING means it slipped out,
-#: and the rest of the motion is not sent - except in a move's last DESCENT_M of going down (the
-#: commanded grasp point within DESCENT_M of the move's final height), where touching down can look
-#: like a slip (R1: 196 slips in moves that went down at most DESCENT_M, 2 came back; at 0.01, 9 thin
-#: things did).  Replayed on R1's 5,251 holding moves: watching the descents above their last 2 cm
-#: too stops 16 more slips (15 episodes, 69 actions not sent), none of which came back; the slips
-#: in a descent's last 2 cm that came back were insertions.
+#: A fully closed reading during transport signals a possible drop. Near touchdown,
+#: contact in the final part of a descent can produce the same reading.
 DROP_READING = 0.005
 DESCENT_M = 0.02
-#: A hold that caught less than this reads closed fully also while the thing is still held, turned to
-#: its thin side (a coin pinched flat at the fingertips): such a slip note says either may be so.  R3:
-#: 43 slip notes after closes of 0.3-1.1 cm, 20 of them coins; every first coin lift stopped after 1-2
-#: actions, and in 6 of 18 the coin had come up between the fingertips (one agent opened on it).
+#: Thin objects can give a fully closed reading even while held.
 THIN_HOLD_M = 0.012
-#: An open while the arm holds something that stops more than RELEASE_SHORT short of its goal, with
-#: the fingers less than FREE_GAP_M wider than the width held, stops the cell: fingers held back
-#: from opening read up to 2 cm wider than they are (as squeezing ones read 2 cm narrower), so
-#: they may still be on what they held, and the lift that follows takes it along.  R1 (non-Open):
-#: 19 opens stopped more than 0.05 short while holding, and all let go (the next lift freed the
-#: fingers 1-11 cm up); this stops 3 of them (2 in successful runs) - without RELEASE_SHORT 6, the
-#: other 3 at 0.87-0.94 of a full open around things 6-7 cm wide.  In the Open tasks of R0 and
-#: R0-A it stops 25 of 37 such opens, among them all 7 whose held thing came away with the hand
-#: (readings 0.41-0.48).
+#: Stop the cell if release falls short and the finger gap still overlaps the held width.
 FREE_GAP_M = 0.02
 RELEASE_SHORT = 0.15
-#: A target at most CLEAR_RAISE_M too low for the fingertips to clear the table (the only reason
-#: it is out of reach) is raised to the lowest height that clears it, with a note.  R1 refused 40
-#: poses for the fingertips (22 moves, 18 dry runs); sent again from the same joints, 31 are now
-#: taken, raised 1-5 mm (18 moves in 17 episodes), and after 23 of those the arm's next move had
-#: gone to the same x, y up to 1 cm higher.  The other 9 were more than 5 mm too low, or out of
-#: reach (or of a straight line) anyway.
+#: Raise a target to fingertip clearance if the table is the only obstruction and the adjustment is small.
 CLEAR_RAISE_M = 0.005
-#: Which way a BLOCKED arm was held: the part of the move it did not make (from where it stopped to its
-#: command) pointing up or down by at least HELD_SHARE of its length (within 60 degrees of vertical) is
-#: "held down" or "held up"; along the move by at least ALONG_SHARE, "held back along its path"; else
-#: "pushed sideways".  An open, empty descent rests on something (see OPEN_RAISE_LAG_M) only when held
-#: up: R3's fingertip note came 134 times, 13 of them after moves held back mostly sideways (among them
-#: insert_key's camera moves at pitch 30 next to the other arm), where its advice did not apply; stops
-#: on the round tops of eggs leaned up to 50 degrees from vertical.
+#: Use the vertical share of the blocked displacement to distinguish a surface below from a side contact.
 HELD_SHARE = 0.5
 ALONG_SHARE = 0.7
-#: An open, empty descent held up more than OPEN_RAISE_LAG_M short (rounded to the mm, as printed) but
-#: not more than RAISE_LAG_M no longer stops the cell: it notes that the fingertips rest on something,
-#: and the next close on that arm, with no move of that arm in between, is not done once and raises
-#: ``Blocked`` (closing again closes).  R3: 15 of 43 such stops cut short a cell whose next call was not
-#: a close (a move, a push, a look); at the same place, closes after the note kept 3 of 13.
-#: A close after an open descent on that arm held up SUSPECT_LAG_MM or more says so: in fill_egg_holder
-#: (R2, R3) picks after such stops were lost 16 times in 32 (R1, all tasks: after 5-10 mm, 40 of 80
-#: closes failed).
+#: Minimum vertical lag (mm) for marking a subsequent close as suspect.
 SUSPECT_LAG_MM = 8
-#: While the fingers sit half a turn from the yaw an empty approach asked for (see FLIP_PITCH), a closed
-#: gripper asked for that yaw again, within ALIAS_DEG, keeps the fingers' heading: the turn would take
-#: what it holds half a turn round.  R3: 9 such requests while holding, 8 of them in the cell whose
-#: approach turned the fingers (written before its note was read); 3 shifted a bowl in the fingers.
+#: After a half-turned approach, keep the held heading when the requested yaw matches its alias.
 ALIAS_DEG = 20.0
-#: A BLOCKED note does not name what the arm carries, measured again since the close caught it (in
-#: part, so that its box misses the grasp point): the Thing that close caught, by number or label,
-#: measured after it, within HELD_AGAIN_M of the grasp point.  R3: a slide stopped by a rack's trunk
-#: said "touching Thing#4 'gold mug'?" 3 times, of the mug in the hand.
+#: Exclude the carried object from contact reports when a new measurement places it near the grasp.
 HELD_AGAIN_M = 0.05
-#: The other arm as a hand-over is offered only when nothing else is reachable, at most once per turn,
-#: with at least HANDOVER_STEPS steps left, and never when that arm holds something.  R3: 62 offers (49
-#: in dry runs, 51 after another alternative), never taken; the agents used the other alternatives.
+#: Offer a handover at most once per turn when no alternative is reachable and the other arm is free.
 HANDOVER_STEPS = 110
 
 
@@ -612,8 +528,6 @@ class Driver:
                 "or 'swing'"
             )
         chain = self.chains[arm]
-        # R1: what the arm held slipped out 1.00 % of the actions that moved it 3 cm or more, 0.39 % of
-        # slower ones; a top-heavy figurine was lost in 5 of 7 fast carries
         speed = ik.SPEEDS["v1"] if gentle else self.speed
         q_now = self.now.arms[arm].joints.copy()
         pose_now = self.grasp_pose(arm)
@@ -660,9 +574,6 @@ class Driver:
                     (rank, label, goal, sol), found = best, tried
                     break
         if label:
-            # R1: 6 times after this note, agents asked again for the yaw they had asked for before it
-            # while holding what they gripped there: a half turn of the wrist each (~18 steps); in R2
-            # such a turn and the turn back shook a bowl loose
             heading = display_angles(goal[:3, :3])[1]
             notes.append(
                 f"fingers turned half a turn (the same grasp for an empty gripper), so the wrist camera sees "
@@ -694,8 +605,6 @@ class Driver:
             and SLIP_PITCH[0] <= want[0] < SLIP_PITCH[1]
             and not self.slip_noted[arm]
         ):
-            # once per grasp: R3 gave it 88 times in 10 runs of one task, on every tilted carry its method
-            # called for, and 1 of them changed a plan
             self.slip_noted[arm] = True
             notes.append(
                 f"holding at pitch {want[0]:.0f}: held things slipped 1 time in 3 at pitch 15-30 - tilt this "
@@ -726,8 +635,6 @@ class Driver:
                     f" and {100 * dip:.0f} cm below its lower end" if dip >= 0.005 else ""
                 )
                 if path == "auto" and (off > SWING_OFF_M or dip > SWING_DIP_M):
-                    # R1: 9 of 10 runs of one task swung beside a cup at grasp height through this note's
-                    # own offer, and 2 of the swings knocked the cup over
                     hit = self._path_hit(
                         arm, [q_now, *ik.actions_for(swing, speed)], span, things, point
                     )
@@ -858,7 +765,7 @@ class Driver:
                 else dropped,
             )
         elif stop == "slip":
-            # the fingers shut, then opened a little again (R1: 2 of 196 slips): it may still be held
+            # A rebound in finger opening can mean the object is still held.
             notes.insert(
                 0,
                 f"stopped after {sent} of {len(actions)} actions: the gripper closed almost fully, as "
@@ -914,9 +821,6 @@ class Driver:
                 and self.carrying(arm)
                 and not pushes_other(self.chains, arm, joints, self.command)
             ):
-                # R3: the 2 such notes at a headset's cradle came where it already hung; the opens that
-                # followed counted.  Not when it pushes the other arm: the hands touch (fill_pen_holder
-                # R3: in 22 cells a pen was said to be pressed while the hand pressed on the other one)
                 notes.append(
                     "what it holds rests on something below it: opening here leaves it there - look whether "
                     "that is where it should go"
@@ -930,8 +834,6 @@ class Driver:
                 and way in ("down", "back")
                 and point[2] >= pose_now[2, 3] + 0.01
             ):
-                # store_laptop R1-R3: straight lifts after a close that read 0.000 ended BLOCKED 12 times of
-                # 17, all at the height of the lid's edge, and 4 of 4 with contact=True
                 notes.append(
                     "the gripper is closed fully and the lift was held down: the fingers are probably hooked "
                     "under an edge, not holding anything - open, back out, and grip shallower"
@@ -1314,8 +1216,6 @@ class Driver:
                 if sol.reached and sol.clear:
                     out.append(f"pitch {p:.0f} at the same point")
                     break
-        # another yaw at the same point and pitch (R0 never offered one: in organize_table 27 refusals
-        # said "nothing close" while yaw 0 was reachable)
         for turn in (90.0, -90.0, 45.0, -45.0, 180.0):
             other_yaw = (yaw + turn + 180.0) % 360.0 - 180.0
             sol, _ = ik.solve(chain, homogeneous(rotation_of(pitch, other_yaw, roll), point), q_now)
@@ -1327,15 +1227,12 @@ class Driver:
         sol, _ = ik.solve(
             self.chains[other], homogeneous(rotation_of(*want), point), self.now.arms[other].joints
         )
-        # holding, the other arm gets there only by a hand-over, offered only when nothing else is
-        # reachable (see HANDOVER_STEPS); it says what it costs (R1: 16 hand-overs in 12 episodes; in an
-        # Open task 6 took 74-107 steps each, where a direct place at a tilted pitch takes 20-35)
+        # A handover needs a free second arm and enough steps to complete the transfer.
         hand_over = sol.reached and sol.clear and self.carrying(arm)
         if sol.reached and sol.clear and not hand_over:
             out.append(f"the {other} arm reaches this exact pose")
         out += [text for text, last in heights if last]
         left = self.steps_left()
-        # (not to a hand that holds something: fill_pen_holder R3 offered the hand holding the holder)
         if (
             hand_over
             and not out
@@ -1471,7 +1368,6 @@ class Driver:
             rest = self.tips[arm]
             self.tips[arm] = None  # closing again closes
             if rest is not None and not was_squeezing:
-                # R3: closes right after the fingertip note kept what they caught 3 times in 13
                 grip = Grip(
                     arm=arm,
                     opening=round(before, 3),
@@ -1536,8 +1432,6 @@ class Driver:
         if holding is None:
             tips = slide(self.now.arms[arm].flange, self.rig.tip_reach)[2, 3]
             if self.blocked[arm] and tips > self.rig.table_z + 0.01:
-                # R1: 17 of 23 such closes came right after a BLOCKED descent, and agents repeated the
-                # approach 4-7 times
                 notes.append(
                     "the fingers stayed about fully open right after a BLOCKED move: the fingertips probably "
                     "rest on top of something as wide as the open gripper or wider, and the same approach "
@@ -1615,8 +1509,6 @@ class Driver:
                         self.send({a: q})
                     break
                 else:
-                    # in R0 this happened 23 times, 7-13 cm above the table near the top of the arm's
-                    # reach, and the swing home never went lower than where it started
                     _, dip = ik.swing_curve(
                         self.chains[a], self.now.arms[a].joints, self.start_q[a]
                     )

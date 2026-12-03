@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from robouse_rsi.config.shell_profiles import base_task, profile, verify_source
+from robouse_rsi.config.execution.policies.shell_profiles import base_task, profile, verify_source
 from robouse_rsi.execution.tools.shell_protocol import base_commands, parse_command
 from robouse_rsi.robotics.motion.shell_motion import geometry, motion
 from robouse_rsi.robotics.motion.shell_motion.core import BadRequest, tool_rotation
@@ -82,7 +82,7 @@ class Registry:
         if self.root is not None:
             manual_path = self.root / "interface/INTERFACE.md"
         else:
-            manual_path = Path(__file__).parents[2] / "config/prompts/shell_interface.md"
+            manual_path = Path(__file__).with_name("prompts") / "shell_interface.md"
         manuals = [manual_path.read_text()]
         for directory in profile(execution_root, task):
             module_name = f"_robouse_rsi_tool_{base_task(task)}_{directory.name}"

@@ -3,14 +3,15 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
-from test_roboprobe_joint import _move, _spec
+from roboprobe_fixtures import _move, _spec
 from test_roboprobe_runtime import FakeEnvironment, FakePolicy
 
-from robouse_rsi.core.motion import InfrastructureFailure, MotionPlan
+from robouse_rsi.core.errors import InfrastructureFailure
 from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.core.recording.format import LAYOUT
 from robouse_rsi.core.types import Action
 from robouse_rsi.evaluation.records.interaction_records import read_episode_events
+from robouse_rsi.robotics.motion.actions import MotionPlan
 from robouse_rsi.runtime.hosts.motion import joint
 from robouse_rsi.runtime.recording import ExperimentRecorder
 
@@ -113,7 +114,7 @@ def test_provider_failure_is_unknown_outcome_and_is_raised(tmp_path, monkeypatch
 @pytest.mark.parametrize("reward", [0.0, 1.0])
 @pytest.mark.parametrize("policy_failure", [False, True])
 def test_early_policy_stop_finalizes_native_success(tmp_path, monkeypatch, reward, policy_failure):
-    from robouse_rsi.core.motion import CapabilityFailure
+    from robouse_rsi.core.errors import CapabilityFailure
 
     monkeypatch.setenv("ROBOUSE_RSI_RECORDING_PRIMARY", "interactions")
     env = FakeEnvironment(limit=500)

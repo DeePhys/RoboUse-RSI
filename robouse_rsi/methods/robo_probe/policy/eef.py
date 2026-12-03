@@ -3,31 +3,23 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.motion_planning import _optional_bool, _optional_float
-from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
+from robouse_rsi.config.execution.policies.roboprobe import _optional_bool, _optional_float
+from robouse_rsi.config.robotics.robodojo_x5 import JOINT_CHANNELS
 from robouse_rsi.context.memory.ingestion.motion_demonstrations import (
     _icl_message,
     _icl_text_message,
 )
-from robouse_rsi.core.motion import (
-    Action,
-    ActionSpace,
-    ActionSpec,
-    InfrastructureFailure,
-    MotionOutcome,
-    MotionPlan,
-    Observation,
-)
+from robouse_rsi.core.errors import InfrastructureFailure
+from robouse_rsi.core.types import Action, Observation
 from robouse_rsi.integrations.benchmarks.robodojo.motion.trace import named_state
 from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
-from robouse_rsi.methods.robo_probe.policy.source_revision import source_revision
 from robouse_rsi.methods.robo_probe.prompts.render import eef_system
 from robouse_rsi.robotics.motion import cartesian as pose
+from robouse_rsi.robotics.motion.actions import ActionSpace, ActionSpec, MotionOutcome, MotionPlan
 
 Planner = Callable[..., Mapping[str, Any]]
 
@@ -780,8 +772,6 @@ class EefAgentPolicy(JointAgentPolicy):
     def audit_config(self) -> dict[str, Any]:
         config = super().audit_config()
         config["adapter"] = "robodojo-agent-l3-inspect-eef"
-        # Include this policy directory in the package source fingerprint.
-        config["code"] = source_revision(Path(__file__).resolve().parent)
         labels = pose.labels()
         config["embodiment"] = {
             **config["embodiment"],

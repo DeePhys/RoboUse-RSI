@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 import cv2
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_Z
 
 #: Half-size of the patch (pixels): an 11 x 11 patch.
 HALF = 5

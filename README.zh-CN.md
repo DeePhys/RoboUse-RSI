@@ -18,19 +18,17 @@ RoboUse-RSI 是一个研究机器人智能体如何从交互经验中改进的�
 
 ## 快速开始
 
-在 RoboDojo 的方块对齐任务上运行一个零示范 RoboICL 回合。请从仓库根目录执行。需要 Linux、兼容 Isaac Sim 5.1 的 NVIDIA RTX GPU、Python 3.10+、uv，以及已登录的 Codex CLI。仿真器许可与场景资产要求见安装指南。 [安装指南](docs/quickstart.md#run-your-first-episode)
+在 Linux 上进入仓库根目录，用 Python 3.10 或更高版本安装控制器并预览第一个实验。这一步只需要 CPU。
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[runtime]'
-bash environment/install.sh --env robodojo
-python -m robouse_rsi assets robodojo --task align_blocks
-python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickstart.yaml
-python -m robouse_rsi ui ./runs/quickstart
+python -m robouse_rsi methods list
+python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickstart.yaml --dry-run
 ```
 
-示例最多执行 10 个控制步。打开 `http://127.0.0.1:8765` 即可查看观测、动作和环境评分。
+预览会打印 RoboICL 的启动命令：任务为 `align_blocks`，seed 为 0，零示范，最多执行 10 个控制步。在配有 NVIDIA RTX GPU 的机器上，可继续安装 RoboDojo、准备场景并用内置 UI 查看回合。[运行第一个回合](docs/quickstart.md#run-your-first-episode)
 
 ## 最新动态
 
@@ -41,7 +39,7 @@ python -m robouse_rsi ui ./runs/quickstart
 ## 核心特性
 
 - **可配置的工作流。** 可以在同一任务和模型下比较直接生成动作、执行控制代码或调用策略的效果。每个方法用 YAML 分别定义工作流、组件和运行后端。 [框架架构](robouse_rsi/README.md)
-- **跨回合学习。** 智能体先探索并保存技能与经验，再在新的会话和布局上读取冻结快照，以相同布局上的空快照回合作为对照。 [配对实验](docs/paired-knowledge.md)
+- **跨回合学习。** 智能体先探索并保存技能与经验，再在新的会话和布局上读取冻结快照，以相同布局上的空快照回合作为对照。 [配对实验](docs/experiments/paired-knowledge.md)
 - **轨迹分析。** 回放一个回合，逐步查看规划器看到了什么、给策略下达了什么指令，以及机器人实际执行了哪些动作。结合任务评分、模型调用次数和 Token 用量，可以比较不同方法在同一任务上的成功率与成本。[轨迹查看器](robouse_rsi/ui/README.md)
 
 ## 方法与评测基准
@@ -73,7 +71,7 @@ python -m robouse_rsi ui ./runs/quickstart
           <li><a href="docs/evaluation/robocasa365.md">RoboCasa365</a> ✅</li>
           <li><a href="environment/README.md">RoboTwin 2.0</a> ✅</li>
           <li><a href="robouse_rsi/integrations/benchmarks/README.md">LIBERO</a> ✅</li>
-          <li><a href="docs/libero-pro.md">LIBERO-PRO</a> ✅</li>
+          <li><a href="docs/experiments/libero-pro.md">LIBERO-PRO</a> ✅</li>
         </ul>
       </td>
     </tr>

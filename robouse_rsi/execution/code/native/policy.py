@@ -7,7 +7,7 @@ joint targets and public observations. No third-party method runtime is loaded.
 from dataclasses import replace
 from uuid import uuid4
 
-from robouse_rsi.config.services import parse_services
+from robouse_rsi.config.runtime.services import parse_services
 from robouse_rsi.core.decisions import ToolCall, ToolExecutionContext
 from robouse_rsi.core.types import EpisodeResult, ExecutionReceipt
 from robouse_rsi.execution.actions.capabilities import RobotCapabilities

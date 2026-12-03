@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_default, command_defaults
+from robouse_rsi.config.runtime.cli_defaults import command_default, command_defaults
 
 
 def health(argv=None):
@@ -18,7 +18,7 @@ def health(argv=None):
     args = parser.parse_args(argv)
     if bool(args.image) != bool(args.telemetry):
         parser.error("--image and --telemetry must be supplied together")
-    from robouse_rsi.config.detection import ScreeningSettings
+    from robouse_rsi.config.evaluation.detection import ScreeningSettings
     from robouse_rsi.evaluation.detection.screener import screen
     from robouse_rsi.integrations.transport.health import chat_replicas
     from robouse_rsi.runtime.services.chat_client import ReplicatedChatClient

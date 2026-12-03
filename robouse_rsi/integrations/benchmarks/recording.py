@@ -30,7 +30,7 @@ def record_transition(codec, environment, captured, action):
     before, fps = captured
     after = codec.observe(environment)
     if after.step != before.step + 1:
-        raise ValueError("Robot training records require exactly one executed control step")
+        raise ValueError("A recorded robot transition requires exactly one executed control step")
     sink.event(
         "benchmark",
         "robot.transition",

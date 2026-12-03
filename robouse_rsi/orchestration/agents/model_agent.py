@@ -2,7 +2,7 @@ from uuid import uuid4
 
 from robouse_rsi.context.assembly.decision import decision_payload
 from robouse_rsi.core.decisions import Decision, ToolCall
-from robouse_rsi.core.model_input import GenerationInput
+from robouse_rsi.core.services import GenerationInput
 from robouse_rsi.orchestration.agents.policies import DecisionPolicy
 from robouse_rsi.runtime.services.generation import generate_structured
 

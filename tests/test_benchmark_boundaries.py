@@ -124,8 +124,31 @@ def test_policy_handback_spends_only_available_budget(cls):
         host._spend_action("nudge")
 
 
+@pytest.mark.parametrize("host_type", [RoboDojoExecutionMixin, RoboTwinExecutionMixin])
+def test_only_window_owner_can_close_budget_and_unlock_judge(host_type):
+    host = host_type()
+    host._init_intervention_state()
+    host._step_count = 0
+    host._capture_snapshot = Mock(return_value={})
+    host._capture_takeover_pose = Mock(return_value={})
+    host.harness_open_action_budget(1, control_token="window")
+    host.harness_judge_lock(control_token="judge")
+
+    with pytest.raises(PermissionError):
+        host.harness_close_action_budget("judge")
+    host._spend_action("nudge")
+    assert host.harness_close_action_budget("window")["actions_used"] == 1
+    with pytest.raises(PrimitiveExecutionError, match="budget"):
+        host._spend_action("nudge")
+
+    with pytest.raises(PermissionError):
+        host.harness_judge_unlock("window")
+    assert host._judge_locked
+    assert host.harness_judge_unlock("judge") == {"ok": True, "judge_locked": False}
+
+
 def test_robotwin_recovery_rules_keep_rewrite_evidence_and_input_immutable():
-    from robouse_rsi.config.intervention import PlanRules
+    from robouse_rsi.config.orchestration.intervention import PlanRules
 
     host = RoboTwinExecutionMixin()
     host._init_intervention_state()

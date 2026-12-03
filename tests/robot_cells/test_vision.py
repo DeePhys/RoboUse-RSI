@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from robouse_rsi.config.robots.robodojo_x5 import GRASP_REACH, TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import GRASP_REACH, TABLE_Z
 from robouse_rsi.integrations.models.sam3_candidates import Segment
 from robouse_rsi.robotics.motion.pose_control import ik
 from robouse_rsi.robotics.motion.pose_control.chain import arm_chain, slide

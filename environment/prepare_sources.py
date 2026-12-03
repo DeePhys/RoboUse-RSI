@@ -13,6 +13,8 @@ TARGETS = {
     "robotwin": ("RoboTwin", "curobo"),
     "robocasa": ("RoboCasa", "robosuite"),
     "libero-pro": ("LIBERO", "LIBERO-PRO", "RLinf"),
+    "libero-policy": ("RLinf", "OpenPI-reference", "SAM3"),
+    "robodojo-tools": ("RoboDojo-runtime", "RLinf-RoboDojo", "OpenPI-reference", "SAM3"),
     "openwam": ("OpenWAM",),
 }
 
@@ -44,11 +46,19 @@ def prepare(name, source):
             raise ValueError(
                 f"{path}: expected {commit}, found {head}. Preserve or move this checkout before retrying."
             )
-    elif name in TARGETS["libero-pro"] and (path / "OPENRSI_SOURCE.json").is_file():
+    elif (
+        name in (*TARGETS["libero-pro"], "RoboDojo-runtime")
+        and (path / "OPENRSI_SOURCE.json").is_file()
+    ):
         receipt = json.loads((path / "OPENRSI_SOURCE.json").read_text())
         repo = source["url"].removeprefix("https://github.com/").removesuffix(".git")
-        if (receipt.get("repository"), receipt.get("revision")) != (repo, commit):
+        matches_repo = receipt.get("repository") == repo or receipt.get("url") == source["url"]
+        if not matches_repo or receipt.get("revision") != commit:
             raise ValueError(f"{path}: source receipt does not match the pinned revision")
+    elif name == "SAM3" and (path / "SOURCE.json").is_file():
+        receipt = json.loads((path / "SOURCE.json").read_text())
+        if receipt.get("revision") != commit or not (path / "pyproject.toml").is_file():
+            raise ValueError(f"{path}: SAM3 source snapshot does not match the pinned package")
     else:
         if path.is_symlink() or (path.exists() and (not path.is_dir() or any(path.iterdir()))):
             raise ValueError(f"{path}: existing path is not a Git checkout")

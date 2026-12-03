@@ -6,8 +6,8 @@ import os
 from dataclasses import asdict
 from pathlib import Path
 
-from robouse_rsi.config.motion_planning import validate_rgb_only_depth
-from robouse_rsi.core.motion import CapabilityFailure, InfrastructureFailure
+from robouse_rsi.config.execution.policies.roboprobe import validate_rgb_only_depth
+from robouse_rsi.core.errors import CapabilityFailure, InfrastructureFailure
 from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.core.types import ActionChunk
 from robouse_rsi.execution.actions.robodojo import RoboDojoExecution
@@ -142,7 +142,7 @@ def eval_one_episode(
         },
     )
     if output is None:
-        from robouse_rsi.config.experiment import experiment_identity
+        from robouse_rsi.config.evaluation.experiment import experiment_identity
         from robouse_rsi.runtime.launch.run_paths import run_directory
 
         output = run_directory(

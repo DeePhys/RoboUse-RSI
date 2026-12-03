@@ -3,7 +3,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from robouse_rsi.config import benchmark_runtime as runtime
+from robouse_rsi.config.integrations import benchmark_runtime as runtime
 
 
 def test_select_runtime_precedence_and_no_controller_fallback(tmp_path, monkeypatch):

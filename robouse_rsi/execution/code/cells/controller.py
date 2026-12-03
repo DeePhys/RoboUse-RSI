@@ -1,4 +1,4 @@
-from robouse_rsi.config.robot_cells import RobotCellsConfig, source_record
+from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig, source_record
 from robouse_rsi.execution.code.native.controller import NativeCodeContext
 from robouse_rsi.execution.code.native.controller import run as run_policy
 

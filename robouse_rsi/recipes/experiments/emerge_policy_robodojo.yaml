@@ -60,7 +60,7 @@ agent:
     - plan.push
     - plan.resolve
     max_calls: 1
-    instructions_file: robouse_rsi/config/prompts/verified_policy.md
+    instructions_file: robouse_rsi/methods/emerge_policy/prompts/verified_policy.md
 memory:
   strategy: full
 max_policy_steps: 50

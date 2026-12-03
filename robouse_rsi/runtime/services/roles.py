@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from robouse_rsi.core.types import ActionChunk, MonitorResult
-from robouse_rsi.runtime.services.core import RoleClient
+from robouse_rsi.runtime.services.service_runtime import RoleClient
 
 
 def identity(value):

@@ -6,7 +6,7 @@ The `harness_vla` agent reads experience on demand and chooses between perceptio
 
 ## Set up and run
 
-The default [settings.yaml](settings.yaml) uses LIBERO-PRO, a native model tool session, Pi0.5, and SAM3. Prepare the simulator, weights, and service environments using the [LIBERO-PRO guide](../../../docs/libero-pro.md), then set paths and connections in [runtime.yaml](runtime.yaml).
+The default [settings.yaml](settings.yaml) uses LIBERO-PRO, a native model tool session, Pi0.5, and SAM3. Prepare the simulator, weights, and service environments using the [LIBERO-PRO guide](../../../docs/experiments/libero-pro.md), then set paths and connections in [runtime.yaml](runtime.yaml).
 
 ```bash
 python -m robouse_rsi methods run harness_vla --dry-run
@@ -14,7 +14,7 @@ python -m robouse_rsi methods run harness_vla
 python -m robouse_rsi ui
 ```
 
-The default experience directory is outside the source tree and starts empty. Set the directory explicitly to use existing experience. For RoboDojo, configure primitives and policy weights that match its action interface. [Native tool setup](../../../docs/native-tool-setup.md)
+The default experience directory is outside the source tree and starts empty. Set the directory explicitly to use existing experience. For RoboDojo, configure primitives and policy weights that match its action interface. [Native tool setup](../../../docs/experiments/native-tool-setup.md)
 
 ## Configuration files
 
@@ -69,7 +69,7 @@ Summarization must be bound to a `distiller` model role, or provide an implement
 
 ## Freeze plans and inspect results
 
-Trajectories containing real segmentation, localization, and successful execution evidence can be generated for relative action plans using `python -m robouse_rsi memory freeze`; during replay, relocalization is performed using relative offsets, avoiding repetition of old absolute coordinates. See the [Native Tool Guide](../../../docs/native-tool-setup.md) for preparation and replay configuration.
+Trajectories containing real segmentation, localization, and successful execution evidence can be generated for relative action plans using `python -m robouse_rsi memory freeze`; during replay, relocalization is performed using relative offsets, avoiding repetition of old absolute coordinates. See the [Native Tool Guide](../../../docs/experiments/native-tool-setup.md) for preparation and replay configuration.
 
 In the viewer, follow knowledge reads, tool selections, VLA inputs and outputs, and execution feedback. Use the environment score for the outcome and the recorded knowledge snapshot to check which version the test used.
 
@@ -78,6 +78,8 @@ The native SDK manages conversation history but cannot attach structured Agent W
 ## Upstream source and implementation scope
 
 ### RoboCasa Target50
+
+Set `policy_max_chunks` and `policy_window` on `KitchenTools` to control how long OpenWAM can act before returning to the planner. Target50 defaults to 40 chunks of 8 control steps. Setting only the window requests one chunk. Setting only the chunk limit keeps the 8-step window. Each tool result records the effective limits and the number of steps applied.
 
 RoboCasa is designed to be used with [build_runner](robocasa/controller.py) to assemble the RoboUse-RSI's `NativeToolAgent` and `AgentRunner`. The caller provides the model session, freeze strategy, current task memory, and experiment recorder. The controller uses [RoboCasa evaluation prompt](prompts/robocasa_target50.md) to locate the `agentview`, `navview`, and `wrist`, supporting world coordinate queries, mobile base movement, and mechanical arm operations, as well as two strategies for limiting the full-body and base constraints. The instructions passed to the strategy are derived from the complete task text in the environment.
 

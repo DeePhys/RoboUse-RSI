@@ -1,6 +1,6 @@
 import base64
 
-from robouse_rsi.config.detection import ScreeningSettings, defaults
+from robouse_rsi.config.evaluation.detection import ScreeningSettings, defaults
 
 
 def system_prompt(family=""):

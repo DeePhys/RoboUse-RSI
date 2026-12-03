@@ -62,7 +62,7 @@ else:
     os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
     rd = ROOT / "third_party/RoboDojo"
     sys.path[:0] = [str(ROOT), str(rd)]
-    from robouse_rsi.config.benchmark_runtime import validate_runtime
+    from robouse_rsi.config.integrations.benchmark_runtime import validate_runtime
 
     validate_runtime()
     from robouse_rsi.runtime.hosts.robodojo_imports import configure_imports

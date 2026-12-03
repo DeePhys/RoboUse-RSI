@@ -5,9 +5,9 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+from robouse_rsi.config.execution.policies.robot_cells import source_record
 from robouse_rsi.config.prompt_sources import read_prompt
-from robouse_rsi.config.robot_cells import source_record
-from robouse_rsi.config.robot_geometry import check_robot_geometry
+from robouse_rsi.config.robotics.geometry import check_robot_geometry
 from robouse_rsi.context.assembly.image_window import Conversation
 from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.execution.code.cells.host import RobotHost
@@ -58,7 +58,7 @@ def task_prompt(host, config):
     sources = config.system_prompt_files
     if sources is None:
         sources = [
-            str(p) for p in sorted((PACKAGE_ROOT / "config/prompts/robot_cells").glob("*.md"))
+            str(p) for p in sorted((PACKAGE_ROOT / "execution/code/cells/prompts").glob("*.md"))
         ]
     system = "\n\n".join(read_prompt(source) for source in sources)
     contract = describe_api(config.robot_api)

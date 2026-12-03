@@ -108,7 +108,7 @@ def test_imagination_cancellation_and_invalid_scores():
 
 
 def test_assembly_exposes_plans_to_emerge_and_persists_them(tmp_path):
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.orchestration.assembly.agent import assemble
     from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 

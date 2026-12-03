@@ -3,17 +3,17 @@ from unittest.mock import patch
 import pytest
 
 from robouse_rsi.cli.dispatch import run
-from robouse_rsi.config import icl_arguments as icl
 from robouse_rsi.config.pipeline import PipelineConfig
+from robouse_rsi.runtime.launch import icl_arguments as icl
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
 def profile():
-    return PipelineConfig.load(PROJECT_ROOT / "robouse_rsi/config/profiles/icl_one_shot.json")
+    return PipelineConfig.load(PROJECT_ROOT / "robouse_rsi/recipes/pipelines/icl_one_shot.json")
 
 
-def test_config_routes_to_official_backend_without_legacy_driver():
-    path = str(PROJECT_ROOT / "robouse_rsi/config/profiles/icl_one_shot.json")
+def test_pipeline_routes_to_icl_backend():
+    path = str(PROJECT_ROOT / "robouse_rsi/recipes/pipelines/icl_one_shot.json")
     with (
         patch("robouse_rsi.cli.commands.run.icl", return_value=7) as launch,
         patch("robouse_rsi.runtime.launch.commands.run_process") as old,
@@ -43,7 +43,7 @@ def test_nonpaper_configuration_cannot_be_silently_ignored(section, key, value):
 
 
 def test_reject_config_cli_overrides():
-    path = str(PROJECT_ROOT / "robouse_rsi/config/profiles/icl_one_shot.json")
+    path = str(PROJECT_ROOT / "robouse_rsi/recipes/pipelines/icl_one_shot.json")
     with pytest.raises(ValueError, match="execution-mode"):
         run("run", ["--config", path, "--shots", "0"])
 

@@ -1,4 +1,4 @@
-from robouse_rsi.config.memory import defaults
+from robouse_rsi.config.context.memory import defaults
 
 
 def annotation_prompt(body, *, kind="repair"):

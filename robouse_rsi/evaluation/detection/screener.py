@@ -1,6 +1,6 @@
 import re
 
-from robouse_rsi.config.detection import ScreeningSettings
+from robouse_rsi.config.evaluation.detection import ScreeningSettings
 from robouse_rsi.context.assembly.screening import screen_messages
 from robouse_rsi.evaluation.detection.types import DetectionInput, DetectionOutput
 

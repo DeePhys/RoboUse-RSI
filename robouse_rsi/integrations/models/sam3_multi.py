@@ -1,7 +1,7 @@
 import numpy as np
 
-from robouse_rsi.core.segmentation import Segment
 from robouse_rsi.integrations.models.sam3_local import _array, shared
+from robouse_rsi.robotics.perception.segmentation import Segment
 
 
 def candidates(masks, scores, *, min_score=0.0, max_masks=8):

@@ -5,7 +5,7 @@ import types
 
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_Z
 from robouse_rsi.execution.code.cells.host import RobotHost
 from robouse_rsi.execution.code.kernel.host import CallFailed
 from robouse_rsi.robotics.motion.pose_control import ik
@@ -37,8 +37,6 @@ def _above_a_floor(floor=0.10, start=0.22):
 
 
 def test_a_stall_stops_the_plan_and_raises():
-    """R1: BLOCKED descents kept pushing for the rest of their plan and 8 settle actions, and the cells
-    went on to close, open or press from there."""
     arms, driver = _above_a_floor()
     target = (-0.25, -0.15, TABLE_Z + 0.03)  # 7 cm below what stops it
     planned = driver.goto("left", target, dry_run=True).steps - 2
@@ -111,9 +109,6 @@ def test_contact_moves_push_on_and_never_raise():
 
 
 def test_blocked_at_the_end_raises_only_past_the_threshold():
-    """Button presses in R1 ended 14-21 mm BLOCKED and worked; deeper blocks stop the cell.  (A press
-    closes the gripper first: with it open and empty a descent stops the cell from 10 mm, see
-    test_r3_motion.py.)"""
     for below, raises in ((0.012, False), (0.035, True)):
         arms, driver = _above_a_floor(floor=0.10, start=0.14)
         assert driver.gripper("left", "close").holding is False  # shut on nothing
@@ -126,7 +121,6 @@ def test_blocked_at_the_end_raises_only_past_the_threshold():
 
 
 def test_settling_ends_once_the_arm_stands_still():
-    """R1: 574 gotos spent 1,739 settle actions standing still against something."""
     arms, driver = _above_a_floor(floor=0.10, start=0.14)
     target = (-0.25, -0.15, TABLE_Z + 0.09)  # 1 cm below what stops it: no early stop
     planned = driver.goto("left", target, dry_run=True).steps - 2
@@ -154,8 +148,6 @@ def _holding(arms):
 
 
 def test_a_slip_while_carrying_stops_the_motion_and_raises():
-    """R1: 196 slips while lifting or carrying, and the cells carried the empty gripper on to place (531
-    actions, then 1,144 more in their cells)."""
     arms = _Arms()
     driver = _holding(arms)
     carry = {"xyz": (-0.05, -0.25, TABLE_Z + 0.20)}
@@ -194,8 +186,6 @@ def test_a_slip_in_the_last_2_cm_of_a_descent_goes_on():
 
 
 def test_a_slip_higher_up_in_a_descent_stops_it():
-    """R1: 16 slips in descents above their last 2 cm went on to the end of the move (69 actions) and
-    the cells on from there (209 steps); none came back."""
     arms = _Arms()
     driver = _holding(arms)
     assert driver.goto("left", by=(0.0, 0.0, 0.10)).ok
@@ -232,8 +222,6 @@ def test_no_slip_without_a_hold_nor_in_a_contact_move():
 
 
 def test_an_arm_that_falls_behind_for_a_moment_is_not_stopped(monkeypatch):
-    """R1 (a conveyor pick): the arm followed its command slowly for a few actions, fell 7 cm behind and
-    caught up; the move ended 1 mm off.  Only a grasp point that all but stops stops the plan."""
     from robouse_rsi.robotics.motion.pose_control import driver as D
 
     class Sticky(_Arms):
@@ -260,8 +248,6 @@ def test_an_arm_that_falls_behind_for_a_moment_is_not_stopped(monkeypatch):
 
 
 def test_a_slip_stop_that_recovers_still_stops_the_cell():
-    """The fingers shut as if it slipped, then opened a little again while the gripper settled (R1: 2 of
-    196 slips came back): the motion was cut short, so the cell stops, saying it may still hold it."""
     arms = _Arms()
     driver = _holding(arms)
     carry = {
