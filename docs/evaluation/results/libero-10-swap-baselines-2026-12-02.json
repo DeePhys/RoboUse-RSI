@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "benchmarkId": "libero_pro",
+  "suite": "libero_10_swap",
+  "reportCreatedAt": "2026-12-02T13:20:41Z",
+  "scope": "PyRUA-Lean and HexaShell only; previously published RoboProbe results are unchanged.",
+  "tasks": 10,
+  "runsPerTask": 25,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ],
+  "model": "gpt-6-astra",
+  "reasoningEffort": "high",
+  "successCriterion": "Native simulator task success verdict; valid policy failures are retained without retry. Infrastructure attempts and controlled interruptions are excluded from the 500 formal episodes.",
+  "protocolNote": "Official default step budgets differ: PyRUA-Lean 10000, HexaShell 520 plus 10 settling steps. Both use 40 turns, 7200 seconds, gpt-6-astra high. HexaShell skills disabled; PyRUA-Lean full primitives.",
+  "openrsi": {
+    "repository": "https://github.com/DeePhys/OpenRSI",
+    "commit": "3560c2b0f2b6a4fc0a62e8691f3836fecd92c3e6",
+    "branch": "user/zhanxch/v0.5-fixed-hexashell-pyrualean"
+  },
+  "sharedSources": {
+    "rpent": {
+      "url": "https://github.com/RLinf/RPent.git",
+      "commit": "886b3b274d3dd30bbc15615ea512d65ae90bc8b3"
+    },
+    "simulators": {
+      "libero_pro": "d1e11fb181b8544487d27742c0caa3a4d46452ad",
+      "libero": "a8323074d93a09e32bd898630a70531b1f51bc77",
+      "assets": "RLinf/LIBERO-PRO-assets@e4b10c9adc5735c9c8776917527178e693ef10b3"
+    }
+  },
+  "checkpoints": {
+    "pi05": {
+      "source": "RLinf/RLinf-Pi05-LIBERO-130-fullshot-SFT@6222623f635769bfc73c9472e29fab9b7fd8e027",
+      "sha256": "4d9089c941793f170b625c2ed0ac7a3aa09b6f103e52dbbc82e67301529d6683"
+    },
+    "sam3": {
+      "sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e"
+    }
+  },
+  "sourceReportSha256": "a44075c3f1efa02b5ac1c7ea5682978023d44e10c25edd4f25e95cdbca13e88d",
+  "nativeEvidenceArchiveSha256": "50f890386126ab6a554ca1944b885f8578d6451249aaea98e83527314ea554b8",
+  "formalNativeResults": 500,
+  "methods": [
+    {
+      "methodId": "pyrua_lean",
+      "completed": 250,
+      "successes": 161,
+      "successRate": 0.644,
+      "source": {
+        "url": "https://github.com/DAGroup-PKU/PyRUA-Lean.git",
+        "commit": "a8ed9fab9084c971d684136faf6d21e1afabd5b0"
+      },
+      "protocol": {
+        "max_steps": 10000,
+        "max_turns": 40,
+        "budget_s": 7200,
+        "primitives": "full"
+      },
+      "infrastructureAttemptsExcluded": 14,
+      "controlledInterruptionsExcluded": 5,
+      "tasks": [
+        {
+          "taskId": "T063",
+          "nativeTaskIndex": 0,
+          "name": "Put alphabet soup and tomato sauce in basket",
+          "completed": 25,
+          "successes": 25,
+          "successRate": 1.0
+        },
+        {
+          "taskId": "T064",
+          "nativeTaskIndex": 1,
+          "name": "Put cream cheese box and butter in basket",
+          "completed": 25,
+          "successes": 24,
+          "successRate": 0.96
+        },
+        {
+          "taskId": "T065",
+          "nativeTaskIndex": 2,
+          "name": "Turn on stove and put moka pot on it",
+          "completed": 25,
+          "successes": 23,
+          "successRate": 0.92
+        },
+        {
+          "taskId": "T066",
+          "nativeTaskIndex": 3,
+          "name": "Put black bowl in bottom drawer and close it",
+          "completed": 25,
+          "successes": 23,
+          "successRate": 0.92
+        },
+        {
+          "taskId": "T067",
+          "nativeTaskIndex": 4,
+          "name": "Put white mug on left plate and yellow-white mug on right plate",
+          "completed": 25,
+          "successes": 4,
+          "successRate": 0.16
+        },
+        {
+          "taskId": "T068",
+          "nativeTaskIndex": 5,
+          "name": "Place book in back compartment of caddy",
+          "completed": 25,
+          "successes": 13,
+          "successRate": 0.52
+        },
+        {
+          "taskId": "T069",
+          "nativeTaskIndex": 6,
+          "name": "Put white mug on plate and chocolate pudding to the right",
+          "completed": 25,
+          "successes": 2,
+          "successRate": 0.08
+        },
+        {
+          "taskId": "T070",
+          "nativeTaskIndex": 7,
+          "name": "Put alphabet soup and cream cheese box in basket",
+          "completed": 25,
+          "successes": 25,
+          "successRate": 1.0
+        },
+        {
+          "taskId": "T071",
+          "nativeTaskIndex": 8,
+          "name": "Put both moka pots on stove",
+          "completed": 25,
+          "successes": 18,
+          "successRate": 0.72
+        },
+        {
+          "taskId": "T072",
+          "nativeTaskIndex": 9,
+          "name": "Put yellow-white mug in microwave and close it",
+          "completed": 25,
+          "successes": 4,
+          "successRate": 0.16
+        }
+      ]
+    },
+    {
+      "methodId": "hexa_shell",
+      "completed": 250,
+      "successes": 171,
+      "successRate": 0.684,
+      "source": {
+        "url": "https://github.com/HexaFuture/HexaShell.git",
+        "commit": "0a2099b227019e15fe2f86cce88aeb0d0d31abe0"
+      },
+      "protocol": {
+        "max_steps": 520,
+        "settle_steps": 10,
+        "max_turns": 40,
+        "budget_s": 7200,
+        "skills": false
+      },
+      "infrastructureAttemptsExcluded": 0,
+      "controlledInterruptionsExcluded": 5,
+      "tasks": [
+        {
+          "taskId": "T063",
+          "nativeTaskIndex": 0,
+          "name": "Put alphabet soup and tomato sauce in basket",
+          "completed": 25,
+          "successes": 21,
+          "successRate": 0.84
+        },
+        {
+          "taskId": "T064",
+          "nativeTaskIndex": 1,
+          "name": "Put cream cheese box and butter in basket",
+          "completed": 25,
+          "successes": 24,
+          "successRate": 0.96
+        },
+        {
+          "taskId": "T065",
+          "nativeTaskIndex": 2,
+          "name": "Turn on stove and put moka pot on it",
+          "completed": 25,
+          "successes": 25,
+          "successRate": 1.0
+        },
+        {
+          "taskId": "T066",
+          "nativeTaskIndex": 3,
+          "name": "Put black bowl in bottom drawer and close it",
+          "completed": 25,
+          "successes": 13,
+          "successRate": 0.52
+        },
+        {
+          "taskId": "T067",
+          "nativeTaskIndex": 4,
+          "name": "Put white mug on left plate and yellow-white mug on right plate",
+          "completed": 25,
+          "successes": 25,
+          "successRate": 1.0
+        },
+        {
+          "taskId": "T068",
+          "nativeTaskIndex": 5,
+          "name": "Place book in back compartment of caddy",
+          "completed": 25,
+          "successes": 24,
+          "successRate": 0.96
+        },
+        {
+          "taskId": "T069",
+          "nativeTaskIndex": 6,
+          "name": "Put white mug on plate and chocolate pudding to the right",
+          "completed": 25,
+          "successes": 20,
+          "successRate": 0.8
+        },
+        {
+          "taskId": "T070",
+          "nativeTaskIndex": 7,
+          "name": "Put alphabet soup and cream cheese box in basket",
+          "completed": 25,
+          "successes": 6,
+          "successRate": 0.24
+        },
+        {
+          "taskId": "T071",
+          "nativeTaskIndex": 8,
+          "name": "Put both moka pots on stove",
+          "completed": 25,
+          "successes": 13,
+          "successRate": 0.52
+        },
+        {
+          "taskId": "T072",
+          "nativeTaskIndex": 9,
+          "name": "Put yellow-white mug in microwave and close it",
+          "completed": 25,
+          "successes": 0,
+          "successRate": 0.0
+        }
+      ]
+    }
+  ]
+}

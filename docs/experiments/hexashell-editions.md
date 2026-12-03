@@ -32,6 +32,13 @@ steps plus 10 settling steps. The official same-subset no-skills reference is
 These are different state selections. The RoboCasa365 85.0% number is an upstream
 with-skills paper result, 408/480, not a local rerun of current source.
 
+The December 3 Skills-on rerun completed 248/250 (99.2%) on held-out states
+20–44. Its official comparison subset, states 20–29, scored 98/100 (98.0%) versus
+the upstream 94/100. It used the same `0a2099b` LIBERO adapter and frozen official
+Skills, with `gpt-6-astra/high` and the same budgets as the earlier no-Skills run.
+The LIBERO adapter and Skills are unchanged between that pin and `761ad63`.
+See the [verified protocol and result counts](../evaluation/libero-pro.md).
+
 Upstream: [version history](https://github.com/HexaFuture/HexaShell#-news),
 [LIBERO-PRO results](https://github.com/HexaFuture/HexaShell/blob/0a2099b227019e15fe2f86cce88aeb0d0d31abe0/docs/more_results.md#liberopro),
 [RoboCasa365 protocol](https://github.com/HexaFuture/HexaShell#casa-pretrain50).

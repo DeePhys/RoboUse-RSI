@@ -25,6 +25,9 @@ RoboUse-RSI connects methods, models, and simulators through a shared runner. Ea
 
 The [benchmark results](evaluation/README.md) explain how success rates are aggregated. Use the [RoboDojo episode records](evaluation/robodojo.md) to reproduce the reported rates, or compare methods across the [16 RoboCasa365 Composite-Seen tasks](evaluation/robocasa365.md).
 
+The [LIBERO-10-Swap results](evaluation/libero-pro.md) separate HexaShell standard
+with and without Skills and record their initial-state selections and budgets.
+
 ## Developer reference
 
 - [Code architecture](../robouse_rsi/README.md) · [Methods and components](../robouse_rsi/methods/README.md) · [Model adapters](../robouse_rsi/integrations/models/README.md) · [Benchmark adapters](../robouse_rsi/integrations/benchmarks/README.md)

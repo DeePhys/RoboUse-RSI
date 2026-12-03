@@ -11,4 +11,8 @@ For reproduction, look up the policy weights, planner backend, and environment v
 
 ## Publishing new results
 
+The [LIBERO-10-Swap evaluation](libero-pro.md) reports HexaShell standard + Skills
+at 248/250 (99.2%) on states 20–44, alongside the earlier no-Skills and PyRUA-Lean
+runs on states 0–24. The 100-episode official comparison subset is separate.
+
 Report the task set and split, code and checkpoint revisions, planner and backend, seeds or layouts, and action and decision budgets. For each task, give the number of planned episodes, successes, scored episodes, and interrupted attempts. Include the result file and the command used to aggregate it. When reporting costs, give the model rates, pricing date, currency, and rate for cached input.
