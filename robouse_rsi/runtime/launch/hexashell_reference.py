@@ -250,6 +250,9 @@ def execute(config, *, task, variant, seed, layout, gpu, output, dry_run=False, 
     source = source_record(config["source_root"])
     task = task + ("_random" if variant == "random" else "")
     output = Path(output).absolute()
+    native_run_id = (
+        "hexashell-" + hashlib.sha256(str(output / "official").encode()).hexdigest()[:16]
+    )
     root = config["robodojo_root"]
     layout_path = root / f"Assets/Eval_Layout/RoboDojo/arx_x5/{seed}/{task}_{layout}.json"
     if not layout_path.is_file():
@@ -270,6 +273,7 @@ def execute(config, *, task, variant, seed, layout, gpu, output, dry_run=False, 
         "skills": False,
         "ladder": False,
         "scripted_check": script is not None,
+        "native_run_id": native_run_id,
         "launcher_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "layout_sha256": hashlib.sha256(layout_path.read_bytes()).hexdigest(),
         "simulator_sources": {
@@ -300,7 +304,7 @@ def execute(config, *, task, variant, seed, layout, gpu, output, dry_run=False, 
         PYTHONDONTWRITEBYTECODE="1",
         EVAL_NUM="1",
         ROBODOJO_LAYOUT_IDS=str(layout),
-        ROBODOJO_RUN_ID=output.name,
+        ROBODOJO_RUN_ID=native_run_id,
         HEXASHELL_RESULT_DIR=str(output / "official"),
         HEXASHELL_API="openai",
         HEXASHELL_API_BASE=config["api_base"],
