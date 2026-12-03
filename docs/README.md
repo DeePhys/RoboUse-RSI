@@ -14,6 +14,7 @@ RoboUse-RSI connects methods, models, and simulators through a shared runner. Ea
 - [LIBERO-PRO policy evaluation](experiments/libero-pro.md) · Select task perturbations, set initial states, and configure the π₀.₅ policy.
 - [Cross-episode workflows](experiments/research-workflows.md) · Configure exploration and testing stages. To measure the effect of experience on the same layout, run the [paired experiment](experiments/paired-knowledge.md).
 - [Concurrent evaluation](experiments/inference-acceleration.md) · Compare sequential episodes with concurrent episodes that share a policy service.
+- [HexaShell editions](experiments/hexashell-editions.md) · Select Preview, the pinned official standard runtime, or the shared adaptation.
 
 ## Work with episode records
 
@@ -23,6 +24,9 @@ RoboUse-RSI connects methods, models, and simulators through a shared runner. Ea
 ## Published evaluations
 
 The [benchmark results](evaluation/README.md) explain how success rates are aggregated. Use the [RoboDojo episode records](evaluation/robodojo.md) to reproduce the reported rates, or compare methods across the [16 RoboCasa365 Composite-Seen tasks](evaluation/robocasa365.md).
+
+The [LIBERO-10-Swap results](evaluation/libero-pro.md) separate HexaShell standard
+with and without Skills and record their initial-state selections and budgets.
 
 ## Developer reference
 

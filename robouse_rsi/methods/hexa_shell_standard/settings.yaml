@@ -1,0 +1,11 @@
+schema_version: 3
+method:
+  title: HexaShell (standard, official)
+  description: Pinned official task-agnostic Python-cell harness with native RoboDojo verdicts and API transport.
+components_file: components.yaml
+runner:
+  name: launch
+  config: runtime.yaml
+roles:
+  orchestration: reference
+  execution: reference

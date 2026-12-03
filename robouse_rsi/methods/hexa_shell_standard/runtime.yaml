@@ -1,0 +1,9 @@
+version: 1
+command: hexashell-standard
+options:
+  task: stack_bowls
+  variant: random
+  seed: 0
+  layout: 5
+  gpu: 0
+  output: runs/hexashell-standard

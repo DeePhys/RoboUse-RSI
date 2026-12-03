@@ -1,0 +1,5 @@
+source_root: ../../../../data/task-packs/robodojo-shell/fe5dbe73a755
+use_reference_notes: true
+model: gpt-6-astra
+reasoning_effort: medium
+max_wall_seconds: 7200

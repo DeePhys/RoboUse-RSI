@@ -1,6 +1,6 @@
 {
   "schemaVersion": 5,
-  "updatedAt": "2026.11.29",
+  "updatedAt": "2026.12.03",
   "methods": [
     {
       "id": "robo_probe",
@@ -18,9 +18,19 @@
       "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/pyrua_lean"
     },
     {
+      "id": "hexa_shell_preview",
+      "name": "HexaShell Preview",
+      "url": "https://github.com/HexaFuture/HexaShell/tree/v1.0"
+    },
+    {
       "id": "hexa_shell",
-      "name": "HexaShell",
-      "url": "https://github.com/DeePhys/RoboUse-RSI/tree/main/robouse_rsi/methods/hexa_shell"
+      "name": "HexaShell (Standard)",
+      "url": "https://github.com/HexaFuture/HexaShell"
+    },
+    {
+      "id": "hexa_shell_skills",
+      "name": "HexaShell + Skills",
+      "url": "https://github.com/HexaFuture/HexaShell/tree/0a2099b227019e15fe2f86cce88aeb0d0d31abe0/skills"
     },
     {
       "id": "harness_vla",
@@ -58,43 +68,86 @@
           "id": "subset",
           "label": "Subset",
           "options": [
-            { "id": "generalization", "label": "Generalization", "tasks": 12 },
-            { "id": "precision", "label": "Precision", "tasks": 8 },
-            { "id": "long_horizon", "label": "Long-Horizon", "tasks": 8 },
-            { "id": "memory", "label": "Memory", "tasks": 6 },
-            { "id": "open", "label": "Open", "tasks": 8 }
+            {
+              "id": "generalization",
+              "label": "Generalization",
+              "tasks": 12
+            },
+            {
+              "id": "precision",
+              "label": "Precision",
+              "tasks": 8
+            },
+            {
+              "id": "long_horizon",
+              "label": "Long-Horizon",
+              "tasks": 8
+            },
+            {
+              "id": "memory",
+              "label": "Memory",
+              "tasks": 6
+            },
+            {
+              "id": "open",
+              "label": "Open",
+              "tasks": 8
+            }
           ]
         },
         {
           "id": "variant",
           "label": "Variant",
-          "when": { "subset": "generalization" },
+          "when": {
+            "subset": "generalization"
+          },
           "options": [
-            { "id": "random", "label": "Random" },
-            { "id": "std", "label": "Standard" }
+            {
+              "id": "random",
+              "label": "Random"
+            },
+            {
+              "id": "std",
+              "label": "Standard"
+            }
           ]
         }
       ],
       "slices": {
         "generalization|random": {
-          "note": "Task-averaged success rates (%) across 12 RoboDojo Generalization (Random) tasks under the unified RoboUse-RSI protocol.",
+          "note": "Task-averaged success rates (%) across 12 RoboDojo Generalization (Random) tasks. HexaShell Preview retains the historical task-tool result (78/300, 26.0%); the standard official-runtime rerun is in progress and will be reported separately.",
           "results": [
-            { "methodId": "harness_vla", "successRate": 0.391 },
-            { "methodId": "pyrua_lean", "successRate": 0.370 },
-            { "methodId": "spotter", "successRate": 0.306 },
-            { "methodId": "hexa_shell", "successRate": 0.260 },
-            { "methodId": "robo_probe", "successRate": 0.207 }
+            {
+              "methodId": "harness_vla",
+              "successRate": 0.391
+            },
+            {
+              "methodId": "pyrua_lean",
+              "successRate": 0.37
+            },
+            {
+              "methodId": "spotter",
+              "successRate": 0.306
+            },
+            {
+              "methodId": "hexa_shell_preview",
+              "successRate": 0.26
+            },
+            {
+              "methodId": "robo_probe",
+              "successRate": 0.207
+            }
           ],
           "tasks": [
             {
               "id": "T051",
               "name": "stack_bowls_random",
               "values": {
-                "robo_probe": 0.60,
+                "robo_probe": 0.6,
                 "pyrua_lean": 0.56,
-                "hexa_shell": 0.88,
                 "harness_vla": 0.88,
-                "spotter": 0.80
+                "spotter": 0.8,
+                "hexa_shell_preview": 0.88
               }
             },
             {
@@ -103,41 +156,41 @@
               "values": {
                 "robo_probe": 0.28,
                 "pyrua_lean": 0.56,
-                "hexa_shell": 0.88,
                 "harness_vla": 0.68,
-                "spotter": 0.00
+                "spotter": 0.0,
+                "hexa_shell_preview": 0.88
               }
             },
             {
               "id": "T053",
               "name": "pack_objects_into_box_random",
               "values": {
-                "robo_probe": 0.00,
+                "robo_probe": 0.0,
                 "pyrua_lean": 0.12,
-                "hexa_shell": 0.00,
-                "harness_vla": 0.00
+                "harness_vla": 0.0,
+                "hexa_shell_preview": 0.0
               }
             },
             {
               "id": "T054",
               "name": "fold_clothes_random",
               "values": {
-                "robo_probe": 0.40,
-                "pyrua_lean": 0.60,
-                "hexa_shell": 0.28,
+                "robo_probe": 0.4,
+                "pyrua_lean": 0.6,
                 "harness_vla": 0.64,
-                "spotter": 0.64
+                "spotter": 0.64,
+                "hexa_shell_preview": 0.28
               }
             },
             {
               "id": "T055",
               "name": "hang_mugs_random",
               "values": {
-                "robo_probe": 0.00,
-                "pyrua_lean": 0.20,
-                "hexa_shell": 0.04,
-                "harness_vla": 0.00,
-                "spotter": 0.08
+                "robo_probe": 0.0,
+                "pyrua_lean": 0.2,
+                "harness_vla": 0.0,
+                "spotter": 0.08,
+                "hexa_shell_preview": 0.04
               }
             },
             {
@@ -146,42 +199,42 @@
               "values": {
                 "robo_probe": 0.04,
                 "pyrua_lean": 0.08,
-                "hexa_shell": 0.08,
                 "harness_vla": 0.0625,
-                "spotter": 0.36
+                "spotter": 0.36,
+                "hexa_shell_preview": 0.08
               }
             },
             {
               "id": "T057",
               "name": "pour_liquid_into_cup_random",
               "values": {
-                "robo_probe": 0.00,
+                "robo_probe": 0.0,
                 "pyrua_lean": 0.04,
-                "hexa_shell": 0.00,
                 "harness_vla": 0.48,
-                "spotter": 0.52
+                "spotter": 0.52,
+                "hexa_shell_preview": 0.0
               }
             },
             {
               "id": "T058",
               "name": "make_toast_random",
               "values": {
-                "robo_probe": 0.00,
+                "robo_probe": 0.0,
                 "pyrua_lean": 0.12,
-                "hexa_shell": 0.00,
                 "harness_vla": 0.32,
-                "spotter": 0.32
+                "spotter": 0.32,
+                "hexa_shell_preview": 0.0
               }
             },
             {
               "id": "T059",
               "name": "arrange_largest_number_random",
               "values": {
-                "robo_probe": 0.60,
+                "robo_probe": 0.6,
                 "pyrua_lean": 0.56,
-                "hexa_shell": 0.12,
                 "harness_vla": 0.48,
-                "spotter": 0.04
+                "spotter": 0.04,
+                "hexa_shell_preview": 0.12
               }
             },
             {
@@ -189,21 +242,21 @@
               "name": "sort_nesting_dolls_by_size_random",
               "values": {
                 "robo_probe": 0.08,
-                "pyrua_lean": 0.60,
-                "hexa_shell": 0.04,
+                "pyrua_lean": 0.6,
                 "harness_vla": 0.071,
-                "spotter": 0.08
+                "spotter": 0.08,
+                "hexa_shell_preview": 0.04
               }
             },
             {
               "id": "T061",
               "name": "store_laptop_and_headphones_random",
               "values": {
-                "robo_probe": 0.00,
-                "pyrua_lean": 0.00,
-                "hexa_shell": 0.00,
+                "robo_probe": 0.0,
+                "pyrua_lean": 0.0,
                 "harness_vla": 0.16,
-                "spotter": 0.19
+                "spotter": 0.19,
+                "hexa_shell_preview": 0.0
               }
             },
             {
@@ -211,10 +264,10 @@
               "name": "stack_blocks_random",
               "values": {
                 "robo_probe": 0.48,
-                "pyrua_lean": 1.00,
-                "hexa_shell": 0.80,
+                "pyrua_lean": 1.0,
                 "harness_vla": 0.92,
-                "spotter": 0.333
+                "spotter": 0.333,
+                "hexa_shell_preview": 0.8
               }
             }
           ]
@@ -234,30 +287,54 @@
           "id": "subset",
           "label": "Subset",
           "options": [
-            { "id": "composite_seen", "label": "Composite-Seen", "tasks": 16 },
-            { "id": "atomic_seen", "label": "Atomic-Seen", "tasks": 18 },
-            { "id": "composite_unseen", "label": "Composite-Unseen", "tasks": 16 }
+            {
+              "id": "composite_seen",
+              "label": "Composite-Seen",
+              "tasks": 16
+            },
+            {
+              "id": "atomic_seen",
+              "label": "Atomic-Seen",
+              "tasks": 18
+            },
+            {
+              "id": "composite_unseen",
+              "label": "Composite-Unseen",
+              "tasks": 16
+            }
           ]
         }
       ],
       "slices": {
         "composite_seen": {
-          "note": "Task-averaged success rates (%) across 16 RoboCasa365 Composite-Seen kitchen tasks under the unified RoboUse-RSI protocol.",
+          "note": "Task-averaged success rates (%) across 16 RoboCasa365 Composite-Seen kitchen tasks. HexaShell + Skills (408/480, 85.0%) is the upstream Casa-Pretrain50 paper result on held-out states 20–49, not a RoboUse-RSI rerun of current source. Other methods retain their previously published measurements.",
           "results": [
-            { "methodId": "hexa_shell", "successRate": 0.850 },
-            { "methodId": "spotter", "successRate": 0.451 },
-            { "methodId": "pyrua_lean", "successRate": 0.413 },
-            { "methodId": "harness_vla", "successRate": 0.318 }
+            {
+              "methodId": "hexa_shell_skills",
+              "successRate": 0.85
+            },
+            {
+              "methodId": "spotter",
+              "successRate": 0.451
+            },
+            {
+              "methodId": "pyrua_lean",
+              "successRate": 0.413
+            },
+            {
+              "methodId": "harness_vla",
+              "successRate": 0.318
+            }
           ],
           "tasks": [
             {
               "id": "T057",
               "name": "DeliverStraw",
               "values": {
-                "pyrua_lean": 0.00,
-                "hexa_shell": 0.933,
-                "harness_vla": 0.20,
-                "spotter": 0.16
+                "pyrua_lean": 0.0,
+                "harness_vla": 0.2,
+                "spotter": 0.16,
+                "hexa_shell_skills": 0.933
               }
             },
             {
@@ -265,9 +342,9 @@
               "name": "GetToastedBread",
               "values": {
                 "pyrua_lean": 0.385,
-                "hexa_shell": 0.833,
-                "harness_vla": 0.00,
-                "spotter": 0.00
+                "harness_vla": 0.0,
+                "spotter": 0.0,
+                "hexa_shell_skills": 0.833
               }
             },
             {
@@ -275,9 +352,9 @@
               "name": "KettleBoiling",
               "values": {
                 "pyrua_lean": 0.538,
-                "hexa_shell": 0.933,
                 "harness_vla": 0.36,
-                "spotter": 0.24
+                "spotter": 0.24,
+                "hexa_shell_skills": 0.933
               }
             },
             {
@@ -285,9 +362,9 @@
               "name": "LoadDishwasher",
               "values": {
                 "pyrua_lean": 0.385,
-                "hexa_shell": 0.90,
-                "harness_vla": 0.80,
-                "spotter": 0.80
+                "harness_vla": 0.8,
+                "spotter": 0.8,
+                "hexa_shell_skills": 0.9
               }
             },
             {
@@ -295,9 +372,9 @@
               "name": "PackIdenticalLunches",
               "values": {
                 "pyrua_lean": 0.083,
-                "hexa_shell": 0.433,
                 "harness_vla": 0.28,
-                "spotter": 0.32
+                "spotter": 0.32,
+                "hexa_shell_skills": 0.433
               }
             },
             {
@@ -305,18 +382,18 @@
               "name": "PreSoakPan",
               "values": {
                 "pyrua_lean": 0.692,
-                "hexa_shell": 1.00,
                 "harness_vla": 0.64,
-                "spotter": 0.76
+                "spotter": 0.76,
+                "hexa_shell_skills": 1.0
               }
             },
             {
               "id": "T063",
               "name": "PrepareCoffee",
               "values": {
-                "pyrua_lean": 0.00,
-                "hexa_shell": 0.80,
-                "harness_vla": 0.24
+                "pyrua_lean": 0.0,
+                "harness_vla": 0.24,
+                "hexa_shell_skills": 0.8
               }
             },
             {
@@ -324,9 +401,9 @@
               "name": "RinseSinkBasin",
               "values": {
                 "pyrua_lean": 0.692,
-                "hexa_shell": 0.867,
                 "harness_vla": 0.56,
-                "spotter": 0.60
+                "spotter": 0.6,
+                "hexa_shell_skills": 0.867
               }
             },
             {
@@ -334,9 +411,9 @@
               "name": "ScrubCuttingBoard",
               "values": {
                 "pyrua_lean": 0.923,
-                "hexa_shell": 1.00,
-                "harness_vla": 0.20,
-                "spotter": 0.64
+                "harness_vla": 0.2,
+                "spotter": 0.64,
+                "hexa_shell_skills": 1.0
               }
             },
             {
@@ -344,8 +421,8 @@
               "name": "SearingMeat",
               "values": {
                 "pyrua_lean": 0.083,
-                "hexa_shell": 0.933,
-                "harness_vla": 0.00
+                "harness_vla": 0.0,
+                "hexa_shell_skills": 0.933
               }
             },
             {
@@ -353,9 +430,9 @@
               "name": "SetUpCuttingStation",
               "values": {
                 "pyrua_lean": 0.333,
-                "hexa_shell": 0.833,
                 "harness_vla": 0.36,
-                "spotter": 0.56
+                "spotter": 0.56,
+                "hexa_shell_skills": 0.833
               }
             },
             {
@@ -363,9 +440,9 @@
               "name": "StackBowlsCabinet",
               "values": {
                 "pyrua_lean": 0.833,
-                "hexa_shell": 0.933,
                 "harness_vla": 0.52,
-                "spotter": 0.56
+                "spotter": 0.56,
+                "hexa_shell_skills": 0.933
               }
             },
             {
@@ -373,9 +450,9 @@
               "name": "SteamInMicrowave",
               "values": {
                 "pyrua_lean": 0.333,
-                "hexa_shell": 0.567,
                 "harness_vla": 0.36,
-                "spotter": 0.64
+                "spotter": 0.64,
+                "hexa_shell_skills": 0.567
               }
             },
             {
@@ -383,9 +460,9 @@
               "name": "StirVegetables",
               "values": {
                 "pyrua_lean": 0.333,
-                "hexa_shell": 0.933,
                 "harness_vla": 0.04,
-                "spotter": 0.12
+                "spotter": 0.12,
+                "hexa_shell_skills": 0.933
               }
             },
             {
@@ -393,9 +470,9 @@
               "name": "StoreLeftoversInBowl",
               "values": {
                 "pyrua_lean": 0.333,
-                "hexa_shell": 0.833,
                 "harness_vla": 0.08,
-                "spotter": 0.32
+                "spotter": 0.32,
+                "hexa_shell_skills": 0.833
               }
             },
             {
@@ -403,9 +480,9 @@
               "name": "WashLettuce",
               "values": {
                 "pyrua_lean": 0.667,
-                "hexa_shell": 0.867,
                 "harness_vla": 0.44,
-                "spotter": 0.60
+                "spotter": 0.6,
+                "hexa_shell_skills": 0.867
               }
             }
           ]
@@ -425,8 +502,16 @@
           "id": "subset",
           "label": "Subset",
           "options": [
-            { "id": "hard", "label": "Hard", "tasks": 12 },
-            { "id": "easy", "label": "Easy", "tasks": 12 }
+            {
+              "id": "hard",
+              "label": "Hard",
+              "tasks": 12
+            },
+            {
+              "id": "easy",
+              "label": "Easy",
+              "tasks": 12
+            }
           ]
         }
       ],
@@ -445,10 +530,26 @@
           "id": "suite",
           "label": "Suite",
           "options": [
-            { "id": "libero_spatial", "label": "LIBERO-Spatial", "tasks": 10 },
-            { "id": "libero_object", "label": "LIBERO-Object", "tasks": 10 },
-            { "id": "libero_goal", "label": "LIBERO-Goal", "tasks": 10 },
-            { "id": "libero_10", "label": "LIBERO-10", "tasks": 10 }
+            {
+              "id": "libero_spatial",
+              "label": "LIBERO-Spatial",
+              "tasks": 10
+            },
+            {
+              "id": "libero_object",
+              "label": "LIBERO-Object",
+              "tasks": 10
+            },
+            {
+              "id": "libero_goal",
+              "label": "LIBERO-Goal",
+              "tasks": 10
+            },
+            {
+              "id": "libero_10",
+              "label": "LIBERO-10",
+              "tasks": 10
+            }
           ]
         }
       ],
@@ -468,25 +569,181 @@
           "id": "suite",
           "label": "Suite",
           "options": [
-            { "id": "libero_spatial", "label": "LIBERO-Spatial", "tasks": 10 },
-            { "id": "libero_object", "label": "LIBERO-Object", "tasks": 10 },
-            { "id": "libero_goal", "label": "LIBERO-Goal", "tasks": 10 },
-            { "id": "libero_10", "label": "LIBERO-10", "tasks": 10 }
+            {
+              "id": "libero_10",
+              "label": "LIBERO-10",
+              "tasks": 10
+            },
+            {
+              "id": "libero_spatial",
+              "label": "LIBERO-Spatial",
+              "tasks": 10
+            },
+            {
+              "id": "libero_object",
+              "label": "LIBERO-Object",
+              "tasks": 10
+            },
+            {
+              "id": "libero_goal",
+              "label": "LIBERO-Goal",
+              "tasks": 10
+            }
           ]
         },
         {
           "id": "perturbation",
           "label": "Perturbation",
           "options": [
-            { "id": "swap", "label": "Swap" },
-            { "id": "object", "label": "Object" },
-            { "id": "semantic", "label": "Semantic" },
-            { "id": "task", "label": "Task" },
-            { "id": "environment", "label": "Environment" }
+            {
+              "id": "swap",
+              "label": "Swap"
+            },
+            {
+              "id": "object",
+              "label": "Object"
+            },
+            {
+              "id": "semantic",
+              "label": "Semantic"
+            },
+            {
+              "id": "task",
+              "label": "Task"
+            },
+            {
+              "id": "environment",
+              "label": "Environment"
+            }
           ]
         }
       ],
-      "slices": {}
+      "slices": {
+        "libero_10|swap": {
+          "note": "10 LIBERO-PRO (LIBERO-10 · Swap) tasks, 25 episodes/task, gpt-6-astra / high. HexaShell + Skills: 248/250 (99.2%) on held-out states 20–44; the official comparison subset, states 20–29, scores 98/100 versus the upstream 94/100. HexaShell without Skills retains 171/250 (68.4%) and PyRUA-Lean 161/250 (64.4%), both on states 0–24, so their full means are not paired with the Skills run. All use 40 turns and 7,200 s; HexaShell allows 520 control steps (+10 settling), PyRUA-Lean 10,000. Native verdicts determine success; 14 earlier PyRUA-Lean infrastructure attempts are excluded.",
+          "results": [
+            {
+              "methodId": "robo_probe",
+              "successRate": 0.16
+            },
+            {
+              "methodId": "pyrua_lean",
+              "successRate": 0.644
+            },
+            {
+              "methodId": "hexa_shell",
+              "successRate": 0.684
+            },
+            {
+              "methodId": "hexa_shell_skills",
+              "successRate": 0.992
+            }
+          ],
+          "tasks": [
+            {
+              "id": "T063",
+              "name": "Put alphabet soup and tomato sauce in basket",
+              "values": {
+                "robo_probe": 0.28,
+                "pyrua_lean": 1.0,
+                "hexa_shell": 0.84,
+                "hexa_shell_skills": 1.0
+              }
+            },
+            {
+              "id": "T064",
+              "name": "Put cream cheese box and butter in basket",
+              "values": {
+                "robo_probe": 0.4,
+                "pyrua_lean": 0.96,
+                "hexa_shell": 0.96,
+                "hexa_shell_skills": 0.96
+              }
+            },
+            {
+              "id": "T065",
+              "name": "Turn on stove and put moka pot on it",
+              "values": {
+                "robo_probe": 0.32,
+                "pyrua_lean": 0.92,
+                "hexa_shell": 1.0,
+                "hexa_shell_skills": 1.0
+              }
+            },
+            {
+              "id": "T066",
+              "name": "Put black bowl in bottom drawer and close it",
+              "values": {
+                "robo_probe": 0.16,
+                "pyrua_lean": 0.92,
+                "hexa_shell": 0.52,
+                "hexa_shell_skills": 1.0
+              }
+            },
+            {
+              "id": "T067",
+              "name": "Put white mug on left plate and yellow-white mug on right plate",
+              "values": {
+                "robo_probe": 0.04,
+                "pyrua_lean": 0.16,
+                "hexa_shell": 1.0,
+                "hexa_shell_skills": 1.0
+              }
+            },
+            {
+              "id": "T068",
+              "name": "Place book in back compartment of caddy",
+              "values": {
+                "robo_probe": 0.0,
+                "pyrua_lean": 0.52,
+                "hexa_shell": 0.96,
+                "hexa_shell_skills": 1.0
+              }
+            },
+            {
+              "id": "T069",
+              "name": "Put white mug on plate and chocolate pudding to the right",
+              "values": {
+                "robo_probe": 0.08,
+                "pyrua_lean": 0.08,
+                "hexa_shell": 0.8,
+                "hexa_shell_skills": 1.0
+              }
+            },
+            {
+              "id": "T070",
+              "name": "Put alphabet soup and cream cheese box in basket",
+              "values": {
+                "robo_probe": 0.16,
+                "pyrua_lean": 1.0,
+                "hexa_shell": 0.24,
+                "hexa_shell_skills": 1.0
+              }
+            },
+            {
+              "id": "T071",
+              "name": "Put both moka pots on stove",
+              "values": {
+                "robo_probe": 0.16,
+                "pyrua_lean": 0.72,
+                "hexa_shell": 0.52,
+                "hexa_shell_skills": 1.0
+              }
+            },
+            {
+              "id": "T072",
+              "name": "Put yellow-white mug in microwave and close it",
+              "values": {
+                "robo_probe": 0.0,
+                "pyrua_lean": 0.16,
+                "hexa_shell": 0.0,
+                "hexa_shell_skills": 0.96
+              }
+            }
+          ],
+          "evidenceUrl": "./libero-10-swap-hexashell-skills-2026-12-03.json"
+        }
+      }
     }
   ]
 }

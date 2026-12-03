@@ -1,19 +1,19 @@
 # RoboCasa365 · Composite-Seen
 
-The leaderboard reports success rates for 16 kitchen tasks. A dash marks a task for which the method has no published result. The public records give percentages only, so the number of successes and scored episodes cannot be recovered from this table. [Leaderboard data](results/benchmark-results.json)
+The leaderboard reports success rates for 16 kitchen tasks. A dash marks a task for which the method has no published result. HexaShell + Skills is the upstream Casa-Pretrain50 paper result: 408/480 (85.0%) on held-out states 20–49, rather than a RoboUse-RSI rerun of current source. Other methods' public records give percentages only. [Leaderboard data](results/benchmark-results.json) · [HexaShell source protocol](https://github.com/HexaFuture/HexaShell#casa-pretrain50)
 
 ## Results by method
 
 | Method | Published success rate | Tasks with published results |
 | --- | ---: | ---: |
-| HexaShell | 85.0% | 16 / 16 |
+| HexaShell + Skills (upstream paper) | 85.0% | 16 / 16 |
 | Spotter | 45.1% | 14 / 16 |
 | PyRUA-Lean | 41.3% | 16 / 16 |
 | HarnessVLA | 31.8% | 16 / 16 |
 
 ## Per-task success rates
 
-| Task | HexaShell | Spotter | PyRUA-Lean | HarnessVLA |
+| Task | HexaShell + Skills | Spotter | PyRUA-Lean | HarnessVLA |
 | --- | ---: | ---: | ---: | ---: |
 | DeliverStraw | 93.3% | 16% | 0% | 20% |
 | GetToastedBread | 83.3% | 0% | 38.5% | 0% |

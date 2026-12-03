@@ -10,6 +10,8 @@ REVISION = "e0190ddb757955131578e9f9071f4ee8e7113f7a"
 def source_record():
     return {
         "project": "HexaShell",
+        "edition": "standard",
+        "runtime": "shared_adaptation",
         "revision": REVISION,
         "implementation": "robouse_rsi",
         "toolset": "general_robot",

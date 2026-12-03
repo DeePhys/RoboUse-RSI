@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "upstream": "https://github.com/HexaFuture/HexaShell",
+  "editions": {
+    "preview": {
+      "method": "hexa_shell_preview",
+      "branch": "v1.0",
+      "commit": "d1a2a24dc4c528a652b359fd689398530ef941d8",
+      "implementation": "Frozen task-specific shell tools adapted to RoboUse-RSI"
+    },
+    "standard": {
+      "method": "hexa_shell_standard",
+      "branch": "main",
+      "commit": "761ad63a0a798a090ec1dd6ecd58ba64def9ffb9",
+      "implementation": "Unmodified official Python-cell runtime and native RoboDojo adapter"
+    }
+  },
+  "shared_adaptation": {
+    "method": "hexa_shell",
+    "commit": "e0190ddb757955131578e9f9071f4ee8e7113f7a",
+    "note": "General tools ported into shared components; not interchangeable with the official standard reference."
+  }
+}

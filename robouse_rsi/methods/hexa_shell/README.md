@@ -1,6 +1,11 @@
 # HexaShell: robot APIs and persistent code cells
 
-**Preview Paper:** [arXiv:2610.23479](https://arxiv.org/abs/2610.23479) · **Original Code:** [HexaFuture/HexaShell](https://github.com/HexaFuture/HexaShell) · **License and Adaptation:** [Source Information](#upstream-source-and-implementation-scope)
+**Paper:** [arXiv:2610.23479](https://arxiv.org/abs/2610.23479) · **Original Code:** [HexaFuture/HexaShell](https://github.com/HexaFuture/HexaShell) · **License and Adaptation:** [Source Information](#upstream-source-and-implementation-scope)
+
+This package is the **standard general-tool adaptation** inside RoboUse-RSI. The pinned
+[official standard runtime](../hexa_shell_standard/README.md) and the earlier
+[Preview frozen task tools](../hexa_shell_preview/README.md) have separate method names,
+source versions, launchers and evaluation records. See [edition selection](../../../docs/experiments/hexashell-editions.md).
 
 `hexa_shell` enables the model to write Python control programs using a clear robot API. The executor maintains state across cells, returning perception, motion feedback, and image requests; context components control which images are retained. By default, no existing tasks are loaded, and no new skills are automatically generated or published.
 

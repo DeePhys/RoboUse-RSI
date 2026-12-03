@@ -11,6 +11,6 @@ def run_from_options(args):
         args,
         preset="hexashell",
         config=config,
-        source=verify_source(config.source_root),
+        source={"edition": "preview", **verify_source(config.source_root)},
         check=lambda: {"commands": sorted(Registry(config.source_root, args.task).descriptors)},
     )

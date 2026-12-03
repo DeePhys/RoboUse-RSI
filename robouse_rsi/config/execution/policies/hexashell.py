@@ -3,6 +3,7 @@ from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
 from robouse_rsi.config.documents import load_mapping, resolve_config_path
+from robouse_rsi.config.method.sections import document_path
 from robouse_rsi.config.robotics.joint_motion import JointMotionSettings
 
 
@@ -49,7 +50,7 @@ class HexaShellConfig:
 
     @classmethod
     def load(cls, path):
-        path = Path(path).expanduser().absolute()
+        path = document_path(str(path), Path.cwd()).absolute()
         data = load_mapping(path)
         unknown = set(data) - {f.name for f in fields(cls)}
         if unknown:

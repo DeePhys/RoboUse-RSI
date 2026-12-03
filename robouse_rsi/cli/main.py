@@ -10,6 +10,7 @@ COMMANDS = {
     "agent": "run:agent",
     "run-path": "run:directory",
     "hexashell": "hexashell:run",
+    "hexashell-standard": "hexashell_standard:run",
     "pyrualean": "pyrualean:run",
     "robot-cells-worker": "robot_cells:worker",
     "pyrualean-worker": "pyrualean:worker",

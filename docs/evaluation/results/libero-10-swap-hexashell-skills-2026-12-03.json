@@ -1,0 +1,1777 @@
+{
+  "schemaVersion": 1,
+  "benchmarkId": "libero_pro",
+  "suite": "libero_10_swap",
+  "methodId": "hexa_shell_skills",
+  "edition": "standard",
+  "skills": true,
+  "reportCreatedAt": "2026-12-03T07:31:15Z",
+  "tasks": 10,
+  "runsPerTask": 25,
+  "initialStates": [
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44
+  ],
+  "completed": 250,
+  "successes": 248,
+  "successRate": 0.992,
+  "model": "gpt-6-astra",
+  "reasoningEffort": "high",
+  "source": {
+    "url": "https://github.com/HexaFuture/HexaShell.git",
+    "commit": "0a2099b227019e15fe2f86cce88aeb0d0d31abe0",
+    "path": "HexaShell"
+  },
+  "rpent": {
+    "url": "https://github.com/RLinf/RPent.git",
+    "commit": "886b3b274d3dd30bbc15615ea512d65ae90bc8b3",
+    "path": "RPent"
+  },
+  "simulatorSources": {
+    "libero_pro": "d1e11fb181b8544487d27742c0caa3a4d46452ad",
+    "libero": "a8323074d93a09e32bd898630a70531b1f51bc77",
+    "assets": "RLinf/LIBERO-PRO-assets@e4b10c9adc5735c9c8776917527178e693ef10b3"
+  },
+  "launcher": {
+    "repository": "https://github.com/DeePhys/OpenRSI",
+    "commit": "3560c2b0f2b6a4fc0a62e8691f3836fecd92c3e6",
+    "branch": "user/zhanxch/v0.5-fixed-hexashell-pyrualean"
+  },
+  "protocol": {
+    "max_steps": 520,
+    "settle_steps": 10,
+    "max_turns": 40,
+    "budget_s": 7200,
+    "images_max": 20,
+    "images_low": 14,
+    "skills": true,
+    "ladder": false,
+    "motion": "v1",
+    "depth": false
+  },
+  "skillsOrigin": "Unmodified official skill pages frozen at the source commit. Learning states 0-9 and validation states 10-19 were excluded from this test. No test rollout was used to update Skills.",
+  "successCriterion": "Native simulator verdict; valid policy failures retained without retry. Development and scripted smoke checks excluded.",
+  "infrastructureAttemptsExcluded": 0,
+  "officialComparableSubset": {
+    "seed_range": [
+      20,
+      29
+    ],
+    "expected": 100,
+    "completed": 100,
+    "successes": 98,
+    "success_rate": 0.98,
+    "by_task": [
+      {
+        "task": 0,
+        "completed": 10,
+        "successes": 10
+      },
+      {
+        "task": 1,
+        "completed": 10,
+        "successes": 9
+      },
+      {
+        "task": 2,
+        "completed": 10,
+        "successes": 10
+      },
+      {
+        "task": 3,
+        "completed": 10,
+        "successes": 10
+      },
+      {
+        "task": 4,
+        "completed": 10,
+        "successes": 10
+      },
+      {
+        "task": 5,
+        "completed": 10,
+        "successes": 10
+      },
+      {
+        "task": 6,
+        "completed": 10,
+        "successes": 10
+      },
+      {
+        "task": 7,
+        "completed": 10,
+        "successes": 10
+      },
+      {
+        "task": 8,
+        "completed": 10,
+        "successes": 10
+      },
+      {
+        "task": 9,
+        "completed": 10,
+        "successes": 9
+      }
+    ],
+    "officialSuccesses": 94,
+    "officialEpisodes": 100,
+    "officialSuccessRate": 0.94,
+    "sourceUrl": "https://github.com/HexaFuture/HexaShell/blob/0a2099b227019e15fe2f86cce88aeb0d0d31abe0/docs/more_results.md#liberopro"
+  },
+  "previousWithoutSkills": {
+    "completed": 250,
+    "successes": 171,
+    "successRate": 0.684,
+    "initialStates": [
+      0,
+      24
+    ],
+    "details": "./libero-10-swap-baselines-2026-12-02.json",
+    "comparisonNote": "Official skills-on reference is 94/100 on seeds 20-29. This 250-episode extension uses held-out states 20-44, avoiding skill learning states 0-9 and validation states 10-19. Earlier no-skills 171/250 used states 0-24, so their full averages are not paired."
+  },
+  "pairedOverlapWithPreviousCampaign": {
+    "initialStates": [
+      20,
+      24
+    ],
+    "episodes": 50,
+    "withoutSkillsSuccesses": 30,
+    "withSkillsSuccesses": 49,
+    "gained": 20,
+    "lost": 1,
+    "note": "Overlap of the two independently run campaigns; model/provider sampling and dates differ. The full 250-episode means use different initial states."
+  },
+  "nativeEvidenceArchiveSha256": "4b615d152d06cf22a55ffb950ba90020be32fc690faebbb3451db2eb8c939409",
+  "sourceReportSha256": "bc90d83b028aec661615b77264047b094d601b781d63106e582c40c0b1253b38",
+  "verification": {
+    "status": "verified",
+    "nativeResults": 250,
+    "uniqueTaskStatePairs": 250,
+    "successes": 248,
+    "successRate": 0.992,
+    "nativeVerdictAndProtocolVerified": true,
+    "sourceFilesUnchanged": 387,
+    "backendLogsChecked": 251,
+    "backendErrors": 0,
+    "infrastructureAttemptsExcluded": 0,
+    "pairedOverlap": {
+      "initialStates": [
+        20,
+        24
+      ],
+      "episodes": 50,
+      "withoutSkillsSuccesses": 30,
+      "withSkillsSuccesses": 49,
+      "gained": 20,
+      "lost": 1,
+      "note": "Overlap of the two independently run campaigns; model/provider sampling and dates differ. The full 250-episode means use different initial states."
+    }
+  },
+  "perTaskResults": [
+    {
+      "taskId": "T063",
+      "nativeTaskIndex": 0,
+      "name": "Put alphabet soup and tomato sauce in basket",
+      "completed": 25,
+      "successes": 25,
+      "successRate": 1.0
+    },
+    {
+      "taskId": "T064",
+      "nativeTaskIndex": 1,
+      "name": "Put cream cheese box and butter in basket",
+      "completed": 25,
+      "successes": 24,
+      "successRate": 0.96
+    },
+    {
+      "taskId": "T065",
+      "nativeTaskIndex": 2,
+      "name": "Turn on stove and put moka pot on it",
+      "completed": 25,
+      "successes": 25,
+      "successRate": 1.0
+    },
+    {
+      "taskId": "T066",
+      "nativeTaskIndex": 3,
+      "name": "Put black bowl in bottom drawer and close it",
+      "completed": 25,
+      "successes": 25,
+      "successRate": 1.0
+    },
+    {
+      "taskId": "T067",
+      "nativeTaskIndex": 4,
+      "name": "Put white mug on left plate and yellow-white mug on right plate",
+      "completed": 25,
+      "successes": 25,
+      "successRate": 1.0
+    },
+    {
+      "taskId": "T068",
+      "nativeTaskIndex": 5,
+      "name": "Place book in back compartment of caddy",
+      "completed": 25,
+      "successes": 25,
+      "successRate": 1.0
+    },
+    {
+      "taskId": "T069",
+      "nativeTaskIndex": 6,
+      "name": "Put white mug on plate and chocolate pudding to the right",
+      "completed": 25,
+      "successes": 25,
+      "successRate": 1.0
+    },
+    {
+      "taskId": "T070",
+      "nativeTaskIndex": 7,
+      "name": "Put alphabet soup and cream cheese box in basket",
+      "completed": 25,
+      "successes": 25,
+      "successRate": 1.0
+    },
+    {
+      "taskId": "T071",
+      "nativeTaskIndex": 8,
+      "name": "Put both moka pots on stove",
+      "completed": 25,
+      "successes": 25,
+      "successRate": 1.0
+    },
+    {
+      "taskId": "T072",
+      "nativeTaskIndex": 9,
+      "name": "Put yellow-white mug in microwave and close it",
+      "completed": 25,
+      "successes": 24,
+      "successRate": 0.96
+    }
+  ],
+  "nativeCases": [
+    {
+      "taskIndex": 0,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "daee9fe44d70cc2f1b35a01a53fb5e16751e575e56ccd4d7fbb6c33876230b52"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "f5ceab382ea85312dbfef0bd8c8c7ef826fd1b65a0f58ef10d434ff9889f3062"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "c02732a5b5064b0a1344f1598cee66b062814edcc1afeb8e8b2e1af42da58798"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "479f41c56a75b1dd1026d9332e34da8357c4c17d2c09694fc860e02d4a1030e1"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "859e3d14b46624b708f8ba9c848457c4ffe032e6f280802c0514d4341c05da7c"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 28,
+      "success": true,
+      "resultSha256": "875151762d3c8b40418bf02a6287e93800910831ee14a20566cafd1084460b2e"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "e5ceadc6ee60cdd7ee8fc685dc8238996c729583965115b7a1186e9f9dc50e8e"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "9b4ed37f801486ad25402fc38ab386bd2c865d8b3030515400d060418002e3b4"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "ad4a7485231278c6d1f46b68a1015e54c2798a1a0f57b5c65fc1b33404787369"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "5774a3838b7eb408309579154ae85c28efc89038e2e049c55124b8d8338b094e"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "8510a25f8bcb55273a485a333d04ac6d02bab8cdffdcd7b5f1b2c1c29ca30b2d"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "d988da757778860c5474a536598835d75081eecea587b8cc107da72fe59fde14"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "457b18be67655f09791b0f2b67338fd64e4ce0908ee98ad3b9c434a0291c7f9c"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 24,
+      "success": true,
+      "resultSha256": "e17aaf38854a3dbb9d571eb171125272c84bcd4487e37da70c1d1cde5c7e1974"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "18585124c9112dc1ac766d1917da618b2a284d38d564267a1fe765a88180ed69"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "ffe8334e89927d7df7cb9166e42c11d0587f1fe08a0b39410fc03efe13e1f0de"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "a910681d1fba85b7d5cf7764dd53e5b0a0c3c3380e0230e1eea959a8811fe79a"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "2c350eafda0292c93539566e09057e92913cb498eecb4d0caa1649f7ec12879a"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "7abc0742854b28cc226f10e883f257c69e9fbe7c7f1a26b8f292757c8441d6d8"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "515300a8e66b43fdd1efeae481e8d23967809fa841e733d2ba60df8a13637d04"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "febc4ff92b20f137b2efc4c6a0eb4f05d21399e6b13e75de4fb4bc44cda6bcd6"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "2609b0a2acf719a89fe909a7b793578ad1aebacbeaa0afb82d967fd599b2b009"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "177565b3c66b8e8efb4d9bff29ef8fda7b234a4f6751c54826350202a462c94c"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "8f0b4f29d2d1ee96f334a5758488ed728c2c89c5a9a5d5fa11e7bdd953104337"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "15a771a4bc663e4c9a2f3dd53d31c3e81e02357d3a5865ee40cd3968f9ac56b1"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "aa81208bc77608c79651c15dc30da7163cd98142e68747027904b6f98136de06"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "06a37315b1c84dda3b0d1f9b3fc01a1c837b75506d6275399c384fc23e4bc827"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "2343f07d8891f58735262f7b6a190aec4001324f4b505529435d33c5657b532f"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "de5427bc51c1faca28ab732e35dc7f006a89a152cb85224c0f5c9533ad773713"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "bb96d1bc3293089d97876534d7b5fe0172fdd881613a49ebc609173b1ced1f4d"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "4bf29695153ebe6a80aebcaaea801e0f152445c3617ebf86821f0f98f3fdb398"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "4af136001f0a56bedf7d8fa60960036d878b0ac038d762b6641803e2c56ee4c3"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "efc7cbdb2f257eccab5f5927adfecee4d2a06c8023769fb2c6e3472cfe2be790"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 28,
+      "success": true,
+      "resultSha256": "06114ddb26e6458c1ded6a2d3b096f35bccd186547c527b758b96833a5e2ef41"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "de8d360318c92fc287e97ce7bdba80bb90ca369c7a5c1e919417cad0a6317ee9"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "be852fe7a461e930929878477846c04d4b5150c715687567660892159bf60c44"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "ad8cb518caa6f64cfc4ee361d1fd903ebf1f1a085fa105bcbe22c554a1d92c47"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "bc9908fef2736d02b7b47fcb791bb437bfb672fb2e4c415774629033166fb7e2"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "115cd1896afc31384f1f63952c4fa4e1ef72b66fb021801b5a01b8fe8b4b4318"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "315ef352b6cb32851927ed09bb6ae48b0061e912c623da649e55598f7f8f6586"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "536ec2313334b5e64a68c49ed3b82424b250f64aa9bde1e74147cb23bad9845a"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 24,
+      "success": true,
+      "resultSha256": "bc7cf961226dee599257603290dab571a8831f36c57a64a0728c03ed9a8811eb"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "c421378853835439fa6d638d64bf660083df7d0c7f2b530ef5629f305570431e"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "9c903a2eeda2f9668e625ac1760b29e47e34ac50daf95be8a8a059f4d5acd144"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "51289f960152a68bef93433642a417ce6a400ca70a640edb80ee67119a195d1c"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "c24e296dabed5c71d4e56b683f5ad8561e50e8cf1ac80d5476686922dec62879"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "92fb66ae13fd1c5c2de5f5c600c38bc9f5a80b774b37078cbc85d43eea82e1f4"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "c1768046c26e41869e7b7761e1e0bb0da6f009dad9d4c478d6c82a5dd73f5725"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "36f8e88546f7393ae50def60c872e7fc8310ec8011b31915ebf18d480a5de48d"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "0fa919880d9048cc59c5bf7a11b5f94d32f00ebad69bcd42f8ebb035b76f422f"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "88963965e82a538826ea4db8d12f15fbcf790498080fdc394a84de2f9420da60"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "0cec328a63d9d6b44a088479ccb541c162ce5de4f937f632b910a01bf10cfb49"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "413fbd97e2b2e53488a1af906f49621ac84638d5f4fd93a62b0220b881029152"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "8838fae8eb9ddf0246cf853d392e58101ec8f2364d3cc336db3557a840cb033d"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "122f915eb98c40dcc8a6e6d300dd2108bc303d82f35ebea2dbc8e91e1247e39f"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "f7314c88622906fc8dbdcae3e1fdfe20fa1f58f83f4793e12d3e1bc95c420816"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "75c0a60106ebf32d2e9d27ff89159cb84541da9f5c110fcab1a8691950615f9c"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "05cc6175c901b2dce571fca41ccda9e5440568f8810a405fa1270e7ffadcc268"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "dad1671905ab708c29cf3010b4f2f8892f4ba2bc55a759f23ce5c2b72b05fb8f"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "486c23760a82a95574b800692c1a60c1cb8af6a49fac6209da7113edecae2737"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "d600cc2bb96106ac5f5b6fb9a03f84b3b1a074347acedc7d48a3ec1ab78c04a1"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 28,
+      "success": true,
+      "resultSha256": "66654d27b95e2bcd555d5a65ce959ed5087d20b76db57862850228e8334d5e9f"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "f0113c58ad7c5852fe540b0e72abb991e02ad00a60d8069c345fd7305bebc850"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "cef8edb4700ac76e34af8ce90c3aa21b15392c951194403bb0e558e6b64c28fc"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "f1a7b7d0fc481ae5d8a1be371d455be904a197cc4cd2885f99834ec88e302b0e"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "cc8b5fcbe733535b5f42a72131cc55795de2b06bf573a5855acde69e40e83ebb"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "c0990d91881a2b9fe6b00376642f23079328b18340c0fd219db4de35d9d26e2c"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "23b9cbe443482425cbc1f65bf4b0cb55181367d8ec35bc049d151650c7c4e530"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "98a05c41106f94251aac5a6e8fdb0f5d0573fbe9f219cdd11cb9ab0753122057"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 24,
+      "success": true,
+      "resultSha256": "acd008e0dbe14c40213597452245a4fc060c9b4b095809f8875ccdb93fd904a4"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "e18dc3e0cc7ccf047f36e88c3a670f029ca8c05d5192e18c15111ecfd861bd6f"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "11d3619fad7cb786af4b3f68f323b5d5a87fa1ce72c902583557d61a245c464a"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "5570d7baa7fbe6cdae19c726521e07379d135ae97b6b616667ac01a09f0fa047"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "71e2f2f3875aae415b4cc4923042012470df9fcc499e7ef2176c57fef4cbeedc"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "2aef4a68bb90c68deffeffea4ed40dcf56eae481b5f0af951f018aae19406a27"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "341e1639fd744a546031782da8ad0ec1bfce62963f8656471574b6007a5d76a2"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "7b8a9af1b1acf1128b3f066239b2a970144de919164ec07e2dc2d28f7a275e62"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "720bc29e5e09c00ee07d023f6a969c1c2dc21335385efe9a04d655cba91771f4"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "75c7fe50bcdd17c405b8451fa367e3029984a54ac04947aef5093e45d63fedbd"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "b593529c9e6a87976b5f3ccd1d7cdc7f5a1ef53cf1b017d9184a390e691e246f"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "9ddcfa419a1ca99dc71310fb637fc6a3cb23558dce2466f092add9cc2d5c58b6"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "8dc0b20a07bea1217e05cef726dd8fb5b4d8123303759f9bfbd34dae856864ea"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "98277251ad9c90caee70a2eeca7587d2ef9253f9beadba2501feb42b31473081"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "301fe2dd1d48eab6516c7b03b04cbf276c821e17f544f7be820ac366b0838787"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "9287eaf2bd8f7267ea5d17c2987da50fe8eaccf4e88b431049592e04420626f2"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "d15f22a335f542b24e118f83c19994f6b06db58e5a009d186355712b83c3b059"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "3205923514e03ad7b57c1b13ea4de62d83684d65925245adbc42529f17db0523"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "819906e2654aba2ddabd22e7b97925027cb16b4ebc493ace9f420fd74afa7f62"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "80de4f4609a4235131172b61ad591d6fd9438d1bdd043bbf6ef38c2c31a5ed53"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 28,
+      "success": true,
+      "resultSha256": "28145e70de092127d862d4cf4430657ffb49a3c50f96e21c9c8c8075d7651177"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "defad7d3aab4cf2e66281584b27cb94aaec09f28a8cebe3a07a55eeb5f6afac5"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "29d9b2e14ebfc6f9976397ced1ba29bcc710d6aa47b767a8c9b3bfa5a4501de3"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "6ded31a98209d8f3bae80d84e68202adaae979002705782f977755ca95da9a53"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "5b2f3e4263846e10b7a4365b8857b76388d32da6921f78cb645a226dc0c0a807"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "43478a8e1d1172546378b65dc6f2f4c9321367be3157645697bd12573302b2dd"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "85e3d3a36a7d30fc1bc5a7fd9526b9ae8e37c3f470c93d287a7893604e48c097"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "783fe23d34f65b6343e74bf24c49fac1bd5f3753c3f7c1c2b3c4fba34c8eb548"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 24,
+      "success": true,
+      "resultSha256": "e526e5a0f558261ff46c41a611e86947989ad807a9e00bd204957ab8d255a372"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "bfcbe61fb45db78cc58dd20a49faf1220615fb0bc827f3e077748a233e040064"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "196a0d0960c71fd2d88104e4a57801c84c3866216e2f879b58a7f5dc76e51821"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 24,
+      "success": true,
+      "resultSha256": "705ef1bb3badc34681833b3e0dcaf1c2d786d754214c712cb64849ca4853d415"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "b02b206ca72594caa9424ca08c3bd2a09bc10e9d5139c8b06281f98504e465f7"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "2e195e626398dbe6d5ba5c35cf852ddda72219403bd7ab9e5eb15eefd76f4494"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "a7934c5aee5fc71593873b03391bd7cdfbd16f453e0460d11843cdc85d5f8d61"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "f44ed74b70eee037e4cf9c0ce24bdf5587749be716541bd58bfbb5f83a4fb2e8"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "ac1af6997f69145c019eb58432a047187fd320a25bdce6601c3ced96e03c180f"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "292157d71858013f6694a92986dacf3de0f3e66bf0d7b8dcae98afbf2158eb2d"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "e00eaa6f3feba8e5d68ed8d0ad8f4ff21419f080e3dc90430e00068f5d59ab36"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "d51d44de0fa152046481877e1eaf3bcc77d68af3f04755148b9624fd74609564"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "02eabd5a0ba09731bea918a4cbd4a7a802aa40676e2e0dca944c4310c02e10bd"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "8d4b0f48da19ee2c6438b9546d63ba3ad10226a1eab500a484ee8426267c4423"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "b89050985f7878d93a6135276e526b5cf9375452602aa41eeb5167b3dba1adf5"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "832903418c9a11d31f3b5d0c2a9be0b087bd57151383676bafc39dadf8b0afdd"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "cb00f8a7490e51e4e866c1750d2abb6502c86dfd7b31d17c7162625f8e790491"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "84ae89291a252f3ea96b2729d1c31910c6e63310adf56a8cf060aa3eab7d6a46"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "c557805ee4a412e63b05d1d2dd4e9f570b1494221d98bfc50070149e2610934c"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "b2f46292059d8081ebe7b72802bf9d9b79e9631f017ed11d5fdcd6310826d7eb"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 28,
+      "success": true,
+      "resultSha256": "ff2a7ee18818e2c7cec97dca1a817b0c559b1384ebd0fb171632b0caa6dc5c9f"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "73e7ea936a3a2319f0e22db07d23ec965f57621b347ef2a3fe80b990ee0f59e2"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "0eddd2121300557c5cfd31d572b7eaaecf2c213b7d4d63e07b791d1a25f4b42c"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "45c966e50c2f1fd6123596cfcfcd33477f1ef87b60e74ea31ce9dcca352b0e49"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "439523b4812c0a93c9f8d3fe4e7b4e970db00310b5ad14080bf67e79d9494613"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "4ec4db2e46e167db58c46833cfd9a276a96d29eaa67776c4a85e8a5d31da6404"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "5b35be9b37f6474a6565f17e747c41b44773b977d05f23dcd747a80ffb20434d"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "cb4a46fc6024b040dd3b4fd4c587daa2d93469239f8228458275cadc2e5bc50f"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "4523851769a6f2919ed4859a8a24cc90b465b06785563134ec9761fc7c85feca"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "affa72e6f655c4548787573da210e71480702f4f0520e1706e3c30f25964c85e"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 24,
+      "success": false,
+      "resultSha256": "4d99c81522a19705d0d84c73e33ed5ced5face2b8be31e5d73046e45c48f9301"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "39e1744f19631755f8d439deeb618ac3c7883a3a1e5cf36d17b313a82ccbde59"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "90f669271eee140b3f694b7ba45f66419e4229c3748be8e71144696f0a57c93c"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "73d903c5fbb02015d5223afa61113cb1199ecf3882ae5b7efc5aeb8869618dad"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "803f407b8a9a7c3f531851369447d1073d8209694db922cab51683084901e73d"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "9d5c822f9fee32f5e3897a90f8ce039ed593734c329eec5e620aa28e65ce5595"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "e21d40824385d85affd644a8a7854f92f30f7d8fb0ca092acdb0017eb6d168a9"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "2d2ab55f9ba8425fbc215b2024da41d5d8849e365f6673144f4d613c3e9350d2"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "e0420299f4a1de838e21679609caebf6a28f7988ea9bea9201eeac1485bd49f1"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "7e4b0684c061f784e41ad7c8cff5e8bc39f0d22059a804efc9aa21a3a1b11df8"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "c2910bb7141a392f07894a676cb44119ac526b8930ed0b1fe4c40010fa7e02e1"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "c58b73b32c89213f78cdf489fa661570997f1837d80333bf9a07a469810dce95"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "ba0f9f26888312f9ee67b6e91d73d7be5514c9d81399a2a5dae1f7d6b971f563"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "1658f0b0474b053c2a1be870851fa9164f20aa02d1d757cb1627c7cb38185a06"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "1c253c74e09033e7fd66398d341b33f73f33f9beb69cc69637a8ade2542a4eb2"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "ce27d73de7e9610fefa0d3bef4d6c2d49f3bf563d752f1313f5ae51deac05f50"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "166f21eb72985f2c593d9e4e12345231ab2a3a06f9dce44d3ad112968ba1fe37"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 28,
+      "success": true,
+      "resultSha256": "3ccf7546102ea1e6cad2a1a5fa3c7c703c145c27999052bd0bbeb047d062db55"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "210235a95fa11a9cedc5b8e6fa2696ee614e659daba8380b8303194a35c3067a"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "01bbff1ebc61bb1c99800f85d0572de0fd9595b8cd145a173900df4bc9c04689"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "ab6f1ea8753c603d3f32e3f7e23c87e69302c22675ca12d7b43904a174c2ebd6"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "ed1a1b79883241d2ce714918392dac62c811dc993fbc059b8827383866902f5e"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "1abd3978594fbf2ee8192f33fda8447fdc95e5bd2eae541c99cbb65e5949a899"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "7ea170efd9961a479d66ac962af9514fa25323ce85de890c6c8ef250d0163206"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "cc339b9c8fcd7b64bc1d4cee9ac059b60fb956ec3ffc3dcefaea1782d207ea57"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "3496c563216dfcbd4f3c8cab44ac502d3a5b6803a759ff035b3e2530055bc535"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "aca13d0de46a6cf44ae8c5366545e7235689bf5d59a7da257613a15ae6e4d4d1"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 24,
+      "success": true,
+      "resultSha256": "152d28c16590e8fdb5d88cda8480c11226e46376cb18e1f59515dfc8fd1ae96e"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "13edde7a04a7dbbb20562157c23b00724083292db9ef96bbd1509721e4dc3c94"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "b297ed0a7698aa07d10dd21a56a5d295967095893d796d309baae93d8da8eaad"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "d11131f76f9d181ebb0cb1185c88cf157a553f26856831f518c702cd5636ade0"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "b1285a975715d4bcacd1ec44d4af7d1c9d1d6014f51a04e2a8a3090f93fb76de"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "41044c6ce54d4ef79c8d37a47b16f182edb4af81e5c5183d2a212588034307f7"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "52a506df5cdae003423b8e5f801ef99f3b9b5886e75c243f503dd0727b628585"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "8cb00a394a5e1b47cbbb1059923aea270a5b5b31c30e83ed9233c79f62b8c90f"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "198d55e6a160a684010f4af721893d50f5955adf39c68b9fc22987818b8033b0"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "465ed3c7fe97d8a306cf09084808f8fad1f4f1ab3131452b4609353360c36b0c"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "5c071a0e8c9d9597e0088144b5d07d9e764ea2a7b988061b2b98448473abb25d"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "6d1043e77ac9b4c1067ae9bdf4c11cbfacfc2cb002ef557a77ff15d994ec0de9"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "abea0b372edf51ddda41df4b7d18809b9b512ac1dd72b8ae62a466231161d427"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "ae8f3f135c4f663cb3355e0e07cb7fd57b93d69a1733985e73c3ba7b88431e6b"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "22d2016b75f97747be850a2bf5dfa096ede9d6a2c01b2c17b276f6e07c80ee4c"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "472dab8f9773603fea1193a4f52318b5c7dbdfc68de42eb554d97ce5b1529441"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "76b6ffe06556024442f77caafc028571de697e0480d91601372ddee1d10d8679"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 28,
+      "success": true,
+      "resultSha256": "e12ec0fc2c73e7362a6c5394f34a6d1d41b2eb18b333b5007d3173a0f9d69706"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "06d3428c3e0cf3acca8a8e5e63b801093f3c752e7329bf5d6190a18f0e0f6aeb"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "31586dad7290fbd1bcf4227af72efdbdda61fe3e06a3c7c5e9dc78638aa65700"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "6a45f3702c225cea13528fdcec67cfcd2ccd3b2e296c65f5abca605ca26c08df"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "12bab9f6d3dc6ba87ebdc9b5551ad8f2b018b109b7df1344341f5a995ffdad4a"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "738fbb8f70b9d6d5acec993bb4996ffb897051ea84bffb752a20279a8d1a6538"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "34539ce34659b0b95858613a89ba93337de166784338d228eb0805afbe3a6bd7"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "74e9cc84c090641e9e3bd9f9c54d06d470b72c43097df873f2bc3051f4cf1789"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "8bcf83c2ec2093e9f1b80fea8667a420edc28f323c08cc80e0ff3b211b4a8bbd"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "664ea2ab8145b12d72aea6f5220b7b9058d1707dc8239a7c984c3f1fe8fdbb4b"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 24,
+      "success": true,
+      "resultSha256": "d683fd09133e195389fa777798a23bbd462c4fb13e9172304a7a79dc3554e9b5"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "b388709a0293ae257834c2d631730eed593ee540496795375154bb44f1c630bb"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "cf34c62228c8d77152f3dab85d71c832514e635041fc4dca5d3075d49d55bba0"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "c92f3cb3321deca76abece2cd1c69df5adf3db460b4c2972615c82c0e67fa9ad"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "097d12e3e4c05e2f87a006a36774588281a6ea7f4955d6ea06bad8f596225f95"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "3ba26c0df05baae06cc925d226d69ac0bbfdcb203a62f9c62db7a25a2c65d1c5"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "607c36d5bb6f0c637646dd20d5fa37e41f42269420b7f2337d3948c8257ddc86"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "26c7d459d1e784c0769a12e4b1b1d58acd07d33fcba8310bcb2bfdd252a81441"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "9d879b3cfccd32f15b8213e0d0e589f846c520865f0a92692174d17f77a205d4"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "7f0f600d4266544cd713b05481345a5f49deb586461490e2a9999efecf61f439"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "172ae85da41adffe7836a13480d423b3c975534b0bd056e45a6652ce8073e448"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "24fb223fb7e27c6fa83ae6b46a43dd86daa27946dc7c02a5c5e29113eda7267c"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "bcb0080f244771edfc89f568d44fa047b2c0f6eae48f2c0de9d1baf51f42c2eb"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "93073ae2cc39721683622610369a94af7bb2ee0e798d635744224169a914bc9d"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "ac0642db1875876b7c8d6f6b2f7a925e85ad272de2f3a396fd6d975ca9a951f8"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "568d0a43b437d6879d2fad52b0588f14a7a12d1045169d58cde0b56d5f65a6f3"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "920d117181225cd9bee0c2d2383c8fdccd12f0dbb9016df3f8e6f19c59470e9d"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 28,
+      "success": false,
+      "resultSha256": "041b2c8bd27fa9e47a9b12bced69f6b25612084688cff8879268e82006efc999"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "7d1c8f081b3e69395f3d1ed4863d574f026fa0e6edfee3b526a37c6973de71c4"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 28,
+      "success": true,
+      "resultSha256": "cbac51a36e3088554ce6b3a61a59ffafba38d24c033dae25f2ed88de08032c85"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "3bbb19621036542226e17e12f7c54f907460ed499293311e64a720b7992e76ed"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "a0f890aaba569f402710aec1d5ff6fd7df75419f9eae5134997ed8ba21f2efd5"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "97ee2ff17a62434ee765693aafca6e4e1bc35e4a83d29299e6ff7ed47c816c1c"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "87f8570faed2e058b461c0036138d0134ad72952974428b1694b9b16a1fa363b"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "a915898e57d3fdd8158b7db0af95beed4ec3796b39e292c9ffd5aa15530193a0"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "8d70d38c1e6d64105c222bbc1f56e0aec1354b3566bccc3b0355f5c6ea6f205c"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "8ece6c2f9526a4e4d418507d165fc8af463f480db92fe7286917186ace14d5f2"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 24,
+      "success": true,
+      "resultSha256": "b240392b00f0e4b524188e09aa0ad852e5c3cd29fcb5655954dd40122225fe5c"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "2f53218936127d418f863085ec31c5b0f69436f2a9461e170122975f0c78f714"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "0bf38579eb28881ad4a8784455f201c51e9144cbe7ebabd7296558ae65a4cd70"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "fc1861fa08e22d385b20b87f5544fd6f2af76f527cc573ee2ba0bc31c7bb2fbe"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "0749b657d951b8a5301ab07bfbae0454c346908a26c71c74b2796e35fa15e351"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "2b0268b73b8e2a935bb7a318253c6efce375adaaeb6a424e571e64ba5b62464f"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "b132bd02a10586df8e5bca24bc57be7703da38c30c201a917e61b5d906303b83"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "0202055d007b65604a5db397487f75c98d048f38f3e3e42ab3d29886ddf3f058"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "24bef71f65d4810b1fc8de1480752399f547e26dc58adcb499675279e4b05888"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "c94d2a0303a9b63f1434089b0d749c3212ccaad4589f8610df0acc0da09c06b8"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "9da4c0b7e7ff3734f51a5a85e223196591e42cdd89f1383ccd9d78c6a2f99351"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "e7a0ab1b813e9f92c3adfe73baed1ea0eabcf79e806a7114093c41bf25d1bb0e"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "cdbacf164b262f1b7f3806241fc882efca1ac2827e08987c82ca1ed07364f0f9"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "b5c5261efb8c7f9dc0461dec4d4e38b24c607c147f871ec0916b947efb453771"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "0a3ba254e873998e1624fc61bdf44168b2c8ef2a2521081209572c6cfe630441"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "8bb55f626b4fcc1239f803c407064f093a419499afdafedfcae01e30b2f1f2a4"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "bffa7c9b98dbac3c0211812e8f576e056fd01f7bed087c593d213c8af2641d87"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 29,
+      "success": true,
+      "resultSha256": "26237f666464c6e7bf2c20e4e905686fc2539bbe50544f34cf2dc2dd52b6a4a2"
+    },
+    {
+      "taskIndex": 0,
+      "initialState": 39,
+      "success": true,
+      "resultSha256": "1371278753990065503233ee5c2a5a2bbc421cee4660e8462ce2ee6a442e0b11"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 28,
+      "success": true,
+      "resultSha256": "a0e3c80a143f2bb664fbd85f1be3c2489fd1ce32980bf91a25e827ec8775e7a3"
+    },
+    {
+      "taskIndex": 1,
+      "initialState": 38,
+      "success": true,
+      "resultSha256": "38bcd512414a7d5515a8ef792e5b9f7fdbc89a61e797a6758dbca49933c9b167"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 27,
+      "success": true,
+      "resultSha256": "f868fb0bd0c34a50f8cbedd1803bf9116ead2cf7820fbd3047c50ab1c797d212"
+    },
+    {
+      "taskIndex": 2,
+      "initialState": 37,
+      "success": true,
+      "resultSha256": "fd62e256acef0d26843883b6a39984d378e542b42eb486b8590c6fe24d67c2e0"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 26,
+      "success": true,
+      "resultSha256": "d04caa881c2c122af1982bf83583092cfbeb819eca0048b0b3bd647cd58136ad"
+    },
+    {
+      "taskIndex": 3,
+      "initialState": 36,
+      "success": true,
+      "resultSha256": "3a7babe329dec03e874923ac89ccf19c90dbccc177945304c0e899bf56d13896"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 25,
+      "success": true,
+      "resultSha256": "123a3d18d880bc12271aa96720beb52203e9f307a9b377e0fa483220df56d60b"
+    },
+    {
+      "taskIndex": 4,
+      "initialState": 35,
+      "success": true,
+      "resultSha256": "76dc60dadd4752220ecdb0d3d0c94043e75136783e47faaecd046ee7f5350b3a"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 24,
+      "success": true,
+      "resultSha256": "439bbf715909ffbc6dd42c26ad16e236d3d39b507cc45839a352c0779cf2a137"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 34,
+      "success": true,
+      "resultSha256": "07cc4400f5f4722f1531a4a2b4c98eab60cc7e049c8d1535274dbceb513cc82e"
+    },
+    {
+      "taskIndex": 5,
+      "initialState": 44,
+      "success": true,
+      "resultSha256": "cd95b4a49b7886698f5abb1931882cc15e53f519421afc6454ef022c3b25810b"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 23,
+      "success": true,
+      "resultSha256": "7a38b856c1ff17b36ee8a349e41cf5dfb34e4a06f5286053ff971f97e9fa48a9"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 33,
+      "success": true,
+      "resultSha256": "45712334cd63f6215e171cef7c6e398bfec8d54c17c2c1ac1f85367498746739"
+    },
+    {
+      "taskIndex": 6,
+      "initialState": 43,
+      "success": true,
+      "resultSha256": "7dd2def7d135657f115bc33628264213e939fde05325edb1d1502198cab14700"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 22,
+      "success": true,
+      "resultSha256": "65e24e0095324c52cd3d7fe3dd706b472a4499e58876f9e196b36fdbe92f1bf6"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 32,
+      "success": true,
+      "resultSha256": "dfff05673d6ac1bf5a3b73af87ac79be03608eb6f9c575295c5e511cfe4f2b34"
+    },
+    {
+      "taskIndex": 7,
+      "initialState": 42,
+      "success": true,
+      "resultSha256": "2b56cea0f499d033c4673db038b8022bfc6594ca9eacf5b4a776ecb1616c296b"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 21,
+      "success": true,
+      "resultSha256": "fb6ee876a57b7546cd0f73077254e5419ff6d5a19b2569dc15192be2855fbe58"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 31,
+      "success": true,
+      "resultSha256": "9d6b62861443f57f89b5ee4a81f38e97a1e3b4811b0ae5ebfa84349e5dcc755b"
+    },
+    {
+      "taskIndex": 8,
+      "initialState": 41,
+      "success": true,
+      "resultSha256": "ddae000a00ec6ea499eac6f47cd96fdf7577570dace847e76849e5c689dc09eb"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 20,
+      "success": true,
+      "resultSha256": "6e3f6f05e1340f1d4ca2d9c0a7cc189e6cb126071253fc6fdb108ebaed608075"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 30,
+      "success": true,
+      "resultSha256": "004aa47c6d453aa8d0979bde7248e0c3eaeff5c622529242675d01b542ec6084"
+    },
+    {
+      "taskIndex": 9,
+      "initialState": 40,
+      "success": true,
+      "resultSha256": "d6f03f0f1c76addcc1ac40f83903579585bf119cce873746fe7cf253690f40e4"
+    }
+  ]
+}
