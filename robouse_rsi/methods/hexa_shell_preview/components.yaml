@@ -4,4 +4,4 @@ components:
     protocol: direct
     execution:
       mode: shell
-      config: robouse_rsi/methods/hexa_shell_preview/reference.yaml
+      config: robouse_rsi/methods/hexa_shell_preview/configs/reference.yaml

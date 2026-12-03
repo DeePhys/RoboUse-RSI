@@ -14,7 +14,7 @@ robouse-rsi hexashell-standard --config /absolute/path/reference.yaml \
 Use separate policy and simulator environments. RoboDojo must provide its public
 task Description and Scoring in observations (`fbfbbcb` or later). Configure their executable paths,
 the RoboDojo source root, endpoint and SAM3 URL in a copy of the
-[reference configuration](reference.yaml).
+[reference configuration](configs/reference.yaml).
 Credentials are read from the named environment variable. The launcher passes them
 to the official host; the official sandbox receives no credential.
 

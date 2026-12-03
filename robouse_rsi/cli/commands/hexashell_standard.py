@@ -16,7 +16,9 @@ def run(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--action", choices=("prepare", "verify", "run"), default="run")
     parser.add_argument(
-        "--config", default="robouse_rsi/methods/hexa_shell_standard/reference.yaml", type=Path
+        "--config",
+        default="robouse_rsi/methods/hexa_shell_standard/configs/reference.yaml",
+        type=Path,
     )
     parser.add_argument("--task", default="stack_bowls")
     parser.add_argument("--variant", choices=("standard", "random"), default="random")

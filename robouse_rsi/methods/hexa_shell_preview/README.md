@@ -13,7 +13,7 @@ robouse-rsi hexashell --mode shell --config /absolute/path/preview.yaml \
 ```
 
 Prepare the optional `robodojo-shell` task pack with the assets command, then copy
-the [Preview configuration](reference.yaml) and
+the [Preview configuration](configs/reference.yaml) and
 set `source_root` to that pack. The package requires Codex CLI, bubblewrap, a
 working RoboDojo environment and scene assets. Its historical model configuration
 is `gpt-6-astra/medium`, with a 7,200-second budget and reference notes enabled.

@@ -3,4 +3,4 @@ components:
     implementation: code
     protocol: direct
     execution:
-      config: robouse_rsi/methods/hexa_shell_standard/reference.yaml
+      config: robouse_rsi/methods/hexa_shell_standard/configs/reference.yaml

@@ -19,6 +19,7 @@ robouse_rsi = [
     "recipes/pipelines/*.json",
     "methods/template.yaml",
     "methods/*/*.yaml",
+    "methods/*/configs/*.yaml",
     "methods/*/README.md",
     "methods/*/prompts/*.md",
     "ui/static/ui5/*",
