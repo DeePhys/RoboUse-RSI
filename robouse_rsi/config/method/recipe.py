@@ -128,7 +128,9 @@ def _load_component_settings(config, directory):
         file_settings = {}
         for settings_file in settings_files:
             fragment_path = directory / settings_file
-            document = resolve_document_paths(load_mapping(fragment_path), base=fragment_path.parent)
+            document = resolve_document_paths(
+                load_mapping(fragment_path), base=fragment_path.parent
+            )
             file_settings = merge(file_settings, document, remove_null=False)
 
         inline_settings = component.get("settings", {})

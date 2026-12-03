@@ -136,7 +136,8 @@
       reasoning: 0,
       reported: false
     };
-    for (const { tokens } of calls) {
+    for (const call of calls) {
+      const tokens = call.tokens;
       if (!tokens) continue;
       totals.reported = true;
       totals.input += tokens.input || 0;
