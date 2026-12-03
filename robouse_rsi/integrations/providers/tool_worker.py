@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Execute one planner HTTP request outside the Isaac Sim process."""
-
 from __future__ import annotations
 
 import json

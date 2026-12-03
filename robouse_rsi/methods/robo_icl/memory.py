@@ -22,8 +22,6 @@
 
 # Adapted from RoboICL 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 
-"""RoboICL anchor selection; override schedule() to choose different anchor steps."""
-
 from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.context.memory.trajectory import TrajectoryMemory
 from robouse_rsi.context.selection.sparse import SparseTrajectoryView
@@ -74,13 +72,11 @@ class AnchoredTrajectoryView(SparseTrajectoryView):
         self._anchors = self.schedule(maximum)
 
     def retains(self, unit):
-        return (
-            any(
-                unit.start < anchor <= unit.end or (anchor == 0 and unit.start == 0)
-                for anchor in self._anchors
-            )
-            if unit.end > unit.start
-            else False
+        if unit.end <= unit.start:
+            return False
+        return any(
+            unit.start < anchor <= unit.end or (anchor == 0 and unit.start == 0)
+            for anchor in self._anchors
         )
 
 

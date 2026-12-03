@@ -1,5 +1,3 @@
-"""Keep automatic dataset exports isolated from the user's training collection."""
-
 import pytest
 
 

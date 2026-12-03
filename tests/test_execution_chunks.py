@@ -1,10 +1,9 @@
-"""Only complete, acknowledged action batches survive an interrupted run."""
-
 from robouse_rsi.runtime.datasets.chunks import completed_chunks
 
 
 def trace(*, lengths=(3,), executed=(3,), scope_status=None, failed_prediction=False):
-    rows, frames = [], []
+    rows = []
+    frames = []
 
     def row(category, event, op, parent=None, **data):
         item = {
@@ -33,8 +32,8 @@ def trace(*, lengths=(3,), executed=(3,), scope_status=None, failed_prediction=F
                 operation="execute",
                 input_ref={"actions": [{}]},
             )
-            r = row("benchmark", "robot.transition", control)
-            frames.append({"sequence": r["sequence"], "control_step": len(frames)})
+            transition = row("benchmark", "robot.transition", control)
+            frames.append({"sequence": transition["sequence"], "control_step": len(frames)})
             row(
                 "benchmark",
                 "call.completed",
@@ -98,12 +97,12 @@ def test_direct_action_batch_requires_all_requested_controls():
     rows, frames = trace(lengths=(3,), executed=(3,))
     # Reuse acknowledged native controls outside any policy scope.
     rows = [r for r in rows if r["category"] == "benchmark"]
-    for r in rows:
-        r["parent_operation_id"] = "python-cell"
+    for row in rows:
+        row["parent_operation_id"] = "python-cell"
     assert len(completed_chunks(rows, frames)[0]) == 3
-    for r in rows:
-        if r["event"] == "call.started":
-            r["data"]["input_ref"]["actions"] = [{}, {}]
+    for row in rows:
+        if row["event"] == "call.started":
+            row["data"]["input_ref"]["actions"] = [{}, {}]
     assert completed_chunks(rows, frames)[0] == []
 
 
@@ -144,8 +143,8 @@ def test_explicit_execution_horizon_survives_failed_delegation():
 def test_unfinished_direct_chunk_is_not_rescued_as_individual_transport_steps():
     rows, frames = trace(lengths=(3,), executed=(2,))
     rows = [r for r in rows if r["category"] == "benchmark"]
-    for r in rows:
-        r["parent_operation_id"] = "direct-tool"
+    for row in rows:
+        row["parent_operation_id"] = "direct-tool"
     rows.insert(
         0,
         {

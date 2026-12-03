@@ -1,5 +1,3 @@
-"""Configure HarnessVLA exploration, knowledge freezing and evaluation stages."""
-
 from copy import deepcopy
 
 from robouse_rsi.config.method import PreparedMethod

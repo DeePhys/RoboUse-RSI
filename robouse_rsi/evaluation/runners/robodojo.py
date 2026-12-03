@@ -1,14 +1,21 @@
-"""Select owned rollouts while retaining RoboDojo's evaluator and task scoring."""
-
 from pathlib import Path
 from types import MethodType
 
-from robouse_rsi.execution.policies.failure import finalize_policy_failure, preserve_failure
+from robouse_rsi.execution.policies.failure import (
+    finalize_policy_failure,
+    preserve_failure,
+)
 from robouse_rsi.utils.io.json import atomic_json
 
 
-def bind_evaluation(environment, rollout, batch_rollout=None):
-    """Install per-instance callbacks; no policy imports in third-party sources."""
+def bind_evaluation(environment, rollout, batch_rollout=None) -> None:
+    """Bind rollout callbacks to one RoboDojo instance and retain native scoring.
+
+    Args:
+        environment: Live environment whose evaluation methods will be replaced.
+        rollout: Single-episode callback receiving the environment and model client.
+        batch_rollout: Optional callback for batches of episodes.
+    """
     native_run = environment.run_eval
 
     def execute(instance, selected):
@@ -74,7 +81,9 @@ def bind_evaluation(environment, rollout, batch_rollout=None):
             # native evaluator has computed success/score and saved its video;
             # retain why it stopped and the number of actions actually executed.
             for key in set(instance.eval_result["details"]) - previous_details:
-                instance.eval_result["details"][key].update(instance._rollout_termination)
+                instance.eval_result["details"][key].update(
+                    instance._rollout_termination
+                )
             atomic_json(Path(instance.save_dir) / "_result.json", instance.eval_result)
             instance.persist_resume_manifest()
         return result

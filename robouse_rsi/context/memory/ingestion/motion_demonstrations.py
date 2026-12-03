@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Load task-keyed RoboProbe textual or RGB demonstration memories."""
-
 from __future__ import annotations
 
 import base64
@@ -11,8 +9,8 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.motion_planning import _optional_int, _optional_str
-from robouse_rsi.core.motion import InfrastructureFailure
+from robouse_rsi.config.execution.policies.roboprobe import _optional_int, _optional_str
+from robouse_rsi.core.errors import InfrastructureFailure
 
 _ICL_MESSAGE_PREFIX = "IN-CONTEXT DEMONSTRATION"
 _DEFAULT_ICL_TEXT_FIELD = "with_both_modifiers"

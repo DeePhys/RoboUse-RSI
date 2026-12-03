@@ -1,5 +1,3 @@
-"""Compare canonical RoboUse-RSI run outcomes without a second transcript reader."""
-
 import html
 import json
 from pathlib import Path
@@ -59,7 +57,7 @@ def write_dashboard(manifest, output=None):
         "<!doctype html><meta charset='utf-8'><title>RoboUse-RSI experiment comparison</title>"
         "<style>body{font:16px sans-serif;margin:3rem}td,th{padding:12px;border-bottom:1px solid #ddd}</style>"
         "<h1>RoboUse-RSI experiment comparison</h1><p>Detailed conversations, images and robot transitions: "
-        "open the same runs with <code>robouse-rsi analysis ui</code>.</p>"
+        "open the same runs with <code>python -m robouse_rsi ui</code>.</p>"
         "<table><thead><tr>"
         + "".join(
             f"<th>{name}</th>"

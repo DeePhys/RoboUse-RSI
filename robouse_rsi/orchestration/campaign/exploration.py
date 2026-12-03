@@ -1,5 +1,3 @@
-"""Own services, attempt resets, artifacts and publication for an outer method."""
-
 import json
 from copy import deepcopy
 from dataclasses import asdict
@@ -7,7 +5,7 @@ from pathlib import Path
 from threading import Event
 from uuid import uuid4
 
-from robouse_rsi.config.exploration import validate_exploration
+from robouse_rsi.config.orchestration.exploration import validate_exploration
 from robouse_rsi.context.assembly.evidence import encode_evidence
 from robouse_rsi.context.knowledge.corpus import ExperienceCorpus
 from robouse_rsi.core.types import EpisodeResult
@@ -29,7 +27,9 @@ from robouse_rsi.utils.serialization import plain
 class ExplorationRunner:
     def __init__(self, config, services, output, *, workflow=None, cancel=None):
         self.run_config, _, _ = validate_exploration(config)
-        self.config, self.services, self.output = config, services, Path(output)
+        self.config = config
+        self.services = services
+        self.output = Path(output)
         self.workflow = workflow or builtin_workflows().build(
             config.get("method"), context_kind="exploration"
         )
@@ -37,7 +37,9 @@ class ExplorationRunner:
             raise ValueError("ExplorationRunner requires an exploration workflow")
         self.cancel = cancel or Event()
         self.session = uuid4().hex
-        self._attempts, self._reflected, self._published = {}, set(), set()
+        self._attempts = {}
+        self._reflected = set()
+        self._published = set()
         self.recorder = None
         self.corpus = ExperienceCorpus(self.run_config["experience"]["root"])
         self.distiller = None

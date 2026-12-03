@@ -37,7 +37,7 @@ import numpy as np
 
 import robouse_rsi.robotics.motion.x5_kinematics as kin
 import robouse_rsi.robotics.perception.rgb_geometry as sight
-from robouse_rsi.config.robots.robodojo_x5 import (
+from robouse_rsi.config.robotics.robodojo_x5 import (
     FINGER_CLOSED_M,
     FINGER_FROM_M,
     FINGER_RADIUS_M,
@@ -60,12 +60,10 @@ GRIP_STILL = 0.004
 GRIP_MAX_ACTIONS = 10
 #: Largest joint change commanded in one action of a joint-space swing (radians).
 JOINT_STEP_RAD = 0.15
-#: A pose the IK misses by no more than this is taken (the closest one), with a note: in the
-#: first sweep 11 of 17 refused targets were within 2 cm and 7 degrees of a reachable pose.
+#: Tolerances for accepting the closest reachable pose.
 NEAR_M = 0.02
 NEAR_DEG = 8.0
-#: ``home`` first lifts a grasp point lower than this straight up (by up to HOME_LIFT_M) so the
-#: swing back does not sweep across the table: one swing knocked a placed board off.
+#: Lift a low grasp point before swinging home to clear the table.
 HOME_LIFT_BELOW = 1.0
 HOME_LIFT_M = 0.06
 #: ``locate`` measures a footprint on a grid this fine (metres), one point per occupied cell:
@@ -117,24 +115,15 @@ OFF_TABLE_M = 0.02
 #: (RIM_PX wide) lies on the robot's outline.
 HIDDEN_RIM_SHARE = 0.15
 RIM_PX = 3
-#: Two cameras whose masks fit the measured solid less well than this (F1) agree only roughly:
-#: over 260 objects the height was then off by 7 mm at the median and 35 mm at the worst tenth,
-#: against 3 and 15 above it.
+#: Minimum mask F1 for a reliable two-camera measurement.
 ROUGH_MATCH = 0.9
 PROBE_REACH_PX = 2.5
 PROBE_TABLE_SHARE = 0.25
 #: ``move_pose`` may take the half-turned pose (fingers swapped) only with a gripper this open.
 OPEN_FOR_HALF_TURN = 0.9
-#: A gripper closed on nothing reads an opening of 0.0 (448 closes in the sweeps read under
-#: 0.0025 and six more under 0.01); after a close, an opening above this means the fingers
-#: stopped on something.  It was 0.05 once: a coin, a key or a mug's handle stops them between
-#: 0.01 and 0.05, and 47 such closes were reported as holding nothing.
+#: After closure, a residual opening above this fraction indicates contact.
 HOLD_MIN_OPENING = 0.01
-#: The width of what is held at a measured opening, metres: GRIP_ZERO_M + GRIP_SPAN_M x
-#: opening.  Fitted in the simulator to cubes of 3.0 and 3.5 cm held across two faces
-#: (openings 0.254 and 0.300) and across the diagonal (0.368 and 0.433) and to an 8 cm bottle
-#: (0.711): all five within 0.5 mm.  The fingers' travel in the URDF, 0.088 m, is not the
-#: span: with it a 3.5 cm cube read 2.6 cm.
+#: Estimated grasp width in metres equals GRIP_ZERO_M + GRIP_SPAN_M times the measured opening.
 GRIP_ZERO_M = 0.0023
 GRIP_SPAN_M = 0.1091
 
@@ -247,14 +236,15 @@ def _pose_summary(arm: str, q: Sequence[float]) -> dict[str, Any]:
 
 
 def _target(arm: str, q: Sequence[float], xyz, pitch, yaw, roll) -> tuple[np.ndarray, tuple]:
-    cur = kin.angles(kin.fk(arm, q)[:3, :3])
-    want = tuple(
-        float(v) if v is not None else c for v, c in zip((pitch, yaw, roll), cur, strict=True)
+    current_angles = kin.angles(kin.fk(arm, q)[:3, :3])
+    target_angles = tuple(
+        float(requested) if requested is not None else current
+        for requested, current in zip((pitch, yaw, roll), current_angles, strict=True)
     )
-    t = np.eye(4)
-    t[:3, :3] = kin.orientation(*want)
-    t[:3, 3] = [float(v) for v in xyz]
-    return t, want
+    target_pose = np.eye(4)
+    target_pose[:3, :3] = kin.orientation(*target_angles)
+    target_pose[:3, 3] = [float(value) for value in xyz]
+    return target_pose, target_angles
 
 
 def _joint_path_clear(arm: str, q0: Sequence[float], q1: Sequence[float]) -> bool:
@@ -349,14 +339,17 @@ def _followable(q: Sequence[float], ways: Sequence[Sequence[float]]) -> list[lis
     one that something stopped.
     """
 
-    out: list[list[float]] = []
-    a = np.asarray(q, float)
-    for way in ways:
-        b = np.asarray(way, float)
-        n = max(1, math.ceil(float(np.max(np.abs(b - a))) / JOINT_STEP_RAD))
-        out.extend(list(a + (b - a) * (i / n)) for i in range(1, n + 1))
-        a = b
-    return out
+    actions: list[list[float]] = []
+    previous_joints = np.asarray(q, float)
+    for waypoint in ways:
+        target_joints = np.asarray(waypoint, float)
+        delta = target_joints - previous_joints
+        step_count = max(1, math.ceil(float(np.max(np.abs(delta))) / JOINT_STEP_RAD))
+        actions.extend(
+            list(previous_joints + delta * (step / step_count)) for step in range(1, step_count + 1)
+        )
+        previous_joints = target_joints
+    return actions
 
 
 def move_pose(
@@ -398,9 +391,7 @@ def move_pose(
     start = _tcp(arm, q)
     target, want = _target(arm, q, xyz, pitch, yaw, roll)
     flipped, _ = _target(arm, q, xyz, want[0], want[1], want[2] + 180.0)
-    # The fingers are interchangeable only while they hold nothing: with an object in the hand
-    # the half-turned pose turns the object (172 of 3373 moves made holding something arrived
-    # turned 180 degrees: pours tipped the wrong way, a laptop stood up upside down).
+    # A half-turn while holding an object would rotate it along with the fingers.
     empty = gripper_opening(state, arm) >= OPEN_FOR_HALF_TURN and grip != 0.0
     options = []
     first_why: str | None = None
@@ -713,14 +704,24 @@ def world_points(
     depth = depth_image(cam)
     if depth is None:
         raise KeyError("no depth image in the observation")
-    k = np.asarray(cam["intrinsic_matrix"], dtype=np.float64)
-    t = np.asarray(extrinsic_of(cam), dtype=np.float64)
-    d = depth[rows, cols]
-    valid = np.isfinite(d) & (d > 0)
-    r, c, d = rows[valid], cols[valid], d[valid]
-    fx, fy, cx, cy = k[0, 0], k[1, 1], k[0, 2], k[1, 2]
-    p = np.stack([(c - cx) / fx * d, -(r - cy) / fy * d, -d, np.ones_like(d)])
-    return (t @ p)[:3].T, valid
+    intrinsics = np.asarray(cam["intrinsic_matrix"], dtype=np.float64)
+    camera_pose = np.asarray(extrinsic_of(cam), dtype=np.float64)
+    pixel_depths = depth[rows, cols]
+    valid = np.isfinite(pixel_depths) & (pixel_depths > 0)
+    valid_rows = rows[valid]
+    valid_cols = cols[valid]
+    valid_depths = pixel_depths[valid]
+    fx, fy = intrinsics[0, 0], intrinsics[1, 1]
+    cx, cy = intrinsics[0, 2], intrinsics[1, 2]
+    camera_points = np.stack(
+        [
+            (valid_cols - cx) / fx * valid_depths,
+            -(valid_rows - cy) / fy * valid_depths,
+            -valid_depths,
+            np.ones_like(valid_depths),
+        ]
+    )
+    return (camera_pose @ camera_points)[:3].T, valid
 
 
 def _cells(xy: np.ndarray, cell: float = FOOTPRINT_CELL_M) -> np.ndarray:
@@ -972,9 +973,9 @@ def _measure_in_colour(
         robot = sight.robot_pixels(other, state, own=_WRISTS.get(name))
         masks = []
         if text_prompt:
-            res = sam3.segment(color, text_prompt=text_prompt, min_score=min_score)
-            if res.found:
-                masks.append(np.asarray(res.mask, dtype=bool))
+            segmentation = sam3.segment(color, text_prompt=text_prompt, min_score=min_score)
+            if segmentation.found:
+                masks.append(np.asarray(segmentation.mask, dtype=bool))
         tried: list[tuple[int, int]] = []
         if len(spots):
             r, c, depth = other.project(spots)
@@ -988,22 +989,22 @@ def _measure_in_colour(
                 if any(m[at] for m in masks):
                     continue  # the mask there is already a candidate
                 tried.append(at)
-                res = sam3.segment(color, point=[at[0], at[1]], min_score=min_score)
-                if res.found:
-                    masks.append(np.asarray(res.mask, dtype=bool))
+                segmentation = sam3.segment(color, point=[at[0], at[1]], min_score=min_score)
+                if segmentation.found:
+                    masks.append(np.asarray(segmentation.mask, dtype=bool))
         if masks:
             others.append([sight.Sight(other, m, robot) for m in masks])
     key = " ".join(str(text_prompt or "").lower().split())
     known = _heights(primitives).get(key) if key else None
-    res = sight.measure(first, others, known=known)
-    if res is None:
+    measurement = sight.measure(first, others, known=known)
+    if measurement is None:
         return None, seen
-    seen["views"] = int(res["views"])
-    if res["views"] == 1 and not res.get("remembered"):
+    seen["views"] = int(measurement["views"])
+    if measurement["views"] == 1 and not measurement.get("remembered"):
         # one camera, nothing to check it against: has the robot got in front of the object?
         outline = sight.robot_pixels(view, state, own=_WRISTS.get(camera), scale=1.0, between=False)
         if _behind_robot(np.asarray(mask, dtype=bool), outline):
-            if res.get("outgrown"):
+            if measurement.get("outgrown"):
                 # two cameras measured it taller than what shows now: the rest is behind the arm
                 seen["hidden"] = (
                     "the robot's arm hides part of it now (move the arm away and locate again)"
@@ -1013,28 +1014,37 @@ def _measure_in_colour(
                 "one camera sees it and the robot's arm is in front of part of it: its size and "
                 "place may be off (move the arm away and locate again)"
             )
-            points = np.asarray(res["points"], dtype=np.float64)
+            points = np.asarray(measurement["points"], dtype=np.float64)
             return object_geometry(points), seen
-    if res["views"] >= 2:
-        rough = res["match"] is not None and res["match"] < ROUGH_MATCH
+    if measurement["views"] >= 2:
+        rough = measurement["match"] is not None and measurement["match"] < ROUGH_MATCH
         if key and not rough:
             # only what the cameras agreed on well is kept: a rough reading (an object in the
             # gripper read as a column down to the table) would spoil every later one
-            _heights(primitives)[key] = (float(res["height_m"]), str(res["kind"]), res["match"])
+            _heights(primitives)[key] = (
+                float(measurement["height_m"]),
+                str(measurement["kind"]),
+                measurement["match"],
+            )
         if rough:
             seen["guess"] = (
                 "the cameras agree only roughly: its height may be centimetres off "
                 "(locate it again from above before a grasp)"
             )
-    elif res.get("remembered"):
+    elif measurement.get("remembered"):
         seen["guess"] = "its height as measured before"
     else:
         seen["guess"] = (
             "one camera sees it: its height is a guess (locate it again from above before a grasp)"
         )
-    points = np.asarray(res["points"], dtype=np.float64)
+    points = np.asarray(measurement["points"], dtype=np.float64)
     _scene(primitives, obs)["regions"].append(
-        {"camera": camera, "rows": res["rows"], "cols": res["cols"], "points": points}
+        {
+            "camera": camera,
+            "rows": measurement["rows"],
+            "cols": measurement["cols"],
+            "points": points,
+        }
     )
     return object_geometry(points), seen
 

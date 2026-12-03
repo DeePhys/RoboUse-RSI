@@ -1,5 +1,3 @@
-"""Strict worked-example preparation and real native image attachments."""
-
 import json
 import os
 import subprocess

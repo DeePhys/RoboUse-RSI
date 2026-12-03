@@ -1,5 +1,3 @@
-"""Rename finished recordings and references atomically, without duplicating payloads."""
-
 import fcntl
 import hashlib
 import json
@@ -60,7 +58,9 @@ def organize_record_names(directory):
         if manifest["recording"].get("file_naming") == "ordered-v1":
             return {"changed": False, "run": str(root)}
         before = _fingerprint(root)
-        mapping, records, counters = {}, [], defaultdict(int)
+        mapping = {}
+        records = []
+        counters = defaultdict(int)
         for episode in manifest["episodes"]:
             for category in sorted((root / "episodes" / episode).iterdir()):
                 if not category.is_dir():
@@ -117,7 +117,8 @@ def organize_record_names(directory):
             # Remove links in staging only, allowing arbitrary source/target name overlap.
             for relative in mapping:
                 (stage / relative).unlink()
-            migrated, pending = {}, set()
+            migrated = {}
+            pending = set()
 
             def artifact(relative):
                 if relative in migrated:

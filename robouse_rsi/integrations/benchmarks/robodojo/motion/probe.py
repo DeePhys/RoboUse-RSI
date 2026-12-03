@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Controlled live-embodiment probes for validating ARX X5 operating notes."""
-
 from __future__ import annotations
 
 from typing import Any

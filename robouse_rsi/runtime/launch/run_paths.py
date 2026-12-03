@@ -1,10 +1,8 @@
-"""Allocate readable, collision-safe experiment/run directories."""
-
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
 
-from robouse_rsi.config.experiment import experiment_identity, validate_experiment
+from robouse_rsi.config.evaluation.experiment import experiment_identity, validate_experiment
 from robouse_rsi.config.paths import results_root
 
 

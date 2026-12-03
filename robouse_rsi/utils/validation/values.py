@@ -1,5 +1,3 @@
-"""Domain-independent finite scalar, vector and integer validation."""
-
 import math
 from collections.abc import Iterable
 from numbers import Real

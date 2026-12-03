@@ -1,10 +1,8 @@
-"""Spotter review examples and task-family fallback order."""
-
 import re
 from copy import deepcopy
 from pathlib import Path
 
-from robouse_rsi.config.memory import defaults
+from robouse_rsi.config.context.memory import defaults
 from robouse_rsi.context.memory.definition.protocol import UnsupportedMemoryFormat
 from robouse_rsi.context.memory.ingestion.examples import load_examples, resolve_example_images
 
@@ -33,12 +31,14 @@ def pick(family, task, n, *, examples):
         if entry.content.schema != "demonstration/v1":
             raise UnsupportedMemoryFormat("Example retrieval requires demonstration/v1")
     catalog = [entry for entry in examples if entry.content.data["notes"].get("approved") is True]
-    other = (
-        "" if family in ("robotwin", "robodojo") else ("pi05" if family == "cosmos" else "cosmos")
-    )
-    families = (family, other) if other else (family,)
+    if family in ("robotwin", "robodojo"):
+        families = (family,)
+    else:
+        fallback_family = "pi05" if family == "cosmos" else "cosmos"
+        families = (family, fallback_family)
     chain = [(fam, level) for level in ("task", "group", "family") for fam in families]
-    picks, seen = [], set()
+    picks = []
+    seen = set()
 
     def candidates(fam, level, kind):
         return [

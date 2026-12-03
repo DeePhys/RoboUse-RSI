@@ -1,5 +1,3 @@
-"""Native RoboDojo physical state and evaluator-state capture and restoration."""
-
 from __future__ import annotations
 
 import copy
@@ -9,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robodojo import (
+from robouse_rsi.config.execution.control.robodojo import (
     _OBJECT_DICTS,
     _REWARD_STATE_FIELDS,
     _UNSNAPSHOTTABLE_DICTS,

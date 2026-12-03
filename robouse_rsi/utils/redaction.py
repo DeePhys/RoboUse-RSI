@@ -1,5 +1,3 @@
-"""Credential redaction for persisted diagnostics and interaction metadata."""
-
 import re
 from dataclasses import fields, is_dataclass
 from pathlib import Path

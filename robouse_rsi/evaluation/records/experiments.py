@@ -1,5 +1,3 @@
-"""Read versioned experiment evidence without importing execution code."""
-
 import base64
 import hashlib
 import io
@@ -9,6 +7,7 @@ from pathlib import Path
 from robouse_rsi.core.recording import CATEGORIES, SCHEMA_VERSION
 from robouse_rsi.core.recording.format import is_interaction_layout
 from robouse_rsi.evaluation.records.interaction_records import read_episode_events
+from robouse_rsi.evaluation.records.training_records import dataset_cell
 
 
 def resolve_artifact(root, value):
@@ -18,8 +17,6 @@ def resolve_artifact(root, value):
     if not isinstance(value, dict):
         return value
     if "robot_ref" in value:
-        from robouse_rsi.evaluation.records.training_records import dataset_cell
-
         return dataset_cell(root, value)
     if "artifact_ref" not in value:
         return {k: resolve_artifact(root, v) for k, v in value.items()}

@@ -1,6 +1,6 @@
-"""Behavioral acceptance for the architecture boundary changes."""
-
+import ast
 import json
+import sys
 import threading
 from copy import deepcopy
 from pathlib import Path
@@ -13,7 +13,7 @@ from external_assets import asset_file
 
 
 def test_action_spec_accepts_a_non_robodojo_robot():
-    from robouse_rsi.core.motion import ActionSpace, ActionSpec
+    from robouse_rsi.robotics.motion.actions import ActionSpace, ActionSpec
 
     channels = (("arm", 3), ("gripper", 1))
     spec = ActionSpec(channels, ("x", "y", "z", "g"), np.zeros(4), np.ones(4), 17, "test robot")
@@ -100,7 +100,9 @@ def test_code_dialogue_executes_and_replays_real_tool_feedback(tmp_path):
 def test_code_dialogue_flow_does_not_own_transport(mode, expected):
     from robouse_rsi.orchestration.workflows.code_dialogue import CodeDialogueWorkflow
 
-    calls, nudges, warnings = [], [], []
+    calls = []
+    nudges = []
+    warnings = []
     context = SimpleNamespace(
         remaining=lambda: 0 if mode == "timeout" else 10,
         over=lambda: False,
@@ -120,7 +122,8 @@ def test_code_dialogue_flow_does_not_own_transport(mode, expected):
 
 
 def test_shutdown_timeout_preserves_active_resource_then_closes_on_owner_thread():
-    from robouse_rsi.core.services import AdapterRegistry, BaseAdapter, RoleBinding, ServiceSpec
+    from robouse_rsi.core.services import BaseAdapter, RoleBinding, ServiceSpec
+    from robouse_rsi.integrations.registry import AdapterRegistry
     from robouse_rsi.runtime.services import ServiceRuntime
 
     entered, release = threading.Event(), threading.Event()
@@ -159,7 +162,7 @@ def test_shutdown_timeout_preserves_active_resource_then_closes_on_owner_thread(
 
 
 def test_generic_agent_can_use_workspace_knowledge(tmp_path):
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.context.knowledge.publication import CampaignKnowledge
 
     config = json.loads(asset_file("robouse_rsi/config/embodied_evo.example.json").read_text())
@@ -174,7 +177,7 @@ def test_generic_agent_can_use_workspace_knowledge(tmp_path):
 
 
 def test_custom_workflow_can_configure_verification(tmp_path):
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.orchestration.assembly.agent import assemble
     from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
@@ -201,8 +204,6 @@ def test_atomic_write_failure_keeps_previous_document(tmp_path):
 
 
 def test_libero_frequency_is_passed_to_native_constructor(monkeypatch, tmp_path):
-    import sys
-
     from robouse_rsi.integrations.benchmarks.libero import LiberoEnvironment
 
     native = Mock(return_value=SimpleNamespace(env=SimpleNamespace(close=lambda: None)))
@@ -231,8 +232,6 @@ def test_libero_frequency_is_passed_to_native_constructor(monkeypatch, tmp_path)
 
 
 def test_sublayer_boundaries_include_relative_imports():
-    import ast
-
     from test_architecture import PACKAGE, resolved_imports
 
     paths = [

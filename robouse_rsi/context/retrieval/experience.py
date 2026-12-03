@@ -1,18 +1,16 @@
-"""Scope-aware lexical retrieval; no file I/O, CLI options or prompt rendering."""
-
 import re
 from copy import deepcopy
 
-from robouse_rsi.config.memory import defaults
+from robouse_rsi.config.context.memory import defaults
 from robouse_rsi.context.memory.definition.protocol import UnsupportedMemoryFormat
 from robouse_rsi.context.memory.definition.query import MemoryMatch, RetrievalResult
 
 
-def stem(w):
-    for suf in ("ing", "ed", "es", "s"):
-        if len(w) > 4 and w.endswith(suf):
-            return w[: -len(suf)]
-    return w
+def stem(word):
+    for suffix in ("ing", "ed", "es", "s"):
+        if len(word) > 4 and word.endswith(suffix):
+            return word[: -len(suffix)]
+    return word
 
 
 def words(text):
@@ -55,25 +53,30 @@ def visible_entries(entries, query):
 def retrieve(entries, query):
     if query.limit == 0:
         return RetrievalResult(query, ())
-    iw, sw = words(query.instruction), words(query.situation)
+    instruction_words = words(query.instruction)
+    situation_words = words(query.situation)
     if query.kind == "pnp":
-        iw -= {stem(w) for w in defaults()["locations"].split()}
+        instruction_words -= {stem(word) for word in defaults()["locations"].split()}
     candidates = [_indexed(e) for e in visible_entries(entries, query)]
 
-    def score(row, wi, ws):
+    def score(row, instruction_weight, situation_weight):
         _, head, body, metadata = row
         return (
-            wi * len(iw & head)
-            + 0.5 * wi * len(iw & body)
-            + ws * len(sw & head)
-            + 0.3 * ws * len(sw & body)
+            instruction_weight * len(instruction_words & head)
+            + 0.5 * instruction_weight * len(instruction_words & body)
+            + situation_weight * len(situation_words & head)
+            + 0.3 * situation_weight * len(situation_words & body)
             + defaults()["confidence_bonus"].get(metadata.get("confidence"), 0)
         )
 
-    task = sorted((r for r in candidates if iw & (r[1] | r[2])), key=lambda r: -score(r, 3, 1))
-    picked, seen = [], set()
+    task_matches = sorted(
+        (row for row in candidates if instruction_words & (row[1] | row[2])),
+        key=lambda row: -score(row, 3, 1),
+    )
+    picked = []
+    seen = set()
 
-    def add(rows, count, wi, ws, reason):
+    def add(rows, count, instruction_weight, situation_weight, reason):
         added = 0
         for row in rows:
             if added >= count or len(picked) >= query.limit:
@@ -81,19 +84,31 @@ def retrieve(entries, query):
             entry = row[0]
             identity = (entry.scope, entry.id)
             if identity not in seen:
-                picked.append(MemoryMatch(deepcopy(entry), score(row, wi, ws), reason))
+                picked.append(
+                    MemoryMatch(
+                        deepcopy(entry), score(row, instruction_weight, situation_weight), reason
+                    )
+                )
                 seen.add(identity)
                 added += 1
 
-    add(task, query.task_slots, 3, 1, "instruction")
+    add(task_matches, query.task_slots, 3, 1, "instruction")
     primitives = sorted(
-        (r for r in candidates if r[3]["kind"] in ("primitive", "infra") and sw & (r[1] | r[2])),
-        key=lambda r: -score(r, 0.5, 1),
+        (
+            row
+            for row in candidates
+            if row[3]["kind"] in ("primitive", "infra") and situation_words & (row[1] | row[2])
+        ),
+        key=lambda row: -score(row, 0.5, 1),
     )
     add(primitives, query.primitive_slots, 0.5, 1, "primitive")
     situation = sorted(
-        (r for r in candidates if len(sw & r[1]) + len(sw & r[2]) >= 2),
-        key=lambda r: -score(r, 0.5, 1),
+        (
+            row
+            for row in candidates
+            if len(situation_words & row[1]) + len(situation_words & row[2]) >= 2
+        ),
+        key=lambda row: -score(row, 0.5, 1),
     )
     add(situation, query.limit, 0.5, 1, "situation")
     return RetrievalResult(query, tuple(picked))

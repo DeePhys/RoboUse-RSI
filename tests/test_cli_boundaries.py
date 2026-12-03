@@ -1,5 +1,3 @@
-"""Regression tests for evidence isolation, process ownership and CLI migration."""
-
 import json
 import signal
 import socket
@@ -154,7 +152,7 @@ trap - EXIT
 
 
 def test_icl_batch_preview_is_configurable_and_has_no_writes(tmp_path):
-    from robouse_rsi.config.icl_batch import ICLBatchConfig
+    from robouse_rsi.config.runtime.icl_batch import ICLBatchConfig
     from robouse_rsi.runtime.launch.icl_batch import run_batch
 
     output = tmp_path / "batch"
@@ -169,7 +167,7 @@ def test_icl_batch_preview_is_configurable_and_has_no_writes(tmp_path):
 
 
 def test_icl_batch_stops_on_failure_and_records_exit(monkeypatch, tmp_path):
-    from robouse_rsi.config.icl_batch import ICLBatchConfig
+    from robouse_rsi.config.runtime.icl_batch import ICLBatchConfig
     from robouse_rsi.runtime.launch import icl_batch
 
     calls = []
@@ -220,12 +218,22 @@ def test_paired_summary_compares_only_jointly_scored_episodes(tmp_path):
     ]
 
 
-def test_new_and_compatibility_script_previews():
+def test_cli_previews():
     for command in [
-        ["bash", "robouse_rsi/cli/scripts/run.sh", "run", "pi05", "--dry-run"],
-        ["bash", "robouse_rsi/cli/scripts/run_icl.sh", "1", "xhigh", "anchored", "10", "--dry-run"],
+        [sys.executable, "-m", "robouse_rsi", "run", "pi05", "--dry-run"],
+        [
+            sys.executable,
+            "-m",
+            "robouse_rsi",
+            "icl-batch",
+            "1",
+            "xhigh",
+            "anchored",
+            "10",
+            "--dry-run",
+        ],
         [sys.executable, "-m", "robouse_rsi.cli.main", "health", "--help"],
-        ["bash", "robouse_rsi/cli/scripts/service.sh", "--help"],
+        [sys.executable, "-m", "robouse_rsi", "serve", "environment", "--help"],
     ]:
         result = subprocess.run(
             command, cwd=PROJECT_ROOT, capture_output=True, text=True, timeout=10

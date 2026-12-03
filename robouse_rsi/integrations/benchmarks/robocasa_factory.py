@@ -1,5 +1,3 @@
-"""Native RoboCasa creation and official training/test scene selection."""
-
 from __future__ import annotations
 
 import ast

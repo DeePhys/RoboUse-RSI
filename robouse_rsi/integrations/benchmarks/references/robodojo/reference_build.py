@@ -1,6 +1,4 @@
 # Adapted under MIT; see licenses/RoboICL-MIT.txt.
-"""Build or verify a deterministic one-shot, twelve-chunk TRAIN reference."""
-
 from __future__ import annotations
 
 import json
@@ -10,9 +8,10 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from robouse_rsi.config.icl_tasks import load_task
-from robouse_rsi.config.image_profiles import image_encoding
-from robouse_rsi.config.robots.robodojo_observation import CAMERAS
+from robouse_rsi.config.context.image_profiles import image_encoding
+from robouse_rsi.config.execution.policies.icl_protocol import load_task
+from robouse_rsi.config.paths import ICL_PRESETS
+from robouse_rsi.config.robotics.robodojo_observation import CAMERAS
 from robouse_rsi.integrations.benchmarks.references.robodojo.reference_bundle import (
     BUNDLE_VARIANT,
     CHILD_VARIANT,
@@ -31,7 +30,6 @@ from robouse_rsi.robotics.representations.conversion import validate_actions
 from robouse_rsi.utils.hashing import file_sha256
 from robouse_rsi.utils.image.dataset import decode_image_bit
 from robouse_rsi.utils.image.processing import encode_camera_rgb
-from robouse_rsi.utils.paths import PACKAGE_ROOT
 
 
 def portable_bundle_sha256(bundle: dict) -> str:
@@ -169,7 +167,7 @@ def build(
     selected_starts: list[int] | None = None,
     reference_setting_id: str | None = None,
 ) -> dict:
-    load_task(task)
+    task_config = load_task(task)
     source = source.expanduser().resolve()
     output = output.expanduser().resolve()
     if output.exists():
@@ -192,11 +190,9 @@ def build(
         instruction = data["instruction"][()]
         if isinstance(instruction, bytes):
             instruction = instruction.decode("utf-8")
-        shared = json.loads((PACKAGE_ROOT / "config/icl/shared_harness.json").read_text())
-        rotation_limit = (
-            load_task(task)
-            .get("harness_overrides", {})
-            .get("max_rotation_rad", shared["max_rotation_rad"])
+        shared = json.loads((ICL_PRESETS / "shared_harness.json").read_text())
+        rotation_limit = task_config.get("harness_overrides", {}).get(
+            "max_rotation_rad", shared["max_rotation_rad"]
         )
         starts = (
             validate_locked_starts(

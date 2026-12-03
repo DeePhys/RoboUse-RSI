@@ -1,8 +1,7 @@
-"""Host-side resource checks without importing model/GPU dependencies."""
-
 from pathlib import Path
 
-from robouse_rsi.config.policies import definition
+from robouse_rsi.config.integrations.policies import definition
+from robouse_rsi.config.paths import benchmark_root
 
 
 def preflight_model(name, settings):
@@ -16,8 +15,6 @@ def preflight_model(name, settings):
     }:
         return
     if name == "robotwin_pi05":
-        from robouse_rsi.config.paths import benchmark_root
-
         base = Path(settings.get("root") or benchmark_root("robotwin")).expanduser()
         required = [base / "policy/pi05/deploy_policy.py"]
         checkpoint = (
@@ -38,7 +35,9 @@ def preflight_model(name, settings):
         if not checkpoint.is_dir():
             raise FileNotFoundError(checkpoint)
         required = []
-        if name in {"pi05_rlinf", "pi05_libero_rlinf", "pi05_flash", "pi05"}:
+        if name in {"pi05_rlinf", "pi05_libero_rlinf"}:
+            required.append(checkpoint / "model.safetensors")
+        elif name in {"pi05_flash", "pi05"}:
             required += [checkpoint / "model.safetensors", checkpoint / "config.json"]
         elif name == "openwam":
             required.append(checkpoint / "config.yaml")

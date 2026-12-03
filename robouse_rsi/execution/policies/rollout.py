@@ -1,5 +1,3 @@
-"""Single and batched chunk execution with per-step observation feedback."""
-
 from robouse_rsi.execution.policies.failure import PolicyConnection
 from robouse_rsi.runtime.runners.action_chunks import ActionChunkRunner
 

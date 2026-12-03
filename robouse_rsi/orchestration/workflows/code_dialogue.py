@@ -1,6 +1,4 @@
 # Adapted from PyRUA-Lean (Apache-2.0); see THIRD_PARTY_NOTICES.md#pyrua-lean.
-"""Tool-dialogue sequencing independent of model transport and code execution."""
-
 from robouse_rsi.core.workflows import CodeDialogueContext
 
 
@@ -15,7 +13,9 @@ class CodeDialogueWorkflow:
         self.nudges, self.max_malformed_streak = nudges, max_malformed_streak
 
     def run(self, context: CodeDialogueContext):
-        nudges_left, malformed_streak, post_budget_replies = self.nudges, 0, 1
+        nudges_left = self.nudges
+        malformed_streak = 0
+        post_budget_replies = 1
         while True:
             if context.remaining() <= 0:
                 return "timeout"
@@ -27,13 +27,11 @@ class CodeDialogueWorkflow:
                 post_budget_replies -= 1
             response = context.ask()
             if response is None:
-                return (
-                    "completed"
-                    if context.over()
-                    else "timeout"
-                    if context.remaining() <= 0
-                    else "error"
-                )
+                if context.over():
+                    return "completed"
+                if context.remaining() <= 0:
+                    return "timeout"
+                return "error"
             calls = context.remember(response)
             if not calls:
                 if context.terminal() or nudges_left == 0:

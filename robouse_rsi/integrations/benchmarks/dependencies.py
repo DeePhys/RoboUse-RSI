@@ -1,12 +1,10 @@
-"""Locations and integrity of independent benchmarks and simulation libraries."""
-
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 
 from robouse_rsi.config.paths import benchmark_root
+from robouse_rsi.utils.hashing import file_sha256
 from robouse_rsi.utils.paths import PROJECT_ROOT, bundled_root
 
 CODE = PROJECT_ROOT
@@ -28,7 +26,7 @@ def verify_submodules(lock_path=None):
         root = CODE / package["path"]
         for relative, expected in package["file_sha256"].items():
             path = root / relative
-            if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            if not path.is_file() or file_sha256(path) != expected:
                 raise ValueError(
                     f"Benchmark dependency missing or changed: {path}; run python environment/setup-benchmarks.py --prepare"
                 )

@@ -1,5 +1,3 @@
-"""UI labels retain recorded turns and image provenance across truncated windows."""
-
 import json
 from copy import deepcopy
 

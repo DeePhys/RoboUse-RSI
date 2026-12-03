@@ -1,5 +1,3 @@
-"""Composable monitoring pipeline independent of benchmark implementations."""
-
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -52,13 +50,12 @@ class MonitorPipeline:
 
 def monitor_result(finding: DetectionOutput, *, on_detected="recover", on_unknown="interrupt"):
     """Convert evidence to a scheduling recommendation, without executing a response."""
-    recommendation = (
-        on_unknown
-        if finding.status != "ok" or finding.detected is None
-        else on_detected
-        if finding.detected
-        else "continue"
-    )
+    if finding.status != "ok" or finding.detected is None:
+        recommendation = on_unknown
+    elif finding.detected:
+        recommendation = on_detected
+    else:
+        recommendation = "continue"
     return MonitorResult(
         status=finding.status,
         confidence=finding.confidence,
@@ -81,8 +78,11 @@ class DetectorMonitor:
         on_unknown="interrupt",
         name="detector",
     ):
-        self.detector, self.encode, self.name = detector, encode, name
-        self.on_detected, self.on_unknown = on_detected, on_unknown
+        self.detector = detector
+        self.encode = encode
+        self.name = name
+        self.on_detected = on_detected
+        self.on_unknown = on_unknown
 
     def evaluate(self, request):
         value = (

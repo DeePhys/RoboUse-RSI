@@ -1,5 +1,3 @@
-"""Pure formatting and content classification for content-addressed files."""
-
 import base64
 import hashlib
 import json

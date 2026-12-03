@@ -1,16 +1,16 @@
-# Training data
+# Exported conversations and robot trajectories
 
-Experiment results and training samples are stored separately. The default result root directory is the external assets directory's `runs/`, and the training dataset is located in the same asset root directory at `data/datasets/default/`. These can be specified using `ROBOUSE_RSI_RESULTS_ROOT` and `ROBOUSE_RSI_DATASET_ROOT`, or set in the experiment configuration via `recording.dataset_root`.
+RoboUse-RSI exports records from an episode in two formats. ShareGPT preserves the inputs and responses exchanged with a model. LeRobot v3 pairs robot observations with executed actions. To locate an episode's files or retry an export, see [Export conversations and trajectories](../../docs/records/inspect-episodes.md#export-conversations-and-trajectories).
 
-First, prepare an independent data environment, then start the experiment or restore and export. Based on the training objective, select model dialogue, task action, or a sequence of actions with policy instructions from the same episode.
-
-| Training objective | Save format | Learning correspondence |
+| Record | Location within a source shard | Contents |
 | --- | --- | --- |
-| Distillation of models such as Qwen-VL | `llm/<episode>/` – LLaMA-Factory multimodal ShareGPT | Model received actual text, images, history, tools, and constraints → Original response for this episode |
-| Standard Task Strategy | `robot/<episode>/segment_*`, LeRobot v3 | Current display and state + original task instructions → actual executed action |
-| Strategies for interpreting upper-level model commands | `robot_instruction/<episode>/segment_*`, LeRobot v3 | Current display and state + actual subtask instructions given to the strategy by GPT or similar models → actual executed actions under this delegation |
+| Model conversation | `llm/<episode>/` | Text, images, tool calls, and the recorded response in multimodal ShareGPT format |
+| Task trajectory | `robot/<episode>/segment_*` | Camera frames, robot state, executed actions, and the original task instruction |
+| Instruction-conditioned trajectory | `robot_instruction/<episode>/segment_*` | The portion of the trajectory executed under a recorded instruction from the planner |
 
-The default `recording.primary: both` automatically attempts to export three categories of data after the run completes, without requiring manual configuration changes. When a model is invoked but no robot control is present, only valid model samples are generated; when no verifiable model instruction delegation is available, only `robot_instruction/<episode>/index.json` is written to indicate the reason for exclusion, and no empty `segment_*` files are created. The goal of model distillation is to capture observed response behaviors, not internal reasoning that cannot be observed, and it does not guarantee that the distilled model can fully replicate the full capabilities of the teacher model.
+The default `recording.primary: both` keeps the run log and attempts to export eligible records after the run finishes. A model-only episode can yield conversations. Instruction-conditioned trajectories require a recorded link between the instruction and the executed actions. If that link is missing, the episode index gives the reason.
+
+By default, run logs live under `runs/` and exported datasets under `data/datasets/default/` in the external asset root. Set `ROBOUSE_RSI_RESULTS_ROOT` for logs and `ROBOUSE_RSI_DATASET_ROOT` or `recording.dataset_root` for exports.
 
 ```text
 runs/<experiment>/<run>/
@@ -32,7 +32,7 @@ data/datasets/default/             # Self-contained dataset, movable independent
     ├── llm/<episode>/
     │   ├── samples.json           # Multimodal ShareGPT samples
     │   └── index.json             # Row numbers, provenance, usage, outcomes, and exclusions
-    ├── images/                    # Training images, deduplicated within this shard
+    ├── images/                    # Exported images, deduplicated within this shard
     ├── robot/<episode>/segment_000/              # Original task instruction
     │   ├── data/chunk-000/file-000.parquet
     │   ├── videos/observation.images.<camera>/chunk-000/file-000.mp4
@@ -44,17 +44,17 @@ data/datasets/default/             # Self-contained dataset, movable independent
             └── instruction.json   # Instruction, teacher role/model, delegation record, and source steps
 ```
 
-Multiple experiments use the same dataset collection, eliminating the need to individually navigate log directories to locate training files. The `catalog.json` consolidates all sources; `dataset_info.json` uniformly registers VLM shards, allowing selection of one or more during training. Robot fragments are still saved as independent standard LeRobot datasets according to actual action interfaces, preserving `action_schema`, tasks, and frame counts in the index; they are not combined into a single training set by directly merging different action definitions.
+The collection groups exports by run. `catalog.json` lists their sources, and `dataset_info.json` registers conversation shards for LLaMA-Factory. Each LeRobot segment keeps its own action schema, task, and frame count so trajectories with different control interfaces remain distinguishable.
 
-The images in the collection are independently verified copies; videos and numerical data are actually stored within the collection and are not linked via symbolic links to logs. Deleting the original log does not affect the training data; simply copying the entire collection during migration suffices. The original log locations in `source.json` and `index.json` are only for tracing purposes and are not required for training; the original event IDs and robot `source_event_sequences` remain unchanged.
+The collection contains verified copies of images, video, and numerical data. Copy the whole collection to move it. The paths in `source.json` and `index.json`, the original event IDs, and robot `source_event_sequences` link exports back to the source log.
 
-`manifest.recording.primary: dual-v1` indicates that training data has been generated and JSON logs are preserved. `manifest.dataset_store.root` specifies the dataset collection location, with `source` referring to the shard under `sources/`. Within `manifest.datasets`, the `llm_file`, `llm_index`, and robot `path` refer to this shard, while the image paths in `samples.json` are relative to the entire collection. After training data is published and validated, the logs in the `llm/`, `robot/`, and `robot_instruction/` directories are removed to avoid retaining two copies of the training data. The interface still reads the original interactions and does not count them twice.
+`manifest.recording.primary: dual-v1` indicates that both the dataset and the original interaction records are available. `manifest.dataset_store.root` locates the collection and `source` names its shard under `sources/`. The `llm_file`, `llm_index`, and robot `path` entries in `manifest.datasets` are relative to that shard. Image paths in `samples.json` are relative to the collection root. After publication and validation, the exporter removes staged copies. The viewer reads the original interactions.
 
 Concurrent experiments are coordinated by a collection lock; duplicate samples are not appended when the same `run_id` is exported again. In case of copy or validation failure, the locally exported data and original log are preserved, and retries can continue. Published shards will not be overwritten.
 
 ## LLM conversations: LLaMA-Factory multimodal format
 
-Training data uses [LLaMA-Factory’s multimodal ShareGPT format](https://github.com/hiyouga/LLaMA-Factory/blob/main/data/README.md#multimodal-image-dataset). The internal `messages + training + metadata` wrapper is no longer the default training file.
+Conversation files use [LLaMA-Factory’s multimodal ShareGPT format](https://github.com/hiyouga/LLaMA-Factory/blob/main/data/README.md#multimodal-image-dataset).
 
 The example illustrates the structure. An export retains the complete input, history, and original reply for that turn.
 
@@ -72,13 +72,13 @@ The example illustrates the structure. An export retains the complete input, his
 ]
 ```
 
-- `conversations[].value` is text; image locations are represented by `<image>`, corresponding one-to-one with the `images` list; image paths are relative to the root directory of the training dataset. Training replicas are independent of logs, and repeated image references within the same shard share the same file.
+- `conversations[].value` is text; image locations are represented by `<image>`, corresponding one-to-one with the `images` list; image paths are relative to the dataset root. Exported images are independent of the logs, and repeated image references within the same shard share the same file.
 - Codex exports the actual prompt and the text of the parsed response; adapter-generated `act` wrappers are not used as training targets. HTTP dialogues are converted in message order, with continuous user text merged into a single round; function calls and returns correspond to `function_call` and `observation`.
-- The output format, JSON Schema, and tool selection constraints provided separately in the API are converted into explicit `system` instructions, with the original values saved in `index.json`. Tool definitions are stored as a JSON string in `tools`. This is the format conversion for training, with the original request still based on interactive records.
-- The final response is the goal of this training. Use `mask_history: true` and `train_on_prompt: false` to avoid treating historical responses and the input together as supervised targets.
+- The output format, JSON Schema, and tool selection constraints provided separately in the API are converted into explicit `system` instructions, with the original values saved in `index.json`. Tool definitions are stored as a JSON string in `tools`. The interaction log retains the original request.
+- When fine-tuning on the final response, use `mask_history: true` and `train_on_prompt: false` to avoid treating historical responses and the input together as supervised targets.
 - Token usage, role execution (planner / screen / judge), task outcomes, and original observation links are stored in `index.json`. Complete real-time interaction logs for failed tasks can also be exported, but "format valid" does not equate to a successful demonstration; further filtering by purpose is required.
 - The public conversation in the Responses API is paired by request and reply. When public explanations and same-turn tool calls are present, they are saved as a `gpt` turn, with the explanation followed by a `<tool_call>` JSON; only tool calls use `function_call`. Private reasoning terms in inputs and outputs are counted only in indexing and recorded as `projection: responses_public_v1`, while the original interactions are preserved in the logs.
-- Incomplete context, only adapter output, non-standard role ordering, or records without supported modes will not be mixed into the training array; the index with `row: null` is noted and explained. The original JSON remains preserved in the default `both` mode.
+- Incomplete context, only adapter output, non-standard role ordering, or records without supported modes will not be included in the exported conversation array; the index with `row: null` is noted and explained. The original JSON remains preserved in the default `both` mode.
 
 Add the following data settings to the YAML configuration file of LLaMA-Factory itself, and then configure the actual model, template, and training parameters.
 
@@ -90,9 +90,9 @@ mask_history: true
 train_on_prompt: false
 ```
 
-The `dataset_info.json` file has been generated with field mapping, so manual registration is not required; multiple episodes are registered separately. Episodes with no valid samples are retained with empty arrays and indices, but are not registered as trainable datasets. All experiment names are registered in the same registry; during migration, the entire training set is preserved, and the two paths are updated accordingly.
+The exporter writes field mappings and registers each nonempty conversation dataset in `dataset_info.json`. Episodes without eligible conversations retain their empty arrays and indices. When moving the collection, update `dataset_dir` and `media_dir` in your LLaMA-Factory configuration.
 
-The `llm`, `robot`, and `robot_instruction` fields in the collection store three types of standard training data; the `episodes` log is intended for viewing and diagnostics. In the optional `primary: training` mode, the `episodes/llm/round-*.json` files remain as internal, simplified records for the interface and are not the data entry point for LLaMA-Factory.
+The viewer uses the run's `episodes/` directory. In `primary: training` mode, it uses simplified interaction records after export. LLaMA-Factory reads the conversations registered in the collection.
 
 ## Instruction-conditioned policies: align observations, instructions, and actions
 
@@ -135,22 +135,22 @@ The `catalog.json` in the root directory provides indices and frame counts for b
 
 Published shards are immutable; repeated terminations do not automatically re-restore historical data; new runs are exported according to this rule. To re-extract historical interactions, export the isolated copies of the original logs, without overwriting the published set.
 
-## How training samples are selected from raw logs
+## Which records are exported
 
-Default `both` mode fully preserves the IK rejection, frame recovery, and maintenance steps from the original interaction records, while training data is separately filtered.
+In the default `both` mode, the run log retains IK rejections, recovery attempts, and frame-holding steps. The exporter applies the rules below when selecting trajectory segments.
 
-| Situation | Original JSON log | LLM Training Dialog | Robot training frame |
+| Situation | Original JSON log | ShareGPT conversation | LeRobot frame |
 | --- | --- | --- | --- |
 | LLM returns an action, but IK rejects it and does not execute | Preserve model calls and rejection reasons | Preserve the original request and response | Do not generate frames |
 | The framework generates actions without invoking the model. | Preserve source, command, and results | No new dialogue added | Exclude confirmed framework steps |
 | Rejecting or recovering feedback indeed enters the next round of model input. | retain | Preserve the actual submitted content | Feedback itself does not generate frames. |
 | Model/Strategy requires waiting or maintaining grasp, and then executing | retain | Keep the model if an actual model is called | Do not filter by displacement size |
 
-Only `generate` calls with adapter-local output and no real request/response evidence are not generated for training dialogs. For the native SDK, `next` calls with only tool-call boundaries and lacking complete model request and response are flagged with incomplete context and excluded from the training array; conversational sessions that record complete interaction evidence are exported as regular dialogs.
+A ShareGPT record requires a model request and its reply. The exporter skips `generate` calls with only adapter-local output and marks native SDK `next` calls with only tool boundaries as incomplete. Sessions that capture the full exchange can be exported.
 
 The robot selection filter is based on explicitly defined `action_source: harness_safety_hold`, or on framework-issued acknowledgments that correspond to the same control step and completion confirmation. Conversion records with `executed: false` are excluded. The `manifest.datasets.<episode>.robot_selection` field stores the number of candidate robots, the number of retained robots, reasons for exclusion, and the source event sequence number. The filtering process does not rewrite the original log entries nor modify the model's actual received inputs at that time.
 
-For example, the original experiment executed "1 step frame keeping + 10 steps model end-effector control," with the training set retaining only the last 10 steps, while the original control step numbers remain 1–10. In the same trajectory, if a step has been excluded during execution, the two sides are split into different segments to prevent the training data from incorrectly interpreting the state as continuous. Observations from the execution before and after each sample still come from the original control steps, without stitching across the gap.
+For example, an episode with one frame-holding step followed by ten executed end-effector control steps can yield a ten-step segment. The export retains the original control-step numbers. A gap in the selected steps starts a new segment so each action stays aligned with the observations immediately before and after it.
 
 ## Robot trajectories: record each control step
 
@@ -176,7 +176,7 @@ The [official LeRobot v3 writer](https://huggingface.co/docs/lerobot/lerobot-dat
 - `meta/episodes/chunk-000/file-000.parquet`: episode number range, data shards, video shards for each camera, and start and end times; video position is `from_timestamp + timestamp`, and cannot be determined solely from file name or original step number.
 - `meta/stats.json`, `meta/tasks.parquet`: Normalized statistics and task text indexing.
 
-For example, 200 control steps, 25 Hz, and 3 cameras generate 200 action/state rows, and 3 segments of 200 frames each, totaling 8 seconds of video. The 10th row (zero-based) corresponds to the pre-execution image at 0.4 seconds before the action, without adding an extra observation frame, nor including the time spent waiting for the LLM in the training video. The demonstration video can include additional frames and is not required to replace the training camera stream.
+For example, 200 control steps, 25 Hz, and 3 cameras generate 200 action/state rows, and 3 segments of 200 frames each, totaling 8 seconds of video. The 10th row (zero-based) corresponds to the pre-execution image at 0.4 seconds before the action, without adding an extra observation frame, nor including the time spent waiting for the LLM in the exported video. The demonstration video can include additional frames and is not required to replace the per-camera stream.
 
 After writing, validate all action values, frame counts, and timestamps for each camera video, and extract the first, middle, and last frames using the official `LeRobotDataset` to re-read them. For environments without camera observations, only numerical data is exported, and no empty video is generated. In case of encoding failure, the original record is preserved without silent downgrade to embedded image mode. Temporary PNGs are cleaned up by the official writer after video writing completes, and empty directories are also removed. The LLM-generated images may have been cropped, stitched, or compressed, so their original input versions are still preserved.
 
@@ -205,7 +205,9 @@ recording:
 
 Paths are converted to absolute paths when saved to the manifest relative to the working directory of the startup command. If `dataset_root` is not set, the default dataset is `data/datasets/default`; the environment variable `ROBOUSE_RSI_DATASET_ROOT` can specify a default dataset, with explicit configuration taking precedence.
 
-`primary` supports `both` (default, both saved), `interactions` (only JSON interactions and attachments), and `training` (only training data and simplified diagnostics; validation-removed original interactions). `ROBOUSE_RSI_RECORDING_PRIMARY` can also override this. In `debug` mode, full debugging logs are preserved, and training data is not automatically generated. Valid samples are exported for experiments that complete successfully (`completed`) or exhaust the budget (`budget_exhausted`). Subsequent runs with errors, timeouts, or interruptions are not fully excluded: only complete chunks are retained, and confirmed control fragments and full LLM interactions are preserved. Incomplete chunks, unexecuted predictions, and no-response requests are excluded from training samples. Experiments that fail immediately, lack complete chunks, or are empty are only logged; reasons for skipping are recorded in `manifest.recording.training_export`. Trajectories with `task.success=false` (i.e., tasks with zero score) can still be exported, and task success is not considered a criterion for run validity.
+The default `primary: both` keeps interaction records and exports a dataset. Use `interactions` for JSON records and attachments only. Use `training` to keep the validated dataset and simplified diagnostics. The `ROBOUSE_RSI_RECORDING_PRIMARY` environment variable overrides this setting. Debug mode keeps the full logs and skips automatic export.
+
+A run with `task.success=false` can still contain eligible records. For errors, timeouts, or interruptions, the exporter retains complete model exchanges and confirmed action chunks. When nothing qualifies, the run manifest records the reason in `recording.training_export`.
 
 The `execution_selection` record for failed experiments captures the original execution state, `truncated: true`, the control step range of the preserved chunk, and the reason for the discarded frames; it does not change the `error` status to `completed`. A chunk represents an actual execution batch and is not fixed at 50 frames: for example, if a policy predicts 50 steps and execution is configured to run 10 steps, the completed 10 steps constitute one execution chunk. New run records include `action_chunk.started/finished`, which are combined with predicted boundaries, execution feedback, and completed delegation judgments; it cannot be proven that only the complete execution fragment is retained in the original log. Native direct control uses benchmark `execute` batches to determine execution. Multiple consecutive chunks with consistent control formats can still be merged into a single LeRobot segment.
 
@@ -229,12 +231,12 @@ python -m robouse_rsi datasets finalize runs/<experiment>/<run>
 python -m robouse_rsi datasets finalize runs/<experiment>/<run> --output data/datasets/my-study
 ```
 
-Commands only process completed experiments, with identical filtering rules applied automatically and manually; multiple episodes are processed one by one. Failed or interrupted episodes can be recovered when complete chunks are available, returning `skipped` if no complete chunk exists. Recovery always preserves the original interaction and attachments, regardless of the `training` mode, and does not delete error states. All other data is stored in a temporary directory and released after official read-back validation, conforming to the manifest's specified target format. Historical interactions without target settings are preserved as JSON and generate training data. Original files remain unchanged upon failure. Completed experiments cannot be further appended with events; a new experiment must be initiated instead.
+Commands only process completed experiments, with identical filtering rules applied automatically and manually; multiple episodes are processed one by one. Failed or interrupted episodes can be recovered when complete chunks are available, returning `skipped` if no complete chunk exists. Recovery always preserves the original interaction and attachments, regardless of the `training` mode, and does not delete error states. All other data is stored in a temporary directory and released after official read-back validation, conforming to the manifest's specified target format. Historical interactions without target settings retain the JSON records alongside the exported dataset. Original files remain unchanged upon failure. Completed experiments cannot be further appended with events; a new experiment must be initiated instead.
 
-`datasets finalize` is idempotent; it will repeat execution on the current format without error. If already finalized data is used in an unsupported training format, it will explicitly report an error and preserve the source file without automatically rewriting or upgrading published samples.
+`datasets finalize` is idempotent; it will repeat execution on the current format without error. If already finalized data is used in an unsupported dataset format, it will explicitly report an error and preserve the source file without automatically rewriting or upgrading published samples.
 
-Local training export in the current format can be published using this command set. Published sets are not automatically copied or moved when a different `--output` is passed again; a full copy of the set must be performed and the log `manifest.dataset_store.root` updated to allow interface location. For independent training, only the new set path is required, and no retention or modification of the log is needed.
+Published sets are not automatically copied or moved when a different `--output` is passed again; a full copy of the set must be performed and the log `manifest.dataset_store.root` updated to allow interface location. For independent training, only the new set path is required, and no retention or modification of the log is needed.
 
 ## Fine-tune with the exported dataset
 
-[LLaMA-Factory + Qwen3-VL LoRA Guide](../../docs/finetuning.md) provides an independent environment, configuration, complete context pre-check, and command for adapter reload. Training uses the `dataset_info.json` and images directly from the collection, without reading the original logs.
+[LLaMA-Factory + Qwen3-VL LoRA Guide](../../docs/records/finetuning.md) provides an independent environment, configuration, complete context pre-check, and command for adapter reload. Training uses the `dataset_info.json` and images directly from the collection, without reading the original logs.

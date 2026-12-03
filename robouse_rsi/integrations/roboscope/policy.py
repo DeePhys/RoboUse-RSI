@@ -1,9 +1,8 @@
-"""Share one reference Pi0.5 model through RoboScope's public Policy server."""
-
 from __future__ import annotations
 
 import json
 import random
+import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
@@ -187,7 +186,6 @@ def serve_policy(config, socket_path, *, preload=False):
             benchmark=get_benchmark_spec("robodojo", "arx_x5"),
         )
         # Use the same public protocol for load in standalone and managed modes.
-        import threading
 
         from roboscope_kit import PolicyClient
 

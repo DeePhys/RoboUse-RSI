@@ -1,12 +1,11 @@
-"""Native host, executed budgets and failure isolation for migrated RoboProbe."""
-
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from robouse_rsi.core.motion import Action, MotionPlan
+from robouse_rsi.core.types import Action
 from robouse_rsi.integrations.benchmarks.robodojo.motion.adapter import _observation
+from robouse_rsi.robotics.motion.actions import MotionPlan
 from robouse_rsi.runtime.hosts.motion import joint
 
 
@@ -145,7 +144,9 @@ def test_reference_deadline_keeps_kimi_profile():
 def test_cli_accepts_rollout_and_rejects_unsupported_backend_before_importing_simulator(
     monkeypatch,
 ):
-    monkeypatch.setattr("robouse_rsi.config.benchmark_runtime.validate_runtime", lambda: None)
+    monkeypatch.setattr(
+        "robouse_rsi.config.integrations.benchmark_runtime.validate_runtime", lambda: None
+    )
     from robouse_rsi.cli.commands.run import build_robodojo_parser
     from robouse_rsi.runtime.hosts.robodojo import run_from_options
 

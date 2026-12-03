@@ -22,12 +22,18 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.evaluation.comparison.acceleration_cases import POLICY_METHODS, SAM3_METHODS
+from robouse_rsi.evaluation.comparison import preflight
+from robouse_rsi.evaluation.comparison.acceleration_cases import (
+    METHODS,
+    POLICY_METHODS,
+    SAM3_METHODS,
+    prepare_case,
+)
 from robouse_rsi.utils.io.json import atomic_json
 from robouse_rsi.utils.paths import PROJECT_ROOT, external_assets
 
@@ -49,8 +55,6 @@ def _now():
 
 
 def load_config(path):
-    from robouse_rsi.evaluation.comparison.acceleration_cases import METHODS
-
     config = dict(load_mapping(path))
     allowed = {
         "version",
@@ -277,7 +281,7 @@ def _policy(config, directory, stop):
     command = [
         config["machine"]["policy_python"],
         "-m",
-        "robouse_rsi.cli.roboscope_policy",
+        "robouse_rsi.cli.entrypoints.roboscope_policy",
         "--config",
         str(path),
         "--socket",
@@ -453,10 +457,6 @@ def _wait_ready(process, service, stop, timeout):
 
 
 def _case(config, method, mode, case, directory, worker, address, stop):
-    from contextlib import ExitStack
-
-    from robouse_rsi.evaluation.comparison.acceleration_cases import prepare_case
-
     started = time.monotonic()
     row = {
         "method": method,
@@ -541,8 +541,6 @@ def _case(config, method, mode, case, directory, worker, address, stop):
 
 
 def _phase(config, method, mode, directory, stop, resume):
-    from contextlib import nullcontext
-
     from roboscope_kit.runtime.benchmark.queue import WorkQueue
     from roboscope_kit.runtime.benchmark.schema import EvaluationRecord, WorkItem, WorkResult
 
@@ -778,9 +776,7 @@ def run(config, *, resume=False):
     modes = _selected_modes(config)
     if sys.version_info < (3, 11) or importlib.metadata.version("roboscope-kit") != KIT_VERSION:
         raise RuntimeError(f"Acceleration requires Python >=3.11 and roboscope-kit=={KIT_VERSION}")
-    from robouse_rsi.evaluation.comparison.preflight import check_runtime_dependencies
-
-    errors = check_runtime_dependencies(config["machine"], config["methods"])
+    errors = preflight.check_runtime_dependencies(config["machine"], config["methods"])
     if errors:
         raise RuntimeError("Runtime preflight failed: " + json.dumps(errors))
     output = Path(config["output"])
@@ -845,14 +841,17 @@ def run(config, *, resume=False):
                 and not phase["execution_errors"]
                 and phase["completed_cases"] == phase["expected_cases"]
             }
-            state["status"] = (
-                "interrupted"
-                if stop.is_set()
-                else ("completed" if completed == expected else "completed_with_errors")
-            )
+            if stop.is_set():
+                state["status"] = "interrupted"
+            elif completed == expected:
+                state["status"] = "completed"
+            else:
+                state["status"] = "completed_with_errors"
         finally:
             state.update(finished_at=_now(), active=None)
             atomic_json(output / "status.json", state)
             for sig, handler in handlers.items():
                 signal.signal(sig, handler)
-        return 130 if stop.is_set() else (0 if state["status"] == "completed" else 1)
+        if stop.is_set():
+            return 130
+        return 0 if state["status"] == "completed" else 1

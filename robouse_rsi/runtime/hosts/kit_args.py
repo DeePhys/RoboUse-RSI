@@ -1,5 +1,3 @@
-"""Isolate and restore simulator launch arguments."""
-
 import sys
 from contextlib import contextmanager
 

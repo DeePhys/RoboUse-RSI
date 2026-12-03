@@ -10,10 +10,9 @@
 #   --lanes N        parallel lanes (default 1); lane N uses simulation port 8450+N
 #   --sim-gpus N     GPUs the simulation services are spread over, GPU 0..N-1 (default: all visible)
 #   --arm A          both (control + treatment on each episode, default) | treat | ctrl
-#   --one-shot       add one worked example to the judge (needs the example bank, see README)
+#   --one-shot       add one worked example from the example bank to the judge
 #   --experiment-name NAME  experiment group; each launch creates a new time/seed run
 #   --dry-run        print the commands instead of running them
-# Every paper setting can still be overridden through the environment (see README, "Configuration").
 set -euo pipefail
 
 CALLER_PWD=$PWD
@@ -22,10 +21,11 @@ export PYTHONPATH="$REPO${PYTHONPATH:+:$PYTHONPATH}"
 cd "$REPO"
 source "$REPO/robouse_rsi/runtime/launch/children.sh"
 # Help and command previews must not source machine-specific shell configuration.
+print_usage() { sed -n '1d; /^#/!q; s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
 PREVIEW=0
 [ "$#" -gt 0 ] || PREVIEW=1
 for arg in "$@"; do
-  case "$arg" in --dry-run) PREVIEW=1 ;; -h|--help|help) sed -n '2,17p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;; esac
+  case "$arg" in --dry-run) PREVIEW=1 ;; -h|--help|help) print_usage; exit 0 ;; esac
 done
 # Remember the requested condition before machine configuration can alter it.
 requested_spotter_preset="${ROBOUSE_RSI_SPOTTER_PRESET:-}"
@@ -40,7 +40,7 @@ if [ -n "$requested_spotter_preset" ]; then
 import os
 import sys
 
-from robouse_rsi.config.supervision import spotter_preset
+from robouse_rsi.config.orchestration.supervision import spotter_preset
 
 try:
     spotter_preset(sys.argv[1], sys.argv[2]).validate_environment(os.environ, require_all=True)
@@ -50,38 +50,65 @@ PY
 fi
 
 die() { echo "robouse_rsi/runtime/launch/supervision.sh: $*" >&2; exit 1; }
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { print_usage; exit "${1:-0}"; }
 
 need_value() { [ "$#" -ge 2 ] && [ -n "$2" ] || die "option $1 requires a value"; }
 positive_int() { [[ "$2" =~ ^[1-9][0-9]*$ ]] || die "$1 must be a positive integer"; }
 
-policy_port() { case "$1" in cosmos) echo 8800 ;; pi05) echo 8900 ;; robotwin) echo 9100 ;; *) die "family must be pi05, cosmos or robotwin, got '$1'" ;; esac; }
-# The RoboCasa servers answer GET /health; the RoboTwin server is openpi's websocket server, which answers GET /healthz.
-policy_ready() { case "$1" in robotwin) python3 -m robouse_rsi.cli.main health http "$2/healthz" ;; *) python3 -m robouse_rsi.cli.main health http "$2/health" ;; esac; }
+policy_port() {
+  case "$1" in
+    cosmos) echo 8800 ;;
+    pi05) echo 8900 ;;
+    robotwin) echo 9100 ;;
+    *) die "family must be pi05, cosmos or robotwin, got '$1'" ;;
+  esac
+}
+
+policy_ready() {
+  local health_path=health
+  if [ "$1" = robotwin ]; then
+    health_path=healthz
+  fi
+  python3 -m robouse_rsi.cli.main health http "$2/$health_path"
+}
 
 # ---------------------------------------------------------------- judge
 cmd_judge() {
   local gpus="0,1,2,3" dry=0
-  while [ $# -gt 0 ]; do case "$1" in --gpus) need_value "$@"; gpus=$2; shift 2 ;; --dry-run) dry=1; shift ;; -h|--help) usage ;; *) die "unknown option $1" ;; esac; done
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --gpus)
+        need_value "$@"
+        gpus=$2
+        shift 2
+        ;;
+      --dry-run)
+        dry=1
+        shift
+        ;;
+      -h|--help) usage ;;
+      *) die "unknown option $1" ;;
+    esac
+  done
   if [ "$dry" = 1 ]; then
-    local g port=8300
-    for g in ${gpus//,/ }; do
+    local gpu_id port=8300
+    for gpu_id in ${gpus//,/ }; do
       port=$((port + 1))
-      printf 'CUDA_VISIBLE_DEVICES=%q %q serve %q --served-model-name qwen38 --port %q --max-model-len 131072 --max-num-seqs 64 --limit-mm-per-prompt %q --gpu-memory-utilization 0.70 --seed 0\n' "$g" "${VLLM_VENV:+$VLLM_VENV/bin/}vllm" "${QWEN_MODEL:-<QWEN_MODEL>}" "$port" '{"image":60,"video":2}'
+      printf 'CUDA_VISIBLE_DEVICES=%q %q serve %q --served-model-name qwen38 --port %q --max-model-len 131072 --max-num-seqs 64 --limit-mm-per-prompt %q --gpu-memory-utilization 0.70 --seed 0\n' "$gpu_id" "${VLLM_VENV:+$VLLM_VENV/bin/}vllm" "${QWEN_MODEL:-<QWEN_MODEL>}" "$port" '{"image":60,"video":2}'
     done
     return 0
   fi
   [ -n "${QWEN_MODEL:-}" ] || die "set QWEN_MODEL in environment/env.sh (path or HF id of Qwen3.8-27B-FP8)"
-  local vllm="${VLLM_VENV:+$VLLM_VENV/bin/}vllm" port=8300 ports="" g
+  local vllm="${VLLM_VENV:+$VLLM_VENV/bin/}vllm" port=8300 ports="" gpu_id
   mkdir -p logs
   local -a judge_pids=()
   trap 'for child in "${judge_pids[@]}"; do stop_child "$child"; done' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  for g in ${gpus//,/ }; do
+  for gpu_id in ${gpus//,/ }; do
     port=$((port + 1)); ports="${ports:+$ports,}$port"
-    echo "starting Qwen replica on GPU $g -> port $port (log: logs/qwen_$port.log)"
-    CUDA_VISIBLE_DEVICES=$g "$vllm" serve "$QWEN_MODEL" \
+    echo "starting Qwen replica on GPU $gpu_id -> port $port (log: logs/qwen_$port.log)"
+    CUDA_VISIBLE_DEVICES=$gpu_id "$vllm" serve "$QWEN_MODEL" \
       --served-model-name qwen38 --port "$port" \
       --max-model-len 131072 --max-num-seqs 64 \
       --limit-mm-per-prompt '{"image":60,"video":2}' \
@@ -89,18 +116,18 @@ cmd_judge() {
     judge_pids+=($!)
   done
   echo "waiting for the replicas to come up (this can take a few minutes) ..."
-  local p
-  for p in ${ports//,/ }; do
+  local replica_port
+  for replica_port in ${ports//,/ }; do
     local deadline=$((SECONDS + ${JUDGE_START_TIMEOUT:-600}))
-    until python3 -m robouse_rsi.cli.main health http "http://127.0.0.1:$p/v1/models"; do
+    until python3 -m robouse_rsi.cli.main health http "http://127.0.0.1:$replica_port/v1/models"; do
       for child in "${judge_pids[@]}"; do kill -0 "$child" 2>/dev/null || die "judge replica exited before ready"; done
       [ "$SECONDS" -lt "$deadline" ] || die "judge readiness timed out"
       sleep 2
     done
-    echo "  port $p ready"
+    echo "  port $replica_port ready"
   done
   echo "Qwen is up on ports $ports. Keep this terminal open; Ctrl-C stops all replicas."
-  [ "$ports" = "8301,8302,8303,8304" ] || echo "Before 'robouse-rsi supervise', export QWEN_PORTS=$ports"
+  [ "$ports" = "8301,8302,8303,8304" ] || echo "Before 'python -m robouse_rsi supervise', export QWEN_PORTS=$ports"
   local failed=0
   for child in "${judge_pids[@]}"; do wait "$child" || failed=1; done
   trap - EXIT INT TERM
@@ -109,9 +136,30 @@ cmd_judge() {
 
 # ---------------------------------------------------------------- policy
 cmd_policy() {
-  local fam=${1:-}; [ -n "$fam" ] || die "usage: robouse_rsi/runtime/launch/supervision.sh policy <pi05|cosmos|robotwin> [--gpu N]"; shift
-  local gpu=0 port dry=0; port=$(policy_port "$fam")
-  while [ $# -gt 0 ]; do case "$1" in --gpu) need_value "$@"; gpu=$2; shift 2 ;; --port) need_value "$@"; port=$2; shift 2 ;; --dry-run) dry=1; shift ;; *) die "unknown option $1" ;; esac; done
+  local fam=${1:-}
+  [ -n "$fam" ] || die "usage: robouse_rsi/runtime/launch/supervision.sh policy <pi05|cosmos|robotwin> [--gpu N]"
+  shift
+  local gpu=0 port dry=0
+  port=$(policy_port "$fam")
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --gpu)
+        need_value "$@"
+        gpu=$2
+        shift 2
+        ;;
+      --port)
+        need_value "$@"
+        port=$2
+        shift 2
+        ;;
+      --dry-run)
+        dry=1
+        shift
+        ;;
+      *) die "unknown option $1" ;;
+    esac
+  done
   if [ "$dry" = 1 ]; then
     case "$fam" in
       pi05) printf 'CUDA_VISIBLE_DEVICES=%q %q -m robouse_rsi.cli.main serve pi05 --host 0.0.0.0 --port %q --checkpoint %q\n' "$gpu" "${PI05_PYTHON:-<PI05_PYTHON>}" "$port" "${PI05_CHECKPOINT:-<PI05_CHECKPOINT>}" ;;
@@ -122,9 +170,7 @@ cmd_policy() {
   fi
   export CUDA_VISIBLE_DEVICES=$gpu OMP_NUM_THREADS=4 MKL_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 TORCHINDUCTOR_COMPILE_THREADS=4
   if [ "$fam" = robotwin ]; then
-    # RoboTwin 2.0 pi0.5 (motus-robotics/pi0.5_robotwin2 by default), wrapped in RoboTwin's own
-    # policy/pi05 adapter and served with openpi's websocket protocol (robot/robotwin_policy_server.py).
-    # It must run from the RoboTwin tree (pi_model.py uses relative checkpoint paths), see README "RoboTwin 2.0".
+    # The RoboTwin adapter resolves checkpoint paths from its source tree.
     local rt_root=${ROBOTWIN_ROOT:-$REPO/third_party/RoboTwin}
     [ -f "${rt_root:-}/envs/_base_task.py" ] || die "initialize third_party/RoboTwin or set ROBOTWIN_ROOT"
     [ -x "${ROBOTWIN_POLICY_PYTHON:-}" ] || die "ROBOTWIN_POLICY_PYTHON is not an executable python (the venv with RoboTwin's policy/pi05 + openpi); set it in environment/env.sh"
@@ -154,13 +200,46 @@ cmd_policy() {
 
 # ---------------------------------------------------------------- run
 cmd_run() {
-  local fam=${1:-}; [ -n "$fam" ] || die "usage: robouse_rsi/runtime/launch/supervision.sh run <pi05|cosmos|robotwin> [SET] [options]"; shift
+  local fam=${1:-}
+  [ -n "$fam" ] || die "usage: robouse_rsi/runtime/launch/supervision.sh run <pi05|cosmos|robotwin> [SET] [options]"
+  shift
   local set=smoke direct_episode=""
   if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then set=$1; shift; fi
   local lanes=1 simgpus="" arm=both run="" dry=0 oneshot=0 experiment_name=""
-  while [ $# -gt 0 ]; do case "$1" in
-    --lanes) need_value "$@"; lanes=$2; shift 2 ;; --sim-gpus) need_value "$@"; simgpus=$2; shift 2 ;; --arm) need_value "$@"; arm=$2; shift 2 ;;
-    --experiment-name) need_value "$@"; experiment_name=$2; shift 2 ;; --one-shot) oneshot=1; shift ;; --dry-run) dry=1; shift ;; -h|--help) usage ;; *) die "unknown option $1" ;; esac; done
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --lanes)
+        need_value "$@"
+        lanes=$2
+        shift 2
+        ;;
+      --sim-gpus)
+        need_value "$@"
+        simgpus=$2
+        shift 2
+        ;;
+      --arm)
+        need_value "$@"
+        arm=$2
+        shift 2
+        ;;
+      --experiment-name)
+        need_value "$@"
+        experiment_name=$2
+        shift 2
+        ;;
+      --one-shot)
+        oneshot=1
+        shift
+        ;;
+      --dry-run)
+        dry=1
+        shift
+        ;;
+      -h|--help) usage ;;
+      *) die "unknown option $1" ;;
+    esac
+  done
 
   positive_int --lanes "$lanes"
   [ -z "$simgpus" ] || positive_int --sim-gpus "$simgpus"
@@ -175,23 +254,32 @@ cmd_run() {
   local ctrl_only=0 skip_ctrl=0
   case "$arm" in both) ;; treat) skip_ctrl=1 ;; ctrl) ctrl_only=1 ;; *) die "--arm must be both, treat or ctrl" ;; esac
   if [ -z "$simgpus" ]; then
-    if [ "$dry" = 1 ]; then simgpus=1
-    else simgpus=$( (nvidia-smi -L 2>/dev/null || true) | wc -l | tr -d ' '); [ "${simgpus:-0}" -gt 0 ] || simgpus=1; fi
+    if [ "$dry" = 1 ]; then
+      simgpus=1
+    else
+      simgpus=$( (nvidia-smi -L 2>/dev/null || true) | wc -l | tr -d ' ')
+      [ "${simgpus:-0}" -gt 0 ] || simgpus=1
+    fi
   fi
 
-  # paper settings (Table 3, "full context"); anything already exported in the environment wins
   local window=2 tel=40 keep=20 compact=110000 maxint=8
   [ "$fam" = pi05 ] && { window=1; tel=10; }
-  # RoboTwin 2.0 (dual-arm tabletop): the settings of the RoboTwin runs -- 2 chunks per window, the last 10
-  # chunks of action history in the telemetry, 5 interventions per episode, a shorter Qwen history (10 turns,
-  # compaction at 40k tokens: the judge prompt carries three cameras per chunk), its own lesson bank.
   [ "$fam" = robotwin ] && { window=2; tel=10; keep=10; compact=40000; maxint=5; }
   local judge_engine=${ENGINE:-qwen} judge_model=${MODEL:-}
   if [ -z "$judge_model" ]; then
     case "$judge_engine" in qwen) judge_model=qwen38 ;; api) judge_model=gpt-6-astra ;; codex) judge_model=gpt-5.6-luna ;; claude) judge_model=claude-opus-5 ;; *) die "unknown ENGINE '$judge_engine'" ;; esac
   fi
   local qdir out
-  local bench="${ROBOUSE_RSI_BENCHMARK:-$([ "$fam" = robotwin ] && echo robotwin || echo robocasa)}"
+  local default_benchmark=robocasa default_plan_rounds=5
+  if [ "$fam" = robotwin ]; then
+    default_benchmark=robotwin
+    default_plan_rounds=3
+  fi
+  local bench="${ROBOUSE_RSI_BENCHMARK:-$default_benchmark}"
+  local example_count="${FEWSHOT:-0}"
+  if [ "$oneshot" = 1 ]; then
+    example_count=1
+  fi
   local task_label="$(basename "${set%.txt}")" seed_label=""
   if [ -n "$direct_episode" ]; then
     task_label=${direct_episode%%:*}
@@ -212,18 +300,18 @@ cmd_run() {
   local -a envs=(
     ON_POD=1 RUN="$run" NGPU="$simgpus" FAMILY_OVERRIDE="$fam"
     ROBOUSE_RSI_RUN_DIRECTORY="$out" ROBOUSE_RSI_QUEUE_DIRECTORY="$qdir"
-    ROBOUSE_RSI_BENCHMARK="${ROBOUSE_RSI_BENCHMARK:-$([ "$fam" = robotwin ] && echo robotwin || echo robocasa)}"
+    ROBOUSE_RSI_BENCHMARK="$bench"
     SIM_HOST="${SIM_HOST:-127.0.0.1}" SIM_MANAGED="${SIM_MANAGED:-0}" POLICY_URL="${POLICY_URL:-http://127.0.0.1:$port}"
     ROBOCASA_BIN="${ROBOCASA_BIN:-${COSMOS_POLICY_ENV:+$COSMOS_POLICY_ENV/bin}}"
     ENGINE="$judge_engine" MODEL="$judge_model" SCREEN="${SCREEN:-1}" SCREENER_HOST="${SCREENER_HOST:-127.0.0.1}"
     QWEN_PORTS="${QWEN_PORTS:-8301,8302,8303,8304}" QWEN_KEEP_TURNS="${QWEN_KEEP_TURNS:-$keep}"
     ASYNC_SCREEN="${ASYNC_SCREEN:-0}" ASYNC_K="${ASYNC_K:-1}" SCREEN_CONFIRM2="${SCREEN_CONFIRM2:-1}"
     INTERVENE_BUDGET="${INTERVENE_BUDGET:-8}"
-    PLAN_ROUNDS="${PLAN_ROUNDS:-$([ "$fam" = robotwin ] && echo 3 || echo 5)}"
+    PLAN_ROUNDS="${PLAN_ROUNDS:-$default_plan_rounds}"
     STEP_BUDGET_SCALE="${STEP_BUDGET_SCALE:-1.8}" WINDOW="${WINDOW:-$window}" TEL_CHUNKS="${TEL_CHUNKS:-$tel}"
     COMPACT_AT="${COMPACT_AT:-$compact}" MAX_INTERVENTIONS="${MAX_INTERVENTIONS:-$maxint}"
     ALLOW_RESET="${ALLOW_RESET:-0}" MAX_RESETS="${MAX_RESETS:-0}" LEARN="${LEARN:-0}"
-    FEWSHOT="$([ $oneshot = 1 ] && echo 1 || echo "${FEWSHOT:-0}")" FEWSHOT_MAX_IMAGES="${FEWSHOT_MAX_IMAGES:-12}"
+    FEWSHOT="$example_count" FEWSHOT_MAX_IMAGES="${FEWSHOT_MAX_IMAGES:-12}"
     CTRL_ONLY=$ctrl_only SKIP_CONTROL=$skip_ctrl
     JUDGE_DEADLINE="${JUDGE_DEADLINE:-1200}" ACT_DEADLINE="${ACT_DEADLINE:-2400}"
   )
@@ -259,9 +347,9 @@ cmd_run() {
       [ "$fam" != robotwin ] || smoke_episode=adjust_bottle:0:35
       printf "printf '%%s\\n' %q > %q\n" "$smoke_episode" "$qdir/episodes_$fam.txt"
     fi
-    local l; for l in $(seq 0 $((lanes - 1))); do
-      echo; echo "# lane $l (simulation port $((${SIM_PORT_BASE:-8450} + l)), GPU $((l % simgpus)))"
-      printf '%q ' env "${envs[@]}" "TARGET=$n" bash robouse_rsi/runtime/launch/supervision_lane.sh "$l"
+    local lane_index; for lane_index in $(seq 0 $((lanes - 1))); do
+      echo; echo "# lane $lane_index (simulation port $((${SIM_PORT_BASE:-8450} + lane_index)), GPU $((lane_index % simgpus)))"
+      printf '%q ' env "${envs[@]}" "TARGET=$n" bash robouse_rsi/runtime/launch/supervision_lane.sh "$lane_index"
       printf '\n'
     done
     return 0
@@ -298,12 +386,12 @@ cmd_run() {
   trap cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  local l
-  for l in $(seq 0 $((lanes - 1))); do
+  local lane_index
+  for lane_index in $(seq 0 $((lanes - 1))); do
     mkdir -p "$out"
-    env "${envs[@]}" TARGET="$n" bash robouse_rsi/runtime/launch/supervision_lane.sh "$l" > "$out/lane$l.out" 2>&1 &
+    env "${envs[@]}" TARGET="$n" bash robouse_rsi/runtime/launch/supervision_lane.sh "$lane_index" > "$out/lane$lane_index.out" 2>&1 &
     pids+=($!)
-    echo "  lane $l started (log: $out/lane$l.out, progress: $out/lane$l/driver.log)"
+    echo "  lane $lane_index started (log: $out/lane$lane_index.out, progress: $out/lane$lane_index/driver.log)"
     sleep 5
   done
   echo "running; Ctrl-C stops every lane. Progress: python3 -m robouse_rsi.cli.main summary $run"

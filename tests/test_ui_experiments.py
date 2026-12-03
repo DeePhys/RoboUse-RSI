@@ -1,5 +1,3 @@
-"""Finite owned jobs, browser request boundaries and method-state projection."""
-
 import json
 import os
 import signal

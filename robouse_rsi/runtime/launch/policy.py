@@ -1,9 +1,7 @@
-"""Assemble a configured native model or ICL workflow and expose policy RPC."""
-
 import json
 
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.policies import definition
+from robouse_rsi.config.integrations.policies import definition
 from robouse_rsi.integrations.models.loading import load_model
 from robouse_rsi.integrations.transport.policy import serve
 

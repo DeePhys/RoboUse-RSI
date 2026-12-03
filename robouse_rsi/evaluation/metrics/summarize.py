@@ -1,5 +1,8 @@
-"""Aggregate saved ICL outcomes; do not infer missing model or task metadata."""
+import json
+import shutil
+from pathlib import Path
 
+from robouse_rsi.evaluation.records.experiments import summary
 from robouse_rsi.evaluation.records.records import (
     log_rows,
     read_rows,
@@ -10,17 +13,12 @@ from robouse_rsi.evaluation.records.records import (
 
 def run(batch):
     """Collect actual experiment outcomes and copy finalized head videos for review."""
-    import json
-    import shutil
-    from pathlib import Path
 
-    b = Path(batch).resolve()
+    batch_dir = Path(batch).resolve()
 
     results = []
-    for i, run in enumerate(run_directories(b), 1):
+    for i, run in enumerate(run_directories(batch_dir), 1):
         if (run / "manifest.json").exists():
-            from robouse_rsi.evaluation.records.experiments import summary
-
             results.append(summary(run))
             continue
         info = {
@@ -42,7 +40,7 @@ def run(batch):
             for k in ("input_tokens", "output_tokens", "cached_input_tokens")
         }
         info["codex_seconds"] = sum(r.get("elapsed_s", 0) for r in calls)
-        evalroots = [p for p in (b / "eval_result").rglob(run.name) if p.is_dir()]
+        evalroots = [p for p in (batch_dir / "eval_result").rglob(run.name) if p.is_dir()]
         record = json.loads((run / "run.json").read_text())
         if not evalroots and record.get("results_root"):
             saved_root = Path(record["results_root"])
@@ -60,10 +58,11 @@ def run(batch):
         info["videos"] = [str(p) for p in videos]
         for p in videos:
             if "cam_head" in p.name:
-                dest = b / f"episode-{i}-head.mp4"
+                dest = batch_dir / f"episode-{i}-head.mp4"
                 shutil.copy2(p, dest)
                 info["head_video"] = str(dest)
                 break
         results.append(info)
-    (b / "summary.json").write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n")
-    print(json.dumps(results, indent=2, ensure_ascii=False))
+    report = json.dumps(results, indent=2, ensure_ascii=False)
+    (batch_dir / "summary.json").write_text(report + "\n")
+    print(report)

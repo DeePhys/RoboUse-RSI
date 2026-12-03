@@ -1,5 +1,3 @@
-"""Plan manipulation and injected imagination services; these never move the robot."""
-
 import math
 
 from robouse_rsi.core.decisions import Capability, ToolOutcome

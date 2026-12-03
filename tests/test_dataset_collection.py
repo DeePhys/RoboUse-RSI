@@ -1,7 +1,6 @@
-"""Shared training data survives log deletion, concurrent exports and retries."""
-
 import json
 import shutil
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -148,8 +147,6 @@ def test_collection_cannot_be_inside_its_logs(tmp_path):
 
 @pytest.mark.parametrize("status", ["failed", "interrupted"])
 def test_failed_execution_skips_worker_and_keeps_raw_logs(tmp_path, monkeypatch, status):
-    import subprocess
-
     from robouse_rsi.runtime.datasets.recording import finalize_with_runtime
 
     run = ExperimentRecorder(tmp_path / "run")
@@ -300,10 +297,10 @@ def test_failed_run_recovers_chunk_and_completed_llm_without_rewriting_outcome(t
     assert all(p.read_bytes() == content for p, content in raw.items())
     assert (run.root / "result.json").read_bytes() == outcome
     source = dataset_directory(run.root)
-    ds = LeRobotDataset(
+    dataset = LeRobotDataset(
         "robouse_rsi/test", root=source / data["robot"][0]["path"], video_backend="pyav"
     )
-    assert len(ds) == 2
-    assert ds[1]["observation.images.front"].shape == (3, 8, 8)
+    assert len(dataset) == 2
+    assert dataset[1]["observation.images.front"].shape == (3, 8, 8)
     assert read_episode_events(episode.directory, storage="interactions-v1")
     assert finalize_training(run.root) == result

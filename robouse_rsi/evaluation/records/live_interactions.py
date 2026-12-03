@@ -1,5 +1,3 @@
-"""Incremental UI views over canonical interaction files, without disk projections."""
-
 from __future__ import annotations
 
 import base64
@@ -164,7 +162,10 @@ def llm_window(root, identifiers, result, cursor):
         ).hexdigest()
         if token == cursor:
             return {"cursor": token, "unchanged": True}
-        rows, errors, size, truncated = [], [], 0, False
+        rows = []
+        errors = []
+        size = 0
+        truncated = False
         for _, identifier, category, path, length, _ in sorted(files, reverse=True):
             try:
                 data = _rows(path, identifier, category)

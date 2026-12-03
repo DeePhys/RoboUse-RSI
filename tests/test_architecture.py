@@ -1,7 +1,6 @@
-"""Dependency boundaries and executable contracts for the reorganized package."""
-
 import ast
 import importlib
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -108,6 +107,10 @@ def test_dependency_direction_and_cli_ownership():
         for node in ast.walk(tree):
             imports = resolved_imports(node, relative)
             for name in imports:
+                if layer == "core":
+                    package = name.split(".", 1)[0]
+                    if package != "robouse_rsi" and package not in sys.stdlib_module_names:
+                        violations.append(f"{relative}:{node.lineno} -> {name}")
                 if layer != "cli" and name.startswith("assets.preparation"):
                     violations.append(f"{relative}:{node.lineno} -> {name}")
                 if name.startswith("robouse_rsi.") and name.split(".")[1] in forbidden.get(
@@ -187,7 +190,7 @@ def test_native_observation_protocols_keep_mobile_base_distinction():
 
 
 def test_composed_native_controls_preserve_masking_and_motion_limits():
-    from robouse_rsi.config.control.robocasa import MAX_STEP_M
+    from robouse_rsi.config.execution.control.robocasa import MAX_STEP_M
     from robouse_rsi.runtime.hosts.robocasa import RecoveryEnvService
 
     host = object.__new__(RecoveryEnvService)
@@ -232,14 +235,6 @@ def test_invalid_model_root_raises_without_changing_process_directory(tmp_path):
     with pytest.raises(FileNotFoundError):
         load({"root": str(tmp_path)})
     assert Path.cwd() == previous
-
-
-def test_cli_shells_are_only_compatibility_adapters():
-    for path in (PACKAGE / "cli/scripts").glob("*.sh"):
-        source = path.read_text()
-        assert len(source.splitlines()) <= 12, path
-        assert "<<" not in source, path
-        assert "kill " not in source and "pkill" not in source, path
 
 
 def test_builtin_workflows_do_not_import_service_clients_or_benchmark_adapters():

@@ -1,13 +1,11 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Expose checked head calibration without exporting robot assets or scene data."""
-
 import json
 
 import numpy as np
 from PIL import Image
 
-from robouse_rsi.config.image_profiles import TRIPTYCH_PANEL_SIZE_WH, image_encoding
+from robouse_rsi.config.context.image_profiles import TRIPTYCH_PANEL_SIZE_WH, image_encoding
 from robouse_rsi.utils.image.calibration import camera_arrays
 from robouse_rsi.utils.image.processing import image_size
 

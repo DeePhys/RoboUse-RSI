@@ -1,5 +1,3 @@
-"""Method choices must change real inputs and actions without copying execution loops."""
-
 import json
 from copy import deepcopy
 from dataclasses import replace
@@ -90,7 +88,12 @@ def test_copied_method_criteria_and_recovery_change_real_supervision(tmp_path, m
     )
     plans = []
     execute = loop.repair_api.execute_plan
-    loop.repair_api.execute_plan = lambda plan: (plans.append(plan), execute(plan))[1]
+
+    def record_and_execute(plan):
+        plans.append(plan)
+        return execute(plan)
+
+    loop.repair_api.execute_plan = record_and_execute
     loop.run()
     assert repaired == [4]  # one screened window plus one bounded look-ahead
     assert plans[0][0]["arm"] == "left" and plans[0][0]["gripper"] == "close"
@@ -160,7 +163,7 @@ def test_role_guidance_does_not_offer_repairs_during_verification():
 
 
 def test_robot_api_selection_changes_prompt_and_rejects_unselected_call_before_motion():
-    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
     from robouse_rsi.execution.code.cells.episode import task_prompt
     from robouse_rsi.execution.code.cells.host import RobotHost
     from robouse_rsi.execution.code.kernel.host import CallFailed

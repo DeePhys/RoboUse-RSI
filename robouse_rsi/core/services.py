@@ -1,21 +1,35 @@
-"""Service contracts shared by runtime and external adapters."""
-
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from threading import Event
-from typing import Any, Protocol
+from typing import Any, Protocol, TypedDict
+
+
+class GenerationInput(TypedDict):
+    """Provider-neutral structured request; images are paths or data URLs in order.
+
+    Context builders own evidence/instructions. Services encode API messages,
+    credentials, transport settings and session continuation.
+    """
+
+    prompt: str
+    images: list[str]
+    schema: dict
 
 
 @dataclass(frozen=True)
 class ServiceSpec:
+    """Select an adapter factory and supply its instance settings."""
+
     adapter: str
     settings: Mapping[str, Any] = field(default_factory=dict, repr=False)
 
 
 @dataclass(frozen=True)
 class RoleBinding:
+    """Map a workflow role to a named service, its allowed operations, and call options."""
+
     service: str
     operations: tuple[str, ...]
     profile: Mapping[str, Any] = field(default_factory=dict)
@@ -23,6 +37,8 @@ class RoleBinding:
 
 @dataclass(frozen=True)
 class CallContext:
+    """Identify the caller and session and carry the cancellation signal for one request."""
+
     role: str
     session: str
     request_id: str
@@ -30,6 +46,8 @@ class CallContext:
 
 
 class ServiceAdapter(Protocol):
+    """Lifecycle and call interface implemented by services managed by the runtime."""
+
     operations: frozenset[str]
     # Exclusive services are owned by one session. Read operations may be shared.
     exclusive: bool
@@ -43,22 +61,9 @@ class ServiceAdapter(Protocol):
     def close(self) -> None: ...
 
 
-class AdapterRegistry:
-    def __init__(self) -> None:
-        self._factories: dict[str, Callable[[ServiceSpec], ServiceAdapter]] = {}
-
-    def register(self, name: str, factory: Callable[[ServiceSpec], ServiceAdapter]) -> None:
-        if name in self._factories:
-            raise ValueError(f"adapter already registered: {name}")
-        self._factories[name] = factory
-
-    def create(self, spec: ServiceSpec) -> ServiceAdapter:
-        if spec.adapter not in self._factories:
-            raise ValueError(f"unknown service adapter: {spec.adapter}")
-        return self._factories[spec.adapter](spec)
-
-
 class BaseAdapter:
+    """Lifecycle defaults for adapters that only need to implement their service operations."""
+
     operations = frozenset()
     read_operations = frozenset()
     exclusive = False

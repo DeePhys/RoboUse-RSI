@@ -79,7 +79,7 @@ bindings:
 agent:
   role: operator
   policy:
-    instructions_file: robouse_rsi/config/prompts/robodojo_native_tools.md
+    instructions_file: robouse_rsi/orchestration/agents/prompts/robodojo_native_tools.md
     allowed_tools:
     - read_text_file
     - write_text_file

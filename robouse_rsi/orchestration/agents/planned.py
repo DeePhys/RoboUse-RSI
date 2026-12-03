@@ -1,5 +1,3 @@
-"""Add plan context while retaining the selected agent and its session lifecycle."""
-
 from copy import copy
 from dataclasses import replace
 

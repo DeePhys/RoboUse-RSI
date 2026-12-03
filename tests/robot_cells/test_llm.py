@@ -1,7 +1,4 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""The gateway client (runtime/llm.py) against a local fake gateway: a streamed reply must come out
-exactly like the same reply sent whole, and a stream that fails is retried like any failed request."""
-
 from __future__ import annotations
 
 import http.server
@@ -9,7 +6,10 @@ import json
 import threading
 import time
 
+import numpy as np
+
 import robouse_rsi.integrations.providers.cell_gateway as llm
+from robouse_rsi.context.assembly.image_window import Conversation
 
 SSE, JSON = "text/event-stream; charset=utf-8", "application/json"
 TEXT = "Hello world   é"  # U+2028 is a line break to str.splitlines(), not to the stream
@@ -300,10 +300,7 @@ CLAUDE_STREAM = _events(
 
 
 def test_claude_reply_and_history():
-    """A streamed Messages answer comes out like a chat-completions one, and its content blocks (the
-    from robouse_rsi.context.assembly.image_window import Conversationst."""
-    from robouse_rsi.context.assembly.image_window import Conversation
-
+    """Normalize streamed replies while preserving signed blocks in subsequent history."""
     fake = FakeGateway()
     events = []
     gw = llm.AnthropicGateway(
@@ -320,9 +317,7 @@ def test_claude_reply_and_history():
         }
     ]
     conv = Conversation("rules")
-    pic = conv.picture(
-        __import__("numpy").zeros((4, 4, 3), "uint8"), "head at the start", pinned=True
-    )
+    pic = conv.picture(np.zeros((4, 4, 3), "uint8"), "head at the start", pinned=True)
     conv.user("task card", [pic])
     try:
         fake.script[:] = [(200, SSE, CLAUDE_STREAM), (200, SSE, CLAUDE_STREAM)]
@@ -358,7 +353,7 @@ def test_claude_reply_and_history():
         conv.tool("toolu_a", "1")
         conv.user(
             "Pictures from robot.look() in this turn:",
-            [conv.picture(__import__("numpy").zeros((4, 4, 3), "uint8"), "look: head")],
+            [conv.picture(np.zeros((4, 4, 3), "uint8"), "look: head")],
         )
         gw.ask(conv.wire(), tools, deadline=time.monotonic() + 30)
         second = fake.bodies[1]["messages"]
@@ -380,8 +375,7 @@ def test_claude_reply_and_history():
 
 
 def test_chinese_empty_account_waits_only_on_claude():
-    """The Claude relays say "预扣费额度失败" when the account is empty: the Claude gateway waits and
-    retries; the chat-completions gateway keeps treating such a 403 as a refusal, as before."""
+    """The Claude gateway retries a Chinese quota error. The chat-completions gateway treats the 403 as a refusal."""
     fake = FakeGateway()
     claude = llm.AnthropicGateway(fake.url, "k", "claude-opus-5-5")
     chat = llm.Gateway(fake.url, "k", "m")

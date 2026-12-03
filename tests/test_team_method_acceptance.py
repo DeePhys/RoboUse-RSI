@@ -1,4 +1,6 @@
-"""Team capability probes. CPU fixtures only; never native benchmark evidence."""
+import json
+import sys
+from types import SimpleNamespace
 
 import pytest
 from external_assets import asset_file
@@ -9,10 +11,6 @@ from robouse_rsi.execution.code.session import PersistentCodeSession
 
 @pytest.mark.parametrize("method", ["emerge", "embodied_evo"])
 def test_native_preview_needs_no_simulator_and_checks_operations(method, tmp_path, capsys):
-    import json
-    import sys
-    from types import SimpleNamespace
-
     from robouse_rsi.runtime.launch.agent import run_from_options
 
     cfg = json.loads(asset_file(f"robouse_rsi/config/{method}.example.json").read_text())
@@ -103,13 +101,11 @@ def test_verified_local_skill_survives_failed_task_into_two_fresh_tests(tmp_path
 
 
 def test_every_control_before_and_after_code_error_has_video_and_action(tmp_path, monkeypatch):
-    import json
-
     import numpy as np
     from acceptance_records import check_products
     from test_native_methods_recording import Scene, call, finish
 
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.core.services import BaseAdapter
     from robouse_rsi.integrations.benchmarks.libero_standard import StandardLiberoCodec
     from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession

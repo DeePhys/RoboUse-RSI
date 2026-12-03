@@ -1,8 +1,6 @@
-"""Geometry assets are optional downloads, never installed by test collection."""
-
 import pytest
 
-from robouse_rsi.config.robots.robodojo_x5 import ROBOT_MODEL_ROOT
+from robouse_rsi.config.robotics.robodojo_x5 import ROBOT_MODEL_ROOT
 
 
 @pytest.fixture(autouse=True)

@@ -1,5 +1,3 @@
-"""Real scene/reset/observation/action checks; no model requests or task-score claim."""
-
 import json
 import os
 import sys

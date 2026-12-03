@@ -1,8 +1,4 @@
-"""The upstream RGB-only observation and native joint-action contracts."""
-
 import numpy as np
-
-from robouse_rsi.core.execution import EXECUTION_STATUS_KEY
 
 CAMERAS = ("cam_head", "cam_left_wrist", "cam_right_wrist")
 STATE = {
@@ -41,7 +37,7 @@ def public_observation(raw, status):
         "instruction": instruction,
         "state": state,
         "vision": vision,
-        "additional_info": {EXECUTION_STATUS_KEY: dict(status)},
+        "additional_info": {"execution": dict(status)},
     }
 
 

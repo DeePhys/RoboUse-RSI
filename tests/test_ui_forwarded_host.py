@@ -1,5 +1,3 @@
-"""Read-only SSH forwarding may use a different browser-side loopback port."""
-
 import json
 import threading
 from http.client import HTTPConnection

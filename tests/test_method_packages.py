@@ -1,5 +1,3 @@
-"""Method packages use real loaders, memory, execution and verification on CPU fixtures."""
-
 import importlib
 import json
 import sys
@@ -9,14 +7,14 @@ import pytest
 from external_assets import asset_file
 from test_agent_capabilities import Script, World, build
 
-from robouse_rsi.config.agent import validate_config
 from robouse_rsi.config.documents import load_mapping
 from robouse_rsi.config.method import load_method, prepare_method
+from robouse_rsi.config.orchestration.agent import validate_config
 from robouse_rsi.context.memory.tool_memory import ToolMemory
 from robouse_rsi.context.selection.recent import RecentInteractionView
 from robouse_rsi.core.decisions import Decision, ToolCall
 from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
-from robouse_rsi.methods.catalog import METHOD_ALIASES, METHODS_ROOT, available, create, describe
+from robouse_rsi.methods.catalog import METHODS_ROOT, available, create, describe
 from robouse_rsi.orchestration.agents.policies import DecisionPolicy
 from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.orchestration.workflows.verified_agent import VerifiedAgentWorkflow
@@ -33,14 +31,12 @@ REFERENCE_METHODS = (
 )
 
 
-@pytest.mark.parametrize("alias, name", METHOD_ALIASES.items())
-def test_legacy_method_names_resolve_and_copy_canonical_extensions(alias, name, tmp_path):
-    method = describe(alias)
-    assert method == describe(name)
+@pytest.mark.parametrize("name", REFERENCE_METHODS)
+def test_copy_rebinds_method_package(name, tmp_path):
+    method = describe(name)
     assert method.arguments() == ["methods", "run", name]
-    assert not (METHODS_ROOT / alias).exists()
 
-    directory = create("local_copy", source=alias, root=tmp_path)
+    directory = create("local_copy", source=name, root=tmp_path)
     recipe = json.dumps(load_method(directory / "settings.yaml"))
     original = json.dumps(load_method(method.settings_path))
     assert recipe == original.replace(str(method.directory), str(directory)).replace(
@@ -48,7 +44,56 @@ def test_legacy_method_names_resolve_and_copy_canonical_extensions(alias, name, 
     ).replace(f"methods/{name}/", "methods/local_copy/")
 
 
-@pytest.mark.parametrize("name", ["MyMethod", "my-method", "my__method", "方法", *METHOD_ALIASES])
+def test_copied_icl_task_overrides_reach_preflight(tmp_path, monkeypatch, capsys):
+    from unittest.mock import patch
+
+    import robouse_rsi.methods
+    from robouse_rsi.cli.commands.run import build_icl_parser
+    from robouse_rsi.config.execution.policies.icl_protocol import load_task
+    from robouse_rsi.config.runtime.launch import LaunchConfig
+    from robouse_rsi.runtime.launch import icl
+
+    directory = create("task_limit_study", source="robo_icl", root=tmp_path)
+    monkeypatch.setattr(
+        robouse_rsi.methods, "__path__", [str(tmp_path), *robouse_rsi.methods.__path__]
+    )
+    monkeypatch.delenv("ROBOUSE_RSI_PROFILE", raising=False)
+    (directory / "task_overrides.yaml").write_text(
+        "insert_key:\n  harness_overrides:\n    max_rotation_rad: 0.12\n"
+    )
+    experiment = tmp_path / "experiment.yaml"
+    experiment.write_text(
+        "schema_version: 3\nextends: task_limit_study/settings.yaml\nenvironment:\n  task: insert_key\n"
+        "components:\n  policy:\n    execution:\n      shots: 0\n"
+    )
+    with patch.dict(sys.modules):
+        launch = LaunchConfig.load(experiment)
+    args = build_icl_parser().parse_args(
+        [
+            *launch.command_arguments()[1:],
+            "--sim-python",
+            sys.executable,
+            "--policy-python",
+            sys.executable,
+            "--dry-run",
+        ]
+    )
+    monkeypatch.setattr(icl, "task_name", lambda task, variant: task)
+    monkeypatch.setattr(icl, "task_source", lambda *args: experiment)
+    monkeypatch.setattr(icl, "configured_layout_path", lambda *args: experiment)
+    monkeypatch.setattr(icl, "asset_preflight", lambda *args: {})
+    monkeypatch.setattr(icl, "verify_submodules", lambda: {})
+    with patch.dict(sys.modules), patch.object(icl.socket, "socket") as socket_factory:
+        socket_factory.return_value.__enter__.return_value.getsockname.return_value = (
+            "127.0.0.1",
+            19000,
+        )
+        assert icl.run_from_options(args) == 0
+    assert json.loads(capsys.readouterr().out)["harness"]["max_rotation_rad"] == 0.12
+    assert load_task("insert_key")["harness_overrides"]["max_rotation_rad"] == 0.16
+
+
+@pytest.mark.parametrize("name", ["MyMethod", "my-method", "my__method", "方法"])
 def test_create_rejects_noncanonical_or_reserved_names_without_writing(name, tmp_path):
     with pytest.raises(ValueError):
         create(name, root=tmp_path)
@@ -58,10 +103,10 @@ def test_create_rejects_noncanonical_or_reserved_names_without_writing(name, tmp
 def test_reference_packages_expose_settings_for_their_actual_entrypoints():
     descriptions = {method.name: method for method in available()}
     assert set(descriptions) >= set(REFERENCE_METHODS)
-    from robouse_rsi.config.launch import LaunchConfig
-    from robouse_rsi.config.pyrualean import PyRUALeanConfig
-    from robouse_rsi.config.robot_cells import RobotCellsConfig
-    from robouse_rsi.config.services import parse_services
+    from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+    from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.runtime.launch import LaunchConfig
+    from robouse_rsi.config.runtime.services import parse_services
 
     for name in ("emerge_policy", "embodied_evo", "harness_vla"):
         config = prepare_method(descriptions[name].settings_path).config
@@ -128,8 +173,8 @@ def test_copy_method_keeps_runner_resources_and_rebinds_local_extensions(
     source, tmp_path, monkeypatch
 ):
     import robouse_rsi.methods
-    from robouse_rsi.config.pyrualean import PyRUALeanConfig
-    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+    from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
 
     original = describe(source)
     directory = create("my_method", source=source, root=tmp_path)
@@ -145,9 +190,9 @@ def test_copy_method_keeps_runner_resources_and_rebinds_local_extensions(
     )
     assert json.dumps(after_recipe["components"]) == json.dumps(
         before_recipe["components"]
-    ).replace(f"robouse_rsi.methods.{source}.", "robouse_rsi.methods.my_method.").replace(
-        f"methods/{source}/", "methods/my_method/"
-    )
+    ).replace(str(original.directory), str(directory)).replace(
+        f"robouse_rsi.methods.{source}.", "robouse_rsi.methods.my_method."
+    ).replace(f"methods/{source}/", "methods/my_method/")
     monkeypatch.setattr(
         robouse_rsi.methods, "__path__", [str(tmp_path), *robouse_rsi.methods.__path__]
     )
@@ -271,11 +316,15 @@ def test_explicit_factory_preserves_context_and_setting_validation():
         )
 
 
-@pytest.mark.parametrize("method", ["hexashell", "pyrualean"])
-def test_code_method_commands_use_their_own_settings_by_default(method, monkeypatch, capsys):
+@pytest.mark.parametrize(
+    ("command", "name", "runner"),
+    [("hexashell", "hexa_shell", "robot_cells"), ("pyrualean", "pyrua_lean", "pyrualean")],
+)
+def test_code_method_commands_use_their_own_settings_by_default(
+    command, name, runner, monkeypatch, capsys
+):
     from robouse_rsi.cli.main import main
 
-    runner = "robot_cells" if method == "hexashell" else "pyrualean"
     module = importlib.import_module(f"robouse_rsi.runtime.launch.{runner}")
     selected = []
 
@@ -284,8 +333,8 @@ def test_code_method_commands_use_their_own_settings_by_default(method, monkeypa
         return {"completed": True}
 
     monkeypatch.setattr(module, "run_from_options", preview)
-    assert main([method, "--dry-run"]) == 0
-    assert selected == [describe(method).settings_path]
+    assert main([command, "--dry-run"]) == 0
+    assert selected == [describe(name).settings_path]
     assert json.loads(capsys.readouterr().out)["completed"]
 
 

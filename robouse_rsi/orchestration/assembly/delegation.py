@@ -1,5 +1,3 @@
-"""Bind delegate tools to fresh child agents on the parent's robot."""
-
 from contextvars import ContextVar
 from functools import partial
 

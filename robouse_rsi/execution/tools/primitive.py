@@ -1,5 +1,3 @@
-"""Recovery action tools; the service enforces motion limits and budgets."""
-
 from collections.abc import Sequence
 
 from robouse_rsi.execution.tools.api import ModelAPI

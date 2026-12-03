@@ -1,9 +1,7 @@
-"""Multi-instance SAM3 adapter sharing the existing local model and image cache."""
-
 import numpy as np
 
-from robouse_rsi.core.segmentation import Segment
 from robouse_rsi.integrations.models.sam3_local import _array, shared
+from robouse_rsi.robotics.perception.segmentation import Segment
 
 
 def candidates(masks, scores, *, min_score=0.0, max_masks=8):
@@ -98,22 +96,24 @@ class LocalCandidates:
             or not (0 <= bbox[0] < bbox[2] <= w and 0 <= bbox[1] < bbox[3] <= h)
         ):
             raise ValueError("Invalid image box")
-        m = self.model
-        with m._lock, m._torch.inference_mode(), m._autocast():
-            state = m._state_for(rgb)
-            m._processor.reset_all_prompts(state)
+        model = self.model
+        with model._lock, model._torch.inference_mode(), model._autocast():
+            state = model._state_for(rgb)
+            model._processor.reset_all_prompts(state)
             if text is not None:
-                out = m._processor.set_text_prompt(prompt=text.strip(), state=state)
+                out = model._processor.set_text_prompt(prompt=text.strip(), state=state)
                 return candidates(
                     out.get("masks"), out.get("scores"), min_score=min_score, max_masks=max_masks
                 )
-            masks, scores, _ = m._model.predict_inst(
+            if multimask is None:
+                multimask_output = xy is not None and len(xy) == 1 and bbox is None
+            else:
+                multimask_output = bool(multimask)
+            masks, scores, _ = model._model.predict_inst(
                 state,
                 point_coords=xy,
                 point_labels=lab,
                 box=bbox,
-                multimask_output=(xy is not None and len(xy) == 1 and bbox is None)
-                if multimask is None
-                else bool(multimask),
+                multimask_output=multimask_output,
             )
             return candidates(masks, scores, min_score=min_score, max_masks=max_masks)

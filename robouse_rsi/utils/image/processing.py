@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Image operations parameterized by an explicit encoding contract."""
-
 import base64
 from functools import lru_cache
 from io import BytesIO

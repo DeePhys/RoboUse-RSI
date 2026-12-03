@@ -33,7 +33,7 @@ from functools import lru_cache
 import cv2
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import ARMS, ROBOT_MODEL_ROOT
+from robouse_rsi.config.robotics.robodojo_x5 import ARMS, ROBOT_MODEL_ROOT
 from robouse_rsi.robotics.motion.pose_control.chain import arm_chain
 from robouse_rsi.robotics.perception.multiview.cameras import Camera
 from robouse_rsi.robotics.perception.robot_state import ArmReading
@@ -575,7 +575,7 @@ def _scene(
     own = _own_arm(cam)
     w, h = cam.width, cam.height
     out = []
-    for a, arm in enumerate(ARMS):
+    for arm_index, arm in enumerate(ARMS):
         reading = (arms or {}).get(arm)
         if reading is None:
             continue
@@ -586,30 +586,30 @@ def _scene(
                 arm == own and part.name in OWN_HIDDEN
             ):
                 continue
-            m = to_cam @ poses[part.link]
-            rot, shift = m[:3, :3], m[:3, 3]
-            c = rot @ part.center + shift
+            camera_pose = to_cam @ poses[part.link]
+            rot, shift = camera_pose[:3, :3], camera_pose[:3, 3]
+            center = rot @ part.center + shift
             radius = part.radius
             move = moves.get(part.link)
             if move is not None:
                 move = to_cam[:3, :3] @ move
-                c = c + move / 2
+                center = center + move / 2
                 radius += float(np.linalg.norm(move)) / 2
             # skip parts wholly behind the near plane or off the picture
-            if -c[2] + radius <= near or (planes @ c < -radius).any():
+            if -center[2] + radius <= near or (planes @ center < -radius).any():
                 continue
             if part.hull:
                 p = rot.astype(np.float32) @ part.verts + shift.astype(np.float32)[:, None]
                 poly = _hull(cam, p, near)
                 box = None if poly is None else _box(poly[:, 0], poly[:, 1], w, h)
                 if box is not None:
-                    out.append(_Drawn(a, part.group, float(-c[2]), box, hull=poly))
+                    out.append(_Drawn(arm_index, part.group, float(-center[2]), box, hull=poly))
             else:
-                sides = _outline(cam, rot, shift, part, near, -c[2] - radius > near, move)
+                sides = _outline(cam, rot, shift, part, near, -center[2] - radius > near, move)
                 # every corner of the closed chains starts a side
                 box = None if sides is None else _box(sides[0], sides[1], w, h)
                 if box is not None:
-                    out.append(_Drawn(a, part.group, float(-c[2]), box, sides=sides))
+                    out.append(_Drawn(arm_index, part.group, float(-center[2]), box, sides=sides))
     return out
 
 

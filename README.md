@@ -2,9 +2,10 @@
 
 <p align="center">
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-8A2BE2?logo=readthedocs&amp;logoColor=white" alt="Documentation"></a>
-  <a><img src="https://img.shields.io/badge/Hugging_Face-yellow?logo=huggingface&amp;logoColor=white" alt="Hugging Face (not yet available)" title="Hugging Face (not yet available)"></a>
-  <a><img src="https://img.shields.io/badge/ModelScope-4D6BFE?logo=modelscope&amp;logoColor=white" alt="ModelScope (not yet available)" title="ModelScope (not yet available)"></a>
-  <a><img src="https://img.shields.io/badge/arXiv-Coming_Soon-lightgrey?labelColor=B31B1B&amp;logo=arxiv&amp;logoColor=white" alt="arXiv (Coming Soon)" title="arXiv (Coming Soon)"></a>
+  <a href="https://deephys.github.io/RoboUse-RSI-Website/"><img src="https://img.shields.io/badge/Website-00ADEF?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSI%2BPGNpcmNsZSBjeD0iOCIgY3k9IjgiIHI9IjYuNSIvPjxlbGxpcHNlIGN4PSI4IiBjeT0iOCIgcng9IjMiIHJ5PSI2LjUiLz48cGF0aCBkPSJNMS41IDhoMTMiLz48L3N2Zz4%3D" alt="Project website"></a>
+  <a href="https://huggingface.co/spaces/deephys/RoboUse-RSI"><img src="https://img.shields.io/badge/Hugging_Face-yellow?logo=huggingface&amp;logoColor=white" alt="RoboUse-RSI Hugging Face Space"></a>
+  <a href="https://modelscope.cn/datasets/DeePhys/RoboUse-RSI"><img src="https://img.shields.io/badge/ModelScope-4D6BFE?logo=modelscope&amp;logoColor=white" alt="ModelScope dataset"></a>
+  <img src="https://img.shields.io/badge/arXiv-Coming_Soon-lightgrey?labelColor=B31B1B&amp;logo=arxiv&amp;logoColor=white" alt="arXiv (Coming Soon)" title="arXiv (Coming Soon)">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue" alt="Apache 2.0 license"></a>
 </p>
 
@@ -18,19 +19,17 @@ RoboUse-RSI is an open-source framework for studying how robot agents improve th
 
 ## Quick Start
 
-Run a zero-shot RoboICL episode on RoboDojo’s block-alignment task. From the repository root, use a Linux machine with an Isaac Sim 5.1-compatible NVIDIA RTX GPU, Python 3.10+, uv, and a signed-in Codex CLI. Follow the setup guide for the simulator license and asset requirements. [Setup guide](docs/quickstart.md#run-your-first-episode)
+From a Linux checkout, install the controller and preview the first experiment. This step runs on CPU and requires Python 3.10+.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[runtime]'
-bash environment/install.sh --env robodojo
-python -m robouse_rsi assets robodojo --task align_blocks
-python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickstart.yaml
-python -m robouse_rsi ui ./runs/quickstart
+python -m robouse_rsi methods list
+python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickstart.yaml --dry-run
 ```
 
-The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect the observations, actions, and native task score.
+The preview prints a zero-shot RoboICL command for `align_blocks`, seed 0, with a 10-step budget. To run it on an NVIDIA RTX machine, install RoboDojo, prepare the scene, and open the built-in viewer. [Run your first episode](docs/quickstart.md#run-your-first-episode)
 
 ## What's New
 
@@ -41,7 +40,7 @@ The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect 
 ## Key Features
 
 - **Configurable workflows.** Use the same task and model to compare direct action generation, control code, or calls to a learned policy. Each method declares its workflow, components, and runtime in YAML. [Architecture](robouse_rsi/README.md)
-- **Learning across episodes.** Let an agent explore, freeze its skills and lessons, then test them in a fresh session on a held-out layout. An empty snapshot provides the paired control. [Paired experiment](docs/paired-knowledge.md)
+- **Learning across episodes.** Let an agent explore, freeze its skills and lessons, then test them in a fresh session on a held-out layout. An empty snapshot provides the paired control. [Paired experiment](docs/experiments/paired-knowledge.md)
 - **Trajectory analysis.** Replay an episode to see what the planner observed, what it asked the policy to do, and how the robot moved. Use task scores, model calls, and token usage to compare the success and cost of different methods on the same task. [Trajectory viewer](robouse_rsi/ui/README.md)
 
 ## Methods and benchmarks
@@ -73,7 +72,7 @@ The recipe runs up to 10 control steps. Open `http://127.0.0.1:8765` to inspect 
           <li><a href="docs/evaluation/robocasa365.md">RoboCasa365</a> ✅</li>
           <li><a href="environment/README.md">RoboTwin 2.0</a> ✅</li>
           <li><a href="robouse_rsi/integrations/benchmarks/README.md">LIBERO</a> ✅</li>
-          <li><a href="docs/libero-pro.md">LIBERO-PRO</a> ✅</li>
+          <li><a href="docs/experiments/libero-pro.md">LIBERO-PRO</a> ✅</li>
         </ul>
       </td>
     </tr>

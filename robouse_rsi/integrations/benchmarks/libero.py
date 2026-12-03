@@ -1,9 +1,9 @@
-"""Own a single task in the pinned RLinf LIBERO-PRO benchmark wrapper."""
-
 import os
 from pathlib import Path
 
 import numpy as np
+
+from robouse_rsi.core.recording import record_evidence
 
 
 def cpu(value):
@@ -134,8 +134,6 @@ class LiberoEnvironment:
         self._views = {}
         self.terminated = bool(np.asarray(cpu(term)).any())
         self.truncated = bool(np.asarray(cpu(trunc)).any()) or self.steps >= self.max_steps
-        from robouse_rsi.core.recording import record_evidence
-
         record_evidence(
             "benchmark",
             "control_step.executed",

@@ -82,9 +82,7 @@ class Speed:
         )
 
 
-#: "v1": every action at the end limits (R0); "v2": faster in the middle of long motions; "v3": v2,
-#: with one end action instead of two on straight lines by an empty hand (replayed on R1's line
-#: moves: 19 actions an episode fewer than v2, 7 %; untried on the arms).
+#: v2 accelerates in the middle of long moves; v3 shortens the ramp for an empty hand on a straight path.
 SPEEDS = {
     "v1": Speed(),
     "v2": Speed(
@@ -269,9 +267,7 @@ def line_path(
         pose[:3, 3] = (1 - t) * start_pose[:3, 3] + t * goal_pose[:3, 3]
         sol = refine(chain, pose, q, iterations=60)
         if i == n and float(np.max(np.abs(sol.q - goal_q))) < 0.05:
-            # same branch: end exactly on the goal the solver chose and checked. Solved again, the
-            # last waypoint can come out a hair lower and fail the table check at the height limit
-            # (R0: 22 straight descents to exactly 1.5 cm refused "100% of the way").
+            # Reuse the checked goal on the same IK branch to avoid rounding below table clearance.
             goal_q = np.asarray(goal_q, float)
             sol = Solution(
                 q=goal_q.copy(),
@@ -389,9 +385,6 @@ def _line_actions(path: Path, speed: Speed) -> list[np.ndarray]:
     of rounding up to a whole action.  The profile is :func:`_profile`'s: ``ramp`` actions at each end
     at the end limits, the ones between at the cruise limits, when that takes fewer actions.
     """
-    # R1 cut each profile interval to the joint limit and rounded it up, so an interval that needed 1.1
-    # actions took 2: replayed this way, R1's line moves take 10 % fewer actions (31 an episode), 21 of
-    # 13529 one more
     n = len(path.waypoints) - 1
     legs = (
         np.asarray(path.legs, float)

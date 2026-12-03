@@ -1,5 +1,3 @@
-"""RoboUse-RSI's in-process RoboCasa evaluation environment; no planner or env RPC."""
-
 from collections import OrderedDict
 from types import SimpleNamespace
 
@@ -8,7 +6,8 @@ from robocasa.wrappers.gym_wrapper import PandaOmronKeyConverter
 
 from robouse_rsi.core.types import Observation
 
-from .robot import CAM_ALIAS, Motion, RolloutTerminal, TargetSimulation
+from .motion import Motion
+from .simulation import CAM_ALIAS, RolloutTerminal, TargetSimulation
 
 
 class World:
@@ -127,13 +126,15 @@ class World:
         maps = {}
         for name in ("agentview", "wrist", "navview"):
             camera = CAM_ALIAS[name]
-            rgb, z = self.sim.render_camera(camera, 256, 256, True)
+            rgb, depth = self.sim.render_camera(camera, 256, 256, True)
             self.frames[camera] = rgb[::-1].copy()
-            z = z[::-1]
-            rows, cols = np.indices(z.shape)
-            xyz = np.stack((cols * z, rows * z, z, np.ones_like(z)), axis=-1)
+            depth = depth[::-1]
+            rows, cols = np.indices(depth.shape)
+            camera_points = np.stack(
+                (cols * depth, rows * depth, depth, np.ones_like(depth)), axis=-1
+            )
             transform = self.sim.get_camera_transform(camera, 256, 256)
-            maps[name + "_world.npz"] = (xyz @ transform.T)[..., :3].astype(np.float32)
+            maps[name + "_world.npz"] = (camera_points @ transform.T)[..., :3].astype(np.float32)
         if self.action_limit is None or self.steps == 0:
             self.success = self.sim.check_success()
         self.progress = self.sim.get_task_progress()

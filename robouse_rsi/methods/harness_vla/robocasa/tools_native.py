@@ -1,5 +1,3 @@
-"""Expose RoboCasa evaluation capabilities through RoboUse-RSI's native tool registry."""
-
 import inspect
 from pathlib import Path
 from typing import get_type_hints
@@ -11,7 +9,8 @@ from pydantic import create_model
 from robouse_rsi.core.decisions import Capability, ToolOutcome
 from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
 
-from .robot import RolloutTerminal, back_project_batch, query_world_map
+from .geometry import back_project_batch, query_world_map
+from .simulation import RolloutTerminal
 
 MOTION = (
     "navigate_to",
@@ -47,11 +46,21 @@ class KitchenTools:
         memory_root: Path,
         *,
         policy_window=None,
-        policy_max_chunks=1,
+        policy_max_chunks=None,
     ):
-        self.policy_window = policy_window
+        # Target50 uses 40 eight-step chunks. An explicit window alone requests one chunk.
+        if policy_max_chunks is None:
+            policy_max_chunks = 40 if policy_window is None else 1
+        if policy_window is None:
+            policy_window = 8
+        if type(policy_window) is not int or policy_window < 1:
+            raise ValueError("policy_window must be a positive integer")
+        if type(policy_max_chunks) is not int or policy_max_chunks < 1:
+            raise ValueError("policy_max_chunks must be a positive integer")
         self.policy_max_chunks = policy_max_chunks
-        self.world, self.policy = world, policy
+        self.policy_window = policy_window
+        self.world = world
+        self.policy = policy
         self.reads = []
         self.infra = None
         self.audit_name = f"{task}_{world.sim.split}_s{world.sim.seed}.json"
@@ -112,13 +121,8 @@ class KitchenTools:
         start_xy = w.raw["robot0_base_pos"][:2].copy()
         low_z = float(w.eef_pos[2])
         peak_lift = 0.0
-        chunks, chunk_steps = (
-            (self.policy_max_chunks, self.policy_window)
-            if self.policy_window is not None
-            else (40, 8)
-        )
-        for _ in range(chunks):
-            for _ in range(chunk_steps):
+        for _ in range(self.policy_max_chunks):
+            for _ in range(self.policy_window):
                 actions = self.policy.act(w.policy_obs(), w.language)
                 try:
                     w.step(w.policy_action(actions, base_clip))
@@ -141,12 +145,12 @@ class KitchenTools:
             "status": "success" if success else status,
             "steps_applied": w.steps - initial,
             "prompt": w.language,
-            "chunks": (w.steps - initial + chunk_steps - 1) // chunk_steps,
+            "chunks": (w.steps - initial + self.policy_window - 1) // self.policy_window,
             "effective_prompt": w.language,
             "requested_prompt": prompt,
             "prompt_overridden": prompt != w.language,
-            "effective_max_chunks": chunks,
-            "effective_n_action_steps": chunk_steps,
+            "effective_max_chunks": self.policy_max_chunks,
+            "effective_n_action_steps": self.policy_window,
             "effective_settle_patience": 999,
             "base_clip": base_clip,
             "grasp_detected": contact or held,
@@ -172,12 +176,15 @@ class KitchenTools:
         w = self.world
 
         def register(fn, effect, *, geometry=False):
-            sig = inspect.signature(fn)
+            signature = inspect.signature(fn)
             hints = get_type_hints(fn, include_extras=True)
             fields = {
-                n: (hints[n], ... if p.default == p.empty else p.default)
-                for n, p in sig.parameters.items()
-                if n != "state"
+                name: (
+                    hints[name],
+                    ... if parameter.default == parameter.empty else parameter.default,
+                )
+                for name, parameter in signature.parameters.items()
+                if name != "state"
             }
             schema = create_model(fn.__name__ + "Args", **fields).model_json_schema()
             schema["additionalProperties"] = False

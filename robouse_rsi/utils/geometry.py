@@ -1,5 +1,3 @@
-"""Quaternion helpers using WXYZ order and world-frame axis angles."""
-
 import math
 
 import numpy as np

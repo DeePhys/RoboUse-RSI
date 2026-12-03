@@ -1,15 +1,15 @@
-"""Shared plan control composes with native sessions, policies and layered memory."""
-
 import json
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.agent import validate_config
 from robouse_rsi.config.method import prepare_method
-from robouse_rsi.config.plan_control import control_settings
+from robouse_rsi.config.orchestration.agent import validate_config
+from robouse_rsi.config.orchestration.plan_control import control_settings
 from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.orchestration.assembly.agent import assemble
 from robouse_rsi.orchestration.planning.control import PlanController
@@ -39,7 +39,10 @@ def test_custom_workflow_keeps_native_session_and_memory_through_recovery(tmp_pa
     snapshot = corpus.snapshot()
     cfg["experience"]["root"] = str(memory)
     scene, codec = Scene(), StandardLiberoCodec()
-    stages, requests, finishes, policy_calls = [], [], [], []
+    stages = []
+    requests = []
+    finishes = []
+    policy_calls = []
     calls = iter(
         [
             ("read_text_file", {"path": "memory/global/fixture.md"}),
@@ -70,8 +73,6 @@ def test_custom_workflow_keeps_native_session_and_memory_through_recovery(tmp_pa
             if operation == "reset":
                 scene.reset()
             elif operation == "observe":
-                from dataclasses import replace
-
                 import numpy as np
 
                 observation = codec.observe(scene)
@@ -122,13 +123,12 @@ def test_custom_workflow_keeps_native_session_and_memory_through_recovery(tmp_pa
     registry.register("fixture_policy", lambda _: Policy())
     registry.register("fixture_model", lambda _: Model())
     for name in cfg["services"]:
-        adapter = (
-            "fixture_environment"
-            if name == "environment"
-            else "fixture_policy"
-            if name == "policy"
-            else "fixture_model"
-        )
+        if name == "environment":
+            adapter = "fixture_environment"
+        elif name == "policy":
+            adapter = "fixture_policy"
+        else:
+            adapter = "fixture_model"
         cfg["services"][name] = {"adapter": adapter}
     definitions, bindings = validate_config(cfg)
     output = tmp_path / "run"
@@ -163,8 +163,6 @@ def test_custom_workflow_keeps_native_session_and_memory_through_recovery(tmp_pa
 
 
 def test_plan_checks_and_retry_are_settings_not_method_code():
-    from types import SimpleNamespace
-
     from test_emerge_orchestration import passed, step
 
     from robouse_rsi.core.decisions import ToolOutcome

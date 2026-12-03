@@ -1,5 +1,3 @@
-"""Adapt a persistent provider tool session to the common decision interface."""
-
 import json
 from dataclasses import asdict
 

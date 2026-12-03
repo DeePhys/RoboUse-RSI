@@ -1,5 +1,3 @@
-"""Audit calls without changing PyRUA's selective model feedback."""
-
 from robouse_rsi.core.recording import recording_scope
 from robouse_rsi.execution.code.dialogue.toolkit import ArmToolkit
 from robouse_rsi.execution.code.primitives.robot import RobotBase

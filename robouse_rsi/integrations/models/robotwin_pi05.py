@@ -34,13 +34,16 @@ import dataclasses
 import importlib
 import logging
 import os
+import pathlib
 import re
 import sys
 import time
 import types
+from types import SimpleNamespace
 
 import numpy as np
 
+from robouse_rsi.config.paths import benchmark_root
 from robouse_rsi.integrations.models.policy import BasePolicy
 
 log = logging.getLogger("robotwin_policy_server")
@@ -71,18 +74,16 @@ def _metadata_overrides(ckpt_dir: str) -> dict:
     meta = torch.load(path, map_location="cpu", weights_only=False)
     cfg = str(meta.get("config", ""))
     out = {}
-    m = re.search(r"'model': \{[^}]*'action_horizon': (\d+)", cfg)
-    if m:
-        out["action_horizon"] = int(m.group(1))
-    m = re.search(r"'model': \{[^}]*'max_token_len': (\d+)", cfg)
-    if m:
-        out["max_token_len"] = int(m.group(1))
+    for key in ("action_horizon", "max_token_len"):
+        match = re.search(rf"'model': \{{[^}}]*'{key}': (\d+)", cfg)
+        if match:
+            out[key] = int(match.group(1))
     data_part = cfg[cfg.find("'data': {") :] if "'data': {" in cfg else ""
     for key in ("adapt_to_pi", "use_delta_joint_actions"):
         # the data-level key (not base_config's) is the last top-level occurrence before repack
-        ms = re.findall(rf"'{key}': (True|False)", data_part)
-        if ms:
-            out[key] = ms[-1] == "True"
+        matches = re.findall(rf"'{key}': (True|False)", data_part)
+        if matches:
+            out[key] = matches[-1] == "True"
     log.info("metadata.pt (%s, step %s) -> %s", cfg[:80], meta.get("global_step"), out)
     return out
 
@@ -124,7 +125,6 @@ def _patch_robotwin_repo_id() -> None:
     """policy_config.create_trained_policy(robotwin_repo_id=X) does ``data_config.asset_id = X`` on a
     frozen dataclass -> FrozenInstanceError. Intended behaviour: load norm stats from
     <ckpt>/assets/<X>. Do exactly that and pass them as ``norm_stats=`` instead."""
-    import pathlib
 
     from openpi.policies import policy_config as _pc
     from openpi.training import checkpoints as _ck
@@ -161,7 +161,7 @@ class RoboTwinPi05Policy(BasePolicy):
         self._prefix = prompt_prefix or ""
 
     def infer(self, obs: dict) -> dict:
-        t0 = time.monotonic()
+        started = time.monotonic()
         rgb = [np.asarray(x, dtype=np.uint8) for x in obs["input_rgb_arr"]]
         if len(rgb) != 3 or any(x.ndim != 3 or x.shape[-1] != 3 for x in rgb):
             raise ValueError(
@@ -185,7 +185,7 @@ class RoboTwinPi05Policy(BasePolicy):
         self._n += 1
         return {
             "actions": actions,
-            "infer_ms": (time.monotonic() - t0) * 1000.0,
+            "infer_ms": (time.monotonic() - started) * 1000.0,
             "n_calls": self._n,
         }
 
@@ -208,8 +208,6 @@ class RoboTwinPi05Policy(BasePolicy):
 
 
 def load(config):
-    from types import SimpleNamespace
-
     args = SimpleNamespace(
         **{
             "train_config": "pi05_robotwin_clean_multitask",
@@ -221,8 +219,6 @@ def load(config):
             **config,
         }
     )
-    from robouse_rsi.config.paths import benchmark_root
-
     robotwin_root = str(config.get("root") or benchmark_root("robotwin"))
     pi05_dir = os.path.join(robotwin_root, "policy", "pi05")
     if not os.path.isfile(os.path.join(pi05_dir, "deploy_policy.py")):

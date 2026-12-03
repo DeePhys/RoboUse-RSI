@@ -1,5 +1,3 @@
-"""Contracts shared by ICL context strategies."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping

@@ -3,11 +3,10 @@
 # Adapted from robots/robodojo/agent_support.py at commit
 # 0e406bb96d670d0c18a4cea9a6ea047119661d19.
 # Changes: tool registration moved to runtime; returns the RoboUse-RSI ToolOutcome.
-"""Dual-arm motion and calibrated depth primitives for native RoboDojo."""
-
 from __future__ import annotations
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 
 def _find_robot(env, arm: str):
@@ -28,8 +27,6 @@ def _solve_ik_position(env, arm: str, xyz: list) -> dict:
     orientations and return the reachable solution with the smallest joint
     displacement from the current pose.
     """
-    from scipy.spatial.transform import Rotation as _R
-
     robot = _find_robot(env, arm)
     if robot is None:
         return {"status": "Fail", "error": f"robot for arm {arm!r} not found"}
@@ -43,25 +40,27 @@ def _solve_ik_position(env, arm: str, xyz: list) -> dict:
         return {"status": "Fail", "error": "xyz must have 3 values"}
     candidates = [current_q.copy()]
     candidates.append(np.array([0.7071067811865476, 0.0, 0.0, 0.7071067811865476]))
-    r_cur = _R.from_quat([current_q[1], current_q[2], current_q[3], current_q[0]])
+    current_rotation = Rotation.from_quat([current_q[1], current_q[2], current_q[3], current_q[0]])
     for axis in ((1, 0, 0), (0, 1, 0)):
-        for deg in (-25.0, 25.0):
-            r_d = _R.from_rotvec(np.deg2rad(deg) * np.asarray(axis, dtype=np.float64))
-            q = (r_d * r_cur).as_quat()
+        for degrees in (-25.0, 25.0):
+            offset_rotation = Rotation.from_rotvec(
+                np.deg2rad(degrees) * np.asarray(axis, dtype=np.float64)
+            )
+            q = (offset_rotation * current_rotation).as_quat()
             candidates.append(np.array([q[3], q[0], q[1], q[2]], dtype=np.float64))
     best = None
     for q in candidates:
         pose = [float(v) for v in xyz] + [float(v) for v in q]
         try:
-            res = env.robot_manager.solve_ik(target_pose=pose, env_idx=0, robot=robot)
+            solution = env.robot_manager.solve_ik(target_pose=pose, env_idx=0, robot=robot)
         except Exception:
             continue
-        if res.get("status") != "Success":
+        if solution.get("status") != "Success":
             continue
-        jv = np.asarray(res["joint_value"], dtype=np.float64)
-        disp = float(np.abs(jv - current_joints).sum())
-        if best is None or disp < best[0]:
-            best = (disp, jv)
+        joints = np.asarray(solution["joint_value"], dtype=np.float64)
+        displacement = float(np.abs(joints - current_joints).sum())
+        if best is None or displacement < best[0]:
+            best = (displacement, joints)
     if best is None:
         return {"status": "Fail", "error": "no IK solution across candidate orientations"}
     return {

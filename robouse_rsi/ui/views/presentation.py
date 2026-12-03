@@ -1,11 +1,10 @@
-"""Human-readable projections of evidence; never rewrite the underlying records."""
-
 import hashlib
 import json
 from functools import lru_cache
 from pathlib import Path
 
 from robouse_rsi.evaluation.records.live import contained
+from robouse_rsi.evaluation.records.training_records import dataset_cell
 
 OPERATIONS = {
     "python": "Execute Python cell",
@@ -132,8 +131,6 @@ class EventPresentation:
         if isinstance(ref, dict) and "robot_ref" in ref:
             if ref.get("feature", "").startswith("observation.images."):
                 return ref
-            from robouse_rsi.evaluation.records.training_records import dataset_cell
-
             return dataset_cell(self.root, ref)
         if isinstance(ref, dict) and any(
             isinstance(v, dict) and "robot_ref" in v for v in ref.values()
@@ -146,7 +143,8 @@ class EventPresentation:
         return ref
 
     def images(self, value):
-        found, seen = [], set()
+        found = []
+        seen = set()
         budget = [500]
 
         def visit(item, label="Image", depth=0):
@@ -307,7 +305,12 @@ class EventPresentation:
             summary = d.get("error_type", "Call failed. See details for the cause.")
         if not summary and isinstance(d.get("reason"), str):
             summary = d["reason"][:220]
-        image_value = output if output is not None else incoming if incoming is not None else d
+        if output is not None:
+            image_value = output
+        elif incoming is not None:
+            image_value = incoming
+        else:
+            image_value = d
         if category == "benchmark" and event == "observation.received":
             record = self.value(d.get("record"))
             if isinstance(record, dict):

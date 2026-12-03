@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""RGB camera presentation for RoboProbe (no channel swap at decoding)."""
-
 from __future__ import annotations
 
 import base64
@@ -10,7 +8,7 @@ from collections.abc import Mapping
 import numpy as np
 from PIL import Image
 
-from robouse_rsi.config.motion_planning import _optional_bool, _optional_str
+from robouse_rsi.config.execution.policies.roboprobe import _optional_bool, _optional_str
 
 
 def vision_flip_array(image: np.ndarray, env: Mapping[str, str] | None = None) -> np.ndarray:

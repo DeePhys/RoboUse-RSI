@@ -18,6 +18,9 @@ class VerifiedAgentWorkflow:
 
     def __init__(self):
         self.verifier = None
+        self._reset_verification_history()
+
+    def _reset_verification_history(self):
         self.failures = 0
         self.verifications = []
         self.last_verification = None
@@ -69,11 +72,7 @@ class VerifiedAgentWorkflow:
     def run(self, context):
         if self.verifier is None:
             raise RuntimeError("Verification service is not configured")
-        self.failures = 0
-        self.verifications = []
-        self.last_verification = None
-        self.verified_call_ids = []
-        self.verified_step = None
+        self._reset_verification_history()
         while True:
             decision = context.decide(prepare=self.prepare_decision)
             if isinstance(decision, AgentRunResult):

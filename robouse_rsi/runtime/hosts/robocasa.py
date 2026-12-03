@@ -10,8 +10,8 @@ on the creating thread through MainThreadServeMixin because MuJoCo's EGL context
 is thread-bound. Transport lives in robouse_rsi.integrations.transport.http_rpc.
 
 Environment construction uses PandaMobile, the recorded layout and object split,
-and the shared recovery replay helpers. Model-facing commands use ``robouse-rsi tools``;
-privileged scoring, failure generation and episode control use ``robouse-rsi harness``.
+and the shared recovery replay helpers. Model-facing commands use ``python -m robouse_rsi tools``;
+privileged scoring, failure generation and episode control use ``python -m robouse_rsi harness``.
 The service enforces this boundary while a model holds control.
 
 Model observations contain proprioception and camera evidence. Object positions,
@@ -24,23 +24,25 @@ from __future__ import annotations
 import json
 import math
 import os
-import socket
 import sys
+import threading
 import time
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robocasa import (
+from robouse_rsi.config.execution.control.robocasa import (
     AIM_MAX_STEPS,
     COSMOS_SEED_ORIGIN,
     DEFAULT_RENDER_SIZE,
     GRIP_NOTEMPTY_W,
     MAX_RESETS,
 )
+from robouse_rsi.config.orchestration.intervention import PlanRules
 from robouse_rsi.evaluation.recovery import anchors as snapshot_bridge
 from robouse_rsi.execution.actions import candidates as cosmos_call
 from robouse_rsi.execution.actions.candidates_run import ChunkResult, run_best_of_k_closed_loop
@@ -63,48 +65,7 @@ from robouse_rsi.integrations.transport.http_rpc import (
     RpcFacade,
     configure_egl_device,
 )
-
-# Our three cameras. This constant is only the fallback default so the
-# module imports cleanly off the simulation host).
-
-#  Frozen model-facing constants.
-#
-#  These were CLI flags. They are constants now because a flag is an invitation
-#  to search over it, and none of them is information a robot has:
-#    * render size -- a camera has the resolution it has.
-#    * servo tuning (step clip / max steps / tolerance) -- controller internals.
-#    * K for best-of-K -- a deployment-side budget, not a model decision.
-#  Freezing them also keeps every explored episode comparable: a recipe mined at
-#  one step_clip is not a recipe at another.
-
-
-# Per-action translation/rotation limits, clipped server-side.
-# Basis: perturbation experiments measured 3 cm toward the object as best, 5 cm next, and 8 cm+
-# falling back to the no-intervention level; first-round human review also kept noting that
-# "once the VLM takes over, it moves more than the policy itself". The budget lives in the
-# interface rather than the prompt -- a prompt can be argued with, an interface cannot.
-# Gripper aperture (proprioception, not oracle): aperture = L2 norm of the two finger qpos. Measured:
-# resting 0.0288 m, commanded open up to 0.056 m, holding a yogurt 0.032 m, closed on nothing 0.0007 m.
-# Note the aperture while holding something can exceed rest (the object props the fingers apart), so
-# **aperture cannot tell "holding" from "open"**; the only certain state is "fully closed = nothing between the fingers".
-# GRIP_OPEN_W was first set to 0.045, above rest, and the state machine never fired once.
-# Mug tasks (CoffeeSetupMug / CoffeeServeMug) grasp the handle: holding the handle gives 6-12 mm aperture,
-# colliding with the 12 mm empty-close threshold. On seed 500, 12 of the 17 episodes the judge broke were
-# handle grasps misread as empty, then repeatedly retreated away. A truly empty close goes below 1 mm, so mug tasks use 4 mm.
-
-# Qwen answers points as [row, col] normalized to 0-1000 of one image, not raw pixels; read as
-# 512-frame pixels every target landed at about twice its position (median 60-70 cm from the hand). Pixel inputs from the
-# model (move_to pixel, aim hint) are in this frame and scaled to the render size here. 512 = raw pixels (the old contract).
-# Max resets per episode (back to the intervention-start state, with a fresh budget). 0 = no rollback at all --
-# used to see "can the model get it right in one go". launch_svc.sh passes it in as an environment variable.
-
-# Wrist contact-force abort threshold (N). If execute_plan sees a value above this mid-plan it stops
-# instead of pushing on with the original plan -- every step after a collision was written on a wrong assumption.
-
-# Base of the service's OWN Cosmos seed counter. Deliberately far above the
-# evaluation schedules in rpc/run_remote_robocasa_*.py (whose alternate seeds are
-# cfg.seed + 1_000_000 + episode*10_000 + query, i.e. low millions) so an
-# exploration seed can never collide with an evaluation seed.
+from robouse_rsi.runtime.launch.ports import pick_port
 
 
 def _utc_now() -> str:
@@ -128,13 +89,6 @@ def _summarize(value: Any, *, depth: int = 0) -> Any:
     return f"<{type(value).__name__}>"
 
 
-# Hard constraints on repair plans (per task category, no scene coordinates)
-# Evidence (seed 195, four learning batches + n90abc + t42a): 13 of 15 attributable rescues were
-# "open hand + short repositioning + hand back to the policy"; the judge closing the gripper itself missed 30-55 times per round and rescued 2;
-# after servo_missed/overshoot/move_clipped within an intervention, further Cartesian actions (incl. retreat)
-# almost always failed again. These three rules are checked server-side: the whole plan is vetted before execution and returned unchanged on violation.
-
-
 class RecoveryEnvService(
     RoboCasaObservationMixin, RoboCasaExecutionMixin, MainThreadServeMixin, RpcFacade
 ):
@@ -153,8 +107,6 @@ class RecoveryEnvService(
         policy_family: str = "cosmos",
         step_budget_scale: float = 1.0,
     ) -> None:
-        from robouse_rsi.config.intervention import PlanRules
-
         self.plan_rules = PlanRules.from_environment(os.environ)
         self._anchors_jsonl = Path(anchors_jsonl) if anchors_jsonl else None
         self._output_dir = Path(output_dir)
@@ -167,8 +119,7 @@ class RecoveryEnvService(
         if policy_family not in ("cosmos", "pi05"):
             raise ValueError(f"unknown policy_family {policy_family!r}")
         self._policy_family = str(policy_family)
-        # Step-budget multiplier: TASK_MAX_STEPS is the official benchmark constant; once scaled, results are only comparable within the batch,
-        # not against the baseline or earlier experiments. Control and treatment arms share one service, so it applies to both.
+        # The same budget scale applies to both arms of the experiment.
         if not 0.1 <= float(step_budget_scale) <= 5.0:
             raise ValueError("step_budget_scale must be in [0.1, 5.0]")
         self._step_budget_scale = float(step_budget_scale)
@@ -424,9 +375,10 @@ class RecoveryEnvService(
             return str(self._restored.task)
         if self._failure is not None:
             return str(self._failure.task)
-        ep = getattr(self, "_episode", None)
-        if ep and ep.get("task"):  # harness_episode_begin path sets only _episode
-            return str(ep["task"])
+        episode_state = getattr(self, "_episode", None)
+        # harness_episode_begin sets only _episode.
+        if episode_state and episode_state.get("task"):
+            return str(episode_state["task"])
         raise RuntimeError("no state loaded: call make_failure or restore_snapshot")
 
     def _origin_timestep(self) -> int:
@@ -508,11 +460,13 @@ class RecoveryEnvService(
 
     def _episode_steps_left(self) -> int | None:
         """Steps left on the episode's clock (the budget harness_advance enforces); None without one."""
-        ep = self._episode
-        if not ep:
+        episode_state = self._episode
+        if not episode_state:
             return None
-        budget = int(ep.get("max_steps") or self._task_max_steps(str(ep["task"])))
-        return budget - int(ep["failure_committed_timestep"])
+        budget = int(
+            episode_state.get("max_steps") or self._task_max_steps(str(episode_state["task"]))
+        )
+        return budget - int(episode_state["failure_committed_timestep"])
 
     def _raw_step(self, flat_action: np.ndarray) -> Any:
         """Step the env with an ALREADY env-dimensioned action, keeping caches.
@@ -528,10 +482,10 @@ class RecoveryEnvService(
         if charge:
             left = self._episode_steps_left()
             if left is not None and left <= 0:
-                ep = self._episode
+                episode_state = self._episode
                 raise EpisodeStepBudgetExhausted(
-                    f"the episode's step budget is used up ({int(ep['failure_committed_timestep'])} of "
-                    f"{int(ep['failure_committed_timestep']) + left} steps, your own moves included); "
+                    f"the episode's step budget is used up ({int(episode_state['failure_committed_timestep'])} of "
+                    f"{int(episode_state['failure_committed_timestep']) + left} steps, your own moves included); "
                     "nothing more can run in this episode"
                 )
         cap = getattr(self, "_aim_cap_at", None)
@@ -549,21 +503,23 @@ class RecoveryEnvService(
             raw = self._raw_obs  # re-rendered (same simulator state; only the images changed)
         self._step_count += 1
         if charge:
-            ep = self._episode
-            ep["failure_committed_timestep"] = int(ep["failure_committed_timestep"]) + 1
+            episode_state = self._episode
+            episode_state["failure_committed_timestep"] = (
+                int(episode_state["failure_committed_timestep"]) + 1
+            )
             # harness_advance keeps these two equal at the end of every call; so does this.
-            self._failure_origin_timestep = int(ep["failure_committed_timestep"])
+            self._failure_origin_timestep = int(episode_state["failure_committed_timestep"])
         return raw
 
     # render guard glue (benchmark/render_guard.py)
     def _guard_meta(self) -> dict[str, Any]:
-        ep = self._episode or {}
+        episode_state = self._episode or {}
         return {
-            "episode": f"{ep.get('task')}:{ep.get('seed')}:{ep.get('episode_index')}"
-            if ep
+            "episode": f"{episode_state.get('task')}:{episode_state.get('seed')}:{episode_state.get('episode_index')}"
+            if episode_state
             else None,
-            "t": int(ep.get("failure_committed_timestep", self._step_count))
-            if ep
+            "t": int(episode_state.get("failure_committed_timestep", self._step_count))
+            if episode_state
             else int(self._step_count),
         }
 
@@ -769,29 +725,13 @@ class RecoveryEnvService(
             )
 
         from robouse_rsi.evaluation.recovery import failure as ff
-        from robouse_rsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
 
         if self._env is not None:
             raise RuntimeError(
                 "this process already holds an env; make_failure builds a fresh one. "
                 "Start another env_service on the next port."
             )
-        self._env, self._cfg = ff.build_fresh_env(
-            task,
-            seed=int(seed),
-            episode_index=int(episode_index),
-            obj_instance_split=str(obj_instance_split),
-            run_id=self._run_id,
-            output_dir=self._output_dir,
-            policy_family=self._policy_family,
-        )
-        render_guard.reap_leaked_contexts(
-            self._env
-        )  # free the leaked construction-time GL context now, safely
-        self._env_key = (str(task), int(seed), int(episode_index), str(obj_instance_split))
-        self._primitives = RecoveryPrimitives(
-            _DirectEnvHandle(self), action_dim=int(self._env.action_dim)
-        )
+        self._build_fresh_env(task, seed, episode_index, obj_instance_split)
         self._refresh_observation()
 
         state = ff.make_scripted_failure(
@@ -935,15 +875,15 @@ class RecoveryEnvService(
         self._charge_clock = self._episode is not None
         from robouse_rsi.evaluation.recovery import failure as ff
 
-        ep = self._episode or {}
+        episode_state = self._episode or {}
         try:
             self._window_snapshot = {
                 "action": "window_open",
                 "snapshot": ff.capture(
                     self._require_env(),
                     self._cfg,
-                    task=str(ep.get("task", "")),
-                    instruction=str(ep.get("instruction", "")),
+                    task=str(episode_state.get("task", "")),
+                    instruction=str(episode_state.get("instruction", "")),
                     object_name=None,
                     mode="reset",
                     detail={"action": "window_open"},
@@ -1117,9 +1057,7 @@ class RecoveryEnvService(
         # centimeter-level micro-actions, hence repeated servo_missed / closed_empty, while the policy can grasp fine from a decent
         # pose. After positioning, letting the policy do the final move often beats fine-tuning all the way by hand.
         "policy": ("chunks", "hold"),
-        # Soft undo: return to the takeover pose and aperture. In non-rollback runs this is the only "start over";
-        # in rollback rounds 33/70 interventions ended with an undo, while in non-rollback rounds the same judgement left 10+
-        # actions in the scene and kept repairing until the quota ran out. retreat lets non-rollback runs also "hand back as found".
+        # Return to the takeover pose and aperture without rewinding simulation time.
         "retreat": ("to",),
         # depth-camera grasp aimer (see ``aim``)
         "aim": ("hint", "z", "hover"),
@@ -1326,7 +1264,7 @@ class RecoveryEnvService(
     #     run_episode_to_failure(...)        -> snapshot at the failure
     #     resume_episode()                   -> CONTROL: success with no help
     #     reset_to_failure()                 -> rewind to the same instant
-    #     <explorer uses robouse-rsi tools>      -> TREATMENT
+    #     <explorer uses python -m robouse_rsi tools>      -> TREATMENT
     #     resume_episode()                   -> success after the intervention
     #
     # Both arms resume from the same episode clock, so the comparison is fair.
@@ -1342,21 +1280,21 @@ class RecoveryEnvService(
     def _policy_clock(self) -> dict[str, Any]:
         """Policy step clock: this episode's limit, used and remaining. All None when no state is loaded."""
         try:
-            ep = getattr(self, "_episode", None)
-            if ep:
+            episode_state = getattr(self, "_episode", None)
+            if episode_state:
                 # The harness path sets only _episode, not _failure: _current_task() raises,
                 # so in the first round s24p18's exec state all three fields were null. harness_advance
                 # uses these two keys; reading the same place keeps the numbers consistent with the telemetry line.
-                task = str(ep["task"])
-                mx = int(ep.get("max_steps") or self._task_max_steps(task))
-                used = int(ep["failure_committed_timestep"])
+                task = str(episode_state["task"])
+                step_limit = int(episode_state.get("max_steps") or self._task_max_steps(task))
+                steps_used = int(episode_state["failure_committed_timestep"])
             else:
-                mx = int(self._task_max_steps(self._current_task()))
-                used = int(self._origin_timestep())
+                step_limit = int(self._task_max_steps(self._current_task()))
+                steps_used = int(self._origin_timestep())
             return {
-                "policy_steps_max": mx,
-                "policy_steps_used": used,
-                "policy_steps_left": max(0, mx - used),
+                "policy_steps_max": step_limit,
+                "policy_steps_used": steps_used,
+                "policy_steps_left": max(0, step_limit - steps_used),
             }
         except Exception:
             return {"policy_steps_max": None, "policy_steps_used": None, "policy_steps_left": None}
@@ -1370,7 +1308,6 @@ class RecoveryEnvService(
         return self._task_scaled_max_steps(task)
 
     def _task_scaled_max_steps(self, task: str) -> int:
-
         return int(round(int(TASK_MAX_STEPS[task]) * self._step_budget_scale))
 
     def _num_candidates(self) -> int:
@@ -1398,7 +1335,6 @@ class RecoveryEnvService(
         leaving the env's own config untouched -- ``num_trials_per_task`` does not
         enter ``create_robocasa_env`` at all, only the seed validation.
         """
-        from dataclasses import replace
 
         return replace(
             self._cfg,
@@ -1497,7 +1433,6 @@ class RecoveryEnvService(
         exits itself, and a supervisor loop on the simulation host restarts it 3 seconds later.
         The half-second delay lets this reply go out first.
         """
-        import threading
 
         threading.Timer(0.5, lambda: os._exit(0)).start()
         return {"ok": True, "pid": os.getpid()}
@@ -1535,6 +1470,27 @@ class RecoveryEnvService(
         self._episode = None
         self._failure_origin_timestep = 0
         self._step_count = 0
+
+    def _build_fresh_env(
+        self, task: str, seed: int, episode_index: int, obj_instance_split: str
+    ) -> None:
+        from robouse_rsi.evaluation.recovery import failure
+
+        self._env, self._cfg = failure.build_fresh_env(
+            task,
+            seed=int(seed),
+            episode_index=int(episode_index),
+            obj_instance_split=str(obj_instance_split),
+            run_id=self._run_id,
+            output_dir=self._output_dir,
+            policy_family=self._policy_family,
+        )
+        # Free the construction-time GL context before rendering through this service.
+        render_guard.reap_leaked_contexts(self._env)
+        self._env_key = (str(task), int(seed), int(episode_index), str(obj_instance_split))
+        self._primitives = RecoveryPrimitives(
+            _DirectEnvHandle(self), action_dim=int(self._env.action_dim)
+        )
 
     def run_episode_to_failure(
         self,
@@ -1593,7 +1549,6 @@ class RecoveryEnvService(
             deterministic_policy_seed,
         )
         from robouse_rsi.evaluation.runners.oracle import evaluate_initial_failure
-        from robouse_rsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
 
         if self._env is not None:
             raise RuntimeError(
@@ -1605,22 +1560,7 @@ class RecoveryEnvService(
             raise ValueError(f"unsupported official RoboCasa task: {task!r}")
         client = self._policy_client()  # fail fast, before minutes of env build
 
-        self._env, self._cfg = ff.build_fresh_env(
-            task,
-            seed=int(seed),
-            episode_index=int(episode_index),
-            obj_instance_split=str(obj_instance_split),
-            run_id=self._run_id,
-            output_dir=self._output_dir,
-            policy_family=self._policy_family,
-        )
-        render_guard.reap_leaked_contexts(
-            self._env
-        )  # free the leaked construction-time GL context now, safely
-        self._env_key = (str(task), int(seed), int(episode_index), str(obj_instance_split))
-        self._primitives = RecoveryPrimitives(
-            _DirectEnvHandle(self), action_dim=int(self._env.action_dim)
-        )
+        self._build_fresh_env(task, seed, episode_index, obj_instance_split)
         env = self._env
         # Empty actions until the scene settles -- the same thing the collectors
         # do at the top of every episode. stabilize() steps the env directly, so
@@ -1907,7 +1847,6 @@ class RecoveryEnvService(
         """
 
         from robouse_rsi.evaluation.recovery import failure as ff
-        from robouse_rsi.integrations.benchmarks.control.robocasa import RecoveryPrimitives
 
         if self._env is not None:
             raise RuntimeError(
@@ -1918,22 +1857,7 @@ class RecoveryEnvService(
             raise ValueError(f"unsupported official RoboCasa task: {task!r}")
         self._policy_client()  # fail fast, rather than finding the policy service down after building the env
 
-        self._env, self._cfg = ff.build_fresh_env(
-            task,
-            seed=int(seed),
-            episode_index=int(episode_index),
-            obj_instance_split=str(obj_instance_split),
-            run_id=self._run_id,
-            output_dir=self._output_dir,
-            policy_family=self._policy_family,
-        )
-        render_guard.reap_leaked_contexts(
-            self._env
-        )  # free the leaked construction-time GL context now, safely
-        self._env_key = (str(task), int(seed), int(episode_index), str(obj_instance_split))
-        self._primitives = RecoveryPrimitives(
-            _DirectEnvHandle(self), action_dim=int(self._env.action_dim)
-        )
+        self._build_fresh_env(task, seed, episode_index, obj_instance_split)
         ff.stabilize(self._env, self._cfg)
         self._refresh_observation()
         self._guard_observation("episode_begin")
@@ -2061,7 +1985,7 @@ class RecoveryEnvService(
                 return None
 
         # Gripper state machine: only the one decidable state, "fully closed with nothing between the fingers", logging entry and exit.
-        # It does not assert "holding" -- aperture cannot tell holding from open (see the threshold comment at the top of the module).
+        # Aperture cannot distinguish holding from open: an object can prop the fingers apart.
         # It records the start of each empty grasp: the step and the end-effector position. That is where "this one missed".
         empty_w = _grip_empty_w_for(task)
         empty_now = _width() < empty_w
@@ -2099,8 +2023,8 @@ class RecoveryEnvService(
             pick = int(np.argmax(values)) if values.size else 0
             plan = np.asarray(batch.actions[pick], dtype=np.float64)
             limit = min(horizon, budget - committed)
-            mid = limit // 2
-            seg = np.asarray(plan[:limit], dtype=np.float64)
+            midpoint = limit // 2
+            action_segment = np.asarray(plan[:limit], dtype=np.float64)
             chunk_t0 = int(committed)
             chunk_eef0 = _grip_xyz()
             try:
@@ -2122,52 +2046,54 @@ class RecoveryEnvService(
                 )
                 committed += 1
                 executed += 1
-                w = _width()
-                if not empty_now and w < empty_w:
+                gripper_width = _width()
+                if not empty_now and gripper_width < empty_w:
                     empty_now = True
                     self._grasp_events.append(
                         {
                             "index": len(self._grasp_events),
                             "t": int(committed),
                             "eef": [round(float(v), 4) for v in _grip_xyz()],
-                            "width_mm": round(w * 1000.0, 1),
+                            "width_mm": round(gripper_width * 1000.0, 1),
                             "event": "closed-empty",
                         }
                     )
                     # Approach pose before the empty grasp: start of the chunk preceding the one where it closed empty, with the gripper open then.
                     try:
-                        cand = [
-                            h
-                            for h in self._pose_hist
-                            if h["t"] <= int(committed) - 16 and h["width_m"] > 0.03
+                        approach_poses = [
+                            pose
+                            for pose in self._pose_hist
+                            if pose["t"] <= int(committed) - 16 and pose["width_m"] > 0.03
                         ]
-                        if not cand:
-                            cand = [h for h in self._pose_hist if h["width_m"] > 0.03]
-                        if cand:
-                            h = cand[-1]
+                        if not approach_poses:
+                            approach_poses = [
+                                pose for pose in self._pose_hist if pose["width_m"] > 0.03
+                            ]
+                        if approach_poses:
+                            approach_pose = approach_poses[-1]
                             self._pre_grasp_pose = {
-                                "t": int(h["t"]),
-                                "eef": list(h["eef"]),
-                                "quat": list(h["quat"]),
-                                "width_mm": round(h["width_m"] * 1000.0, 1),
+                                "t": int(approach_pose["t"]),
+                                "eef": list(approach_pose["eef"]),
+                                "quat": list(approach_pose["quat"]),
+                                "width_mm": round(approach_pose["width_m"] * 1000.0, 1),
                                 "miss_t": int(committed),
                             }
                     except Exception:
                         pass
-                elif empty_now and w > GRIP_NOTEMPTY_W:
+                elif empty_now and gripper_width > GRIP_NOTEMPTY_W:
                     empty_now = False
                     self._grasp_events.append(
                         {
                             "index": len(self._grasp_events),
                             "t": int(committed),
                             "eef": [round(float(v), 4) for v in _grip_xyz()],
-                            "width_mm": round(w * 1000.0, 1),
+                            "width_mm": round(gripper_width * 1000.0, 1),
                             "event": "reopened",
                         }
                     )
                 # Also sample one frame inside the chunk: human review found "the drop happens inside the chunk and is only visible in the next frame";
                 # sampling only at chunk end collapses the whole chunk into one static image.
-                if index == mid - 1 and mid > 0:
+                if index == midpoint - 1 and midpoint > 0:
                     shot = self._guard_frames(frame_size, where="advance_mid")
                     frames.append(
                         {k: np.ascontiguousarray(shot[k]) for k in frame_cameras if k in shot}
@@ -2188,24 +2114,28 @@ class RecoveryEnvService(
                     "chunk": int(query_index - 1),
                     "t": [chunk_t0, int(committed)],
                     "cmd_dpos_cm": [
-                        round(float(v) * OSC_POS_SCALE * 100.0, 1) for v in seg[:, 0:3].sum(axis=0)
+                        round(float(v) * OSC_POS_SCALE * 100.0, 1)
+                        for v in action_segment[:, 0:3].sum(axis=0)
                     ],
                     "cmd_drot_rad": [
-                        round(float(v) * OSC_ROT_SCALE, 2) for v in seg[:, 3:6].sum(axis=0)
+                        round(float(v) * OSC_ROT_SCALE, 2)
+                        for v in action_segment[:, 3:6].sum(axis=0)
                     ],
-                    "cmd_gripper": round(float(seg[:, GRIPPER_INDEX].mean()), 2),
+                    "cmd_gripper": round(float(action_segment[:, GRIPPER_INDEX].mean()), 2),
                     # Last 5 dims: accumulated base commands [forward/back, left/right, turn, lift] + mode (fraction of steps driving the base, >0)
                     "cmd_base": (
                         [
                             round(float(v), 2)
-                            for v in seg[:, GRIPPER_INDEX + 1 : BASE_MODE_INDEX].sum(axis=0)
+                            for v in action_segment[:, GRIPPER_INDEX + 1 : BASE_MODE_INDEX].sum(
+                                axis=0
+                            )
                         ]
-                        if seg.shape[1] > BASE_MODE_INDEX
+                        if action_segment.shape[1] > BASE_MODE_INDEX
                         else None
                     ),
                     "base_mode_frac": (
-                        round(float((seg[:, BASE_MODE_INDEX] > 0).mean()), 2)
-                        if seg.shape[1] > BASE_MODE_INDEX
+                        round(float((action_segment[:, BASE_MODE_INDEX] > 0).mean()), 2)
+                        if action_segment.shape[1] > BASE_MODE_INDEX
                         else None
                     ),
                     "eef_to": [round(float(v), 4) for v in eef1],
@@ -2447,26 +2377,7 @@ class RecoveryEnvService(
 #  Launcher
 
 
-def _port_is_free(host: str, port: int) -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            probe.bind((host, port))
-        except OSError:
-            return False
-    return True
-
-
-def pick_port(host: str, port: int, tries: int = 16) -> int:
-    """First free port at or after ``port`` -- start at 8410, move up if taken."""
-    for candidate in range(int(port), int(port) + int(tries)):
-        if _port_is_free(host, candidate):
-            return candidate
-    raise RuntimeError(f"no free port in [{port}, {port + tries})")
-
-
 def run_from_options(args):
-
     if args.cuda_device is not None:
         # Copied from vendor/rpent/robocasa/env_server.py's main, comment and all,
         # because the reasoning is the non-obvious part:

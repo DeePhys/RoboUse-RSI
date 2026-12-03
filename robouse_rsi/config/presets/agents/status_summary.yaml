@@ -1,4 +1,4 @@
-# 原生工具 Agent 的完成回执格式。
+# Result schema for the native tool agent.
 schema_version: 2
 agent:
   result_schema:

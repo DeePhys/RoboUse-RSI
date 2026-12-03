@@ -1,14 +1,14 @@
 # Experiment record format
 
-This guide explains the recording structure, writing conventions, and extended interfaces. For a single-time runtime check, first read [Trajectory Viewer](../ui/README.md).
+This reference describes the on-disk layout and event fields. For a step-by-step investigation, see [Inspect a failed episode and export its records](../../docs/records/inspect-episodes.md).
 
 Default to create results directory structure in the root directory as `<experiment_name>/<time-seed>/`; use `ROBOUSE_RSI_RESULTS_ROOT` to specify the root directory, see [Experiment Naming](NAMING.md).
 
-During execution, model calls, actions, and feedback are continuously written to JSON, while images and other attachments are saved independently. By default, training samples are attempted to be exported after each episode ends, if valid interactions are available. The `manifest.json` records the export location or failure reason, and the viewer always reads the original interactions. [Training Format and Export Conditions](DATASETS.md)
+During execution, model calls, actions, and feedback are continuously written to JSON, while images and other attachments are saved independently. When a run finishes, the default exporter collects eligible conversations and executed trajectories. The `manifest.json` records the export location or failure reason, and the viewer always reads the original interactions. [Dataset formats and export rules](DATASETS.md)
 
-Original records retain IK rejection, recovery, and frame-holding steps; reusable training data is filtered according to [sample selection rules](DATASETS.md#how-training-samples-are-selected-from-raw-logs) to exclude commands not executed and confirmed frame-holding actions. Model dialogue samples are drawn from recorded requests and responses.
+Original records retain IK rejection, recovery, and frame-holding steps. Trajectory exports omit unexecuted commands and confirmed frame-holding actions according to the [selection rules](DATASETS.md#which-records-are-exported). Model dialogue samples are drawn from recorded requests and responses.
 
-`recording.primary: both` is the default value; `interactions` only saves the interaction layout for this page, while `training` is retained only after validation, with training data and a simplified diagnostic. In `debug` mode, no training data is generated. Interaction files are still formatted JSON per call, without generating JSONL or formatted copies.
+`recording.primary: both` is the default value; `interactions` only saves the interaction layout for this page, while `training` is retained only after validation, with the exported dataset and simplified diagnostics. In `debug` mode, automatic dataset export is disabled. Interaction files are still formatted JSON per call, without generating JSONL or formatted copies.
 
 The event contract remains `schema_version: "1.0"`; the `manifest.json` entry `recording.storage: interactions-v1` indicates the new storage layout. Interactions are categorized into LLM, Policy, Benchmark, and Runtime, with functional roles stored independently in the `role` field.
 
@@ -28,7 +28,7 @@ runs/<run_id>/
 │   ├── arrays/                   # Lossless NPY arrays
 │   ├── binary/                   # Other binary attachments
 │   └── code/                     # Source code and diff snapshots
-├── products/                     # Publishable experience, skills, recipes, and training data
+├── products/                     # Publishable experience, skills, recipes, and datasets
 ├── media/                        # Video and frame-to-control-step mapping
 ├── diagnostics/<episode_id>/     # Redacted process logs for failed, interrupted, or incomplete episodes
 └── debug/                        # Temporary SDK and process files retained only in debug mode
@@ -70,7 +70,7 @@ Change the log and attachments of completed experiments to sequential naming.
 python -m robouse_rsi organize-records runs/<experiment-name>/<time-seed>
 ```
 
-Rewrite JSON/YAML references and unannounced training export references within the command log; published training sets are independent snapshots and do not undergo renaming upon log rewrites, preserving event ID, timestamp, call content, and LeRobot Parquet files. After validation of the temporary directory, replace it; if an error occurs, the original directory remains unchanged. The interface cursor is reset to load the new link. Running experiments are not modified, and previously updated experiments are re-executed without further changes.
+Rewrite JSON/YAML references and unpublished dataset export references within the command log; published datasets are independent snapshots and do not undergo renaming upon log rewrites, preserving event ID, timestamp, call content, and LeRobot Parquet files. After validation of the temporary directory, replace it; if an error occurs, the original directory remains unchanged. The interface cursor is reset to load the new link. Running experiments are not modified, and previously updated experiments are re-executed without further changes.
 
 To organize and classify old attachments, run:
 
@@ -149,14 +149,14 @@ request = next(row for row in rows if row["event"] == "call.started")
 original_input = resolve_artifact("runs/<run_id>", request["data"]["input_ref"])
 ```
 
-`ExperimentRecorder.close()` generates a unified robot-side preview of multiple cameras before extracting training data, independent of ICL, end-effector planning, or supervised methods. It prioritizes reading the `robot.transition` from the benchmark, using the actual control frequency, and concatenates initial observations, observations after each control step, and the final frame, deduplicated by control steps. Only when no step-by-step recording is available does it fall back to sparse `observe` records. The file `media/<episode_id>/frames.json` stores camera order, frame-to-control-step mapping, source events, and time baseline. The manifest's `media` declaration serves as the entry point for displaying the media. RoboDojo consistently arranges the robot in the order of head, left wrist, and right wrist. Any changes to camera configuration or control frequency in the trajectory will explicitly trigger an error, with no silent merging of inconsistent data.
+`ExperimentRecorder.close()` generates a unified robot-side preview of multiple cameras before exporting conversations and trajectories, independent of ICL, end-effector planning, or supervised methods. It prioritizes reading the `robot.transition` from the benchmark, using the actual control frequency, and concatenates initial observations, observations after each control step, and the final frame, deduplicated by control steps. Only when no step-by-step recording is available does it fall back to sparse `observe` records. The file `media/<episode_id>/frames.json` stores camera order, frame-to-control-step mapping, source events, and time baseline. The manifest's `media` declaration serves as the entry point for displaying the media. RoboDojo consistently arranges the robot in the order of head, left wrist, and right wrist. Any changes to camera configuration or control frequency in the trajectory will explicitly trigger an error, with no silent merging of inconsistent data.
 
-UI defaults to a concatenated preview of the same trajectory; LeRobot v3 training data still preserves independent raw camera streams, robot states, and actual actions. Different methods share a common recording structure, but joint targets and end-effector targets for different actions are still explicitly distinguished via `action_schema`. When observations are missing steps, the actual step number is retained without interpolation or frame filling; video does not include wall-clock waiting time due to model inference, and video encoding relies on `imageio-ffmpeg`, which is included in the runtime installation.
+UI defaults to a concatenated preview of the same trajectory; LeRobot v3 trajectories preserve independent raw camera streams, robot states, and actual actions. Different methods share a common recording structure, but joint targets and end-effector targets for different actions are still explicitly distinguished via `action_schema`. When observations are missing steps, the actual step number is retained without interpolation or frame filling; video does not include wall-clock waiting time due to model inference, and video encoding relies on `imageio-ffmpeg`, which is included in the runtime installation.
 
 Reader checks attachment path and summary. The `events(..., resolve=True)` method can expand attachments, but large images/arrays may consume memory; the interface should load attachments on-demand.
 
 Events and file contracts are in [core/recording/](../core/recording/); writing occurs in `runtime/recording/writer.py` and `runtime/recording/interactions.py`; unified reading is in `evaluation/records/interaction_records.py`, and both offline analysis and real-time interface reuse it. Historical artifact organization is handled by `runtime/recording/artifact_migration.py`. The integration layer reports public requests and responses via `core.recording.record_evidence()`, without directly creating experiment directories. New algorithms continue to be recorded through the runtime layer, requiring no separate design of logging formats.
 
-Logging, recording, and post-processing implementation: `runtime/recording/writer.py` handles the write lifecycle, `artifacts.py` manages attachments, `interactions.py` handles single-turn interactions, and `finalize.py` coordinates media and training export after completion. Atomic JSON writing and sensitive field obfuscation are located in `utils/io/json.py` and `utils/redaction.py`, while media and dataset modules do not require reverse dependencies on the recorder.
+Logging, recording, and post-processing implementation: `runtime/recording/writer.py` handles the write lifecycle, `artifacts.py` manages attachments, `interactions.py` handles single-turn interactions, and `finalize.py` coordinates media generation and dataset export after completion. Atomic JSON writing and sensitive field obfuscation are located in `utils/io/json.py` and `utils/redaction.py`, while media and dataset modules do not require reverse dependencies on the recorder.
 
-The exporter accepts the current training format. If an older export is unsupported, it reports an error and preserves the source records and data. Finalizing the same supported export again is idempotent.
+The exporter accepts the current dataset format. If an older export is unsupported, it reports an error and preserves the source records and data. Finalizing the same supported export again is idempotent.

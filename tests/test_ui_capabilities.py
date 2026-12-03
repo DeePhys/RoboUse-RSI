@@ -1,5 +1,3 @@
-"""Capability projection distinguishes declarations, overrides and recorded evidence."""
-
 import json
 import threading
 from http.client import HTTPConnection

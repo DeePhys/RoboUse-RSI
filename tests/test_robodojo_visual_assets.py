@@ -1,5 +1,5 @@
-"""Regression coverage for missing visual resources in pinned layout subsets."""
-
+import hashlib
+import json
 import subprocess
 
 import pytest
@@ -37,12 +37,14 @@ def test_garment_subset_includes_override_and_texture_bundle():
 def test_visual_material_absence_and_lfs_stub_fail_preflight(tmp_path):
     with pytest.raises(FileNotFoundError, match="visual material"):
         validate_layout_visual_assets(tmp_path, scene())
-    p = tmp_path / MATERIAL
-    p.parent.mkdir(parents=True)
-    p.write_text("version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 20\n")
+    material_path = tmp_path / MATERIAL
+    material_path.parent.mkdir(parents=True)
+    material_path.write_text(
+        "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 20\n"
+    )
     with pytest.raises(ValueError, match="LFS pointer"):
         validate_layout_visual_assets(tmp_path, scene())
-    p.write_text("#usda 1.0\n")
+    material_path.write_text("#usda 1.0\n")
     assert validate_layout_visual_assets(tmp_path, scene()) == [MATERIAL]
 
 
@@ -69,10 +71,7 @@ def test_color_only_visual_needs_no_material_file(tmp_path):
 
 
 def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
-    import hashlib
-    import json
-
-    from robouse_rsi.config.paths import ICL_CONFIG_DIR
+    from robouse_rsi.integrations.benchmarks.robodojo import ASSET_LOCK
     from robouse_rsi.runtime.launch.icl import asset_preflight
 
     layout = tmp_path / "Assets/Eval_Layout/RoboDojo/arx_x5/0/fold_clothes_0.json"
@@ -89,7 +88,7 @@ def test_icl_preflight_rejects_material_omitted_from_manifest(tmp_path):
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         }
 
-    lock = json.loads((ICL_CONFIG_DIR / "data.lock.json").read_text())["assets"]
+    lock = json.loads(ASSET_LOCK.read_text())
     manifest = {
         "repo_id": lock["repo_id"],
         "revision": lock["revision"],

@@ -1,5 +1,3 @@
-"""Lossless, deduplicated array artifacts instead of pixel arrays in JSON logs."""
-
 import hashlib
 import json
 from dataclasses import fields, is_dataclass

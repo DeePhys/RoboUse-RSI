@@ -1,13 +1,13 @@
-"""Visualize saved ICL trajectories; all episodes are exported separately."""
-
 import json
+import subprocess
 from pathlib import Path
+
+from robouse_rsi.evaluation.records.experiments import export_timeline
+from robouse_rsi.evaluation.records.records import log_rows, run_metadata
 
 
 def run(batch):
     if (Path(batch) / "manifest.json").exists():
-        from robouse_rsi.evaluation.records.experiments import export_timeline
-
         export_timeline(batch, Path(batch) / "visualization" / "timeline.json")
         return
     summaries = json.loads((Path(batch) / "summary.json").read_text())
@@ -15,8 +15,6 @@ def run(batch):
         raise ValueError("visualize requires a nonempty ICL summary list; run summarize first")
     for index, summary in enumerate(summaries, 1):
         if summary.get("schema_version"):
-            from robouse_rsi.evaluation.records.experiments import export_timeline
-
             export_timeline(
                 summary["run"], Path(batch) / "visualization" / f"run-{index}-timeline.json"
             )
@@ -24,9 +22,8 @@ def run(batch):
             _render(batch, summary, index)
 
 
-def _render(batch, s, episode):
+def _render(batch, summary, episode):
     """Export recorded camera views and observed end-effector paths, without inference."""
-    import subprocess
 
     import matplotlib
     import numpy as np
@@ -35,30 +32,30 @@ def _render(batch, s, episode):
     import imageio_ffmpeg
     import matplotlib.pyplot as plt
 
-    b = Path(batch)
-    out = b / "visualization"
+    out = Path(batch) / "visualization"
     out.mkdir(exist_ok=True)
-    from robouse_rsi.evaluation.records.records import log_rows, run_metadata
-
-    metadata = run_metadata(s["run"])
-    task = s.get("task") or metadata["task"] or "task unspecified"
+    metadata = run_metadata(summary["run"])
+    task = summary.get("task") or metadata["task"] or "task unspecified"
     model = (
-        s.get("model")
+        summary.get("model")
         or metadata["model"]
-        or s.get("backend")
+        or summary.get("backend")
         or metadata["backend"]
         or "model unspecified"
     )
     effort = metadata["reasoning_effort"] or "effort unspecified"
-    score = s.get("result", {}).get("score")
-    success = s.get("result", {}).get("details", {}).get("0", {}).get("success")
-    result_label = (
-        "successful" if success is True else "unsuccessful" if success is False else "unscored"
-    )
-    step_count = s["executed_steps"]
+    score = summary.get("result", {}).get("score")
+    success = summary.get("result", {}).get("details", {}).get("0", {}).get("success")
+    if success is True:
+        result_label = "successful"
+    elif success is False:
+        result_label = "unsuccessful"
+    else:
+        result_label = "unscored"
+    step_count = summary["executed_steps"]
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     views = {
-        name: next(p for p in s["videos"] if name in p)
+        name: next(p for p in summary["videos"] if name in p)
         for name in ("cam_left_wrist", "cam_head", "cam_right_wrist")
     }
     cmd = [ffmpeg, "-y", "-loglevel", "error"]
@@ -105,7 +102,7 @@ def _render(batch, s, episode):
     )
     fig.savefig(out / f"episode-{episode}-keyframes.jpg", dpi=140)
     plt.close(fig)
-    obs = log_rows(s["run"], "observations.jsonl")
+    obs = log_rows(summary["run"], "observations.jsonl")
     steps = np.array([r["step"] for r in obs])
     left = np.array([r["state"]["left_ee_pose"][:3] for r in obs])
     right = np.array([r["state"]["right_ee_pose"][:3] for r in obs])
@@ -140,6 +137,6 @@ def _render(batch, s, episode):
         f"Saved observation video has encoded frame rate {meta['fps']} fps, not wall-clock timing.\n"
         f"Keyframes sampled at recorded frame indices {sorted(wanted)}.\n"
         "Path plot uses observed EE XYZ, not planned or commanded targets.\n"
-        f"Result: {step_count} executed steps, {s['decisions']} decisions, score {score}, {result_label}.\n"
+        f"Result: {step_count} executed steps, {summary['decisions']} decisions, score {score}, {result_label}.\n"
     )
     print(out)

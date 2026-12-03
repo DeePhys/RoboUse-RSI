@@ -35,7 +35,9 @@ class LLMClient:
             raise ValueError("timeout must be positive and retries nonnegative")
         self.engine = engine
         self.model = model or ("qwen38" if engine == "qwen" else "gpt-6-astra")
-        self.effort, self.timeout, self.retries = effort, timeout, retries
+        self.effort = effort
+        self.timeout = timeout
+        self.retries = retries
         self.environment = dict(environment or {})
 
     def complete(

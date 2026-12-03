@@ -1,14 +1,8 @@
-"""Experiment event contracts and optional, context-local evidence hooks.
-
-No storage or runtime dependency: integrations can report the exact public
-request they submit without owning experiment files.
-"""
-
 from collections.abc import Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any
 
 SCHEMA_VERSION = "1.0"
 CATEGORIES = frozenset({"llm", "policy", "benchmark", "runtime"})
@@ -43,10 +37,6 @@ class ExperimentEvent:
     schema_version: str = SCHEMA_VERSION
 
 
-class EvidenceSink(Protocol):
-    def event(self, category, event, **values): ...
-
-
 _sink = ContextVar("robouse_rsi_evidence_sink", default=None)
 _operation = ContextVar("robouse_rsi_recording_operation", default=None)
 _role = ContextVar("robouse_rsi_recording_role", default=None)
@@ -62,13 +52,15 @@ def current_sink():
 
 @contextmanager
 def recording_scope(sink, operation_id=None, role=None):
-    tokens = (_sink.set(sink), _operation.set(operation_id), _role.set(role))
+    sink_token = _sink.set(sink)
+    operation_token = _operation.set(operation_id)
+    role_token = _role.set(role)
     try:
         yield
     finally:
-        _role.reset(tokens[2])
-        _operation.reset(tokens[1])
-        _sink.reset(tokens[0])
+        _role.reset(role_token)
+        _operation.reset(operation_token)
+        _sink.reset(sink_token)
 
 
 def record_evidence(category, event, **data):

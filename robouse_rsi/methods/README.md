@@ -1,18 +1,18 @@
 # Run, configure, and extend methods
 
-Eight reference methods can be previewed using `robouse-rsi methods run <method_name> --dry-run`. To compare a parameter, inherit the reference configuration. For long-term maintenance of your implementation, copy the method into the editable source code.
+Eight reference methods can be previewed using `python -m robouse_rsi methods run <method_name> --dry-run`. To compare a parameter, inherit the reference configuration. For long-term maintenance of your implementation, copy the method into the editable source code.
 
 ```bash
-robouse-rsi methods list
-robouse-rsi methods create my_method --from robo_icl
-robouse-rsi methods run my_method --dry-run
+python -m robouse_rsi methods list
+python -m robouse_rsi methods create my_method --from robo_icl
+python -m robouse_rsi methods run my_method --dry-run
 ```
 
 Copy and modify the file in `robouse_rsi/methods/my_method/`. Use lowercase `snake_case` for the directory and method ID, while preserving the original spelling for the display name.
 
 | File | Modification Timing |
 | --- | --- |
-| [settings.yaml](spotter/settings.yaml) | Method entry point. Set the name, task, and workflow, choose a Runner, and bind responsibilities to named components. |
+| [settings.yaml](spotter/settings.yaml) | Method entry point. Set the display title and description under `method`, specify the task and workflow, choose a Runner, and bind responsibilities to named components. |
 | [components.yaml](spotter/components.yaml) | Define the specific implementations, prompts, and algorithm parameters for Agent, Context, Execution, Evaluation, and Learning. |
 | [runtime.yaml](spotter/runtime.yaml) | Configure the execution backend, services, connections, and resources |
 | `prompts/*.md` | Modify the expression or output requirements for role instructions and visible information. |
@@ -35,7 +35,7 @@ components:
 ```
 
 ```bash
-robouse-rsi methods run --config zero_shot.yaml --dry-run
+python -m robouse_rsi methods run --config zero_shot.yaml --dry-run
 ```
 
 Compare the `shots`, `memory_capacity`, and `action_horizon` values between the two previews. Before running, prepare the model, benchmark assets, and expert trajectories under one-shot conditions. Verify that the demonstration indeed enters the requested scenario, and check the model inputs saved during execution. [RoboICL Setup](robo_icl/settings.yaml) · [Trajectory Viewer](../ui/README.md)

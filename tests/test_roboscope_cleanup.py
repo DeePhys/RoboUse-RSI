@@ -1,5 +1,3 @@
-"""Managed episode cleanup must include children that create their own sessions."""
-
 import json
 import os
 import signal

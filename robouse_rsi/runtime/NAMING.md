@@ -1,6 +1,6 @@
 # Experiment naming
 
-This guide explains how to specify experiment names, and how the UI and training dataset are located from the same source. Names only organize outputs and do not alter tasks, seeds, or methods. The paths are relative to the external asset root directory; results and training datasets can also be set via `ROBOUSE_RSI_RESULTS_ROOT` and `ROBOUSE_RSI_DATASET_ROOT`. The default directory structure is "experiment group / one run / single trajectory".
+Experiment names identify the same run in the viewer and the exported dataset. Names only organize outputs and do not alter tasks, seeds, or methods. The paths are relative to the external asset root directory; run records and exported datasets can also be set via `ROBOUSE_RSI_RESULTS_ROOT` and `ROBOUSE_RSI_DATASET_ROOT`. The default directory structure is "experiment group / one run / single trajectory".
 
 ```text
 runs/
@@ -62,6 +62,6 @@ CLI name takes precedence over YAML. When no explicit name is provided, the prog
 
 ## View and launch runs
 
-The `name` field in `manifest.json` is the experiment name, `experiment` stores the name field, and `run_label` is the name of the current run directory; `run_id` remains the internal unique identifier. The interface uses the experiment name and displays the time, seed, and run status. Log attachments and events are associated with the run root directory. Training file paths are relative to the independent source shards, and image paths within samples are relative to the root directory of the training set.
+The `name` field in `manifest.json` is the experiment name, `experiment` stores the name field, and `run_label` is the name of the current run directory; `run_id` remains the internal unique identifier. The interface uses the experiment name and displays the time, seed, and run status. Log attachments and events are associated with the run root directory. Exported file paths are relative to their source shard. Image paths in conversation records are relative to the dataset root.
 
 Interface requires manifest to contain `experiment` and `run_label`; any legacy manifest lacking these fields must be explicitly reorganized. Batch ICL scheduling files are stored under `runs/batches/` with naming convention for batches, and sub-experiments use the same rules. Batch supervised training uses `--experiment-name` to specify the experiment group, with a new run created each time. The `--output-dir` specified in the professional evaluation and service startup command is executed according to the path provided by the caller.

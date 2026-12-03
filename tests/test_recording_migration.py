@@ -1,6 +1,6 @@
-"""Attachment organization preserves executable evidence and can be rolled back."""
-
+import base64
 import hashlib
+import io
 import json
 from pathlib import Path
 
@@ -133,9 +133,6 @@ def test_jsonl_protocol_text_is_inline_and_exact_without_another_copy(tmp_path):
 def test_base64_images_are_saved_as_rasters_and_restore_exact_transport(
     tmp_path, image_format, suffix
 ):
-    import base64
-    import io
-
     from PIL import Image
 
     from robouse_rsi.runtime.recording.artifact_format import decode_base64_image
@@ -165,9 +162,6 @@ def test_base64_images_are_saved_as_rasters_and_restore_exact_transport(
 
 
 def test_migration_fixes_base64_text_in_typed_layout_with_nested_references(tmp_path):
-    import base64
-    import io
-
     from PIL import Image
 
     recorder = ExperimentRecorder(tmp_path / "run")

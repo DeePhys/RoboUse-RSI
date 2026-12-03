@@ -1,5 +1,3 @@
-"""Finalize run media and training products after the durable writer closes."""
-
 import json
 import warnings
 from pathlib import Path
@@ -40,13 +38,13 @@ def finalize_run(root, *, owned, mode):
             finalize_with_runtime(root)
         except Exception as exc:
             # Preserve the durable journal when a dependency or schema is
-            # unsupported. Never mislabel it as a finalized training dataset.
+            # unsupported. A later export can retry from the journal.
             manifest = json.loads((root / "manifest.json").read_text())
             message = redact(str(exc)).strip() or type(exc).__name__
             manifest["recording"]["finalization_error"] = message
             atomic_json(root / "manifest.json", manifest)
             warnings.warn(
-                f"Training data not finalized; journal retained: {message.splitlines()[-1]}",
+                f"Dataset export failed; journal retained: {message.splitlines()[-1]}",
                 RuntimeWarning,
                 stacklevel=2,
             )

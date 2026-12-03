@@ -1,54 +1,17 @@
-"""Recovery-branch dataset collector for post-failure interventions.
+"""Evaluate RoboCasa policy actions and collect alternative trajectories from simulator snapshots.
 
-Copied from ``run_remote_robocasa_oracle_branch3.py`` (single official-
-checkpoint ``CosmosPolicyClient`` for every query -- this corrects the
-original plan's assumption that ``postfailure_gated_branch3.py`` was the
-right base: that file queries a *second*, gated_action32-recovery-trained
-client for its retries, which is not what a same-checkpoint counterfactual
-benchmark needs).
+The recovery collector executes the first 16 actions of each 32-action policy plan
+on the main trajectory. At selected snapshots it queries the same checkpoint for
+alternative plans, records every sibling trajectory, then restores the main
+trajectory. Sibling labels describe each plan's own outcome at steps 16 and 32.
+The policy receives observations, while the evaluator uses privileged simulator
+state to select snapshots and label outcomes.
 
-Each query generates one 32-action plan and executes its first 16 actions.
-Evaluator-only (Oracle) simulator state decides whether a clear local
-interaction failed at t16. A confirmed failure starts ``branch_count``
-deterministic sibling branches from the exact same simulator snapshot --
-unlike the upstream evaluation runner, ALL branches are executed and
-recorded (no early break on first recovery), each branch's imagined t32
-endpoint and Cosmos value are kept (not deleted), and the committed episode
-trajectory NEVER adopts a branch: after the branch loop, execution always
-restores to the original (unbranched) continuation, exactly as if the
-counterfactual branches had never happened. Every branch's 32-action plan is
-executed in full (16 committed + 16 diagnostic-only) to derive both a t16
-"local_label" and a t32 "target grasped/dropped" label. Privileged state is
-never sent to the policy; it only produces labels and anchor selection.
-
-Two anchor kinds exist. ``anchor_kind="post_failure"`` (the original T2
-kind): anchors at the Oracle-detected local-failure t16 boundary.
-``anchor_kind="in_distribution"`` (T17, added 2026-09-03 for the v2 plan):
-anchors at the FIRST chunk in an
-episode whose own execution newly achieves ``target_grasped`` (false at
-the chunk's t0, true at its t_end/t16) -- i.e. a successful, in-distribution
-grasp, not a failure. At most one in_distribution anchor per episode
-(``in_dist_anchor_done``); its branches, snapshot, npz, and jsonl fields
-are otherwise identical to post_failure's, with ``anchor_id`` prefixed
-``indist-`` and ``anchor_kind`` recorded accordingly. Branch label
-semantics (``local_label`` / ``t32_label``) are unchanged: still whether
-each branch's OWN plan achieves the grasp predicate within 16/32 steps from
-the anchor, independent of why the anchor was selected.
-
-``anchor_kind="both"`` (2026-09-10) runs BOTH triggers on the same
-trajectory: the same episode yields post_failure anchors at every
-Oracle-detected local failure AND in_distribution anchors around its
-first grasp. With ``--in-dist-pregrasp-chunks N`` the in_distribution
-trigger anchors the last N chunks before the grasp-achieving one (each
-recorded with ``pregrasp_offset`` 1..N) instead of only the immediately
-preceding chunk. A t0 already collected as a post_failure anchor in the
-same episode is skipped as an in_distribution source, so no state is
-collected twice or counted in both pools.
-
-``anchor_kind="pre_action"`` from the original plan (branching before the
-grasp attempt even starts) was dropped by decision on 2026-09-03 -- no
-existing trigger logic to build on in any runner in this repo, and Table 4
-/ T15 (its downstream use) was cut from scope at the same time.
+The post_failure trigger selects confirmed local failures. The in_distribution
+trigger uses the first chunk in which the target becomes grasped to select
+nearby snapshots. The pregrasp offset counts chunks back from that grasp.
+With both triggers enabled, a snapshot already collected for a failure is skipped
+when selecting pregrasp snapshots.
 """
 
 from __future__ import annotations
@@ -73,8 +36,12 @@ from typing import Any, Protocol, TextIO
 import numpy as np
 from PIL import Image
 
-from robouse_rsi.evaluation.runners.oracle import evaluate_initial_failure, evaluate_retry_recovery
+from robouse_rsi.evaluation.runners.oracle import (
+    evaluate_initial_failure,
+    evaluate_retry_recovery,
+)
 from robouse_rsi.evaluation.runners.robocasa_batch import (
+    InferenceClient,
     _default_run_id,
     _request_id,
     _target_object_eef_distance,
@@ -87,7 +54,9 @@ from robouse_rsi.evaluation.runners.robocasa_tracked import (
     _task_success,
 )
 from robouse_rsi.integrations.benchmarks.codecs.robocasa import to_environment_action
-from robouse_rsi.integrations.benchmarks.observations.robocasa import prepare_observation
+from robouse_rsi.integrations.benchmarks.observations.robocasa import (
+    prepare_observation,
+)
 from robouse_rsi.integrations.benchmarks.robocasa_factory import (
     CONTROLLER_CONFIGS_PATH,
     TASK_MAX_STEPS,
@@ -109,6 +78,7 @@ from robouse_rsi.integrations.transport.inference.client import (
 from robouse_rsi.integrations.transport.inference.validation import (
     validate_single_response as _validate_single_response,
 )
+from robouse_rsi.utils.arrays import array_sha256 as _array_sha256
 from robouse_rsi.utils.arrays import copy_arrays as _copy_observation
 from robouse_rsi.utils.io.json import atomic_write_json as _atomic_write_json
 from robouse_rsi.utils.random import seed_everywhere as _set_seed_everywhere
@@ -120,16 +90,9 @@ MAX_SEED = 2**63 - 1
 DEFAULT_TEST_LAYOUTS = "((1,1),(2,2),(4,4),(6,9),(7,10))"
 
 
-class InferenceClient(Protocol):
-    def infer(
-        self,
-        observation: Mapping[str, np.ndarray],
-        task_description: str,
-        **kwargs: Any,
-    ) -> Any: ...
-
-
 class Verifier(Protocol):
+    """Judge a predicted outcome against the camera views observed at steps 0, 8, and 16."""
+
     def verify(
         self,
         *,
@@ -139,11 +102,15 @@ class Verifier(Protocol):
         actual_t0: Mapping[str, np.ndarray],
         actual_t8: Mapping[str, np.ndarray],
         actual_t16: Mapping[str, np.ndarray],
-    ) -> VerifierResult: ...
+    ) -> VerifierResult:
+        """Return a camera-based judgment associated with the supplied request ID."""
+        ...
 
 
 @dataclass(frozen=True)
 class RethinkEvalConfig:
+    """Policy sampling, scene selection, and retry budgets for RoboCasa evaluation."""
+
     task_name: str
     seed: int
     num_trials_per_task: int
@@ -164,17 +131,9 @@ class RethinkEvalConfig:
     controller_configs_path: Path = CONTROLLER_CONFIGS_PATH
     decision_horizon: int = 16
     max_local_retry_queries: int = 3
-    # N most recent pre-grasp chunks to anchor on when an in_distribution
-    # trigger fires (2026-09-10). 1 = the original single-anchor behaviour.
+    # Number of preceding chunks retained as pregrasp branch origins.
     in_dist_pregrasp_chunks: int = 1
-    # Also anchor on the grasp-achieving chunk's OWN t0 (pregrasp_offset=0) --
-    # the pre-C-3 behaviour. 2026-09-10: re-added as an option because the
-    # C-3 "one chunk earlier" fix was tuned on obj_instance_split A, and on
-    # split B (test) it overshoots: measured 0.03/8 branch successes at
-    # offset 1 and 0.00/8 at offsets 2-3, i.e. essentially every in_dist
-    # anchor is all-false and useless for M1 (1.1% / 0.4% / 0.0% mixed).
-    # Mixed needs branch success near 50%; offset 0 was 97.7% on the EASIER
-    # split A, so on split B it is the candidate for that middle ground.
+    # Include the grasp-achieving chunk's own starting state (offset zero).
     in_dist_include_grasp_chunk: bool = False
     recursive_retry_from_retry_query: bool = False
     alternate_seed_offset: int = 1_000_000
@@ -183,6 +142,8 @@ class RethinkEvalConfig:
 
 @dataclass(frozen=True)
 class VerifierResult:
+    """Keep the verifier decision and latency with the request ID of its policy query."""
+
     request_id: str
     verdict: str
     score: float | None
@@ -194,6 +155,8 @@ class VerifierResult:
 
 @dataclass
 class PendingExpectation:
+    """Track motion and contact evidence from a query until its local outcome can be evaluated."""
+
     policy_request_id: str
     query_index: int
     origin_timestep: int
@@ -218,11 +181,14 @@ class PendingExpectation:
 
     @property
     def due_timestep(self) -> int:
+        """Return the episode step at which the 16-action check becomes due."""
         return self.origin_timestep + 16
 
 
 @dataclass
 class RethinkEpisodeResult:
+    """Episode outcome and counters for committed actions, retries, and simulated branch steps."""
+
     episode_index: int
     task_description: str
     success: bool
@@ -250,6 +216,8 @@ class RethinkEpisodeResult:
 
 @dataclass
 class RethinkEpisodeArtifacts:
+    """Bundle the episode counters with all three camera streams for video export."""
+
     result: RethinkEpisodeResult
     primary_images: list[np.ndarray]
     secondary_images: list[np.ndarray]
@@ -267,14 +235,18 @@ def _validate_http_url(value: str, name: str) -> str:
     return value
 
 
-def official_layout_style_pair(cfg: RethinkEvalConfig, episode_idx: int) -> tuple[int, int]:
+def official_layout_style_pair(
+    cfg: RethinkEvalConfig, episode_idx: int
+) -> tuple[int, int]:
     """Return the exact scene pair selected by the official baseline evaluator."""
     if cfg.layout_and_style_ids == "TRAIN_NONTEST":
         import robocasa  # noqa: F401 - register RoboCasa environments first
         from robosuite.environments.base import REGISTERED_ENVS
 
         env_class = REGISTERED_ENVS[cfg.task_name]
-        all_pairs = training_layout_style_pairs(getattr(env_class, "EXCLUDE_LAYOUTS", ()))
+        all_pairs = training_layout_style_pairs(
+            getattr(env_class, "EXCLUDE_LAYOUTS", ())
+        )
         pair = all_pairs[(cfg.seed + episode_idx) % len(all_pairs)]
         return int(pair[0]), int(pair[1])
     all_pairs = ast.literal_eval(cfg.layout_and_style_ids)
@@ -284,7 +256,9 @@ def official_layout_style_pair(cfg: RethinkEvalConfig, episode_idx: int) -> tupl
     if (
         not isinstance(pair, (tuple, list))
         or len(pair) != 2
-        or not all(isinstance(value, int) and not isinstance(value, bool) for value in pair)
+        or not all(
+            isinstance(value, int) and not isinstance(value, bool) for value in pair
+        )
     ):
         raise ValueError("layout_and_style_ids contains an invalid pair")
     return int(pair[0]), int(pair[1])
@@ -349,6 +323,7 @@ def _maximum_queries_per_episode(cfg: RethinkEvalConfig) -> int:
 
 
 def validate_config(cfg: RethinkEvalConfig) -> None:
+    """Check sampling, retry, and scene settings before starting the simulation."""
     if cfg.task_name not in TASK_MAX_STEPS:
         raise ValueError(f"unsupported official RoboCasa task: {cfg.task_name!r}")
     if cfg.seed < 0:
@@ -370,7 +345,9 @@ def validate_config(cfg: RethinkEvalConfig) -> None:
     if cfg.max_local_retry_queries < 0:
         raise ValueError("max_local_retry_queries must be non-negative")
     if cfg.max_local_retry_queries < 1:
-        raise ValueError("counterfactual branch collection requires at least one branch per anchor")
+        raise ValueError(
+            "counterfactual branch collection requires at least one branch per anchor"
+        )
     if not 1 <= cfg.in_dist_pregrasp_chunks <= 8:
         raise ValueError("in_dist_pregrasp_chunks must be between 1 and 8")
     if cfg.recursive_retry_from_retry_query:
@@ -380,7 +357,9 @@ def validate_config(cfg: RethinkEvalConfig) -> None:
 
     max_queries = _maximum_queries_per_episode(cfg)
     if cfg.alternate_seed_offset <= cfg.num_queries_best_of_n:
-        raise ValueError("alternate_seed_offset must not overlap normal candidate seeds")
+        raise ValueError(
+            "alternate_seed_offset must not overlap normal candidate seeds"
+        )
     if cfg.alternate_episode_stride <= max_queries + cfg.num_queries_best_of_n:
         raise ValueError(
             "alternate_episode_stride is too small to keep episode seed schedules disjoint"
@@ -426,25 +405,7 @@ def _validate_rgb_image(image: Any, name: str) -> np.ndarray:
 
 
 def _image_sha256(image: np.ndarray) -> str:
-    array = np.ascontiguousarray(image)
-    digest = hashlib.sha256()
-    digest.update(str(array.dtype).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(json.dumps(array.shape).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(array.tobytes())
-    return digest.hexdigest()
-
-
-def _array_sha256(array: np.ndarray) -> str:
-    value = np.ascontiguousarray(array)
-    digest = hashlib.sha256()
-    digest.update(str(value.dtype).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(json.dumps(value.shape).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(value.tobytes())
-    return digest.hexdigest()
+    return _array_sha256(image)
 
 
 def _privileged_snapshot(
@@ -466,9 +427,13 @@ def _privileged_snapshot(
         geom_name = f"{getattr(fixture, 'naming_prefix', '')}{button}"
         try:
             geom_id = env.sim.model.geom_name2id(geom_name)
-            control_position = np.asarray(env.sim.data.geom_xpos[geom_id], dtype=np.float64)
+            control_position = np.asarray(
+                env.sim.data.geom_xpos[geom_id], dtype=np.float64
+            )
             control_distance = float(np.linalg.norm(control_position - eef_position))
-            control_contact = bool(env.check_contact(env.robots[0].gripper["right"], geom_name))
+            control_contact = bool(
+                env.check_contact(env.robots[0].gripper["right"], geom_name)
+            )
         except (AttributeError, KeyError, TypeError, ValueError):
             control_distance = None
             control_contact = False
@@ -494,14 +459,7 @@ def is_in_distribution_trigger(
     grasped_before: bool,
     grasped_now: bool,
 ) -> bool:
-    """Pure trigger condition for a T17 in_distribution anchor (2026-09-03):
-    fire once per episode, on the first
-    chunk whose own execution newly achieves the grasp -- not grasped
-    entering the chunk (``t0["target_grasped"]``), grasped by its end
-    (``t_end["target_grasped"]``). Factored out as a pure function so it is
-    unit-testable without a real RoboCasa env (see
-    the recovery branching contract tests).
-    """
+    """Trigger once per episode when a chunk first changes the target to grasped."""
     return (
         anchor_kind in ("in_distribution", "both")
         and not in_dist_anchor_done
@@ -514,7 +472,9 @@ def should_create_recovery_anchor(
     *, anchor_kind: str, eligible_failure: bool, in_distribution_trigger: bool
 ) -> bool:
     """Pure anchor-creation gate combining both anchor kinds' triggers."""
-    return (anchor_kind in ("post_failure", "both") and eligible_failure) or in_distribution_trigger
+    return (
+        anchor_kind in ("post_failure", "both") and eligible_failure
+    ) or in_distribution_trigger
 
 
 def _attempt_evidence(expectation: PendingExpectation) -> dict[str, Any]:
@@ -568,7 +528,9 @@ def _camera_arrays(
         ):
             output_key = f"actual_t{offset}_{camera}"
             if input_key not in actual:
-                raise RuntimeError(f"actual t{offset} observation is missing {input_key!r}")
+                raise RuntimeError(
+                    f"actual t{offset} observation is missing {input_key!r}"
+                )
             arrays[output_key] = _validate_rgb_image(actual[input_key], output_key)
     return arrays
 
@@ -601,6 +563,7 @@ class VisualVerifierClient:
         actual_t8: Mapping[str, np.ndarray],
         actual_t16: Mapping[str, np.ndarray],
     ) -> VerifierResult:
+        """Send the predicted and observed camera views and validate the returned verdict."""
         if not request_id or len(request_id) > 128:
             raise ValueError("verifier request_id must contain 1-128 characters")
         if not task_description or len(task_description) > 512:
@@ -650,7 +613,9 @@ class VisualVerifierClient:
         score_value = response_document.get("score")
         score: float | None = None
         if score_value is not None:
-            if isinstance(score_value, bool) or not isinstance(score_value, (int, float)):
+            if isinstance(score_value, bool) or not isinstance(
+                score_value, (int, float)
+            ):
                 raise RuntimeError("verifier score must be numeric or null")
             score = float(score_value)
             if not math.isfinite(score):
@@ -661,20 +626,29 @@ class VisualVerifierClient:
         if raw_top1_label not in VERDICTS:
             raise RuntimeError("verifier raw_top1_label is invalid")
         threshold_value = response_document.get("local_retry_threshold")
-        if isinstance(threshold_value, bool) or not isinstance(threshold_value, (int, float)):
+        if isinstance(threshold_value, bool) or not isinstance(
+            threshold_value, (int, float)
+        ):
             raise RuntimeError("verifier local_retry_threshold must be numeric")
         threshold = float(threshold_value)
         if not math.isfinite(threshold) or not 0.0 <= threshold <= 1.0:
             raise RuntimeError("verifier local_retry_threshold must be in [0, 1]")
         probability_document = response_document.get("probabilities")
-        if not isinstance(probability_document, Mapping) or set(probability_document) != VERDICTS:
+        if (
+            not isinstance(probability_document, Mapping)
+            or set(probability_document) != VERDICTS
+        ):
             raise RuntimeError("verifier probabilities have invalid labels")
-        probabilities = {str(label): float(value) for label, value in probability_document.items()}
+        probabilities = {
+            str(label): float(value) for label, value in probability_document.items()
+        }
         if any(
             not math.isfinite(value) or value < 0.0 for value in probabilities.values()
         ) or not math.isclose(sum(probabilities.values()), 1.0, abs_tol=1e-6):
             raise RuntimeError("verifier probabilities are invalid")
-        if score is None or not math.isclose(score, probabilities["local_retry"], abs_tol=1e-6):
+        if score is None or not math.isclose(
+            score, probabilities["local_retry"], abs_tol=1e-6
+        ):
             raise RuntimeError("verifier score must equal p(local_retry)")
         return VerifierResult(
             request_id=request_id,
@@ -719,8 +693,12 @@ class VisualVerifierClient:
             except urllib.error.HTTPError as exc:
                 last_error = exc
                 if exc.code not in {429, 502, 503, 504} or attempt >= self.retries:
-                    body = exc.read(MAX_VERIFIER_RESPONSE_BYTES).decode("utf-8", errors="replace")
-                    raise RuntimeError(f"verifier returned HTTP {exc.code}: {body}") from exc
+                    body = exc.read(MAX_VERIFIER_RESPONSE_BYTES).decode(
+                        "utf-8", errors="replace"
+                    )
+                    raise RuntimeError(
+                        f"verifier returned HTTP {exc.code}: {body}"
+                    ) from exc
             except (urllib.error.URLError, TimeoutError) as exc:
                 last_error = exc
                 if attempt >= self.retries:
@@ -742,7 +720,8 @@ def _write_event(stream: TextIO, event: Mapping[str, Any]) -> None:
 
 def _observation_hashes(observation: Mapping[str, np.ndarray]) -> dict[str, str]:
     return {
-        key: _image_sha256(_validate_rgb_image(observation[key], key)) for key in CAMERA_IMAGE_KEYS
+        key: _image_sha256(_validate_rgb_image(observation[key], key))
+        for key in CAMERA_IMAGE_KEYS
     }
 
 
@@ -761,6 +740,139 @@ def _verifier_request_id(policy_request_id: str, actual_timestep: int) -> str:
     return f"rethink-{digest}-t{actual_timestep:04d}"
 
 
+def _stabilize_environment(env):
+    """Apply ten zero actions and return the final observation used to start the episode."""
+    obs = None
+    for _ in range(10):
+        obs, _, _, _ = env.step(np.zeros(env.action_spec[0].shape))
+    if obs is None:
+        raise RuntimeError("RoboCasa stabilization produced no observation")
+    return obs
+
+
+def _simulator_hash(env) -> str:
+    state = np.asarray(env.sim.get_state().flatten(), dtype=np.float64)
+    return _array_sha256(state)
+
+
+def _update_tracker(
+    tracker: PendingExpectation,
+    privileged: Mapping[str, Any],
+    relative_step: int,
+) -> None:
+    """Accumulate chunk extrema and capture the privileged state at its eighth step."""
+    distance = privileged.get("target_object_eef_distance")
+    if isinstance(distance, (int, float)) and not isinstance(distance, bool):
+        tracker.min_target_object_eef_distance = (
+            float(distance)
+            if tracker.min_target_object_eef_distance is None
+            else min(tracker.min_target_object_eef_distance, float(distance))
+        )
+    aperture = float(privileged["gripper_aperture"])
+    tracker.min_gripper_aperture = min(tracker.min_gripper_aperture, aperture)
+    tracker.max_gripper_aperture = max(tracker.max_gripper_aperture, aperture)
+    control_distance = privileged.get("control_eef_distance")
+    if isinstance(control_distance, (int, float)) and not isinstance(
+        control_distance, bool
+    ):
+        tracker.min_control_eef_distance = (
+            float(control_distance)
+            if tracker.min_control_eef_distance is None
+            else min(tracker.min_control_eef_distance, float(control_distance))
+        )
+    tracker.control_contact_seen = (
+        tracker.control_contact_seen or privileged.get("control_contact") is True
+    )
+    eef = np.asarray(privileged["eef_position"], dtype=np.float64)
+    tracker.max_eef_displacement = max(
+        tracker.max_eef_displacement,
+        float(np.linalg.norm(eef - np.asarray(tracker.eef_position_t0))),
+    )
+    if relative_step == 8:
+        tracker.task_state_t8 = dict(privileged)
+
+
+def _execute_recovery_steps(
+    env: Any,
+    cfg: RethinkEvalConfig,
+    actions: np.ndarray,
+    start_observation: Mapping[str, np.ndarray],
+    t0: Mapping[str, Any],
+    *,
+    origin_timestep: int,
+    stop_on_success: bool,
+) -> dict[str, Any]:
+    """Execute the branch and record motion evidence, success, and the terminal state hash.
+
+    The caller restores the simulator before each branch. When stop_on_success is
+    false, the branch records success and continues through the full action sequence.
+    """
+    distance = t0.get("target_object_eef_distance")
+    tracker = PendingExpectation(
+        policy_request_id="",
+        query_index=0,
+        origin_timestep=origin_timestep,
+        policy_seed=0,
+        selected_seed=0,
+        execution_horizon=len(actions),
+        mode="recovery_branch",
+        anchor_id=None,
+        retry_ordinal=None,
+        task_state_t0=dict(t0),
+        task_state_t8=None,
+        planned_action_sha256="",
+        planned_first16_sha256="",
+        min_target_object_eef_distance=(
+            float(distance)
+            if isinstance(distance, (int, float)) and not isinstance(distance, bool)
+            else None
+        ),
+        min_control_eef_distance=(
+            float(t0["control_eef_distance"])
+            if isinstance(t0.get("control_eef_distance"), (int, float))
+            and not isinstance(t0.get("control_eef_distance"), bool)
+            else None
+        ),
+        control_contact_seen=t0.get("control_contact") is True,
+        eef_position_t0=list(t0["eef_position"]),
+        max_eef_displacement=0.0,
+        min_gripper_aperture=float(t0["gripper_aperture"]),
+        max_gripper_aperture=float(t0["gripper_aperture"]),
+        executed_actions=[],
+    )
+    prepared = _copy_observation(start_observation)
+    raw_observation: Mapping[str, Any] | None = None
+    privileged = dict(t0)
+    task_succeeded = False
+    for index in range(len(actions)):
+        policy_action = np.asarray(actions[index], dtype=np.float64)
+        tracker.executed_actions.append(np.array(policy_action, copy=True))
+        raw_observation, _, _, _ = env.step(
+            to_environment_action(policy_action, int(env.action_dim))
+        )
+        prepared = prepare_observation(raw_observation, cfg.flip_images)
+        privileged = _privileged_snapshot(env, cfg.task_name, prepared)
+        _update_tracker(tracker, privileged, index + 1)
+        if env._check_success():
+            task_succeeded = True
+            if stop_on_success:
+                break
+    if raw_observation is None:
+        raise RuntimeError("plan execution produced no observation")
+    executed = np.asarray(tracker.executed_actions, dtype=np.float64)
+    return {
+        "raw_observation": raw_observation,
+        "prepared_observation": prepared,
+        "t8": tracker.task_state_t8,
+        "t_end": privileged,
+        "evidence": _attempt_evidence(tracker),
+        "steps": len(tracker.executed_actions),
+        "task_success": task_succeeded,
+        "executed_hash": _array_sha256(executed),
+        "terminal_state_hash": _simulator_hash(env),
+    }
+
+
 def run_episode(
     cfg: RethinkEvalConfig,
     env: Any,
@@ -771,12 +883,7 @@ def run_episode(
     log_file: TextIO,
 ) -> RethinkEpisodeArtifacts:
     """Run one episode with privileged decisions isolated from policy inputs."""
-    obs = None
-    for _ in range(10):
-        dummy_action = np.zeros(env.action_spec[0].shape)
-        obs, _, _, _ = env.step(dummy_action)
-    if obs is None:
-        raise RuntimeError("RoboCasa stabilization produced no observation")
+    obs = _stabilize_environment(env)
 
     action_queue: deque[np.ndarray] = deque()
     pending: list[PendingExpectation] = []
@@ -811,11 +918,17 @@ def run_episode(
                 expectation.min_target_object_eef_distance = (
                     float(distance)
                     if expectation.min_target_object_eef_distance is None
-                    else min(expectation.min_target_object_eef_distance, float(distance))
+                    else min(
+                        expectation.min_target_object_eef_distance, float(distance)
+                    )
                 )
             aperture = float(snapshot["gripper_aperture"])
-            expectation.min_gripper_aperture = min(expectation.min_gripper_aperture, aperture)
-            expectation.max_gripper_aperture = max(expectation.max_gripper_aperture, aperture)
+            expectation.min_gripper_aperture = min(
+                expectation.min_gripper_aperture, aperture
+            )
+            expectation.max_gripper_aperture = max(
+                expectation.max_gripper_aperture, aperture
+            )
             control_distance = snapshot.get("control_eef_distance")
             if isinstance(control_distance, (int, float)) and not isinstance(
                 control_distance, bool
@@ -823,17 +936,21 @@ def run_episode(
                 expectation.min_control_eef_distance = (
                     float(control_distance)
                     if expectation.min_control_eef_distance is None
-                    else min(expectation.min_control_eef_distance, float(control_distance))
+                    else min(
+                        expectation.min_control_eef_distance, float(control_distance)
+                    )
                 )
             expectation.control_contact_seen = (
-                expectation.control_contact_seen or snapshot.get("control_contact") is True
+                expectation.control_contact_seen
+                or snapshot.get("control_contact") is True
             )
             eef_position = np.asarray(snapshot["eef_position"], dtype=np.float64)
             expectation.max_eef_displacement = max(
                 expectation.max_eef_displacement,
                 float(
                     np.linalg.norm(
-                        eef_position - np.asarray(expectation.eef_position_t0, dtype=np.float64)
+                        eef_position
+                        - np.asarray(expectation.eef_position_t0, dtype=np.float64)
                     )
                 ),
             )
@@ -844,7 +961,9 @@ def run_episode(
 
         overdue = [item for item in pending if item.due_timestep < timestep]
         if overdue:
-            raise RuntimeError("a pending Oracle planning state missed its exact t16 decision")
+            raise RuntimeError(
+                "a pending Oracle planning state missed its exact t16 decision"
+            )
         due = [item for item in pending if item.due_timestep == timestep]
         for expectation in due:
             if expectation.task_state_t8 is None:
@@ -860,7 +979,10 @@ def run_episode(
                     task_description=task_description,
                 )
             else:
-                if active_anchor is None or expectation.anchor_id != active_anchor["id"]:
+                if (
+                    active_anchor is None
+                    or expectation.anchor_id != active_anchor["id"]
+                ):
                     raise RuntimeError("retry query lost its Oracle recovery anchor")
                 decision = evaluate_retry_recovery(
                     cfg.task_name,
@@ -874,7 +996,9 @@ def run_episode(
             executed = np.asarray(expectation.executed_actions, dtype=np.float64)
             executed_hash = _array_sha256(executed)
             if executed.shape != (cfg.num_open_loop_steps, 7):
-                raise RuntimeError("Oracle planning state did not execute exactly 16 actions")
+                raise RuntimeError(
+                    "Oracle planning state did not execute exactly 16 actions"
+                )
             _write_event(
                 event_log,
                 {
@@ -905,12 +1029,15 @@ def run_episode(
             )
             pending.remove(expectation)
             episode_retry_budget_available = (
-                cfg.max_local_retry_queries == 0 or retry_queries < cfg.max_local_retry_queries
+                cfg.max_local_retry_queries == 0
+                or retry_queries < cfg.max_local_retry_queries
             )
             trigger = False
             if expectation.mode == "normal" and decision["eligible_failure"]:
                 eligible_failure_anchors += 1
-                anchor_id = f"episode-{episode_idx:04d}/anchor-{eligible_failure_anchors:03d}"
+                anchor_id = (
+                    f"episode-{episode_idx:04d}/anchor-{eligible_failure_anchors:03d}"
+                )
                 if episode_retry_budget_available:
                     active_anchor = {
                         "id": anchor_id,
@@ -991,20 +1118,23 @@ def run_episode(
                 request_id=request_id,
             )
             policy_latency = time.monotonic() - policy_started
-            seeds, actions, values, selected_index, selected_future = _validate_single_response(
-                response,
-                request_id=request_id,
-                base_seed=policy_seed,
-                num_queries=cfg.num_queries_best_of_n,
-                chunk_size=cfg.chunk_size,
-                require_future_images=False,
+            seeds, actions, values, selected_index, selected_future = (
+                _validate_single_response(
+                    response,
+                    request_id=request_id,
+                    base_seed=policy_seed,
+                    num_queries=cfg.num_queries_best_of_n,
+                    chunk_size=cfg.chunk_size,
+                    require_future_images=False,
+                )
             )
             selected_plan = np.asarray(actions[selected_index], dtype=np.float64)
             selected_actions = selected_plan[:execution_horizon]
             plan_hash = _array_sha256(selected_plan)
             first16_hash = _array_sha256(selected_actions)
             action_queue.extend(
-                np.array(selected_actions[index], copy=True) for index in range(execution_horizon)
+                np.array(selected_actions[index], copy=True)
+                for index in range(execution_horizon)
             )
             anchor_id = active_anchor["id"] if is_retry and active_anchor else None
             retry_ordinal = retry_queries + 1 if is_retry else None
@@ -1034,12 +1164,15 @@ def run_episode(
                     planned_first16_sha256=first16_hash,
                     min_target_object_eef_distance=(
                         float(distance)
-                        if isinstance(distance, (int, float)) and not isinstance(distance, bool)
+                        if isinstance(distance, (int, float))
+                        and not isinstance(distance, bool)
                         else None
                     ),
                     min_control_eef_distance=(
                         float(snapshot["control_eef_distance"])
-                        if isinstance(snapshot.get("control_eef_distance"), (int, float))
+                        if isinstance(
+                            snapshot.get("control_eef_distance"), (int, float)
+                        )
                         and not isinstance(snapshot.get("control_eef_distance"), bool)
                         else None
                     ),
@@ -1179,75 +1312,22 @@ def run_episode(
     )
 
 
-def run_episode_snapshot_branching(
-    cfg: RethinkEvalConfig,
-    env: Any,
-    task_description: str,
-    client: InferenceClient,
-    episode_idx: int,
-    event_log: TextIO,
-    log_file: TextIO,
-) -> RethinkEpisodeArtifacts:
-    """Run one committed trajectory with counterfactual snapshot branches."""
-    obs = None
-    for _ in range(10):
-        obs, _, _, _ = env.step(np.zeros(env.action_spec[0].shape))
-    if obs is None:
-        raise RuntimeError("RoboCasa stabilization produced no observation")
+@dataclass
+class _BranchPolicyQueries:
+    """Issue seeded policy requests and account for sibling queries within one episode."""
 
-    primary_images: list[np.ndarray] = []
-    secondary_images: list[np.ndarray] = []
-    wrist_images: list[np.ndarray] = []
-    query_count = oracle_calls = eligible_failure_anchors = 0
-    retry_queries = retry_triggers = 0
-    action_plan_differences = action_plan_collisions = 0
-    branch_state_restores = original_terminal_restores = 0
-    original_terminal_restore_hash_matches = simulated_branch_steps = 0
-    recovery_counts = {1: 0, 2: 0, 3: 0}
-    unrecovered_anchors = censored_oracle_checks = 0
-    committed_timestep = 0
-    success = False
-    forced_observation: dict[str, np.ndarray] | None = None
-    max_steps = TASK_MAX_STEPS[cfg.task_name]
+    config: RethinkEvalConfig
+    client: InferenceClient
+    episode_idx: int
+    task_description: str
+    event_log: TextIO
+    log_file: TextIO
+    count: int = 0
+    branch_queries: int = 0
 
-    def simulator_hash() -> str:
-        state = np.asarray(env.sim.get_state().flatten(), dtype=np.float64)
-        return _array_sha256(state)
-
-    def update_tracker(
-        tracker: PendingExpectation,
-        privileged: Mapping[str, Any],
-        relative_step: int,
-    ) -> None:
-        distance = privileged.get("target_object_eef_distance")
-        if isinstance(distance, (int, float)) and not isinstance(distance, bool):
-            tracker.min_target_object_eef_distance = (
-                float(distance)
-                if tracker.min_target_object_eef_distance is None
-                else min(tracker.min_target_object_eef_distance, float(distance))
-            )
-        aperture = float(privileged["gripper_aperture"])
-        tracker.min_gripper_aperture = min(tracker.min_gripper_aperture, aperture)
-        tracker.max_gripper_aperture = max(tracker.max_gripper_aperture, aperture)
-        control_distance = privileged.get("control_eef_distance")
-        if isinstance(control_distance, (int, float)) and not isinstance(control_distance, bool):
-            tracker.min_control_eef_distance = (
-                float(control_distance)
-                if tracker.min_control_eef_distance is None
-                else min(tracker.min_control_eef_distance, float(control_distance))
-            )
-        tracker.control_contact_seen = (
-            tracker.control_contact_seen or privileged.get("control_contact") is True
-        )
-        eef = np.asarray(privileged["eef_position"], dtype=np.float64)
-        tracker.max_eef_displacement = max(
-            tracker.max_eef_displacement,
-            float(np.linalg.norm(eef - np.asarray(tracker.eef_position_t0))),
-        )
-        if relative_step == 8:
-            tracker.task_state_t8 = dict(privileged)
-
-    def issue_query(
+    def request(
+        self,
+        committed_timestep: int,
         mode: str,
         policy_observation: Mapping[str, np.ndarray],
         *,
@@ -1255,28 +1335,25 @@ def run_episode_snapshot_branching(
         ordinal: int | None = None,
         trigger_request_id: str | None = None,
     ) -> dict[str, Any]:
-        nonlocal query_count, retry_queries, retry_triggers
-        nonlocal action_plan_differences, action_plan_collisions
-        is_branch = mode == "oracle_branch"
+        cfg = self.config
+        is_branch = mode != "normal"
         seed = deterministic_policy_seed(
             cfg,
-            episode_idx=episode_idx,
-            query_index=query_count,
+            episode_idx=self.episode_idx,
+            query_index=self.count,
             retry=is_branch,
         )
-        base_request_id = _request_id(cfg.run_id, episode_idx, committed_timestep)
+        base_request_id = _request_id(cfg.run_id, self.episode_idx, committed_timestep)
         request_id = (
-            f"{base_request_id}-branch-{ordinal:02d}-q{query_count:04d}"
+            f"{base_request_id}-branch-{ordinal:02d}-q{self.count:04d}"
             if is_branch and ordinal is not None
             else base_request_id
         )
-        # Branch queries carry the imagined t32 endpoint and Cosmos value all
-        # the way into anchors.jsonl (that's the entire point of T2); normal
-        # continuation queries don't need them, so skip the extra payload.
+        # Only branch records need imagined endpoints and Cosmos values.
         started = time.monotonic()
-        response = client.infer(
+        response = self.client.infer(
             policy_observation,
-            task_description,
+            self.task_description,
             seed=seed,
             num_queries=1,
             num_denoising_steps_action=cfg.num_denoising_steps_action,
@@ -1284,13 +1361,15 @@ def run_episode_snapshot_branching(
             request_id=request_id,
         )
         latency = time.monotonic() - started
-        seeds, actions, values, selected_index, selected_future = _validate_single_response(
-            response,
-            request_id=request_id,
-            base_seed=seed,
-            num_queries=1,
-            chunk_size=cfg.chunk_size,
-            require_future_images=is_branch,
+        seeds, actions, values, selected_index, selected_future = (
+            _validate_single_response(
+                response,
+                request_id=request_id,
+                base_seed=seed,
+                num_queries=1,
+                chunk_size=cfg.chunk_size,
+                require_future_images=is_branch,
+            )
         )
         cosmos_value = float(values[selected_index])
         plan = np.asarray(actions[selected_index], dtype=np.float64)
@@ -1298,17 +1377,17 @@ def run_episode_snapshot_branching(
         first16 = np.asarray(plan[: cfg.num_open_loop_steps], dtype=np.float64)
         first16_hash = _array_sha256(first16)
         _write_event(
-            event_log,
+            self.event_log,
             {
                 "event": "policy_query",
-                "episode_index": episode_idx,
-                "query_index": query_count,
+                "episode_index": self.episode_idx,
+                "query_index": self.count,
                 "request_id": request_id,
                 "timestep": committed_timestep,
                 "mode": mode,
                 "anchor_id": anchor_id,
                 "branch_ordinal": ordinal,
-                "policy_task_description": task_description,
+                "policy_task_description": self.task_description,
                 "policy_seed": seed,
                 "returned_seeds": [int(value) for value in seeds],
                 "selected_index": selected_index,
@@ -1325,15 +1404,14 @@ def run_episode_snapshot_branching(
                 "action_dtype": str(actions.dtype),
             },
         )
-        query_count += 1
+        self.count += 1
         if is_branch:
-            retry_queries += 1
-            retry_triggers += 1
-        log_file.write(
+            self.branch_queries += 1
+        self.log_file.write(
             f"t={committed_timestep}: mode={mode} seed={seed} "
             f"selected={int(seeds[selected_index])}\n"
         )
-        log_file.flush()
+        self.log_file.flush()
         return {
             "request_id": request_id,
             "seed": seed,
@@ -1346,6 +1424,36 @@ def run_episode_snapshot_branching(
             # {} for non-branch queries (return_future_images was False).
             "imagined": dict(selected_future),
         }
+
+
+def run_episode_snapshot_branching(
+    cfg: RethinkEvalConfig,
+    env: Any,
+    task_description: str,
+    client: InferenceClient,
+    episode_idx: int,
+    event_log: TextIO,
+    log_file: TextIO,
+) -> RethinkEpisodeArtifacts:
+    """Run one committed trajectory with counterfactual snapshot branches."""
+    obs = _stabilize_environment(env)
+
+    primary_images: list[np.ndarray] = []
+    secondary_images: list[np.ndarray] = []
+    wrist_images: list[np.ndarray] = []
+    queries = _BranchPolicyQueries(
+        cfg, client, episode_idx, task_description, event_log, log_file
+    )
+    oracle_calls = eligible_failure_anchors = 0
+    action_plan_differences = action_plan_collisions = 0
+    branch_state_restores = original_terminal_restores = 0
+    original_terminal_restore_hash_matches = simulated_branch_steps = 0
+    recovery_counts = {1: 0, 2: 0, 3: 0}
+    unrecovered_anchors = censored_oracle_checks = 0
+    committed_timestep = 0
+    success = False
+    forced_observation: dict[str, np.ndarray] | None = None
+    max_steps = TASK_MAX_STEPS[cfg.task_name]
 
     def execute_plan(
         query: Mapping[str, Any],
@@ -1405,7 +1513,7 @@ def run_episode_snapshot_branching(
             )
             prepared = prepare_observation(raw_observation, cfg.flip_images)
             privileged = _privileged_snapshot(env, cfg.task_name, prepared)
-            update_tracker(tracker, privileged, index + 1)
+            _update_tracker(tracker, privileged, index + 1)
             if env._check_success():
                 task_succeeded = True
                 break
@@ -1421,7 +1529,7 @@ def run_episode_snapshot_branching(
             "steps": len(tracker.executed_actions),
             "task_success": task_succeeded,
             "executed_hash": _array_sha256(executed),
-            "terminal_state_hash": simulator_hash(),
+            "terminal_state_hash": _simulator_hash(env),
             "primary": local_primary,
             "secondary": local_secondary,
             "wrist": local_wrist,
@@ -1437,7 +1545,9 @@ def run_episode_snapshot_branching(
         t0 = _privileged_snapshot(env, cfg.task_name, observation)
         anchor_snapshot: SimulatorSnapshot = _capture_simulator_snapshot(env)
         frozen_observation = _copy_observation(observation)
-        original_query = issue_query("normal", frozen_observation)
+        original_query = queries.request(
+            committed_timestep, "normal", frozen_observation
+        )
         remaining = max_steps - committed_timestep
         action_limit = min(cfg.num_open_loop_steps, remaining)
         original = execute_plan(original_query, frozen_observation, t0, action_limit)
@@ -1537,7 +1647,8 @@ def run_episode_snapshot_branching(
                     "checks": checks,
                 },
             )
-            branch_query = issue_query(
+            branch_query = queries.request(
+                committed_timestep,
                 "oracle_branch",
                 branch_observation,
                 anchor_id=anchor_id,
@@ -1645,7 +1756,7 @@ def run_episode_snapshot_branching(
         )
         branch_state_restores += 1
         original_terminal_restores += 1
-        restored_hash = simulator_hash()
+        restored_hash = _simulator_hash(env)
         restore_matches = restored_hash == original["terminal_state_hash"]
         original_terminal_restore_hash_matches += int(restore_matches)
         _write_event(
@@ -1679,15 +1790,15 @@ def run_episode_snapshot_branching(
             "episode_index": episode_idx,
             "success": success,
             "episode_length": committed_timestep,
-            "query_count": query_count,
+            "query_count": queries.count,
             "oracle_calls": oracle_calls,
             "eligible_failure_anchors": eligible_failure_anchors,
             "recovery_round_1": recovery_counts[1],
             "recovery_round_2": recovery_counts[2],
             "recovery_round_3": recovery_counts[3],
             "unrecovered_anchors": unrecovered_anchors,
-            "retry_triggers": retry_triggers,
-            "retry_queries": retry_queries,
+            "retry_triggers": queries.branch_queries,
+            "retry_queries": queries.branch_queries,
             "censored_oracle_checks": censored_oracle_checks,
             "branch_state_restores": branch_state_restores,
             "original_terminal_restores": original_terminal_restores,
@@ -1702,15 +1813,15 @@ def run_episode_snapshot_branching(
             success=success,
             episode_length=committed_timestep,
             environment_seed=cfg.seed * episode_idx * 256,
-            query_count=query_count,
+            query_count=queries.count,
             oracle_calls=oracle_calls,
             eligible_failure_anchors=eligible_failure_anchors,
             recovery_round_1=recovery_counts[1],
             recovery_round_2=recovery_counts[2],
             recovery_round_3=recovery_counts[3],
             unrecovered_anchors=unrecovered_anchors,
-            retry_queries=retry_queries,
-            retry_triggers=retry_triggers,
+            retry_queries=queries.branch_queries,
+            retry_triggers=queries.branch_queries,
             action_plan_differences=action_plan_differences,
             action_plan_collisions=action_plan_collisions,
             censored_oracle_checks=censored_oracle_checks,
@@ -1732,6 +1843,50 @@ def _anchor_dir_name(anchor_id: str) -> str:
     return anchor_id.replace("/", "__")
 
 
+def _pregrasp_sources(
+    cfg: RethinkEvalConfig,
+    current: dict[str, Any],
+    history: list[dict[str, Any]],
+    post_failure_timesteps: set[int],
+) -> list[tuple[dict[str, Any], str, int]]:
+    """Select pregrasp snapshots newest first, skipping previous failure anchors.
+
+    Offset zero denotes the grasp-achieving chunk and is included only on request.
+    """
+    sources = []
+    if (
+        cfg.in_dist_include_grasp_chunk
+        and current["origin_timestep"] not in post_failure_timesteps
+    ):
+        sources.append((current, "in_distribution", 0))
+    count = min(len(history), int(cfg.in_dist_pregrasp_chunks))
+    for offset in range(1, count + 1):
+        candidate = history[-offset]
+        if candidate["origin_timestep"] not in post_failure_timesteps:
+            sources.append((candidate, "in_distribution", offset))
+    return sources
+
+
+def _branch_observation_arrays(branch_id, query, actual_t16, actual_t32):
+    prefix = f"b{branch_id}"
+    arrays = {f"{prefix}_plan32": query["plan"]}
+    for camera, key in (
+        ("primary", "future_image"),
+        ("secondary", "future_image2"),
+        ("wrist", "future_wrist_image"),
+    ):
+        arrays[f"{prefix}_imagined_{camera}_t32"] = query["imagined"][key]
+    for timestep, observation in ((16, actual_t16), (32, actual_t32)):
+        for camera in ("primary", "secondary", "wrist"):
+            arrays[f"{prefix}_actual_{camera}_t{timestep}"] = np.asarray(
+                observation[f"{camera}_image"]
+            )
+        arrays[f"{prefix}_actual_proprio_t{timestep}"] = np.asarray(
+            observation["proprio"], dtype=np.float64
+        )
+    return arrays
+
+
 def run_recovery_branches(
     cfg: RethinkEvalConfig,
     env: Any,
@@ -1746,270 +1901,39 @@ def run_recovery_branches(
     snapshots_dir: Path,
     anchor_kind: str = "post_failure",
 ) -> RethinkEpisodeArtifacts:
-    """Committed trajectory identical to the normal (unbranched) baseline;
-    every Oracle-eligible local failure additionally spawns
-    ``cfg.max_local_retry_queries`` sibling counterfactual branches that are
-    each executed in FULL (t0->t16->t32, all recorded, none early-stopped),
-    then always discarded -- the committed trajectory never adopts a branch.
-    This is the collector for T2; see the module docstring for what changed
-    relative to the evaluation runner it was copied from.
+    """Collect sibling trajectories at selected snapshots, then resume the main episode.
+
+    Each sibling executes both halves of its 32-step plan. The collector writes
+    the branch observations, labels, and simulator snapshots before restoring
+    the original trajectory. Episode length counts only committed steps.
     """
     from robouse_rsi.integrations.benchmarks.state.robocasa import dump_snapshot
 
-    K = cfg.max_local_retry_queries
+    branch_count = cfg.max_local_retry_queries
 
-    obs = None
-    for _ in range(10):
-        obs, _, _, _ = env.step(np.zeros(env.action_spec[0].shape))
-    if obs is None:
-        raise RuntimeError("RoboCasa stabilization produced no observation")
+    obs = _stabilize_environment(env)
 
-    query_count = oracle_calls = eligible_failure_anchors = 0
-    retry_queries = retry_triggers = 0
+    queries = _BranchPolicyQueries(
+        cfg, client, episode_idx, task_description, event_log, log_file
+    )
+    oracle_calls = eligible_failure_anchors = 0
     action_plan_differences = action_plan_collisions = 0
     branch_state_restores = original_terminal_restores = 0
     original_terminal_restore_hash_matches = simulated_branch_steps = 0
-    recovery_counts = dict.fromkeys(range(1, K + 1), 0)
+    recovery_counts = dict.fromkeys(range(1, branch_count + 1), 0)
     unrecovered_anchors = censored_oracle_checks = 0
     committed_timestep = 0
     success = False
     forced_observation: dict[str, np.ndarray] | None = None
-    # T17 (in_distribution anchors, 2026-09-03): at most one per
-    # episode, fired the first time a chunk's own execution newly
-    # achieves target_grasped (false at chunk start, true at chunk
-    # end) -- an "in-distribution" anchor, unlike post_failure's
-    # local-failure trigger.
+    # Only the first newly achieved grasp can trigger in-distribution branches.
     in_dist_anchor_done = False
-    # C-3 escalation fix (2026-09-03, user-authorized "move the trigger one
-    # chunk earlier"): round 1's real data showed anchoring at the START of
-    # the chunk that achieves the grasp (the ORIGINAL, still-correct
-    # semantics of in_dist_anchor_done's trigger) selects for pre-grasp
-    # states the SAME checkpoint already found "easy" (97.7% branch
-    # success, mixed_rate=3.7%, both far outside the >=25% target). Instead
-    # of branching from the current chunk's own state, branch from the
-    # PRIOR chunk's state -- a genuinely earlier, less-decided moment,
-    # since the policy has not yet even begun the chunk that turned out to
-    # succeed. `recent_chunk_states` holds the last N preceding iterations'
-    # own (t0, anchor_snapshot, frozen_observation, committed_timestep)
-    # bundles; it is short (or empty) only near the start of an episode, in
-    # which case the missing offsets are simply skipped -- see
-    # is_in_distribution_trigger()'s own contract: this can only happen
-    # once per episode anyway, since grasped_before becomes True from the
-    # next chunk onward regardless.
-    # 2026-09-10: a rolling buffer of the last `cfg.in_dist_pregrasp_chunks`
-    # chunk states (was a single `prior_chunk_state`), so an in_distribution
-    # trigger can branch from the last N pre-grasp chunks instead of only the
-    # immediately preceding one. N=1 reproduces the old behaviour exactly.
+    # Keep pre-grasp snapshots so sibling branches can start before the successful chunk.
     recent_chunk_states: list[dict[str, Any]] = []
     # t0 timesteps already collected as post_failure anchors in this episode;
     # such a state is skipped as an in_distribution source (see the overlap
     # rule where branch_sources is built).
     post_failure_origin_timesteps: set[int] = set()
     max_steps = TASK_MAX_STEPS[cfg.task_name]
-
-    def simulator_hash() -> str:
-        state = np.asarray(env.sim.get_state().flatten(), dtype=np.float64)
-        return _array_sha256(state)
-
-    def update_tracker(
-        tracker: PendingExpectation, privileged: Mapping[str, Any], relative_step: int
-    ) -> None:
-        distance = privileged.get("target_object_eef_distance")
-        if isinstance(distance, (int, float)) and not isinstance(distance, bool):
-            tracker.min_target_object_eef_distance = (
-                float(distance)
-                if tracker.min_target_object_eef_distance is None
-                else min(tracker.min_target_object_eef_distance, float(distance))
-            )
-        aperture = float(privileged["gripper_aperture"])
-        tracker.min_gripper_aperture = min(tracker.min_gripper_aperture, aperture)
-        tracker.max_gripper_aperture = max(tracker.max_gripper_aperture, aperture)
-        control_distance = privileged.get("control_eef_distance")
-        if isinstance(control_distance, (int, float)) and not isinstance(control_distance, bool):
-            tracker.min_control_eef_distance = (
-                float(control_distance)
-                if tracker.min_control_eef_distance is None
-                else min(tracker.min_control_eef_distance, float(control_distance))
-            )
-        tracker.control_contact_seen = (
-            tracker.control_contact_seen or privileged.get("control_contact") is True
-        )
-        eef = np.asarray(privileged["eef_position"], dtype=np.float64)
-        tracker.max_eef_displacement = max(
-            tracker.max_eef_displacement,
-            float(np.linalg.norm(eef - np.asarray(tracker.eef_position_t0))),
-        )
-        if relative_step == 8:
-            tracker.task_state_t8 = dict(privileged)
-
-    def issue_query(
-        mode: str,
-        policy_observation: Mapping[str, np.ndarray],
-        *,
-        anchor_id: str | None = None,
-        ordinal: int | None = None,
-        trigger_request_id: str | None = None,
-    ) -> dict[str, Any]:
-        nonlocal query_count, retry_queries, retry_triggers
-        nonlocal action_plan_differences, action_plan_collisions
-        is_branch = mode == "recovery_branch"
-        seed = deterministic_policy_seed(
-            cfg, episode_idx=episode_idx, query_index=query_count, retry=is_branch
-        )
-        base_request_id = _request_id(cfg.run_id, episode_idx, committed_timestep)
-        request_id = (
-            f"{base_request_id}-branch-{ordinal:02d}-q{query_count:04d}"
-            if is_branch and ordinal is not None
-            else base_request_id
-        )
-        started = time.monotonic()
-        response = client.infer(
-            policy_observation,
-            task_description,
-            seed=seed,
-            num_queries=1,
-            num_denoising_steps_action=cfg.num_denoising_steps_action,
-            return_future_images=is_branch,
-            request_id=request_id,
-        )
-        latency = time.monotonic() - started
-        seeds, actions, values, selected_index, selected_future = _validate_single_response(
-            response,
-            request_id=request_id,
-            base_seed=seed,
-            num_queries=1,
-            chunk_size=cfg.chunk_size,
-            require_future_images=is_branch,
-        )
-        cosmos_value = float(values[selected_index])
-        plan = np.asarray(actions[selected_index], dtype=np.float64)
-        plan_hash = _array_sha256(plan)
-        first16 = np.asarray(plan[: cfg.num_open_loop_steps], dtype=np.float64)
-        first16_hash = _array_sha256(first16)
-        _write_event(
-            event_log,
-            {
-                "event": "policy_query",
-                "episode_index": episode_idx,
-                "query_index": query_count,
-                "request_id": request_id,
-                "timestep": committed_timestep,
-                "mode": mode,
-                "anchor_id": anchor_id,
-                "branch_ordinal": ordinal,
-                "policy_task_description": task_description,
-                "policy_seed": seed,
-                "returned_seeds": [int(value) for value in seeds],
-                "selected_index": selected_index,
-                "selected_seed": int(seeds[selected_index]),
-                "execution_horizon": cfg.num_open_loop_steps,
-                "retry_trigger_policy_request_id": trigger_request_id,
-                "policy_latency_seconds": latency,
-                "observation_image_hashes": _observation_hashes(policy_observation),
-                "planned_action_sha256": plan_hash,
-                "planned_first16_sha256": first16_hash,
-                "policy_input_fields": ["observation", "task_description", "seed"],
-                "policy_input_contains_privileged_state": False,
-                "value_selection_used": False,
-                "action_dtype": str(actions.dtype),
-            },
-        )
-        query_count += 1
-        if is_branch:
-            retry_queries += 1
-            retry_triggers += 1
-        log_file.write(
-            f"t={committed_timestep}: mode={mode} seed={seed} "
-            f"selected={int(seeds[selected_index])}\n"
-        )
-        log_file.flush()
-        return {
-            "request_id": request_id,
-            "seed": seed,
-            "selected_seed": int(seeds[selected_index]),
-            "plan": plan,
-            "plan_hash": plan_hash,
-            "first16": first16,
-            "first16_hash": first16_hash,
-            "cosmos_value": cosmos_value,
-            "imagined": dict(selected_future),
-        }
-
-    def execute_steps(
-        actions: np.ndarray,
-        start_observation: Mapping[str, np.ndarray],
-        t0: Mapping[str, Any],
-        *,
-        origin_timestep: int,
-        stop_on_success: bool,
-    ) -> dict[str, Any]:
-        """Execute up to len(actions) environment steps from the current env
-        state (env is NOT reset/restored by this helper -- caller controls
-        that). Returns per-step tracking plus the final observation/state."""
-        distance = t0.get("target_object_eef_distance")
-        tracker = PendingExpectation(
-            policy_request_id="",
-            query_index=0,
-            origin_timestep=origin_timestep,
-            policy_seed=0,
-            selected_seed=0,
-            execution_horizon=len(actions),
-            mode="recovery_branch",
-            anchor_id=None,
-            retry_ordinal=None,
-            task_state_t0=dict(t0),
-            task_state_t8=None,
-            planned_action_sha256="",
-            planned_first16_sha256="",
-            min_target_object_eef_distance=(
-                float(distance)
-                if isinstance(distance, (int, float)) and not isinstance(distance, bool)
-                else None
-            ),
-            min_control_eef_distance=(
-                float(t0["control_eef_distance"])
-                if isinstance(t0.get("control_eef_distance"), (int, float))
-                and not isinstance(t0.get("control_eef_distance"), bool)
-                else None
-            ),
-            control_contact_seen=t0.get("control_contact") is True,
-            eef_position_t0=list(t0["eef_position"]),
-            max_eef_displacement=0.0,
-            min_gripper_aperture=float(t0["gripper_aperture"]),
-            max_gripper_aperture=float(t0["gripper_aperture"]),
-            executed_actions=[],
-        )
-        prepared = _copy_observation(start_observation)
-        raw_observation: Mapping[str, Any] | None = None
-        privileged = dict(t0)
-        task_succeeded = False
-        for index in range(len(actions)):
-            policy_action = np.asarray(actions[index], dtype=np.float64)
-            tracker.executed_actions.append(np.array(policy_action, copy=True))
-            raw_observation, _, _, _ = env.step(
-                to_environment_action(policy_action, int(env.action_dim))
-            )
-            prepared = prepare_observation(raw_observation, cfg.flip_images)
-            privileged = _privileged_snapshot(env, cfg.task_name, prepared)
-            update_tracker(tracker, privileged, index + 1)
-            if env._check_success():
-                task_succeeded = True
-                if stop_on_success:
-                    break
-        if raw_observation is None:
-            raise RuntimeError("plan execution produced no observation")
-        executed = np.asarray(tracker.executed_actions, dtype=np.float64)
-        return {
-            "raw_observation": raw_observation,
-            "prepared_observation": prepared,
-            "t8": tracker.task_state_t8,
-            "t_end": privileged,
-            "evidence": _attempt_evidence(tracker),
-            "steps": len(tracker.executed_actions),
-            "task_success": task_succeeded,
-            "executed_hash": _array_sha256(executed),
-            "terminal_state_hash": simulator_hash(),
-        }
 
     while committed_timestep < max_steps:
         observation = (
@@ -2021,25 +1945,21 @@ def run_recovery_branches(
         t0 = _privileged_snapshot(env, cfg.task_name, observation)
         anchor_snapshot: SimulatorSnapshot = _capture_simulator_snapshot(env)
         frozen_observation = _copy_observation(observation)
-        # T17 fix (2026-09-03): remember this chunk's own pre-execution state
-        # so an in_distribution trigger (detected only after this chunk's
-        # execution completes) can branch from the PRIOR chunk's state --
-        # i.e. the state just before the grasp succeeded -- rather than from
-        # this chunk's own state, which by construction already achieved
-        # target_grasped and is therefore an "easy" pre-grasp state (this was
-        # the root cause of C-3 round 1's 3.7% mixed_rate, far below the 25%
-        # acceptance threshold: branching from the already-successful state
-        # gives the branches almost nothing left to fail at).
+        # Capture the chunk origin before any actions change simulator state.
         this_chunk_state = {
             "t0": t0,
             "anchor_snapshot": anchor_snapshot,
             "frozen_observation": frozen_observation,
             "origin_timestep": committed_timestep,
         }
-        original_query = issue_query("normal", frozen_observation)
+        original_query = queries.request(
+            committed_timestep, "normal", frozen_observation
+        )
         remaining = max_steps - committed_timestep
         action_limit = min(cfg.num_open_loop_steps, remaining)
-        original = execute_steps(
+        original = _execute_recovery_steps(
+            env,
+            cfg,
             original_query["first16"][:action_limit],
             frozen_observation,
             t0,
@@ -2103,44 +2023,20 @@ def run_recovery_branches(
             eligible_failure=decision["eligible_failure"],
             in_distribution_trigger=in_distribution_trigger,
         )
-        if not should_create_anchor or K == 0:
-            committed_timestep += int(original["steps"])
-            obs = original["raw_observation"]
-            recent_chunk_states.append(this_chunk_state)
-            del recent_chunk_states[: -max(1, int(cfg.in_dist_pregrasp_chunks))]
-            continue
-        # 2026-09-10 (anchor_kind="both", --in-dist-pregrasp-chunks): one
-        # chunk can now yield MORE than one anchor. post_failure still yields
-        # exactly one (this chunk's own t0). An in_distribution trigger yields
-        # up to `cfg.in_dist_pregrasp_chunks` anchors -- the t0 of the last N
-        # chunks BEFORE the one that achieved the grasp (offset 1 = the
-        # immediately preceding chunk, which is the original single-anchor
-        # behaviour and stays the default). The chunk that achieved the grasp
-        # is deliberately NOT a source: C-3 round 1 measured 97.7% branch
-        # success from it, i.e. it produces almost no mixed anchors.
-        #
-        # Overlap rule: a t0 already collected as a post_failure anchor in
-        # THIS episode is skipped as an in_distribution source rather than
-        # collected twice or double-tagged. The two pools are meant to
-        # contrast "Oracle flagged a local failure here" against "ordinary
-        # state on the way to a grasp"; a state that is both belongs to the
-        # former, and re-simulating it would also pay for K branches twice.
-        if in_distribution_trigger:
-            in_dist_anchor_done = True
-        branch_sources: list[tuple[dict[str, Any], str, int]] = []  # (state, kind, pregrasp_offset)
-        if in_distribution_trigger and cfg.in_dist_include_grasp_chunk:
-            if this_chunk_state["origin_timestep"] not in post_failure_origin_timesteps:
-                branch_sources.append((this_chunk_state, "in_distribution", 0))
-        if in_distribution_trigger:
-            for offset in range(1, int(cfg.in_dist_pregrasp_chunks) + 1):
-                if offset > len(recent_chunk_states):
-                    break
-                candidate = recent_chunk_states[-offset]
-                if candidate["origin_timestep"] in post_failure_origin_timesteps:
-                    continue
-                branch_sources.append((candidate, "in_distribution", offset))
-        if decision["eligible_failure"] and anchor_kind in ("post_failure", "both"):
-            branch_sources.append((this_chunk_state, "post_failure", 0))
+        branch_sources = []
+        if should_create_anchor and branch_count:
+            if in_distribution_trigger:
+                in_dist_anchor_done = True
+                branch_sources.extend(
+                    _pregrasp_sources(
+                        cfg,
+                        this_chunk_state,
+                        recent_chunk_states,
+                        post_failure_origin_timesteps,
+                    )
+                )
+            if decision["eligible_failure"] and anchor_kind in ("post_failure", "both"):
+                branch_sources.append((this_chunk_state, "post_failure", 0))
         if not branch_sources:
             committed_timestep += int(original["steps"])
             obs = original["raw_observation"]
@@ -2159,9 +2055,7 @@ def run_recovery_branches(
                 post_failure_origin_timesteps.add(branch_origin_timestep)
             eligible_failure_anchors += 1
             anchor_id_prefix = "indist-" if source_kind == "in_distribution" else ""
-            anchor_id = (
-                f"episode-{episode_idx:04d}/{anchor_id_prefix}anchor-{eligible_failure_anchors:03d}"
-            )
+            anchor_id = f"episode-{episode_idx:04d}/{anchor_id_prefix}anchor-{eligible_failure_anchors:03d}"
             anchor_dir_name = _anchor_dir_name(anchor_id)
             _write_event(
                 event_log,
@@ -2171,7 +2065,9 @@ def run_recovery_branches(
                     "anchor_id": anchor_id,
                     "committed_timestep": branch_origin_timestep,
                     "snapshot_state_sha256": branch_anchor_snapshot.state_sha256,
-                    "frozen_observation_hashes": _observation_hashes(branch_frozen_observation),
+                    "frozen_observation_hashes": _observation_hashes(
+                        branch_frozen_observation
+                    ),
                     "original_plan_sha256": original_query["plan_hash"],
                     "original_terminal_state_sha256": original["terminal_state_hash"],
                 },
@@ -2182,11 +2078,15 @@ def run_recovery_branches(
             branch_plans: dict[str, np.ndarray] = {}
             anchor_arrays: dict[str, np.ndarray] = {
                 "pre_primary": np.asarray(branch_frozen_observation["primary_image"]),
-                "pre_secondary": np.asarray(branch_frozen_observation["secondary_image"]),
+                "pre_secondary": np.asarray(
+                    branch_frozen_observation["secondary_image"]
+                ),
                 "pre_wrist": np.asarray(branch_frozen_observation["wrist_image"]),
-                "pre_proprio": np.asarray(branch_frozen_observation["proprio"], dtype=np.float64),
+                "pre_proprio": np.asarray(
+                    branch_frozen_observation["proprio"], dtype=np.float64
+                ),
             }
-            for ordinal in range(1, K + 1):
+            for ordinal in range(1, branch_count + 1):
                 restored_raw, branch_observation, checks = _restore_simulator_snapshot(
                     env,
                     branch_anchor_snapshot,
@@ -2206,7 +2106,8 @@ def run_recovery_branches(
                         "checks": checks,
                     },
                 )
-                branch_query = issue_query(
+                branch_query = queries.request(
+                    committed_timestep,
                     "recovery_branch",
                     branch_observation,
                     anchor_id=anchor_id,
@@ -2224,7 +2125,9 @@ def run_recovery_branches(
                 else:
                     action_plan_differences += 1
 
-                branch16 = execute_steps(
+                branch16 = _execute_recovery_steps(
+                    env,
+                    cfg,
                     branch_query["first16"],
                     branch_observation,
                     branch_t0,
@@ -2237,7 +2140,9 @@ def run_recovery_branches(
                 branch_decision: dict[str, Any] | None = None
                 if not local_label:
                     if branch16["t8"] is None:
-                        raise RuntimeError("recovery branch did not capture t8 evidence")
+                        raise RuntimeError(
+                            "recovery branch did not capture t8 evidence"
+                        )
                     branch_decision = evaluate_retry_recovery(
                         cfg.task_name,
                         branch_t0,
@@ -2254,16 +2159,20 @@ def run_recovery_branches(
                 # the "actual_t32 is diagnostic, never paired supervision"
                 # convention already used by recovery/local_recovery_dataset.py).
                 remaining_for_t32 = min(
-                    cfg.num_open_loop_steps, max_steps - branch_origin_timestep - branch16["steps"]
+                    cfg.num_open_loop_steps,
+                    max_steps - branch_origin_timestep - branch16["steps"],
                 )
                 second_half = np.asarray(
                     branch_query["plan"][
-                        cfg.num_open_loop_steps : cfg.num_open_loop_steps + remaining_for_t32
+                        cfg.num_open_loop_steps : cfg.num_open_loop_steps
+                        + remaining_for_t32
                     ],
                     dtype=np.float64,
                 )
                 if remaining_for_t32 > 0:
-                    branch32 = execute_steps(
+                    branch32 = _execute_recovery_steps(
+                        env,
+                        cfg,
                         second_half,
                         branch16["prepared_observation"],
                         branch16["t_end"],
@@ -2272,12 +2181,10 @@ def run_recovery_branches(
                     )
                     t32_label = bool(branch32["task_success"] or local_label)
                     actual_t32 = branch32["prepared_observation"]
-                    actual_proprio_t32 = np.asarray(actual_t32["proprio"], dtype=np.float64)
                 else:
                     # branch already reached the episode horizon at t16.
                     t32_label = local_label
                     actual_t32 = branch16["prepared_observation"]
-                    actual_proprio_t32 = np.asarray(actual_t32["proprio"], dtype=np.float64)
 
                 if local_label:
                     recovery_counts[ordinal] += 1
@@ -2293,39 +2200,14 @@ def run_recovery_branches(
                     "downstream_label": None,
                 }
                 branch_records.append(record)
-                actual_t16 = branch16["prepared_observation"]
-                anchor_arrays[f"b{branch_id}_plan32"] = branch_query["plan"]
-                anchor_arrays[f"b{branch_id}_imagined_primary_t32"] = branch_query["imagined"][
-                    "future_image"
-                ]
-                anchor_arrays[f"b{branch_id}_imagined_secondary_t32"] = branch_query["imagined"][
-                    "future_image2"
-                ]
-                anchor_arrays[f"b{branch_id}_imagined_wrist_t32"] = branch_query["imagined"][
-                    "future_wrist_image"
-                ]
-                anchor_arrays[f"b{branch_id}_actual_primary_t16"] = np.asarray(
-                    actual_t16["primary_image"]
+                anchor_arrays.update(
+                    _branch_observation_arrays(
+                        branch_id,
+                        branch_query,
+                        branch16["prepared_observation"],
+                        actual_t32,
+                    )
                 )
-                anchor_arrays[f"b{branch_id}_actual_secondary_t16"] = np.asarray(
-                    actual_t16["secondary_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_wrist_t16"] = np.asarray(
-                    actual_t16["wrist_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_proprio_t16"] = np.asarray(
-                    actual_t16["proprio"], dtype=np.float64
-                )
-                anchor_arrays[f"b{branch_id}_actual_primary_t32"] = np.asarray(
-                    actual_t32["primary_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_secondary_t32"] = np.asarray(
-                    actual_t32["secondary_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_wrist_t32"] = np.asarray(
-                    actual_t32["wrist_image"]
-                )
-                anchor_arrays[f"b{branch_id}_actual_proprio_t32"] = actual_proprio_t32
                 _write_event(
                     event_log,
                     {
@@ -2343,7 +2225,9 @@ def run_recovery_branches(
             for record in branch_records:
                 own_id = record["branch_id"]
                 record["pairwise_l2_to_others"] = {
-                    other_id: float(np.linalg.norm(branch_plans[own_id] - branch_plans[other_id]))
+                    other_id: float(
+                        np.linalg.norm(branch_plans[own_id] - branch_plans[other_id])
+                    )
                     for other_id in branch_plans
                     if other_id != own_id
                 }
@@ -2389,7 +2273,7 @@ def run_recovery_branches(
             )
             branch_state_restores += 1
             original_terminal_restores += 1
-            restored_hash = simulator_hash()
+            restored_hash = _simulator_hash(env)
             restore_matches = restored_hash == original["terminal_state_hash"]
             original_terminal_restore_hash_matches += int(restore_matches)
             _write_event(
@@ -2422,12 +2306,12 @@ def run_recovery_branches(
             "episode_index": episode_idx,
             "success": success,
             "episode_length": committed_timestep,
-            "query_count": query_count,
+            "query_count": queries.count,
             "oracle_calls": oracle_calls,
             "eligible_failure_anchors": eligible_failure_anchors,
             "unrecovered_anchors": unrecovered_anchors,
-            "retry_triggers": retry_triggers,
-            "retry_queries": retry_queries,
+            "retry_triggers": queries.branch_queries,
+            "retry_queries": queries.branch_queries,
             "censored_oracle_checks": censored_oracle_checks,
             "branch_state_restores": branch_state_restores,
             "original_terminal_restores": original_terminal_restores,
@@ -2442,15 +2326,15 @@ def run_recovery_branches(
             success=success,
             episode_length=committed_timestep,
             environment_seed=cfg.seed * episode_idx * 256,
-            query_count=query_count,
+            query_count=queries.count,
             oracle_calls=oracle_calls,
             eligible_failure_anchors=eligible_failure_anchors,
             recovery_round_1=recovery_counts.get(1, 0),
             recovery_round_2=recovery_counts.get(2, 0),
             recovery_round_3=recovery_counts.get(3, 0),
             unrecovered_anchors=unrecovered_anchors,
-            retry_queries=retry_queries,
-            retry_triggers=retry_triggers,
+            retry_queries=queries.branch_queries,
+            retry_triggers=queries.branch_queries,
             action_plan_differences=action_plan_differences,
             action_plan_collisions=action_plan_collisions,
             censored_oracle_checks=censored_oracle_checks,
@@ -2533,17 +2417,27 @@ def _result_document(
         "total_unrecovered_anchors": sum(item.unrecovered_anchors for item in episodes),
         "total_retry_queries": sum(item.retry_queries for item in episodes),
         "total_retry_triggers": sum(item.retry_triggers for item in episodes),
-        "total_action_plan_differences": sum(item.action_plan_differences for item in episodes),
-        "total_action_plan_collisions": sum(item.action_plan_collisions for item in episodes),
-        "total_censored_oracle_checks": sum(item.censored_oracle_checks for item in episodes),
-        "total_branch_state_restores": sum(item.branch_state_restores for item in episodes),
+        "total_action_plan_differences": sum(
+            item.action_plan_differences for item in episodes
+        ),
+        "total_action_plan_collisions": sum(
+            item.action_plan_collisions for item in episodes
+        ),
+        "total_censored_oracle_checks": sum(
+            item.censored_oracle_checks for item in episodes
+        ),
+        "total_branch_state_restores": sum(
+            item.branch_state_restores for item in episodes
+        ),
         "total_original_terminal_restores": sum(
             item.original_terminal_restores for item in episodes
         ),
         "total_original_terminal_restore_hash_matches": sum(
             item.original_terminal_restore_hash_matches for item in episodes
         ),
-        "total_simulated_branch_steps": sum(item.simulated_branch_steps for item in episodes),
+        "total_simulated_branch_steps": sum(
+            item.simulated_branch_steps for item in episodes
+        ),
         "oracle_enabled": True,
         "oracle_kind": "privileged_snapshot_branch_upper_bound",
         "verifier_enabled": False,
@@ -2575,6 +2469,7 @@ def run_evaluation(
     env_factory: Callable[..., Any] = create_robocasa_env,
     anchor_kind: str = "post_failure",
 ) -> dict[str, Any]:
+    """Collect recovery branches for the selected anchor kind and summarize episode outcomes."""
     if anchor_kind not in ("post_failure", "in_distribution", "both"):
         raise NotImplementedError(
             f"anchor_kind={anchor_kind!r} is not implemented; see module docstring"
@@ -2592,25 +2487,20 @@ def run_evaluation(
     snapshots_dir.mkdir(parents=True, exist_ok=True)
     result_path = cfg.output_dir / "result.json"
     episodes: list[RethinkEpisodeResult] = []
-    # 2026-09-11: episodes whose policy request the SERVER refused. Seen once
-    # in production as a T5 text-embedding cache miss: an episode's language
-    # instruction was absent from the precomputed cache, the server tried to
-    # build the T5 encoder on the fly, and under HF_HUB_OFFLINE the tokenizer
-    # files are not there ("TypeError: not a string" out of sentencepiece),
-    # so that ONE request 500'd while the server kept serving every other
-    # request normally. It is deterministic per (task, seed, episode) -- the
-    # object sampling is seeded, so a retry of the whole task rebuilds the
-    # same instruction and fails at the same episode -- which is why the
-    # per-task retry cannot recover it and the remaining episodes were lost.
-    # Skipping just that episode keeps the other 49.
+    # A server rejection can be specific to one sampled instruction; retain the
+    # failure record and let independent episodes continue.
     skipped_server_error: list[int] = []
 
     with (
-        (cfg.output_dir / "eval.log").open("a", encoding="utf-8", buffering=1) as log_file,
+        (cfg.output_dir / "eval.log").open(
+            "a", encoding="utf-8", buffering=1
+        ) as log_file,
         (cfg.output_dir / "oracle_events.jsonl").open(
             "a", encoding="utf-8", buffering=1
         ) as event_log,
-        (cfg.output_dir / "anchors.jsonl").open("a", encoding="utf-8", buffering=1) as anchor_log,
+        (cfg.output_dir / "anchors.jsonl").open(
+            "a", encoding="utf-8", buffering=1
+        ) as anchor_log,
     ):
         for episode_idx in range(cfg.num_trials_per_task):
             environment_seed = cfg.seed * episode_idx * 256
@@ -2668,15 +2558,10 @@ def run_evaluation(
             successes = sum(int(item.success) for item in episodes)
             log_file.write(f"Success: {episodes[-1].success}\n")
             log_file.write(f"# episodes completed so far: {len(episodes)}\n")
-            log_file.write(f"# successes: {successes} ({successes / len(episodes) * 100:.1f}%)\n")
+            log_file.write(
+                f"# successes: {successes} ({successes / len(episodes) * 100:.1f}%)\n"
+            )
 
-        # Inside the `with`: log_file is closed the moment the block exits.
-        # 2026-09-11: this summary was first written after the block, which
-        # raised "ValueError: I/O operation on closed file" on the only run
-        # that actually skipped an episode -- the task had finished all 49 of
-        # its remaining episodes (their anchors were already on disk, written
-        # incrementally) but died before result.json(complete=True) and its
-        # DONE marker, so it looked like a lost task in the audit.
         if skipped_server_error:
             log_file.write(
                 f"# episodes skipped on server error: {len(skipped_server_error)} "
@@ -2688,7 +2573,8 @@ def run_evaluation(
     return result
 
 
-def run_from_options(args):
+def run_from_options(args) -> int:
+    """Configure the policy client and run the recorded recovery-branch evaluation."""
     run_id = args.run_id or _default_run_id(args.task_name, args.seed)
     cfg = RethinkEvalConfig(
         task_name=args.task_name,

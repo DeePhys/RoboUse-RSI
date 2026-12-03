@@ -1,5 +1,3 @@
-"""Official v3 video storage and episode offsets."""
-
 import io
 import json
 

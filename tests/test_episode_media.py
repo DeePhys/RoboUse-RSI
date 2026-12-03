@@ -1,5 +1,3 @@
-"""All methods share benchmark-camera previews and actual control timing."""
-
 import json
 
 import imageio_ffmpeg
@@ -23,9 +21,9 @@ def observation(step):
 
 def record(root, method, *, fps=25):
     run = ExperimentRecorder(root, {"benchmark": "robodojo", "task": "pickup", "method": method})
-    ep = run.episode()
-    ep.call("benchmark", "observe", lambda: observation(100), {})
-    ep.event(
+    episode = run.episode()
+    episode.call("benchmark", "observe", lambda: observation(100), {})
+    episode.event(
         "benchmark",
         "robot.transition",
         data={
@@ -35,7 +33,7 @@ def record(root, method, *, fps=25):
             "fps": fps,
         },
     )
-    ep.finish("completed", verdict={"success": True})
+    episode.finish("completed", verdict={"success": True})
     run.finish("completed")
     run.close()
     return run

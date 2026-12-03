@@ -10,6 +10,7 @@ components:
     implementation: model
     protocol: action_chunk
     execution:
+      task_overrides_file: task_overrides.yaml
       shots: 1
       provider: codex
       memory_strategy: anchored

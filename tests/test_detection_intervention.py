@@ -1,5 +1,3 @@
-"""Exercise monitoring decisions across memory, execution and optional plan rules."""
-
 import ast
 import json
 from pathlib import Path
@@ -8,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from robouse_rsi.config.intervention import PlanRules
+from robouse_rsi.config.orchestration.intervention import PlanRules
 from robouse_rsi.context.assembly.strategies import ICLContextStrategy
 from robouse_rsi.context.memory.episode import InteractionMemory
 from robouse_rsi.core.types import Action, ActionChunk, EpisodeResult, ExecutionReceipt, Observation
@@ -53,7 +51,9 @@ class Codec:
 
 
 def episode(recommendation="recover", strategy=None, *, phase="before_execution", mode="active"):
-    env, codec, memory = SimpleNamespace(), Codec(), InteractionMemory()
+    env = SimpleNamespace()
+    codec = Codec()
+    memory = InteractionMemory()
     policy = Mock()
     policy.predict_actions.return_value = ActionChunk((Action("robot", "control", {"value": 1}),))
     detector = DetectorMonitor(
@@ -226,7 +226,7 @@ def test_automatic_rewrite_is_opt_in_and_reports_original_even_on_rejection():
 
 
 def test_config_file_controls_rules_and_screening(tmp_path):
-    from robouse_rsi.config.detection import ScreeningSettings
+    from robouse_rsi.config.evaluation.detection import ScreeningSettings
 
     path = tmp_path / "intervention.yaml"
     path.write_text("require_lift_after_close: true\n")
@@ -257,13 +257,12 @@ def test_detection_and_intervention_do_not_own_transport_execution_or_memory():
         assert (root / package).is_dir()
         for path in (root / package).rglob("*.py"):
             for node in ast.walk(ast.parse(path.read_text())):
-                imports = (
-                    [node.module or ""]
-                    if isinstance(node, ast.ImportFrom)
-                    else [alias.name for alias in node.names]
-                    if isinstance(node, ast.Import)
-                    else []
-                )
+                if isinstance(node, ast.ImportFrom):
+                    imports = [node.module or ""]
+                elif isinstance(node, ast.Import):
+                    imports = [alias.name for alias in node.names]
+                else:
+                    continue
                 assert not any(name.startswith(forbidden) for name in imports), path
 
 

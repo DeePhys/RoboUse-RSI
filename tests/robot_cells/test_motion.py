@@ -1,21 +1,14 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""Speed profiles of the motion planner (motion/ik.py): v1 is R0's, v2 is faster mid-motion and places
-a line's actions by cost (none past a limit), v3 also starts and stops an empty hand faster.  And the
-driver's notes: a BLOCKED note names the other arm when it is pushed, a dry run warns when it is close,
-an open that stops short says why, a target too low says how low it can go.  And the angles: left-out
-ones keep those last asked for, the half-turn of an empty gripper only pointing down, printing folded
-from 80 degrees, and a motion that asks for no other angles keeps the exact rotation (folded angles
-lose the tilt)."""
-
 from __future__ import annotations
 
 import dataclasses
 import math
+import pickle
 
 import numpy as np
 import pytest
 
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_Z
 from robouse_rsi.robotics.motion.pose_control import ik
 from robouse_rsi.robotics.motion.pose_control.chain import arm_chain
 from robouse_rsi.robotics.motion.pose_control.pose import rotation_of
@@ -102,9 +95,6 @@ def _r1_count(path, speed):
 
 
 def test_v2_line_actions_keep_every_limit_and_round_up_once():
-    """Line actions are placed by cost along the waypoints: none goes past its phase's travel, turn or
-    joint limit, and a move no longer takes a whole extra action for each interval that needed a
-    little more than one (a carry that turns the fingers a quarter turn took 20 actions in R1)."""
     chain = arm_chain("left")
     moves = [
         ((-0.30, -0.15, 0.15, 0.0), (-0.05, -0.15, 0.15, 90.0)),  # carry and turn
@@ -188,8 +178,6 @@ def test_v2_swing_ramps():
 
 
 def test_descent_to_the_lowest_height_is_not_refused():
-    """Pointing down, 1.5 cm above the table is the prompt's lowest grasp point; in R0 about 4 in 10
-    straight descents to it were refused ("runs into the table 100% of the way")."""
     checked = 0
     for arm, sx in (("left", -1), ("right", 1)):
         chain = arm_chain(arm)
@@ -256,9 +244,6 @@ def test_blocked_note_names_the_other_arm():
 
 
 def test_blocked_note_names_a_measured_thing_at_the_hand():
-    """In a hand-over the arms are always within NEAR_ARM_M, and in R1 3 of 5 blocks against a lock said
-    "perhaps the other arm" while it had not moved: a measured Thing at the hand is named first, unless
-    the other arm is pushed."""
     from robouse_rsi.robotics.motion.pose_control.driver import Solid, blocked_note
 
     chains = {arm: arm_chain(arm) for arm in ("left", "right")}
@@ -331,11 +316,6 @@ def test_a_block_names_what_the_hand_touches():
 
 
 def test_a_shift_in_the_fingers_is_noted():
-    """What the hand holds sliding or turning in the fingers changes the width it holds: a goto says so
-    once that is more than HELD_SHIFT_M off the width at the close (R1: a key slid ~4 cm up the
-    fingers, 1.0 to 0.6 cm wide, over four moves of 1-2 mm each, unseen), and counts on from there.
-    Back within HELD_SHIFT_M of the width at the close it says nothing: it was squeezed, not moved
-    (R3, hang_mugs: a mug pressed on a peg read 7.2 -> 6.5 cm and back, 20 of 44 notes)."""
     arms = _Arms()
     driver = arms.driver()
     assert driver.goto("left", (-0.25, -0.15, TABLE_Z + 0.10), pitch=90, yaw=0, roll=0).ok
@@ -449,8 +429,6 @@ def test_dry_run_warns_next_to_the_other_arm():
 
 
 def test_open_that_stops_short_says_why():
-    """Near the table the fingers are pressed on it: lift a little.  Higher up (a release on a cradle or
-    hook) something beside them holds them, and lifting pulled the object off (R1, 6 runs): back off."""
     arms = _Arms()
     driver = arms.driver()
     assert driver.goto("left", (-0.25, -0.15, TABLE_Z + 0.02), pitch=90, yaw=0, roll=0).ok
@@ -475,9 +453,7 @@ def test_open_that_stops_short_says_why():
 
 
 def test_status_names_its_arms():
-    import pickle
-
-    from robouse_rsi.core.robot_results import ArmStatus, Status
+    from robouse_rsi.robotics.results import ArmStatus, Status
 
     arm = {
         a: ArmStatus(
@@ -500,8 +476,6 @@ def test_status_names_its_arms():
 
 
 def test_left_out_angles_keep_the_asked_ones():
-    """R0 filled left-out angles from the pose read back, so a twist from a contact (or a closest
-    reachable pose) was carried into every later motion; now they are the angles last asked for."""
     from robouse_rsi.robotics.motion.pose_control.driver import display_angles
     from robouse_rsi.robotics.perception.robot_state import parse_obs
 
@@ -520,9 +494,6 @@ def test_left_out_angles_keep_the_asked_ones():
 
 
 def test_half_turn_only_pointing_straight_down(monkeypatch):
-    """An open, empty gripper may arrive with its fingers half a turn round only when pointing about
-    straight down, and the yaw it arrives at is kept; R0 also turned camera hovers at pitch 60, which
-    then saw the table upside down."""
     from robouse_rsi.robotics.motion.pose_control import driver as motion
 
     where = (-0.20, -0.20, TABLE_Z + 0.15)
@@ -598,8 +569,6 @@ def test_after_a_half_turn_new_angles_fill_in_from_the_printed_ones():
 
 
 def test_angles_print_folded_from_80_degrees():
-    """Pointing within 10 degrees of vertical, yaw and roll turn about nearly the same axis: results
-    print the fingers' heading as yaw and roll 0 (R0 folded only from 87)."""
     from robouse_rsi.robotics.motion.pose_control.driver import display_angles
     from robouse_rsi.robotics.motion.pose_control.pose import angles_of, closing_axis_heading
 
@@ -614,9 +583,6 @@ def test_angles_print_folded_from_80_degrees():
 
 
 def test_auto_swing_far_off_the_line_is_refused():
-    """R0's 'auto' swung the joints whenever the straight line failed; such a swing can carry the grasp
-    point far off the line (sweeping objects there).  Now 'auto' only swings close to the line, and
-    path='swing' still takes the curve, saying how far off it went."""
     target = {"xyz": (-0.05, 0.0, TABLE_Z + 0.05), "pitch": 90, "yaw": 0, "roll": 0}
     refused = _Arms().driver().goto("left", **target, dry_run=True)
     assert not refused.ok and "joint swing would carry the grasp point" in str(refused), str(
@@ -628,8 +594,6 @@ def test_auto_swing_far_off_the_line_is_refused():
 
 
 def test_close_that_stays_open_is_not_holding():
-    """R0 printed 'closed on something ~8.8 cm wide (holding)' when the fingers never moved (pressed
-    on the table, mostly right after a BLOCKED move): now .holding is None, with a note."""
     arms = _Arms()
     driver = arms.driver()
     arms.grip_floor = 0.8
@@ -637,7 +601,7 @@ def test_close_that_stays_open_is_not_holding():
     assert jammed.holding is None and "the fingers stayed about fully open" in str(jammed), str(
         jammed
     )
-    from robouse_rsi.core.robot_results import ArmStatus
+    from robouse_rsi.robotics.results import ArmStatus
 
     status = ArmStatus(
         arm="left",
@@ -658,7 +622,6 @@ def test_close_that_stays_open_is_not_holding():
 
 
 def test_drop_on_the_way_is_noted():
-    """R0's Move and Home lines said nothing when what the gripper held slipped out on the way."""
     arms = _Arms()
     driver = arms.driver()
     assert driver.goto("left", (-0.25, -0.15, TABLE_Z + 0.03), pitch=90, yaw=0, roll=0).moved
@@ -682,8 +645,6 @@ def test_drop_on_the_way_is_noted():
 
 
 def test_slipped_out_only_for_what_a_close_caught():
-    """R1 printed "slipped out" after 19 presses and empty closes: a closed, empty gripper that a press
-    pries apart reads like a hold.  Only what a close caught (gripper() or goto(grip=...)) slips out."""
     arms = _Arms()
     driver = arms.driver()
     assert driver.goto("left", (-0.25, -0.15, TABLE_Z + 0.06), pitch=90, yaw=0, roll=0).moved
@@ -711,8 +672,6 @@ def test_slipped_out_only_for_what_a_close_caught():
 
 
 def test_close_right_after_a_block_on_something_wide_says_so():
-    """R1: 17 of 23 closes that stayed fully open came right after a BLOCKED descent, the fingertips on
-    top of something as wide as the open gripper, and agents tried the same approach 4-7 times."""
     arms = _Floor(TABLE_Z + 0.08)
     driver = arms.driver()
     assert driver.goto("left", (-0.25, -0.15, TABLE_Z + 0.14), pitch=90, yaw=0, roll=0).ok
@@ -738,9 +697,6 @@ def test_close_right_after_a_block_on_something_wide_says_so():
 
 
 def test_blocked_while_holding_says_what_opening_does():
-    """R1: after holding moves BLOCKED by 14-55 mm, 4 of 4 opens dropped what was held (after 6-9 mm, 2 of
-    5 left it hanging).  Held up from below, it rests there (R4; sideways or held back:
-    tests/test_r4_motion.py)."""
     note = "what it holds rests on something below it: opening here leaves it there"
     for grip_floor, by, said in ((0.4, -0.10, True), (0.4, -0.088, False), (0.0, -0.10, False)):
         arms = _Floor(TABLE_Z + 0.06)
@@ -753,8 +709,6 @@ def test_blocked_while_holding_says_what_opening_does():
 
 
 def test_refusal_offers_another_yaw_and_rises_only_up():
-    """R0 never offered another yaw (organize_table: 27 refusals said 'nothing close' while yaw 0 was
-    reachable), and on the way up offered heights below the hand."""
     other_yaw = (
         _Arms()
         .driver()
@@ -774,10 +728,6 @@ def test_refusal_offers_another_yaw_and_rises_only_up():
 
 
 def test_offered_heights_are_ones_goto_lands_on():
-    """R1 offered "z 0.834 (... about as high as it reaches there)" for refused lifts, and the next cells
-    reached 0.900-0.910: only exact solutions counted, while goto also takes near misses.  The height is
-    now halved down to within 3 mm of the highest one goto lands on, and while holding it says how much
-    that tilts what is held (R1: tilted lifts dropped a cup 3 of 3)."""
     for hold in (False, True):
         arms = _Arms()
         driver = arms.driver()
@@ -799,9 +749,6 @@ def test_offered_heights_are_ones_goto_lands_on():
 
 
 def test_pointing_down_offers_a_lower_height_first():
-    """R1: 155 of 183 refusals at pitch >= 80 offered no height, top-down grasps refused 38-49 cm above
-    the table worked 17-25 cm above it, and "pitch 0" put a laptop in its slot on its side edge.  Now a
-    steep refusal also tries heights down to 25 cm lower (below the hand too) and lists one first."""
     driver = _Arms().driver()
     assert driver.goto("left", (-0.30, -0.15, TABLE_Z + 0.15), pitch=90, yaw=0, roll=0).moved
     far = driver.goto("left", (-0.55, 0.0, TABLE_Z + 0.20), pitch=90, yaw=0, roll=0, dry_run=True)
@@ -814,9 +761,6 @@ def test_pointing_down_offers_a_lower_height_first():
 
 
 def test_holding_low_pitch_and_lower_heights():
-    """Held things slipped 10 of 31 times on moves asked for pitch 15-30 (R1, against 4.6 % of all holding
-    moves): such a move says so.  And while holding, a lower height comes last and says how much lower
-    the held thing goes."""
     slip = "held things slipped 1 time in 3 at pitch 15-30"
     for hold, pitch, said in (
         (True, 20, True),
@@ -852,8 +796,6 @@ def test_holding_low_pitch_and_lower_heights():
 
 
 def test_home_without_a_straight_lift_says_how_it_went():
-    """R0's home note said only that it could not lift straight up (23 times, 7-13 cm above the
-    table): now it says whether the swing home went lower on the way."""
     driver = _Arms().driver()
     assert driver.goto("right", (0.044, -0.059, 0.889), pitch=88, yaw=32, roll=32).moved
     home = str(driver.home("right"))
@@ -861,8 +803,6 @@ def test_home_without_a_straight_lift_says_how_it_went():
 
 
 def test_gentle_moves_at_the_end_pace_all_the_way():
-    """R1: what the arm held slipped out in 1.00 % of the actions that moved it 3 cm or more, 0.39 % of
-    the slower ones.  gentle=True is v1's pace for that one call; the driver's speed stays."""
 
     def carry(speed, **kw):
         arms = _Arms()

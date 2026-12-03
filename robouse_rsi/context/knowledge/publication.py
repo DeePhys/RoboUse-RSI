@@ -1,5 +1,3 @@
-"""Manage knowledge publication across trials using explicit content providers."""
-
 from pathlib import Path
 
 from robouse_rsi.context.knowledge.providers import KNOWLEDGE_PROVIDERS, KnowledgeProvider

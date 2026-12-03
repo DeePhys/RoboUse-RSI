@@ -1,17 +1,11 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""Measuring an object again after a hand carried it (vision/scene.py, robot/host.py): the host tells the
-scene when a close catches something and when the hand lets go, and a re-measure looks where the hand set
-it down; one that finds nothing there takes the nearest outline of the words that shows no other Thing.
-(Base test 10-28: re-measures after a carry looked where the object had been, and took the nearest
-outline of the words there, at times another Thing's object.)"""
-
 from __future__ import annotations
 
 import math
 
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import ARMS, GRASP_REACH, TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import ARMS, GRASP_REACH, TABLE_Z
 from robouse_rsi.execution.code.cells.host import RobotHost
 from robouse_rsi.robotics.motion.pose_control.chain import slide
 from robouse_rsi.robotics.perception.multiview.scene import Scene

@@ -1,18 +1,18 @@
 # Core data types and interfaces
 
-Core defines data and protocols exchanged among multiple subsystems, relying only on the Python standard library and this package. Extensions for specialized interfaces such as workflows, knowledge bases, or model adapters are maintained by their respective subsystems.
+Core defines the data, interfaces, and record formats that runners, workflows, adapters, and readers exchange. It depends only on the Python standard library. For the lifecycle of a running episode, including service startup, cancellation, and writing records to disk, see [Runtime](../runtime/README.md).
 
-| Entrypoint | Responsibilities |
+| Module | Use it for |
 | --- | --- |
-| [types.py](types.py) · [decisions.py](decisions.py) | observations, action blocks, execution receipts, task results, and the Agent's decisions and tool calls |
-| [ports.py](ports.py) · [workflows.py](workflows.py) | Action strategy and environment interface, as well as execution protocol between workflows and Runner |
-| [model_input.py](model_input.py) · [services.py](services.py) | Model Input, Service Definition, Call Context, and Adapter Registration |
-| [motion.py](motion.py) · [execution.py](execution.py) | Robot Motion Space, Motion Planning, Execution State, and Wait Messages |
-| [robot_results.py](robot_results.py) · [segmentation.py](segmentation.py) | Control and perception results. Python cell and host process exchange data via result types. |
-| [errors.py](errors.py) · [robot_errors.py](robot_errors.py) | Primitive execution failed due to robot command rejection |
-| [recording/](recording/) | Experiment events, call context, and interaction records encoding |
+| [types.py](types.py) | Observations, actions, execution receipts, and episode results |
+| [decisions.py](decisions.py) | Implementing `Agent.decide`, exposing tools through `ToolAccess`, and returning tool outcomes |
+| [ports.py](ports.py) | Building decision input with `ContextBuilder`, storing tool feedback with `InteractionMemory`, and implementing action policies and environments |
+| [workflows.py](workflows.py) | Implementing a workflow against its runner's execution context |
+| [services.py](services.py) | Building model requests with `GenerationInput`, describing service bindings, and implementing the `ServiceAdapter` interface |
+| [errors.py](errors.py) | Handling tool refusals, primitive execution errors, and model or provider failures |
+| [recording/](recording/) | Publishing experiment events and reading or writing interaction records |
 
-Custom workflows using [Campaign and Exploration Protocol](../orchestration/campaign/contracts.py), model adapter using [PolicyModel / BasePolicy](../integrations/models/policy.py), and knowledge base using [KnowledgeProvider](../context/knowledge/providers.py).
+For robot motion, perception, and Python cell results, see [Robotics](../robotics/README.md).
 
 ## Decisions and actions
 

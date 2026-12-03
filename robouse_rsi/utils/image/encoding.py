@@ -1,5 +1,3 @@
-"""RGB camera arrays to image data URLs."""
-
 import base64
 from io import BytesIO
 

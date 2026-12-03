@@ -46,7 +46,8 @@ class LayeredFileProtocol:
     directories = {"global": "global", "task_class": "task-family", "task": "task-specific"}
 
     def merge_evidence(self, old, new):
-        old_evidence, new_evidence = old.get("evidence") or {}, new.get("evidence") or {}
+        old_evidence = old.get("evidence") or {}
+        new_evidence = new.get("evidence") or {}
         cells = sorted(set(old_evidence.get("cells", [])) | set(new_evidence.get("cells", [])))
         evidence = {
             **old_evidence,
@@ -60,22 +61,21 @@ class LayeredFileProtocol:
                     set(old_evidence.get(key, [])) | set(new_evidence.get(key, []))
                 )
         tasks = {str(cell).rsplit("_s", 1)[0] for cell in cells}
-        confidence = (
-            "verified"
-            if len(cells) >= 3 and len(tasks) >= 2
-            else "probable"
-            if len(cells) >= 2
-            else "single-shot"
-        )
+        if len(cells) >= 3 and len(tasks) >= 2:
+            confidence = "verified"
+        elif len(cells) >= 2:
+            confidence = "probable"
+        else:
+            confidence = "single-shot"
         return {**old, "evidence": evidence, "confidence": confidence}
 
     def decode(self, relative, text):
         path = PurePosixPath(relative)
-        reverse = {v: k for k, v in self.directories.items()}
-        if len(path.parts) != 2 or path.parts[0] not in reverse:
+        scopes_by_directory = {directory: scope for scope, directory in self.directories.items()}
+        if len(path.parts) != 2 or path.parts[0] not in scopes_by_directory:
             raise ValueError("Expected a layered memory leaf")
         metadata, body = parse_document(text)
-        level = reverse[path.parts[0]]
+        level = scopes_by_directory[path.parts[0]]
         key = "" if level == "global" else str(metadata.get("scope_key") or path.stem)
         return MemoryEntry(
             path.stem,

@@ -1532,22 +1532,8 @@ select {
 }
 
 /* ---------------- Right Sidebar Dashboard ---------------- */
-.sidebar-right {
-  display: flex;
-  flex-direction: column;
-  padding: 12px 13px 12px;
-  overflow-y: auto;
-}
-
 .info-list.compact {
   gap: 6px;
-}
-
-.section-divider {
-  height: 1px;
-  background: var(--border);
-  margin: 10px 0;
-  flex-shrink: 0;
 }
 
 .dashboard-section {
@@ -2558,10 +2544,6 @@ dialog::backdrop {
   border: 1px solid var(--border);
   border-radius: .5rem;
   font-size: .82rem;
-}
-
-[hidden] {
-  display: none !important;
 }
 
 #detail-body .record-image img {

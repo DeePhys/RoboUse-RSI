@@ -1,5 +1,3 @@
-"""CLI entry for recovering/finalizing primary training datasets."""
-
 import argparse
 import json
 from pathlib import Path
@@ -7,11 +5,15 @@ from pathlib import Path
 
 def finalize(argv=None):
     parser = argparse.ArgumentParser(
-        description="生成模型蒸馏对话、原任务 LeRobot 与模型指令 LeRobot；失败或中断时保留完整执行 chunk；无有效片段则跳过。"
+        description="Export recorded conversations in ShareGPT format and executed trajectories in LeRobot format."
     )
     parser.add_argument("run", type=Path)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--output", type=Path, help="统一训练数据目录；默认 data/datasets/default")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help="Destination dataset directory (default: the configured dataset root).",
+    )
     args = parser.parse_args(argv)
     from robouse_rsi.runtime.datasets.recording import finalize_training, finalize_with_runtime
 

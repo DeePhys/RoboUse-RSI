@@ -12,6 +12,10 @@ from copy import deepcopy
 
 import numpy as np
 
+from robouse_rsi.config.context.image_profiles import image_encoding
+from robouse_rsi.config.robotics.robodojo_observation import CAMERAS
+from robouse_rsi.integrations.benchmarks.robodojo.task_catalog import supported_task
+
 BUNDLE_VARIANT = "train_reference_bundle_v2"
 CHILD_VARIANT = "train_action_chunks_world_ee_delta_v1"
 COMMON_FIELDS = (
@@ -59,9 +63,6 @@ def _sha256(value):
 
 def validate_bundle(demo):
     """Reject ambiguous episode boundaries, stale flattened views, or bad labels."""
-    from robouse_rsi.config.image_profiles import image_encoding
-    from robouse_rsi.config.robots.robodojo_observation import CAMERAS
-
     if not is_reference_bundle(demo):
         raise ValueError("Expected train_reference_bundle_v2")
     if not _sha256(demo.get("sha256")) or demo["sha256"] != bundle_digest(demo):
@@ -69,8 +70,6 @@ def validate_bundle(demo):
     episodes = demo.get("episodes")
     if not isinstance(episodes, list) or len(episodes) < 1:
         raise ValueError("TRAIN bundle requires at least one episode")
-    from robouse_rsi.config.icl_tasks import supported_task
-
     if (
         not supported_task(demo.get("task"))
         or not isinstance(demo.get("instruction"), str)
@@ -85,7 +84,9 @@ def validate_bundle(demo):
     detail = demo.get("prompt_image_encoding", {}).get("detail")
     if demo.get("prompt_image_encoding") != image_encoding("native_jpeg", detail, "triptych"):
         raise ValueError("TRAIN bundle requires the native triptych image contract")
-    hashes, paths, flattened = set(), set(), []
+    hashes = set()
+    paths = set()
+    flattened = []
     chunk_count = None
     for episode in episodes:
         if not isinstance(episode, dict) or episode.get("variant") != CHILD_VARIANT:
@@ -198,10 +199,8 @@ def verify_reference_bundle(demo, profile=None):
     """Re-read every source and every selected RGB triple; never trust receipts."""
     import h5py
 
-    from robouse_rsi.config.image_profiles import image_encoding
     from robouse_rsi.integrations.benchmarks.references.robodojo.reference_checks import (
         ARMS,
-        CAMERAS,
         digest,
         source_cameras,
         source_path,

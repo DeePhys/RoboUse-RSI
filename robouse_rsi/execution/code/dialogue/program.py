@@ -21,7 +21,7 @@ kills the whole process group when the child ignores the watchdog.
 
 from __future__ import annotations
 
-import hashlib
+import asyncio
 import importlib.util
 import inspect
 import sys
@@ -36,6 +36,7 @@ from typing import Any
 
 from robouse_rsi.execution.code.primitives.backend import EpisodeFinished
 from robouse_rsi.execution.code.primitives.robot import RobotBase
+from robouse_rsi.utils.hashing import file_sha256
 
 
 class PolicyLoadError(ValueError):
@@ -43,7 +44,7 @@ class PolicyLoadError(ValueError):
 
 
 def policy_sha256(path: str | Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    return file_sha256(path)
 
 
 def load_policy(
@@ -129,8 +130,6 @@ def run_policy(
     try:
         result = policy(robo)
         if inspect.isawaitable(result):
-            import asyncio
-
             asyncio.run(result)
         outcome = PolicyOutcome(status="completed")
     except EpisodeFinished as exc:

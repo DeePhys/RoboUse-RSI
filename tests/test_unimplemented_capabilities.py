@@ -1,5 +1,3 @@
-"""Unavailable capabilities fail explicitly before allocation or publication."""
-
 import json
 
 import pytest

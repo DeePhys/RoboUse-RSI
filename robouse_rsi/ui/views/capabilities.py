@@ -1,10 +1,3 @@
-"""Read-only, bounded capability views for the workspaces; never load runtime factories.
-
-Functional roles describe responsibilities, not a mandatory five-stage workflow.
-Configured capabilities and sampled execution evidence are kept distinct. In
-particular, a named method preset is not represented as a run's effective config.
-"""
-
 from __future__ import annotations
 
 import json
@@ -137,7 +130,9 @@ def _document(root, name):
 
 def _leaves(value):
     """Bound traversal, including recursive YAML aliases and unusually deep config."""
-    result, pending, seen = [], [((), value)], set()
+    result = []
+    pending = [((), value)]
+    seen = set()
     while pending and len(result) < 1200:
         path, current = pending.pop()
         if len(path) > 12:
@@ -268,7 +263,10 @@ def _evidence(root, manifest, episode, errors):
     if not isinstance(manifest.get("recording", {}), dict):
         raise ValueError("Invalid recording metadata")
     interaction_layout = is_interaction_layout(manifest)
-    rows, used, files, truncated = [], 0, 0, len(selected) < len(identifiers) and not episode
+    rows = []
+    used = 0
+    files = 0
+    truncated = len(selected) < len(identifiers) and not episode
     for identifier in reversed(selected):
         for category in sorted(CATEGORIES):
             if interaction_layout:
@@ -391,21 +389,23 @@ def _valid_rows(rows, episode, category):
     return rows
 
 
-def capabilities(root, manifest, episode=None):
-    """Project declared roles and observed evidence without modifying the run."""
-    root = Path(root).resolve()
-    errors = []
-    method, config, declaration, composition, source, source_label = _configuration(
-        root, manifest, errors
-    )
-    roles, features = [], {}
+def _role_features(composition, source_label):
+    """Index feature records by ID while retaining their display order under each role."""
+    roles = []
+    features = {}
     bindings = composition["roles"] if composition else {}
     for role_id, label, rows in ROLE_FEATURES:
         active = role_id in bindings
+        if active:
+            state = "enabled"
+        elif composition:
+            state = "disabled"
+        else:
+            state = "unknown"
         role = {
             "id": role_id,
             "label": label,
-            "state": "enabled" if active else "disabled" if composition else "unknown",
+            "state": state,
             "summary": "",
             "implementations": [],
             "features": [],
@@ -435,19 +435,15 @@ def capabilities(root, manifest, episode=None):
                     role["implementations"].append(implementation.title())
             role["implementations"] = sorted(set(role["implementations"]))
         roles.append(role)
+    return roles, features
 
-    def enable(key, reason, provenance=source_label, implementation=None):
-        feature = features[key]
-        feature.update(state="enabled", summary=reason)
-        if provenance not in feature["sources"]:
-            feature["sources"].append(provenance)
-        if implementation and implementation not in feature["implementations"]:
-            feature["implementations"].append(implementation)
 
-    combined = _leaves(declaration)
+def _apply_declarations(declaration, config, composition, enable, roles, source_label):
+    """Apply preset and recorded settings, returning the effective learning restrictions."""
+    bindings = composition["roles"] if composition else {}
     recorded = _leaves(config)
     # Explicit recorded options take priority over method preset defaults.
-    flattened = dict(combined)
+    flattened = dict(_leaves(declaration))
     flattened.update(recorded)
     paths = set(flattened)
     values = list(flattened.values())
@@ -504,21 +500,18 @@ def capabilities(root, manifest, episode=None):
         enable("persistent_python", "Persistent code session declared")
     if tools or native or any(".skills." in path or ".robot_api." in path for path in paths):
         enable("skills_tools", "Tool or skill dispatch declared")
+    budget_fields = {
+        "max_steps",
+        "max_policy_steps",
+        "max_decisions",
+        "max_tool_calls",
+        "max_wall_seconds",
+        "max_executions",
+        "max_turns",
+        "max_total_tokens",
+    }
     if any(
-        any(
-            token in path.split(".")
-            for token in (
-                "max_steps",
-                "max_policy_steps",
-                "max_decisions",
-                "max_tool_calls",
-                "max_wall_seconds",
-                "max_executions",
-                "max_turns",
-                "max_total_tokens",
-            )
-        )
-        and value is not None
+        value is not None and not budget_fields.isdisjoint(path.split("."))
         for path, value in flattened.items()
     ):
         enable("budgets_receipts", "Execution or model budget declared")
@@ -528,7 +521,25 @@ def capabilities(root, manifest, episode=None):
             "Verifier or supervision checks declared; no task success is inferred",
         )
         enable("diagnosis_evidence", "Verification or intervention evidence is supported")
-    learning_bound = "learning" in bindings
+    learning_off, readonly = _apply_learning_declarations(
+        flattened, recorded, tools, "learning" in bindings, enable
+    )
+    _mark_overridden_roles(roles, composition)
+    if learning_off:
+        for feature in roles[-1]["features"]:
+            feature.update(
+                state="disabled",
+                summary="Read-only test phase"
+                if readonly
+                else "Exploration and distillation are switched off",
+                sources=["Recorded configuration" if recorded else source_label],
+            )
+
+    return learning_off, readonly
+
+
+def _apply_learning_declarations(flattened, recorded, tools, learning_bound, enable):
+    """Resolve the learning phase and the capabilities it permits from the effective settings."""
     readonly = any(
         (path.endswith("knowledge.access") and value == "read")
         or (path.endswith("knowledge_access") and value in {"read", "readonly"})
@@ -559,13 +570,13 @@ def capabilities(root, manifest, episode=None):
     if (
         "knowledge.freeze" in tools
         or explore
-        or any(path.endswith("code_session.phase") for path in paths)
+        or any(path.endswith("code_session.phase") for path in flattened)
     ):
         enable("explore_freeze_test", "Exploration, freeze, or test phase controls declared")
     if (
         (learning_bound or distill)
         and not readonly
-        and (writable or distill or any("distiller.factory" in path for path in paths))
+        and (writable or distill or any("distiller.factory" in path for path in flattened))
     ):
         enable(
             "experience_distillation",
@@ -575,13 +586,17 @@ def capabilities(root, manifest, episode=None):
             "skill_lesson_drafts",
             "Skill or lesson publication is declared; correctness is not implied",
         )
-    if learning_bound and any("grounded_plan" in str(value) for value in values):
+    if learning_bound and any("grounded_plan" in str(value) for value in flattened.values()):
         enable("reusable_plans", "Reusable grounded plan generation declared")
-    if learning_bound and any("revision" in path or "validation" in path for path in paths):
+    if learning_bound and any("revision" in path or "validation" in path for path in flattened):
         enable("revision_validation", "Knowledge revision or validation workflow declared")
     learning_off = readonly or (
         learning_bound and bool(exploration_flags) and not explore and not distill and not writable
     )
+    return learning_off, readonly
+
+
+def _mark_overridden_roles(roles, composition):
     # A compiled composition may retain flat backend overrides. Their paths are
     # backend-specific; this reader does not compile or execute configuration.
     # Keep affected declarations unknown rather than ignoring removal/ablation.
@@ -610,85 +625,128 @@ def capabilities(root, manifest, episode=None):
                 summary="Recorded backend overrides require effective configuration; not inferred from base components",
                 sources=["Recorded composition.overrides"],
             )
-    if learning_off:
-        for feature in roles[-1]["features"]:
-            feature.update(
-                state="disabled",
-                summary="Read-only test phase"
-                if readonly
-                else "Exploration and distillation are switched off",
-                sources=["Recorded configuration" if recorded else source_label],
-            )
 
+
+def _event_features(row):
+    """Map one recorded event to every capability it demonstrates."""
+    data = row["data"]
+    operation = data.get("name") or data.get("tool") or data.get("operation") or ""
+    operation = operation if isinstance(operation, str) else ""
+    event = row["event"]
+    token = f"{event} {operation}".lower()
+    matches = set()
+    if event.startswith(("memory.", "context.")):
+        matches.update(("history_demonstrations", "selection_retrieval", "input_assembly"))
+    if row["category"] == "runtime":
+        if event == "context_window":
+            matches.update(("history_demonstrations", "selection_retrieval", "input_assembly"))
+        elif event in {"image_budget", "head_calibration_context"}:
+            matches.add("input_assembly")
+        elif event == "train_reference_checks":
+            matches.add("history_demonstrations")
+    if (
+        event.startswith("plan.")
+        or event == "emerge.updated"
+        or operation in {"plan.read", "plan.push", "plan.resolve", "plan.revise"}
+    ):
+        matches.add("plans_recovery")
+    if event in {
+        "screen",
+        "judgment",
+        "verification",
+        "repair",
+        "intervention.requested",
+        "policy_window",
+        "terminal_screen",
+    }:
+        matches.update(("supervision_handoff", "detection_verification", "diagnosis_evidence"))
+    if event.startswith(("verification.", "diagnosis.")):
+        matches.update(("detection_verification", "diagnosis_evidence"))
+    if (
+        event.startswith(("code_policy.cell", "robot_cells.cell", "code_dialogue."))
+        or operation == "python.execute"
+    ):
+        matches.update(("persistent_python", "skills_tools"))
+    if row["category"] == "policy" or operation == "robot.execute_chunk":
+        matches.add("action_chunks_policies")
+    if event.startswith(("knowledge.", "experience.snapshot")) or operation in {
+        "knowledge.read",
+        "knowledge.write",
+        "knowledge.freeze",
+    }:
+        matches.add("knowledge_versions")
+    if operation == "knowledge.write" or event in {
+        "knowledge.written",
+        "knowledge.published",
+        "publication",
+    }:
+        matches.add("skill_lesson_drafts")
+    if operation == "knowledge.freeze" or event in {"knowledge.frozen", "exploration.finished"}:
+        matches.add("explore_freeze_test")
+    if event in {"reflection", "distillation.completed", "experience.distilled"}:
+        matches.add("experience_distillation")
+    if event in {"knowledge.revised", "knowledge.validated"}:
+        matches.add("revision_validation")
+    if event in {"plan.published", "grounded_plan.created"}:
+        matches.add("reusable_plans")
+    if event == "request.submitted":
+        matches.add("input_assembly")
+    if event in {"usage.reported", "benchmark.scored"}:
+        matches.add("task_cost_metrics")
+    if "budget" in token or event == "motion.planned":
+        matches.add("budgets_receipts")
+    return matches
+
+
+def _summarize_role(role, composition, learning_off):
+    states = [feature["state"] for feature in role["features"]]
+    count = states.count("enabled")
+    if count:
+        role["state"] = "enabled"
+    elif "unknown" in states:
+        role["state"] = "unknown"
+    else:
+        role["state"] = "disabled"
+
+    if count:
+        role["summary"] = f"{count} of 4 capabilities configured or observed"
+    elif role["id"] == "learning" and learning_off:
+        role["summary"] = "Switched off in this configuration"
+    elif composition:
+        role["summary"] = "Not declared in this composition"
+    else:
+        role["summary"] = "Not established by the available recording"
+    role["implementations"] = sorted(
+        set(
+            role["implementations"]
+            + [item for feature in role["features"] for item in feature["implementations"]]
+        )
+    )
+
+
+def capabilities(root, manifest, episode=None):
+    """Project declared roles and observed evidence without modifying the run."""
+    root = Path(root).resolve()
+    errors = []
+    method, config, declaration, composition, source, source_label = _configuration(
+        root, manifest, errors
+    )
+    roles, features = _role_features(composition, source_label)
+
+    def enable(key, reason, provenance=source_label, implementation=None):
+        feature = features[key]
+        feature.update(state="enabled", summary=reason)
+        if provenance not in feature["sources"]:
+            feature["sources"].append(provenance)
+        if implementation and implementation not in feature["implementations"]:
+            feature["implementations"].append(implementation)
+
+    learning_off, readonly = _apply_declarations(
+        declaration, config, composition, enable, roles, source_label
+    )
     events, scope = _evidence(root, manifest, episode, errors)
     for row in events:
-        data = row["data"]
-        operation = data.get("name") or data.get("tool") or data.get("operation") or ""
-        operation = operation if isinstance(operation, str) else ""
-        event = row["event"]
-        token = (event + " " + (operation if isinstance(operation, str) else "")).lower()
-        matches = set()
-        if event.startswith(("memory.", "context.")):
-            matches.update(("history_demonstrations", "selection_retrieval", "input_assembly"))
-        if row["category"] == "runtime":
-            if event == "context_window":
-                matches.update(("history_demonstrations", "selection_retrieval", "input_assembly"))
-            elif event in {"image_budget", "head_calibration_context"}:
-                matches.add("input_assembly")
-            elif event == "train_reference_checks":
-                matches.add("history_demonstrations")
-        if (
-            event.startswith("plan.")
-            or event == "emerge.updated"
-            or operation in {"plan.read", "plan.push", "plan.resolve", "plan.revise"}
-        ):
-            matches.add("plans_recovery")
-        if event in {
-            "screen",
-            "judgment",
-            "verification",
-            "repair",
-            "intervention.requested",
-            "policy_window",
-            "terminal_screen",
-        }:
-            matches.update(("supervision_handoff", "detection_verification", "diagnosis_evidence"))
-        if event.startswith(("verification.", "diagnosis.")):
-            matches.update(("detection_verification", "diagnosis_evidence"))
-        if (
-            event.startswith(("code_policy.cell", "robot_cells.cell", "code_dialogue."))
-            or operation == "python.execute"
-        ):
-            matches.update(("persistent_python", "skills_tools"))
-        if row["category"] == "policy" or operation == "robot.execute_chunk":
-            matches.add("action_chunks_policies")
-        if event.startswith(("knowledge.", "experience.snapshot")) or operation in {
-            "knowledge.read",
-            "knowledge.write",
-            "knowledge.freeze",
-        }:
-            matches.add("knowledge_versions")
-        if operation == "knowledge.write" or event in {
-            "knowledge.written",
-            "knowledge.published",
-            "publication",
-        }:
-            matches.add("skill_lesson_drafts")
-        if operation == "knowledge.freeze" or event in {"knowledge.frozen", "exploration.finished"}:
-            matches.add("explore_freeze_test")
-        if event in {"reflection", "distillation.completed", "experience.distilled"}:
-            matches.add("experience_distillation")
-        if event in {"knowledge.revised", "knowledge.validated"}:
-            matches.add("revision_validation")
-        if event in {"plan.published", "grounded_plan.created"}:
-            matches.add("reusable_plans")
-        if event == "request.submitted":
-            matches.add("input_assembly")
-        if event in {"usage.reported", "benchmark.scored"}:
-            matches.add("task_cost_metrics")
-        if "budget" in token or event == "motion.planned":
-            matches.add("budgets_receipts")
-        for key in matches:
+        for key in _event_features(row):
             feature = features[key]
             # Evidence can establish a capability even if an old preset differs.
             enable(
@@ -703,7 +761,7 @@ def capabilities(root, manifest, episode=None):
                         "event_id": row["event_id"],
                         "episode_id": row["episode_id"],
                         "category": row["category"],
-                        "title": event,
+                        "title": row["event"],
                     }
                 )
     # Historical writes never grant publication rights in a read-only test.
@@ -731,26 +789,7 @@ def capabilities(root, manifest, episode=None):
     except (OSError, ValueError) as exc:
         errors.append({"source": "result.json", "error": str(exc)})
     for role in roles:
-        states = [feature["state"] for feature in role["features"]]
-        role["state"] = (
-            "enabled" if "enabled" in states else "unknown" if "unknown" in states else "disabled"
-        )
-        count = states.count("enabled")
-        role["summary"] = (
-            f"{count} of 4 capabilities configured or observed"
-            if count
-            else "Switched off in this configuration"
-            if role["id"] == "learning" and learning_off
-            else "Not declared in this composition"
-            if composition
-            else "Not established by the available recording"
-        )
-        role["implementations"] = sorted(
-            set(
-                role["implementations"]
-                + [item for feature in role["features"] for item in feature["implementations"]]
-            )
-        )
+        _summarize_role(role, composition, learning_off)
     return {
         "method": method,
         "source": source,

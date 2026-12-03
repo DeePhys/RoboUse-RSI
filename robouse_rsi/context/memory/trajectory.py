@@ -1,5 +1,3 @@
-"""Trajectory storage and rendering with an injectable selection policy."""
-
 from copy import deepcopy
 from uuid import uuid4
 

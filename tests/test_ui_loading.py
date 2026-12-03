@@ -1,5 +1,3 @@
-"""History loading stays bounded and HTTP compression preserves saved evidence."""
-
 import gzip
 import json
 from urllib.parse import urlencode
@@ -57,7 +55,9 @@ def test_history_batches_reduce_requests_without_losing_events(server, recording
         episode.event("benchmark", "observation.received", data={"record": {"step": index}})
 
     def load(history):
-        cursor, rows, pages = None, [], []
+        cursor = None
+        rows = []
+        pages = []
         while True:
             params = {"run": "run"}
             if cursor:

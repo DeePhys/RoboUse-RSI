@@ -1,5 +1,3 @@
-"""Locate extracted data independently of experiment logs."""
-
 import json
 from pathlib import Path
 

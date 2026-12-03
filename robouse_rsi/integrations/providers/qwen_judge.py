@@ -1,20 +1,14 @@
-#!/usr/bin/env python3
-"""Judge channel for a local Qwen (vLLM, OpenAI chat completions); same interface as gpt6_call.py.
-
-    qwen_call.py --prompt p.txt --out r.json [--image m.png] [--resume <transcript.json>]
-
-Conversation continuity: vLLM has no previous_response_id, so a local transcript file stands in -- one json per episode,
-and later windows carry the earlier turns. The context is only 32k, so when history is included, images from old windows are dropped,
-only the most recent turns are kept in full, and the first turn (with the brief) is always kept.
-"""
-
 import base64
+import io
 import json
 import os
 import re
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
+
+from robouse_rsi.integrations.providers.message_retention import compress_messages
 
 HOST = os.environ.get("QWEN_HOST", os.environ.get("SCREENER_HOST", "127.0.0.1"))
 PORTS = [int(p) for p in os.environ.get("QWEN_PORTS", "8301,8302,8303,8304").split(",")]
@@ -24,50 +18,52 @@ KEEP_RECENT_TURNS = int(
 
 
 def _image_part(path: str) -> dict:
-    mime = "image/png" if open(path, "rb").read(8)[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
-    b64 = base64.b64encode(open(path, "rb").read()).decode()
-    return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}}
+    image_bytes = Path(path).read_bytes()
+    mime = "image/png" if image_bytes[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
+    encoded = base64.b64encode(image_bytes).decode()
+    return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{encoded}"}}
 
 
 POINT_TILES = os.environ.get("QWEN_POINT_TILES", "0") == "1"  # the driver turns it on for RoboCasa
 CAMS = ("primary", "secondary", "wrist")
 
 
-def _png_part(im) -> dict:
-    import io
-
-    b = io.BytesIO()
-    im.save(b, "PNG")
+def _png_part(image) -> dict:
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG")
     return {
         "type": "image_url",
-        "image_url": {"url": "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()},
+        "image_url": {
+            "url": "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+        },
     }
 
 
 def _image_parts_split(path: str) -> list:
-    """2026-10-17: Qwen points in 0-1000 coordinates of ONE image; on a stitched picture its column arithmetic
-    fails (a 215 px miss on a 512 tile). So the checkpoint picture (three 512 tiles side by side) goes as three
-    labelled camera images, and a window montage (rows primary/secondary/wrist, columns oldest -> newest, 256 tiles,
-    stacked windows oldest first) is kept whole and followed by the newest frame of each camera on its own."""
+    """Provide individual camera images for Qwen's image-local point coordinates.
+
+    Split a checkpoint strip into three cameras. Keep a montage intact and append
+    each camera's newest frame so point targets have an unambiguous image.
+    """
     if not POINT_TILES:
         return [_image_part(path)]
     try:
         from PIL import Image
 
-        im = Image.open(path).convert("RGB")
+        image = Image.open(path).convert("RGB")
     except Exception:
         return [_image_part(path)]
-    W, H = im.size
-    if W == 3 * H:  # checkpoint: primary | secondary | wrist
-        t = H
+    width, height = image.size
+    if width == 3 * height:  # checkpoint: primary | secondary | wrist
+        tile_size = height
         parts = []
         for i, cam in enumerate(CAMS):
             parts.append({"type": "text", "text": f"{cam} camera, now:"})
-            parts.append(_png_part(im.crop((i * t, 0, (i + 1) * t, t))))
+            parts.append(_png_part(image.crop((i * tile_size, 0, (i + 1) * tile_size, tile_size))))
         return parts
-    if W % 4 == 0 and H % (3 * (W // 4)) == 0:  # montage(s): 3 rows x 4 columns of square tiles
-        t = W // 4
-        top = H - 3 * t
+    if width % 4 == 0 and height % (3 * (width // 4)) == 0:  # montage: 3 rows x 4 columns
+        tile_size = width // 4
+        top = height - 3 * tile_size
         parts = [_image_part(path)]
         for i, cam in enumerate(CAMS):
             parts.append(
@@ -76,22 +72,24 @@ def _image_parts_split(path: str) -> list:
                     "text": f"{cam} camera, newest frame (point targets in this picture):",
                 }
             )
-            parts.append(_png_part(im.crop((3 * t, top + i * t, 4 * t, top + (i + 1) * t))))
+            bounds = (
+                3 * tile_size,
+                top + i * tile_size,
+                4 * tile_size,
+                top + (i + 1) * tile_size,
+            )
+            parts.append(_png_part(image.crop(bounds)))
         return parts
     return [_image_part(path)]
 
 
-def _trim(msgs: list) -> list:
-    from robouse_rsi.integrations.providers.message_retention import compress_messages
-
-    return compress_messages(msgs, keep_recent_turns=KEEP_RECENT_TURNS)
+def _trim(messages: list) -> list:
+    return compress_messages(messages, keep_recent_turns=KEEP_RECENT_TURNS)
 
 
-def run_from_options(a):
-
-    prompt = open(a.prompt, encoding="utf-8", errors="replace").read()
-    # Few-shot exemplars: [[IMAGE:<path>]] markers in the prompt are interleaved as
-    # pictures (same convention as gpt6_call.py). No marker -> the old payload.
+def run_from_options(options):
+    prompt = Path(options.prompt).read_text(encoding="utf-8", errors="replace")
+    # Interleave example pictures with their corresponding text.
     content = []
     for i, part in enumerate(re.split(r"\[\[IMAGE:([^\]]+)\]\]", prompt)):
         if i % 2 == 0:
@@ -103,30 +101,31 @@ def run_from_options(a):
             content.append({"type": "text", "text": "(example picture unavailable)"})
     if not content:
         content = [{"type": "text", "text": prompt}]
-    if a.image and os.path.exists(a.image):
-        content.extend(_image_parts_split(a.image))
+    if options.image and os.path.exists(options.image):
+        content.extend(_image_parts_split(options.image))
 
-    if a.resume and os.path.exists(a.resume):
-        tpath = a.resume
+    if options.resume and os.path.exists(options.resume):
+        transcript_path = options.resume
         try:
-            msgs = json.load(open(tpath))
+            messages = json.loads(Path(transcript_path).read_text())
         except Exception:
-            msgs = []
+            messages = []
     else:
-        tpath = os.path.join(
-            os.path.dirname(os.path.abspath(a.out)), f"qwen_session_{int(time.time() * 1000)}.json"
+        transcript_path = os.path.join(
+            os.path.dirname(os.path.abspath(options.out)),
+            f"qwen_session_{int(time.time() * 1000)}.json",
         )
-        msgs = []
-    msgs.append({"role": "user", "content": content})
+        messages = []
+    messages.append({"role": "user", "content": content})
     # --think 1: the first request stops at the thinking budget (QWEN_THINK_BUDGET); if the thinking has
     # not closed by then, a closing line and </think> are appended as the assistant's own text and the
     # model continues with the answer (vLLM continue_final_message), which gets its own 3000 tokens.
-    thinking = a.think == "1"
+    thinking = options.think == "1"
     think_budget = int(os.environ.get("QWEN_THINK_BUDGET") or 5000)
     answer_tokens = 3000
     payload = {
-        "model": a.model,
-        "messages": _trim(msgs),
+        "model": options.model,
+        "messages": _trim(messages),
         "max_tokens": think_budget if thinking else answer_tokens,
         "temperature": 0.2,
         "chat_template_kwargs": {"enable_thinking": thinking},
@@ -136,12 +135,12 @@ def run_from_options(a):
         "thinking directly now.\n</think>\n\n"
     )
 
-    rec = {"result": "", "session_id": tpath, "duration_ms": 0}
+    rec = {"result": "", "session_id": transcript_path, "duration_ms": 0}
     t0 = time.time()
     last = None
     # Pick a replica by hashing the transcript file name; fall through to the next one if it is unreachable.
-    start = sum(map(ord, os.path.basename(tpath))) % len(PORTS)
-    for attempt in range(a.retries + 1):
+    start = sum(map(ord, os.path.basename(transcript_path))) % len(PORTS)
+    for attempt in range(options.retries + 1):
         port = PORTS[(start + attempt) % len(PORTS)]
         try:
             req = urllib.request.Request(
@@ -150,7 +149,7 @@ def run_from_options(a):
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=a.timeout) as resp:
+            with urllib.request.urlopen(req, timeout=options.timeout) as resp:
                 data = json.loads(resp.read().decode())
             ch = (data.get("choices") or [{}])[0].get("message") or {}
             text = ch.get("content") or ""
@@ -174,7 +173,7 @@ def run_from_options(a):
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
-                with urllib.request.urlopen(req2, timeout=a.timeout) as resp2:
+                with urllib.request.urlopen(req2, timeout=options.timeout) as resp2:
                     data2 = json.loads(resp2.read().decode())
                 text = partial + (
                     ((data2.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
@@ -203,28 +202,30 @@ def run_from_options(a):
                 "cache_read_input_tokens": 0,
                 "output_tokens": int(u.get("completion_tokens") or 0),
             }
-            msgs.append({"role": "assistant", "content": text})
-            json.dump(msgs, open(tpath, "w"), ensure_ascii=False)
+            messages.append({"role": "assistant", "content": text})
+            with open(transcript_path, "w") as transcript:
+                json.dump(messages, transcript, ensure_ascii=False)
             break
         except urllib.error.HTTPError as e:
             body = e.read().decode(errors="replace")[:600]
             last = f"HTTP {e.code}: {body}"
-            if e.code == 400 and "context" in body.lower() and len(msgs) > 2:
+            if e.code == 400 and "context" in body.lower() and len(messages) > 2:
                 # context overflow: retry with only the first turn and the current one
-                msgs = msgs[:2] + msgs[-1:]
-                payload["messages"] = msgs
+                messages = messages[:2] + messages[-1:]
+                payload["messages"] = messages
                 continue
-            if attempt < a.retries:
+            if attempt < options.retries:
                 time.sleep(3)
                 continue
             break
         except Exception as e:
             last = f"{type(e).__name__}: {e}"
-            if attempt < a.retries:
+            if attempt < options.retries:
                 time.sleep(3)
                 continue
             break
     rec["duration_ms"] = int((time.time() - t0) * 1000)
     if not rec["result"] and last:
         rec["result"] = json.dumps({"type": "error", "message": last}, ensure_ascii=False)
-    json.dump(rec, open(a.out, "w", encoding="utf-8"), ensure_ascii=False)
+    with open(options.out, "w", encoding="utf-8") as output:
+        json.dump(rec, output, ensure_ascii=False)

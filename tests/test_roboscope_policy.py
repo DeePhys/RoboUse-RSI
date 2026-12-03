@@ -1,5 +1,3 @@
-"""Real Kit socket tests with a small stochastic model; no checkpoint or simulator."""
-
 # Optional dependencies must be checked before importing the tested policy.
 # ruff: noqa: E402
 

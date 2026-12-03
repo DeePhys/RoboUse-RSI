@@ -1,5 +1,3 @@
-"""Run a child session and clean up only processes created in that session."""
-
 import os
 import signal
 import subprocess

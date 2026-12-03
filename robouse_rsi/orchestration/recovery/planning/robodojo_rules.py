@@ -1,5 +1,3 @@
-"""Existing RoboDojo recovery-plan rules, separate from native control."""
-
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -7,7 +5,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.intervention import rules_for
+from robouse_rsi.config.orchestration.intervention import rules_for
 from robouse_rsi.core.errors import PrimitiveExecutionError
 
 

@@ -1,9 +1,7 @@
-"""Encode generic decisions; neither simulator truth nor execution handles are exposed."""
-
 import json
 
 from robouse_rsi.context.assembly.evidence import encode_evidence
-from robouse_rsi.core.model_input import GenerationInput
+from robouse_rsi.core.services import GenerationInput
 
 
 def decision_payload(request, policy) -> GenerationInput:

@@ -1,5 +1,3 @@
-"""Host HexaShell's command stream on the benchmark owner's main thread."""
-
 import json
 import signal
 import tempfile
@@ -7,15 +5,16 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-from robouse_rsi.config.hexashell import HexaShellConfig
-from robouse_rsi.config.joint_motion import JointMotionSettings
-from robouse_rsi.config.shell_profiles import (
+from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
+from robouse_rsi.config.execution.policies.shell_profiles import (
     activate,
     digest,
     profile,
     task_prompt,
     verify_source,
 )
+from robouse_rsi.config.robotics.joint_motion import JointMotionSettings
+from robouse_rsi.core.recording import current_sink, record_evidence
 from robouse_rsi.execution.actions.robodojo import RoboDojoExecution
 from robouse_rsi.integrations.providers.codex_shell import (
     CodexShellSession,
@@ -32,7 +31,8 @@ class HexaShellContext:
         from robouse_rsi.integrations.benchmarks.control.shell_episode import EpisodeAPI
 
         self.config = config
-        self.output, self.workspace = Path(output), Path(workspace)
+        self.output = Path(output)
+        self.workspace = Path(workspace)
         self.tools = Registry(config.source_root, task)
         self.api = EpisodeAPI(
             environment, output, motion_settings=JointMotionSettings(**config.motion)
@@ -50,8 +50,6 @@ class HexaShellContext:
     def publish(self):
         self.api.save_observation(self.output / "obs")
         self.api.save_observation(self.workspace / "obs")
-        from robouse_rsi.core.recording import record_evidence
-
         record_evidence(
             "benchmark",
             "observation.presented",
@@ -90,8 +88,6 @@ class HexaShellContext:
                 "harness": "RoboUse-RSI reconstruction of the public EpisodeAPI",
             },
         )
-
-        from robouse_rsi.core.recording import record_evidence
 
         record_evidence(
             "runtime",
@@ -137,9 +133,8 @@ class HexaShellContext:
         request = json.loads(path.read_text())
         if not isinstance(request, dict) or set(request) != {"argv"}:
             raise ValueError("Expected a robo argv request")
-        before, started = self.api.step, time.monotonic()
-        from robouse_rsi.core.recording import current_sink
-
+        before = self.api.step
+        started = time.monotonic()
         sink = current_sink()
 
         def invoke():

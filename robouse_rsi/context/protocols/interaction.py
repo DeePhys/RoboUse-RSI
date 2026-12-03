@@ -1,5 +1,3 @@
-"""Benchmark boundary for RoboUse-RSI Interaction, plus its structured context encoding."""
-
 from copy import deepcopy
 from dataclasses import asdict
 
@@ -111,22 +109,32 @@ class RoboUseRSIInteractionProtocol:
 
     def encode_interaction(self, unit, before, after):
         items = StructuredContextProtocol().encode_unit(unit)
-        actions = [x["action"] for x in items if "action" in x]
-        receipts = [x["receipt"] for x in items if "receipt" in x]
+        actions = [item["action"] for item in items if "action" in item]
+        receipts = [item["receipt"] for item in items if "receipt" in item]
         if len(actions) != 1 or len(receipts) != 1:
             raise UnsupportedMemoryFormat(
                 "Interaction requires one action and one execution receipt"
             )
-        attrs = unit.provenance.attributes
+        attributes = unit.provenance.attributes
+        monitor_events = tuple(item["monitor_event"] for item in items if "monitor_event" in item)
+        if not monitor_events:
+            monitor_events = tuple(
+                MonitorResult(**event) for event in attributes.get("monitor_events", ())
+            )
+        intervention_events = tuple(
+            item["intervention_event"] for item in items if "intervention_event" in item
+        )
+        if not intervention_events:
+            intervention_events = tuple(
+                InterventionEvent(**event) for event in attributes.get("intervention_events", ())
+            )
         return Interaction(
             restore_observation(before),
             actions[0],
             receipts[0],
             restore_observation(after),
-            tuple(x["monitor_event"] for x in items if "monitor_event" in x)
-            or tuple(MonitorResult(**x) for x in attrs.get("monitor_events", ())),
-            tuple(x["intervention_event"] for x in items if "intervention_event" in x)
-            or tuple(InterventionEvent(**x) for x in attrs.get("intervention_events", ())),
+            monitor_events,
+            intervention_events,
             unit.provenance.source,
         )
 
@@ -141,11 +149,11 @@ class StructuredContextProtocol:
         for event in unit.events:
             data = deepcopy(dict(event.content.data))
             if event.content.schema == "robouse_rsi.action_chunk/v1":
-                data["actions"] = tuple(Action(**x) for x in data["actions"])
+                data["actions"] = tuple(Action(**action) for action in data["actions"])
                 items.append({"action": ActionChunk(**data)})
             elif event.content.schema == "robouse_rsi.execution_receipt/v1":
                 data["controller_events"] = tuple(
-                    ControllerEvent(**x) for x in data["controller_events"]
+                    ControllerEvent(**event) for event in data["controller_events"]
                 )
                 items.append({"receipt": ExecutionReceipt(**data)})
             elif event.content.schema == "robouse_rsi.monitor_event/v1":

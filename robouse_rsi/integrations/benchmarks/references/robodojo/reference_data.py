@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Read source HDF5 states and reconstruct the online world-delta action tensor."""
-
 import numpy as np
 from scipy.spatial.transform import Rotation
 

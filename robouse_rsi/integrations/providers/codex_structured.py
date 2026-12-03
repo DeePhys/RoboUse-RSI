@@ -1,9 +1,3 @@
-"""Tool-free multimodal JSON inference through the signed-in Codex CLI.
-
-Roles provide prompts and schemas. This adapter knows nothing about benchmark
-control, risk thresholds or repair decisions; one service can serve both roles.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -16,9 +10,8 @@ import subprocess
 import time
 from pathlib import Path
 
-from robouse_rsi.core.model_input import GenerationInput
 from robouse_rsi.core.recording import record_evidence
-from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.core.services import BaseAdapter, GenerationInput
 from robouse_rsi.integrations.configuration import settings
 from robouse_rsi.integrations.providers.codex_events import is_recoverable_transport_notice
 from robouse_rsi.integrations.providers.strict_schema import decode_strict, strict_schema

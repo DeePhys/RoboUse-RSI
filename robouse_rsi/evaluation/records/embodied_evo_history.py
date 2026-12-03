@@ -4,11 +4,11 @@ No model messages, private simulator state, depth or calibration are exported.
 The caller chooses a finished Playground and records the resulting file checksum.
 """
 
-import hashlib
 import json
 from pathlib import Path
 
 from robouse_rsi.evaluation.records.experiments import events, resolve_artifact
+from robouse_rsi.utils.hashing import file_sha256
 from robouse_rsi.utils.image.encoding import image_url
 from robouse_rsi.utils.io.json import atomic_json
 from robouse_rsi.utils.serialization import plain
@@ -70,6 +70,6 @@ def export_public_history(run, destination, *, episode="episode_000"):
     atomic_json(destination, plain(value))
     return {
         "path": str(Path(destination).resolve()),
-        "sha256": hashlib.sha256(Path(destination).read_bytes()).hexdigest(),
+        "sha256": file_sha256(destination),
         "submissions": len(submissions),
     }

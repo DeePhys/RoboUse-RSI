@@ -1,5 +1,3 @@
-"""Classify quota errors from structured provider records, never successful text."""
-
 import json
 import re
 

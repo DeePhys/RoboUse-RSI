@@ -1,5 +1,3 @@
-"""Display provenance derived from recorded requests, without changing model input."""
-
 import json
 import re
 from collections import Counter
@@ -100,7 +98,9 @@ def _observation(part, episode_id):
 
 
 def _structured_images(value, episode_id):
-    found, latest_step, latest_group = [], None, None
+    found = []
+    latest_step = None
+    latest_group = None
     observation_group = 0
     for message in _messages(value):
         if not isinstance(message, dict):

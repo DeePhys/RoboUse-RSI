@@ -1,5 +1,3 @@
-"""Offline artifact organization with verified references and recoverable directory swap."""
-
 from __future__ import annotations
 
 import fcntl
@@ -133,8 +131,10 @@ def organize_artifacts(directory):
 
 class _Migration:
     def __init__(self, root, stage, manifest):
-        self.root, self.stage = root, stage
-        self.cache, self.pending = {}, set()
+        self.root = root
+        self.stage = stage
+        self.cache = {}
+        self.pending = set()
         self.formatted_texts = 0
         self.decoded_images = 0
         self.code = {
@@ -168,7 +168,12 @@ class _Migration:
             raise ValueError("Cyclic artifact references")
         self.pending.add(key)
         path, body = self.load(name)
-        group = "text/originals" if original else "code" if name in self.code else None
+        if original:
+            group = "text/originals"
+        elif name in self.code:
+            group = "code"
+        else:
+            group = None
         image = decode_base64_image(body) if group is None and path.suffix == ".txt" else None
         if image is not None:
             decoded, suffix = image

@@ -1,14 +1,11 @@
-"""Structured multimodal inference via a chat-compatible model endpoint (e.g. Qwen)."""
-
 import base64
 import json
 import mimetypes
 import os
 from pathlib import Path
 
-from robouse_rsi.core.model_input import GenerationInput
 from robouse_rsi.core.recording import record_evidence
-from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.core.services import BaseAdapter, GenerationInput
 from robouse_rsi.integrations.configuration import endpoint, settings
 from robouse_rsi.integrations.providers.strict_schema import decode_strict, strict_schema
 
@@ -72,7 +69,6 @@ class StructuredChatAdapter(BaseAdapter):
             **{k: v for k, v in options.items() if k in {"temperature", "max_tokens"}},
         }
         if thinking is not None:
-            # The original Spotter paper setting disables Qwen thinking in all roles.
             body["chat_template_kwargs"] = {"enable_thinking": thinking}
         if self.config.get("use_json_schema", True):
             body["response_format"] = {

@@ -1,5 +1,3 @@
-"""CLI command handlers for serve; no domain implementation lives here."""
-
 from __future__ import annotations
 
 import argparse
@@ -8,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from robouse_rsi.config.cli_defaults import command_default
+from robouse_rsi.config.runtime.cli_defaults import command_default, command_defaults
 
 
 def environment(argv=None):
@@ -18,9 +16,6 @@ def environment(argv=None):
 
 
 def health(argv=None):
-    from robouse_rsi.integrations.transport.health import http_ready
-    from robouse_rsi.runtime.launch.ports import wait_for_port
-
     parser = argparse.ArgumentParser(
         description="Check service readiness or wait for a free bind address."
     )
@@ -37,6 +32,9 @@ def health(argv=None):
         "--timeout", type=float, default=command_default("serve.health.port", "timeout")
     )
     args = parser.parse_args(argv)
+    from robouse_rsi.integrations.transport.health import http_ready
+    from robouse_rsi.runtime.launch.ports import wait_for_port
+
     if args.operation == "http":
         return 0 if http_ready(args.url, args.timeout) else 1
     try:
@@ -47,27 +45,26 @@ def health(argv=None):
 
 
 def build_icl_parser():
+    cli_defaults = command_defaults("serve.icl")
     parser = argparse.ArgumentParser(description="Command-line arguments for serve icl.")
     parser.add_argument(
         "--policy-factory", help="Optional package.module:factory for the ICL policy"
     )
-    parser.add_argument("--host", default=command_default("serve.icl", "host"))
+    parser.add_argument("--host", default=cli_defaults["host"])
     parser.add_argument("--port", required=True, type=int)
     parser.add_argument("--model", required=True)
     parser.add_argument("--task", required=True)
     parser.add_argument("--seed", required=True, type=int)
-    parser.add_argument(
-        "--reasoning-effort", default=command_default("serve.icl", "reasoning_effort")
-    )
+    parser.add_argument("--reasoning-effort", default=cli_defaults["reasoning_effort"])
     parser.add_argument(
         "--provider",
         choices=("responses", "codex"),
-        default=command_default("serve.icl", "provider"),
+        default=cli_defaults["provider"],
     )
     parser.add_argument(
         "--memory-strategy",
         choices=("full", "anchored"),
-        default=command_default("serve.icl", "memory_strategy"),
+        default=cli_defaults["memory_strategy"],
     )
     return parser
 
@@ -81,11 +78,12 @@ def icl(argv=None):
 
 
 def build_pi05_parser():
+    cli_defaults = command_defaults("serve.pi05")
     parser = argparse.ArgumentParser(description="Command-line arguments for serve pi05.")
     parser.add_argument("--checkpoint", type=Path, required=True)
-    parser.add_argument("--host", default=command_default("serve.pi05", "host"))
-    parser.add_argument("--port", type=int, default=command_default("serve.pi05", "port"))
-    parser.add_argument("--device", default=command_default("serve.pi05", "device"))
+    parser.add_argument("--host", default=cli_defaults["host"])
+    parser.add_argument("--port", type=int, default=cli_defaults["port"])
+    parser.add_argument("--device", default=cli_defaults["device"])
     return parser
 
 
@@ -113,13 +111,13 @@ def policy(argv=None):
 
 
 def quota(argv=None):
-    from robouse_rsi.integrations.providers.quota import quota_blocked
-
     parser = argparse.ArgumentParser(
         description="Classify a provider error file using shell exit status."
     )
     parser.add_argument("record", type=Path)
     args = parser.parse_args(argv)
+    from robouse_rsi.integrations.providers.quota import quota_blocked
+
     try:
         record = json.loads(args.record.read_text())
         return 0 if quota_blocked(record) else 1
@@ -127,27 +125,37 @@ def quota(argv=None):
         return 1
 
 
-def build_robocasa_parser() -> argparse.ArgumentParser:
-    from robouse_rsi.config.control.robocasa import DEFAULT_PORT, DEFAULT_RENDER_SIZE
-
-    parser = argparse.ArgumentParser(description="Command-line arguments for serve robocasa.")
-    parser.add_argument("--host", default=command_default("serve.robocasa", "host"))
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+def _add_environment_service_arguments(
+    parser,
+    defaults,
+    *,
+    port,
+    port_tries_help=None,
+    log_help="call log; default <output-dir>/env_service_calls.jsonl",
+):
+    parser.add_argument("--host", default=defaults["host"])
+    parser.add_argument("--port", type=int, default=port)
     parser.add_argument(
-        "--port-tries",
-        type=int,
-        default=command_default("serve.robocasa", "port_tries"),
-        help="how many consecutive ports to try before giving up (8410 then 8411, ...)",
+        "--port-tries", type=int, default=defaults["port_tries"], help=port_tries_help
+    )
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--run-id", default=defaults["run_id"])
+    parser.add_argument("--log", type=Path, default=None, help=log_help)
+
+
+def build_robocasa_parser() -> argparse.ArgumentParser:
+    from robouse_rsi.config.execution.control.robocasa import DEFAULT_PORT, DEFAULT_RENDER_SIZE
+
+    cli_defaults = command_defaults("serve.robocasa")
+    parser = argparse.ArgumentParser(description="Command-line arguments for serve robocasa.")
+    _add_environment_service_arguments(
+        parser,
+        cli_defaults,
+        port=DEFAULT_PORT,
+        port_tries_help="how many consecutive ports to try before giving up (8410 then 8411, ...)",
+        log_help="call log (one JSON line per RPC); default <output-dir>/env_service_calls.jsonl",
     )
     parser.add_argument("--anchors-jsonl", type=Path, default=None)
-    parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--run-id", default=command_default("serve.robocasa", "run_id"))
-    parser.add_argument(
-        "--log",
-        type=Path,
-        default=None,
-        help="call log (one JSON line per RPC); default <output-dir>/env_service_calls.jsonl",
-    )
     parser.add_argument(
         "--policy-endpoint",
         default=None,
@@ -157,19 +165,19 @@ def build_robocasa_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--step-budget-scale",
         type=float,
-        default=command_default("serve.robocasa", "step_budget_scale"),
+        default=cli_defaults["step_budget_scale"],
         help="multiplier on TASK_MAX_STEPS. Scaled results are not comparable to the official benchmark, only within the batch.",
     )
     parser.add_argument(
         "--policy-family",
-        default=command_default("serve.robocasa", "policy_family"),
+        default=cli_defaults["policy_family"],
         choices=["cosmos", "pi05"],
         help="policy family: sets chunk length (32/16 vs 50/25), action dimension (7 vs 12), best-of-K (4 vs 1)",
     )
     parser.add_argument(
         "--debug-resets",
         type=int,
-        default=command_default("serve.robocasa", "debug_resets"),
+        default=cli_defaults["debug_resets"],
         help="max model-side rollbacks (debug only). 0 = off, the model has no reset ability.",
     )
     parser.add_argument(
@@ -208,37 +216,24 @@ def build_robotwin_parser() -> argparse.ArgumentParser:
         TASK_CONFIGS,
     )
 
-    parser = argparse.ArgumentParser(
-        description="Command-line arguments for serve robotwin.".split("\n")[0]
-    )
+    cli_defaults = command_defaults("serve.robotwin")
+    parser = argparse.ArgumentParser(description="Command-line arguments for serve robotwin.")
     # -- shared with env_service.py / env_service_robodojo.py --------------
-    parser.add_argument("--host", default=command_default("serve.robotwin", "host"))
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
-    parser.add_argument(
-        "--port-tries", type=int, default=command_default("serve.robotwin", "port_tries")
-    )
-    parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--run-id", default=command_default("serve.robotwin", "run_id"))
-    parser.add_argument(
-        "--log",
-        type=Path,
-        default=None,
-        help="call log; default <output-dir>/env_service_calls.jsonl",
+    _add_environment_service_arguments(
+        parser,
+        cli_defaults,
+        port=DEFAULT_PORT,
     )
     parser.add_argument(
         "--policy-endpoint",
         default=None,
         help="openpi websocket policy server, ws://host:port (http:// and bare host:port accepted)",
     )
-    parser.add_argument(
-        "--policy-family",
-        default=command_default("serve.robotwin", "policy_family"),
-        choices=["pi05"],
-    )
+    parser.add_argument("--policy-family", default=cli_defaults["policy_family"], choices=["pi05"])
     parser.add_argument(
         "--step-budget-scale",
         type=float,
-        default=command_default("serve.robotwin", "step_budget_scale"),
+        default=cli_defaults["step_budget_scale"],
     )
     parser.add_argument(
         "--cuda-device",
@@ -249,7 +244,7 @@ def build_robotwin_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--parent-watch", action="store_true")
     parser.add_argument(
-        "--debug-resets", type=int, default=command_default("serve.robotwin", "debug_resets")
+        "--debug-resets", type=int, default=cli_defaults["debug_resets"]
     )  # accepted, ignored
     parser.add_argument("--render-size", type=int, default=FRAME_SIZE)  # accepted, ignored
     parser.add_argument("--anchors-jsonl", type=Path, default=None)  # accepted, ignored
@@ -282,7 +277,7 @@ def build_robotwin_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--seed-source",
         choices=["cache", "expert"],
-        default=os.environ.get("ROBOTWIN_SEED_SOURCE", "expert"),
+        default=os.environ.get("ROBOTWIN_SEED_SOURCE", cli_defaults["seed_source"]),
     )
     parser.add_argument(
         "--seed-cache",
@@ -306,15 +301,11 @@ def build_robotwin_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--telemetry-schema",
         choices=["robotwin", "robodojo"],
-        default=os.environ.get("ROBOTWIN_TELEMETRY_SCHEMA", "robotwin"),
+        default=os.environ.get("ROBOTWIN_TELEMETRY_SCHEMA", cli_defaults["telemetry_schema"]),
     )
     parser.add_argument("--selftest", action="store_true")
-    parser.add_argument(
-        "--selftest-task", default=command_default("serve.robotwin", "selftest_task")
-    )
-    parser.add_argument(
-        "--selftest-chunks", type=int, default=command_default("serve.robotwin", "selftest_chunks")
-    )
+    parser.add_argument("--selftest-task", default=cli_defaults["selftest_task"])
+    parser.add_argument("--selftest-chunks", type=int, default=cli_defaults["selftest_chunks"])
     return parser
 
 
@@ -327,32 +318,27 @@ def robotwin(argv=None):
 
 
 def build_robotwin_policy_parser():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--host", default=command_default("serve.robotwin_policy", "host"))
-    ap.add_argument("--port", type=int, default=command_default("serve.robotwin_policy", "port"))
-    ap.add_argument(
-        "--train-config", default=command_default("serve.robotwin_policy", "train_config")
-    )
-    ap.add_argument("--model-name", default=command_default("serve.robotwin_policy", "model_name"))
-    ap.add_argument(
-        "--checkpoint-id", default=command_default("serve.robotwin_policy", "checkpoint_id")
-    )
-    ap.add_argument(
-        "--pi0-step", type=int, default=command_default("serve.robotwin_policy", "pi0_step")
-    )
-    ap.add_argument(
+    cli_defaults = command_defaults("serve.robotwin_policy")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--host", default=cli_defaults["host"])
+    parser.add_argument("--port", type=int, default=cli_defaults["port"])
+    parser.add_argument("--train-config", default=cli_defaults["train_config"])
+    parser.add_argument("--model-name", default=cli_defaults["model_name"])
+    parser.add_argument("--checkpoint-id", default=cli_defaults["checkpoint_id"])
+    parser.add_argument("--pi0-step", type=int, default=cli_defaults["pi0_step"])
+    parser.add_argument(
         "--config-source",
         choices=["metadata", "registered"],
-        default=command_default("serve.robotwin_policy", "config_source"),
+        default=cli_defaults["config_source"],
     )
-    ap.add_argument("--no-warmup", action="store_true")
-    ap.add_argument(
+    parser.add_argument("--no-warmup", action="store_true")
+    parser.add_argument(
         "--prompt-prefix-from-config",
         action="store_true",
         help="prepend the train config's data.default_prompt to every instruction "
         "(for checkpoints trained with a scene prefix; off by default)",
     )
-    return ap
+    return parser
 
 
 def robotwin_policy(argv=None):
@@ -365,9 +351,6 @@ def robotwin_policy(argv=None):
 
 def planner(argv=None):
     """Internal JSONL worker entry; simulator execution stays in the parent runtime."""
-    import argparse
-    import json
-    import sys
 
     argparse.ArgumentParser(description=planner.__doc__).parse_args(argv)
     from robouse_rsi.integrations.providers.native_worker import run
@@ -390,10 +373,11 @@ def adapter(argv=None):
 
 def file_relay(argv=None):
     """Serve structured model requests from a configured shared directory."""
-    from robouse_rsi.runtime.services.file_relay import run_from_options
-
     parser = argparse.ArgumentParser(description=file_relay.__doc__)
     parser.add_argument("--config", required=True, type=Path)
-    result = run_from_options(parser.parse_args(argv))
+    args = parser.parse_args(argv)
+    from robouse_rsi.runtime.services.file_relay import run_from_options
+
+    result = run_from_options(args)
     print(json.dumps(result, indent=2))
     return 0

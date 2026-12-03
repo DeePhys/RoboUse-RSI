@@ -1,5 +1,3 @@
-"""The comparison keeps genuine method workflows and isolates episode state."""
-
 import json
 from pathlib import Path
 
@@ -131,14 +129,14 @@ def test_worker_services_have_disjoint_ports_and_use_native_transport(tmp_path):
     second = prepare(tmp_path, "roboicl", worker_id=1)
     assert first["services"][0]["port"] == 19300
     assert second["services"][0]["port"] == 19310
-    assert "robouse_rsi.cli.roboscope_bridge" in first["services"][0]["command"]
+    assert "robouse_rsi.cli.entrypoints.roboscope_bridge" in first["services"][0]["command"]
     assert read(second, "icl-policy.json")["model"] == "icl"
     assert "ASTRA_DEMO_MANIFEST" in second["unset_env"]
 
 
 def test_cells_configs_are_accepted_by_native_config_parsers(tmp_path):
-    from robouse_rsi.config.pyrualean import PyRUALeanConfig
-    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+    from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
 
     for method, parser in (("hexashell", RobotCellsConfig), ("pyrualean", PyRUALeanConfig)):
         result = prepare(tmp_path, method)
@@ -149,8 +147,8 @@ def test_cells_configs_are_accepted_by_native_config_parsers(tmp_path):
 
 
 def test_agent_and_icl_configs_pass_native_validation(tmp_path):
-    from robouse_rsi.config.agent import validate_config
-    from robouse_rsi.config.icl import load_config
+    from robouse_rsi.config.execution.policies.action_dialogue import load_config
+    from robouse_rsi.config.orchestration.agent import validate_config
 
     for method in ("rpent", "emerge", "embodied_evo"):
         validate_config(read(prepare(tmp_path, method), "agent.json"))

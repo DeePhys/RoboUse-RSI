@@ -1,11 +1,9 @@
-"""Environment selection and version failures must happen without source patches."""
-
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
-from robouse_rsi.config import benchmark_runtime as runtime
+from robouse_rsi.config.integrations import benchmark_runtime as runtime
 
 
 def test_select_runtime_precedence_and_no_controller_fallback(tmp_path, monkeypatch):
@@ -48,7 +46,7 @@ def test_unsupported_simulator_has_actionable_error(monkeypatch, installed):
 def test_unsupported_python_rejected_before_simulator_import(monkeypatch):
     monkeypatch.setattr(runtime, "version", lambda name: "5.1.0.0")
 
-    # Main test environment is 3.12; use an explicit tuple subclass for isolation.
+    # Supply both tuple indexing and version attributes, independent of the test interpreter.
     class Version(tuple):
         major = 3
         minor = 12

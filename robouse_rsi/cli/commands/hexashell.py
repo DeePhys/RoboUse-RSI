@@ -1,11 +1,9 @@
-"""Command-line options for current robot cells and the earlier Shell preset."""
-
 import argparse
 import json
 from pathlib import Path
 
-from robouse_rsi.config.paths import data_root
-from robouse_rsi.utils.paths import PACKAGE_ROOT, PROJECT_ROOT, external_assets
+from robouse_rsi.cli.arguments import add_robodojo_episode_arguments
+from robouse_rsi.utils.paths import PACKAGE_ROOT, external_assets
 
 
 def run(argv=None):
@@ -14,20 +12,9 @@ def run(argv=None):
     )
     parser.add_argument("--mode", choices=("cells", "shell"), default="cells")
     parser.add_argument("--config", type=Path)
-    parser.add_argument("--task", default="fold_clothes")
-    parser.add_argument("--variant", choices=("standard", "random"), default="standard")
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--layout", type=int, default=0)
-    parser.add_argument("--gpu", type=int, default=0)
-    parser.add_argument("--data-root", type=Path, default=data_root())
-    parser.add_argument(
-        "--sim-python", type=Path, default=PROJECT_ROOT / ".venvs/robodojo-cloth/bin/python"
-    )
-    parser.add_argument("--output", type=Path, default=None)
-    parser.add_argument(
-        "--max-steps",
-        type=int,
-        help="Optional reduced smoke-test budget; never increases the native limit",
+    add_robodojo_episode_arguments(
+        parser,
+        max_steps_help="Optional reduced smoke-test budget; never increases the native limit",
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(

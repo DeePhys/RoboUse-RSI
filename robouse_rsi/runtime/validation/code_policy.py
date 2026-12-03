@@ -1,11 +1,9 @@
-"""Preflight the selected code policy dependencies without starting an episode."""
+import importlib.util
 
-from robouse_rsi.config.python_cells_source import ROBOT, verify_source
+from robouse_rsi.config.execution.policies.python_cells_source import ROBOT, verify_source
 
 
 def check_dependencies():
-    import importlib.util
-
     import httpx
 
     from robouse_rsi.execution.code.dialogue.toolkit import ArmToolkit

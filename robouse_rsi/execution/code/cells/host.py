@@ -14,13 +14,12 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from typing import Any
-from typing import Any as Bridge
 
 import numpy as np
 
-import robouse_rsi.core.robot_results as R
 import robouse_rsi.robotics.perception.multiview.overlay as overlay
-from robouse_rsi.core.robot_errors import Refused
+import robouse_rsi.robotics.results as R
+from robouse_rsi.core.errors import Refused
 from robouse_rsi.execution.code.kernel.host import CallFailed, Stop
 from robouse_rsi.execution.tools.robot_api import select_api
 from robouse_rsi.robotics.motion.pose_control.chain import slide
@@ -57,7 +56,7 @@ def describe_verdict(verdict: dict | None) -> str:
 class RobotHost:
     def __init__(
         self,
-        bridge: Bridge | None,
+        bridge: Any | None,
         first: Snapshot,
         *,
         scene=None,
@@ -131,8 +130,6 @@ class RobotHost:
         try:
             return method(*args, **kwargs)
         except EpisodeOver as exc:
-            # name the call it ended in: R0 and R1 ended 6 of 6 successes inside home(), which printed
-            # nothing, and three analyses took them for successes "at the lift before homing"
             self.verdict = exc.verdict or {}
             end = self.verdict.get("step")
             into = (
@@ -159,24 +156,31 @@ class RobotHost:
     def _hands(self) -> dict:
         """Per arm, what tells a close or a let-go: (grasp pose, whether the fingers close, whether they
         hold, the latest close that caught something)."""
-        d = self.driver
+        driver = self.driver
         return {
-            arm: (d.grasp_pose(arm), d.squeezing(arm), d.holding(arm) is True, d.caught[arm])
+            arm: (
+                driver.grasp_pose(arm),
+                driver.squeezing(arm),
+                driver.holding(arm) is True,
+                driver.caught[arm],
+            )
             for arm in self.rig.arms
         }
 
     def _carry(self, before: dict) -> None:
         """Tell the perception what a motion did with the hands: let go (the fingers opened - as the motion
         started -, what they held slipped out, or they closed anew) and closed on something."""
-        d = self.driver
+        driver = self.driver
         for arm, (start, squeezing, holding, caught) in before.items():
-            opened = squeezing and not d.squeezing(arm)
-            anew = d.caught[arm] is not caught
-            if opened or anew or (holding and d.holding(arm) is not True):
-                self.carry.released(start if opened else d.grasp_pose(arm), arm)
-            if anew and d.grasped[arm]:
-                held = d.held_thing[arm]
-                self.carry.grasped(d.grasp_pose(arm), arm, held[0] if held is not None else None)
+            opened = squeezing and not driver.squeezing(arm)
+            caught_again = driver.caught[arm] is not caught
+            if opened or caught_again or (holding and driver.holding(arm) is not True):
+                self.carry.released(start if opened else driver.grasp_pose(arm), arm)
+            if caught_again and driver.grasped[arm]:
+                held = driver.held_thing[arm]
+                self.carry.grasped(
+                    driver.grasp_pose(arm), arm, held[0] if held is not None else None
+                )
 
     # -- motion ------------------------------------------------------------------------------------
     def _goto(
@@ -212,8 +216,6 @@ class RobotHost:
             # refused: the cell stops here (unless it catches NotExecuted), so that its next motions
             # do not run from the wrong place
             raise CallFailed("NotExecuted", str(move))
-        # the same when the move ran but something stopped it, or what it held slipped out (R1: cells
-        # went on to open, place or press from there)
         if move.halt == "Dropped":
             rest = (
                 "the rest of the motion and the cell were skipped - look where it went"
@@ -283,29 +285,31 @@ class RobotHost:
         if self.scene is None:
             return []
         solids = []
-        for t in self.scene.things():
+        for thing in self.scene.things():
             if (
-                not t.found
-                or t.center_xyz is None
-                or t.size is None
-                or t.top is None
-                or t.on.startswith("held")
+                not thing.found
+                or thing.center_xyz is None
+                or thing.size is None
+                or thing.top is None
+                or thing.on.startswith("held")
             ):
                 continue
-            length, width, height = (float(v) for v in t.size)
-            ring = t.round or t.grip_yaw is None
+            length, width, height = (float(value) for value in thing.size)
+            ring = thing.round or thing.grip_yaw is None
             solids.append(
                 Solid(
-                    id=t.id,
-                    label=t.label,
-                    center=(float(t.center_xyz[0]), float(t.center_xyz[1])),
+                    id=thing.id,
+                    label=thing.label,
+                    center=(float(thing.center_xyz[0]), float(thing.center_xyz[1])),
                     half=(length / 2, (length if ring else width) / 2),
-                    heading=0.0 if t.grip_yaw is None else float(t.grip_yaw) - 90.0,
+                    heading=0.0 if thing.grip_yaw is None else float(thing.grip_yaw) - 90.0,
                     round=ring,
-                    bottom=float(t.on_z) if t.on_z is not None else float(t.top) - height,
-                    top=float(t.top),
-                    views=len(t.views),
-                    step=t.step,
+                    bottom=float(thing.on_z)
+                    if thing.on_z is not None
+                    else float(thing.top) - height,
+                    top=float(thing.top),
+                    views=len(thing.views),
+                    step=thing.step,
                 )
             )
         return solids
@@ -369,13 +373,12 @@ class RobotHost:
         tile=False,
         note=None,
     ):
-        names = (
-            list(CAMERAS)
-            if cams in ("all", None)
-            else [cams]
-            if isinstance(cams, str)
-            else list(cams)
-        )
+        if cams in ("all", None):
+            names = list(CAMERAS)
+        elif isinstance(cams, str):
+            names = [cams]
+        else:
+            names = list(cams)
         names = [check_cam(c) for c in names]
         if not names:
             raise Refused("look: name at least one camera")
@@ -383,7 +386,8 @@ class RobotHost:
             raise Refused("look: crop applies to one camera at a time")
         cams_now = self.cameras_now(names)
         pictures = self.pictures_now(names)
-        rendered, notes = [], []
+        rendered = []
+        notes = []
         for cam in names:
             image = pictures.get(cam)
             if image is None:

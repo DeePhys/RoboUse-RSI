@@ -30,7 +30,7 @@ import httpx
 import numpy as np
 from PIL import Image
 
-from robouse_rsi.core.segmentation import Sam3Error, Sam3Unavailable, Segment
+from robouse_rsi.robotics.perception.segmentation import Sam3Error, Sam3Unavailable, Segment
 
 DEFAULT_URL = "http://127.0.0.1:18300"
 
@@ -75,9 +75,8 @@ class Sam3Client:
         # trust_env=False: local traffic must not go through any HTTP(S)_PROXY
         self._http = httpx.Client(base_url=self.url, timeout=timeout_s, trust_env=False)
         self._timeout = timeout_s
-        self._known: OrderedDict[str, None] = (
-            OrderedDict()
-        )  # ids the service has (as far as we know)
+        # Image IDs believed to remain cached by the service.
+        self._known: OrderedDict[str, None] = OrderedDict()
         self._remember = remember
         self._lock = threading.Lock()
         self.stats = {"segments": 0, "uploads": 0, "reuploads": 0, "retries": 0, "ms": 0.0}
@@ -131,9 +130,8 @@ class Sam3Client:
         if not self._has(key):
             self._upload(rgb, key)
         status, data = self._post("/segment", body)
-        if (
-            status == 404 and data.get("error") == "unknown image"
-        ):  # the service dropped it or restarted
+        # The service may have evicted the image or restarted.
+        if status == 404 and data.get("error") == "unknown image":
             self._forget(key)
             self._count("reuploads")
             self._upload(rgb, key)
@@ -256,5 +254,5 @@ class Sam3Client:
             mask=mask,
             score=float(m["score"]),
             box=tuple(int(v) for v in m["box"]),
-            area=int(m.get("area", mask.sum())),
+            area=int(m["area"] if "area" in m else mask.sum()),
         )

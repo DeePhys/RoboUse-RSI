@@ -19,12 +19,22 @@ class VerifiedPlan:
         max_depth=8,
     ):
         self.require_tool_read = require_tool_read
-        self.max_steps, self.max_depth = max_steps, max_depth
+        self.max_steps = max_steps
+        self.max_depth = max_depth
         self.persist = persist
-        self.compact_after, self.history_tail = compact_after, history_tail
-        self.steps, self.recovery, self.facts, self.history = [], [], {}, []
-        self.mode, self.loaded = "planning", {}
-        self.revision = self.archived = 0
+        self.compact_after = compact_after
+        self.history_tail = history_tail
+        self._clear_state()
+
+    def _clear_state(self):
+        self.steps = []
+        self.recovery = []
+        self.facts = {}
+        self.history = []
+        self.mode = "planning"
+        self.loaded = {}
+        self.revision = 0
+        self.archived = 0
         self.last_check = None
 
     def snapshot(self):
@@ -46,10 +56,7 @@ class VerifiedPlan:
         return {k: v for k, v in self.snapshot().items() if k != "history"}
 
     def reset(self):
-        self.steps, self.recovery, self.facts, self.history = [], [], {}, []
-        self.mode, self.loaded = "planning", {}
-        self.revision = self.archived = 0
-        self.last_check = None
+        self._clear_state()
         self.save("episode.initialized")
 
     def save(self, event, **values):

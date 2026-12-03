@@ -1,26 +1,25 @@
-"""RoboProbe component regression tests migrated with their algorithms."""
-
 from __future__ import annotations
 
-import base64
-import io
 import json
 import os
+import time
+import traceback
 from types import SimpleNamespace
 
-import numpy as np
 import pytest
-from PIL import Image
-
-from robouse_rsi.config.motion_planning import client_config_from_env
-from robouse_rsi.config.robots.robodojo_x5 import JOINT_CHANNELS
-from robouse_rsi.context.assembly.motion_images import encode_jpeg_data_uri
-from robouse_rsi.core.motion import (
-    ActionSpec,
-    CapabilityFailure,
-    InfrastructureFailure,
-    Observation,
+from roboprobe_fixtures import (
+    DEFAULT_API_VERSION,
+    DEFAULT_ENDPOINT,
+    DEFAULT_KEY_ENV,
+    DEFAULT_MODEL,
+    _env,
+    _move,
+    _policy,
+    _spec,
 )
+
+from robouse_rsi.config.execution.policies.roboprobe import client_config_from_env
+from robouse_rsi.core.errors import CapabilityFailure, InfrastructureFailure
 from robouse_rsi.integrations.providers.tool_client import (
     AzureAgentClient,
     _retry_delay_seconds,
@@ -29,199 +28,13 @@ from robouse_rsi.integrations.providers.tool_client import (
 from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
 from robouse_rsi.utils.redaction import redact
 
-DEFAULT_ENDPOINT = "https://api.openai.com/v1"
-
-
-DEFAULT_API_VERSION = "2024-03-01-preview"
-
-
-DEFAULT_MODEL = "gpt-6-astra"
-
-
-DEFAULT_KEY_ENV = "OPENAI_API_KEY"
-
-
 DEFAULT_KEY_ENVS = "OPENAI_API_KEY,OPENAI_API_KEY_BACKUP"
-
-
-def _env(overrides=None):
-    """A complete client env: the host is required, so tests must name one."""
-    env = {"L3_INSPECT_BASE_URL": DEFAULT_ENDPOINT}
-    if overrides:
-        env.update(overrides)
-    return env
 
 
 @pytest.fixture(autouse=True)
 def _l3_inspect_base_url_for_eval_loop(monkeypatch):
     """eval_one_episode copies os.environ; refuse-to-start tests pass a dict."""
     monkeypatch.setenv("L3_INSPECT_BASE_URL", DEFAULT_ENDPOINT)
-
-
-def _decode_jpeg_data_uri_for_test(data_uri: str) -> np.ndarray:
-    """Round-trip helper for production encode-only JPEG transport."""
-    prefix = "data:image/jpeg;base64,"
-    if not data_uri.startswith(prefix):
-        raise ValueError("expected a JPEG data URI")
-    raw = base64.b64decode(data_uri[len(prefix) :])
-    with Image.open(io.BytesIO(raw)) as image:
-        return np.asarray(image.convert("RGB"), dtype=np.uint8)
-
-
-def _observation(
-    step: int = 0, *, extra: dict | None = None, remaining_steps: int | None = None
-) -> Observation:
-    return Observation(
-        images={"head": np.zeros((4, 4, 3), dtype=np.uint8)},
-        robot_state={
-            "left_arm_joint_state": np.zeros(6, dtype=np.float32),
-            "left_ee_joint_state": np.ones(1, dtype=np.float32),
-            "right_arm_joint_state": np.zeros(6, dtype=np.float32),
-            "right_ee_joint_state": np.ones(1, dtype=np.float32),
-        },
-        instruction="pick up the block",
-        step=step,
-        episode_step_limit=None if remaining_steps is None else step + remaining_steps,
-        metadata=dict(extra or {}),
-    )
-
-
-def _spec(control_hz: float = 25.0) -> ActionSpec:
-    labels = tuple(
-        [f"left_joint{i}" for i in range(1, 7)]
-        + ["left_gripper"]
-        + [f"right_joint{i}" for i in range(1, 7)]
-        + ["right_gripper"]
-    )
-    return ActionSpec(
-        channels=JOINT_CHANNELS,
-        labels=labels,
-        low=np.array([-10.0] * 6 + [0.0] + [-10.0] * 6 + [0.0]),
-        high=np.array([10.0] * 5 + [3.14, 1.0] + [10.0] * 5 + [3.14, 1.0]),
-        control_hz=control_hz,
-        docs="dual ARX X5",
-        max_step=(0.2,) * 6 + (1.0,) + (0.2,) * 6 + (1.0,),
-    )
-
-
-def _move(targets=None, *, note="at rest; move one joint", text=None, call_id="call-move"):
-    return {
-        "choices": [
-            {
-                "message": {
-                    "content": text,
-                    "tool_calls": [
-                        {
-                            "id": call_id,
-                            "type": "function",
-                            "function": {
-                                "name": "move_joints",
-                                "arguments": json.dumps(
-                                    {
-                                        "targets": targets or {"left_joint1": 0.0},
-                                        "note": note,
-                                    }
-                                ),
-                            },
-                        }
-                    ],
-                }
-            }
-        ]
-    }
-
-
-def _stop(name, *, summary="", reason="", hindsight="none"):
-    arguments = {"hindsight": hindsight}
-    if name == "done":
-        arguments["summary"] = summary or "finished"
-    else:
-        arguments["reason"] = reason or "stuck"
-    return {
-        "choices": [
-            {
-                "message": {
-                    "content": None,
-                    "tool_calls": [
-                        {
-                            "id": "call-stop",
-                            "type": "function",
-                            "function": {
-                                "name": name,
-                                "arguments": json.dumps(arguments),
-                            },
-                        }
-                    ],
-                }
-            }
-        ]
-    }
-
-
-def _unknown_tool(call_id="call-unknown", *, text="trying something"):
-    return {
-        "choices": [
-            {
-                "message": {
-                    "content": text,
-                    "tool_calls": [
-                        {
-                            "id": call_id,
-                            "type": "function",
-                            "function": {"name": "teleport", "arguments": "{}"},
-                        }
-                    ],
-                }
-            }
-        ]
-    }
-
-
-def _assert_tool_calls_are_answered(messages):
-    """Every assistant tool call is followed by its matching tool results."""
-    pending: list[str] = []
-    for message in messages:
-        role = message.get("role")
-        if role == "assistant" and message.get("tool_calls"):
-            assert not pending, f"assistant tool calls left unanswered: {pending}"
-            pending = [str(call["id"]) for call in message["tool_calls"]]
-            continue
-        if role == "tool":
-            assert pending, "tool result without a preceding assistant tool call"
-            assert message["tool_call_id"] == pending.pop(0)
-            continue
-        assert not pending, f"assistant tool calls left unanswered: {pending}"
-    assert not pending, f"assistant tool calls left unanswered: {pending}"
-
-
-class _RecordingClient:
-    """Minimal stand-in for AzureAgentClient.complete()."""
-
-    def __init__(self, payloads: list[dict], *, seen: list[dict] | None = None):
-        self._queue = list(payloads)
-        self.seen = [] if seen is None else seen
-
-    def complete(self, messages, tools):
-        # A snapshot, because the policy keeps appending to the same list.
-        self.seen.append({"messages": list(messages), "tools": tools})
-        if not self._queue:
-            raise RuntimeError("no more mocked completions")
-        return self._queue.pop(0)
-
-
-def _policy(payloads, *, env=None, seen=None):
-    # The model and the api_version are deliberately not pinned here: they come
-    # from whichever planner the env names, and pinning them would make a test
-    # that selects a planner silently keep the default model.
-    config = {
-        "L3_INSPECT_BASE_URL": DEFAULT_ENDPOINT,
-        "L3_INSPECT_API_KEY_ENV": DEFAULT_KEY_ENV,
-        DEFAULT_KEY_ENV: "secret",
-    }
-    if env:
-        config.update(env)
-    client = _RecordingClient(payloads, seen=seen)
-    return JointAgentPolicy(action_spec=_spec(), env=config, client=client)
 
 
 def test_client_config_treats_empty_overrides_as_unset():
@@ -249,21 +62,6 @@ def test_client_config_refuses_to_start_without_a_base_url():
         client_config_from_env({"L3_INSPECT_BASE_URL": "  "})
     with pytest.raises(InfrastructureFailure, match="moonshot"):
         client_config_from_env({"L3_INSPECT_PLANNER": "kimi"})
-
-
-def test_rgb_jpeg_encoding_preserves_red_and_blue_pixels():
-    red = np.zeros((2, 2, 3), dtype=np.uint8)
-    red[:, :, 0] = 255
-    blue = np.zeros((2, 2, 3), dtype=np.uint8)
-    blue[:, :, 2] = 255
-
-    decoded_red = _decode_jpeg_data_uri_for_test(encode_jpeg_data_uri(red))
-    decoded_blue = _decode_jpeg_data_uri_for_test(encode_jpeg_data_uri(blue))
-
-    assert decoded_red[0, 0, 0] == pytest.approx(255, abs=1)
-    assert decoded_red[0, 0, 2] == pytest.approx(0, abs=1)
-    assert decoded_blue[0, 0, 2] == pytest.approx(255, abs=1)
-    assert decoded_blue[0, 0, 0] == pytest.approx(0, abs=1)
 
 
 def test_client_config_uses_named_defaults_once_the_host_is_set():
@@ -761,11 +559,11 @@ def test_the_last_key_failing_authentication_still_ends_the_run(monkeypatch):
     which has to surface as a provider failure rather than as an episode that
     quietly did nothing.
     """
-    monkeypatch.setattr(
-        AzureAgentClient,
-        "_azure_complete",
-        lambda self, messages, tools: (_ for _ in ()).throw(_HTTPError(401)),
-    )
+
+    def reject_authentication(self, messages, tools):
+        raise _HTTPError(401)
+
+    monkeypatch.setattr(AzureAgentClient, "_azure_complete", reject_authentication)
     client = AzureAgentClient.from_env(
         _env({"OPENAI_API_KEY": "primary", "OPENAI_API_KEY_BACKUP": "spare"})
     )
@@ -775,8 +573,6 @@ def test_the_last_key_failing_authentication_still_ends_the_run(monkeypatch):
 
 
 def test_azure_complete_401_traceback_suppresses_provider_secret(monkeypatch):
-    import traceback
-
     secret = "sk-leaked-key-material-abc123"
     provider_message = f"Incorrect API key provided: {secret}"
 
@@ -1115,16 +911,13 @@ def test_classify_openai_error_maps_http_400_content_filter_to_capability_failur
 
 
 def test_azure_client_surfaces_http_400_content_filter_as_capability_failure(monkeypatch):
-    monkeypatch.setattr(
-        AzureAgentClient,
-        "_azure_complete",
-        lambda self, messages, tools: (_ for _ in ()).throw(
-            _HTTPError(
-                400,
-                body={"error": {"code": "content_filter", "message": "prompt blocked"}},
-            )
-        ),
-    )
+    def reject_content(self, messages, tools):
+        raise _HTTPError(
+            400,
+            body={"error": {"code": "content_filter", "message": "prompt blocked"}},
+        )
+
+    monkeypatch.setattr(AzureAgentClient, "_azure_complete", reject_content)
     client = AzureAgentClient.from_env(_env({DEFAULT_KEY_ENV: "secret"}))
 
     with pytest.raises(CapabilityFailure, match="content_filter"):
@@ -1156,11 +949,10 @@ def test_azure_client_retries_classified_transient_errors(monkeypatch):
 
 
 def test_azure_client_fail_fast_on_non_retryable_4xx(monkeypatch):
-    monkeypatch.setattr(
-        AzureAgentClient,
-        "_azure_complete",
-        lambda self, messages, tools: (_ for _ in ()).throw(_HTTPError(400)),
-    )
+    def reject_request(self, messages, tools):
+        raise _HTTPError(400)
+
+    monkeypatch.setattr(AzureAgentClient, "_azure_complete", reject_request)
     client = AzureAgentClient.from_env(_env({DEFAULT_KEY_ENV: "secret"}))
 
     with pytest.raises(InfrastructureFailure) as failure:
@@ -1268,8 +1060,6 @@ def test_policy_reset_preserves_provider_session_opt_out():
 
 
 def test_isolated_worker_hard_deadline_stops_a_stalled_provider(tmp_path, monkeypatch):
-    import time
-
     (tmp_path / "openai.py").write_text(
         "import time\n"
         "class OpenAI:\n"

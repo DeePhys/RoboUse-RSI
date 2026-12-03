@@ -1,9 +1,3 @@
-"""Run the owned ICL rollout through RoboUse-RSI service bindings.
-
-The evaluator owns reset, IK, tracking guards and scoring. These proxies route
-actual policy/environment operations using the RoboUse-RSI rollout.
-"""
-
 from __future__ import annotations
 
 import json
@@ -11,7 +5,8 @@ import os
 import time
 from pathlib import Path
 
-from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.integrations.registry import AdapterRegistry
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 
 

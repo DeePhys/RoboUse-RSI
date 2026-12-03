@@ -1,5 +1,3 @@
-"""Native RoboCasa evaluators share batch handling while retaining their observation contracts."""
-
 import json
 from types import SimpleNamespace
 from unittest.mock import Mock

@@ -1,5 +1,3 @@
-"""Model-selected history with stable evidence indices and no storage mutations."""
-
 import json
 
 from robouse_rsi.config.prompt_sources import instructions_from_file
@@ -35,8 +33,10 @@ class ModelHistoryContextBuilder:
         self.instructions = instructions_from_file(values).get(
             "instructions", "Select history relevant to the current task."
         )
-        self.memory, self.client = memory, services.role(role)
-        self.maximum, self.retain_latest = maximum, retain_latest
+        self.memory = memory
+        self.client = services.role(role)
+        self.maximum = maximum
+        self.retain_latest = retain_latest
 
     def build(self, *, observation, capabilities, feedback, trigger):
         history = tuple(self.memory.context(observation))
@@ -77,7 +77,3 @@ class ModelHistoryContextBuilder:
                 raise ValueError("Context selection must preserve chronological order")
             history = tuple(history[index] for index in selected)
         return DecisionInput(observation, history, tuple(capabilities), tuple(feedback), trigger)
-
-
-# Saved method configurations also reference this factory by its original name.
-ModelContext = ModelHistoryContextBuilder

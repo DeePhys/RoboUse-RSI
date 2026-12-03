@@ -1,6 +1,3 @@
-"""Count provider usage once per call, or once per cumulative SDK session."""
-
-
 def normalize_usage(value):
     if not isinstance(value, dict):
         return None
@@ -35,7 +32,9 @@ def usage_metrics(rows):
         for r in rows
         if r["event"] == "call.started"
     }
-    calls, sessions, native_sessions = {}, {}, {}
+    calls = {}
+    sessions = {}
+    native_sessions = {}
     for row in rows:
         data = row["data"]
         operation = (row["episode_id"], row.get("operation_id") or row["event_id"])

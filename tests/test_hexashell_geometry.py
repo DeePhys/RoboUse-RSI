@@ -1,11 +1,9 @@
-"""Missing or incompatible robot geometry must fail before an episode starts."""
-
 import hashlib
 import json
 
 import pytest
 
-from robouse_rsi.config import robot_geometry
+from robouse_rsi.config.robotics import geometry as robot_geometry
 
 
 @pytest.fixture

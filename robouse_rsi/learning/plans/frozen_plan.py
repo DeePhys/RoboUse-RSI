@@ -1,5 +1,3 @@
-"""Compile a frozen plan from recorded actions and authoritative outcomes."""
-
 import json
 from pathlib import Path
 
@@ -32,8 +30,8 @@ def _successful_episode_reason(run_dir):
     return reason
 
 
-def freeze_plan(run_dir, task, output, *, refine_camera=None):
-    run_dir, output = Path(run_dir).resolve(), Path(output)
+def _load_episode_records(run_dir):
+    """Resolve the selected episode and read unified or legacy interaction records."""
     unified_root = next(
         (p for p in (run_dir, *run_dir.parents) if (p / "manifest.json").exists()), None
     )
@@ -60,6 +58,12 @@ def freeze_plan(run_dir, task, output, *, refine_camera=None):
         capabilities = tuple(
             Capability(**entry) for entry in json.loads((run_dir / "capabilities.json").read_text())
         )
+    return run_dir, units, capabilities
+
+
+def freeze_plan(run_dir, task, output, *, refine_camera=None):
+    run_dir, output = Path(run_dir).resolve(), Path(output)
+    run_dir, units, capabilities = _load_episode_records(run_dir)
     reason = _successful_episode_reason(run_dir)
     trace = []
     allowed = ACTIONS | {"segment", "back_project"}

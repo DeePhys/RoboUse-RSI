@@ -1,5 +1,3 @@
-"""Boundary tests for the experimental Codex transport."""
-
 import base64
 import json
 import subprocess

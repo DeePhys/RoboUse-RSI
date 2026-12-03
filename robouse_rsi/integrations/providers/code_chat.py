@@ -1,5 +1,3 @@
-"""HTTP transport for code-policy conversations; no execution or disk ownership."""
-
 from __future__ import annotations
 
 from collections.abc import Callable

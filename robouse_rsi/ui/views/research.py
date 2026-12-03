@@ -1,5 +1,3 @@
-"""Bounded, read-only campaign projections for the versioned research workspace."""
-
 from __future__ import annotations
 
 import hashlib
@@ -11,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 
-from robouse_rsi.config.experiment import experiment_identity
+from robouse_rsi.config.evaluation.experiment import experiment_identity
 from robouse_rsi.core.recording import SCHEMA_VERSION
 
 MAX_JSON = 4 * 1024 * 1024
@@ -142,7 +140,10 @@ class ResearchCampaigns:
         }
 
     def discover(self):
-        campaigns, errors, visited, truncated = [], [], 0, False
+        campaigns = []
+        errors = []
+        visited = 0
+        truncated = False
         for directory, children, files in os.walk(self.root, followlinks=False):
             visited += 1
             if visited > MAX_DIRECTORIES or len(campaigns) >= MAX_CAMPAIGNS:

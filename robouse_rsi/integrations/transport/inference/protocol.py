@@ -1,5 +1,3 @@
-"""Versioned, pickle-free wire protocol for Cosmos Policy inference."""
-
 from __future__ import annotations
 
 import io

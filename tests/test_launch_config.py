@@ -1,5 +1,3 @@
-"""Configuration isolation, validation and real lightweight launch integration."""
-
 import json
 import subprocess
 import sys
@@ -10,8 +8,8 @@ import yaml
 
 from robouse_rsi.cli.main import main
 from robouse_rsi.config.documents import load_mapping
-from robouse_rsi.config.launch import LaunchConfig
 from robouse_rsi.config.method.sections import document_path
+from robouse_rsi.config.runtime.launch import LaunchConfig
 from robouse_rsi.runtime.launch.configured import run_configured
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
@@ -24,11 +22,11 @@ def recipe(tmp_path, data):
 
 def test_yaml_and_json_load_same_mapping(tmp_path):
     value = {"command": "icl", "arguments": ["align_blocks"], "options": {"shots": 0}}
-    y = recipe(tmp_path, value)
-    j = tmp_path / "launch.json"
-    j.write_text(json.dumps(value))
-    assert load_mapping(y) == load_mapping(j)
-    assert LaunchConfig.load(y) == LaunchConfig.load(j)
+    yaml_path = recipe(tmp_path, value)
+    json_path = tmp_path / "launch.json"
+    json_path.write_text(json.dumps(value))
+    assert load_mapping(yaml_path) == load_mapping(json_path)
+    assert LaunchConfig.load(yaml_path) == LaunchConfig.load(json_path)
 
 
 def test_bundled_launch_config_from_external_method(tmp_path, monkeypatch):
@@ -162,11 +160,14 @@ def test_recipe_executes_real_analysis_command_and_preserves_exit(tmp_path):
     assert "invalid int value" in result.stderr
 
 
-def test_script_previews_yaml_recipe_without_running_simulator():
+def test_cli_previews_yaml_recipe_without_running_simulator():
     result = subprocess.run(
         [
-            "bash",
-            "robouse_rsi/cli/scripts/launch.sh",
+            sys.executable,
+            "-m",
+            "robouse_rsi",
+            "launch",
+            "--config",
             "robouse_rsi/recipes/launch/icl_anchored.yaml",
             "--dry-run",
         ],
@@ -199,10 +200,10 @@ def test_yaml_policy_configuration_uses_existing_model_validation(capsys):
 
 def test_default_values_are_loaded_from_config_and_choices_still_validated():
     from robouse_rsi.cli.commands.run import build_icl_parser
-    from robouse_rsi.config.cli_defaults import _defaults
+    from robouse_rsi.config.runtime.cli_defaults import _defaults
 
     with patch(
-        "robouse_rsi.config.cli_defaults._defaults",
+        "robouse_rsi.config.runtime.cli_defaults._defaults",
         return_value={**_defaults(), "run.icl": {**_defaults()["run.icl"], "seed": 73}},
     ):
         args = build_icl_parser().parse_args(["align_blocks", "--shots", "0"])

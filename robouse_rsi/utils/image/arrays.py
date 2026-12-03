@@ -1,5 +1,3 @@
-"""Image array layout conversion shared by model and simulation adapters."""
-
 import numpy as np
 
 

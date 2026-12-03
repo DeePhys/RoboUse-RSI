@@ -1,5 +1,3 @@
-"""Coordinate an external policy process with main-thread benchmark actions."""
-
 from typing import Protocol
 
 

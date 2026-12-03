@@ -4,7 +4,7 @@
 """What the motion code needs to know about a two-arm table rig: the arms' chains and where they
 stand, the gripper's readings, the table, the length of a step.
 
-:data:`ROBODOJO` is RoboDojo's scene (the constants of :mod:`robouse_rsi.config.robots.robodojo_x5`).  A benchmark with the
+:data:`ROBODOJO` is RoboDojo's scene (the constants of :mod:`robouse_rsi.config.robotics.robodojo_x5`).  A benchmark with the
 same kind of arms on another table supplies its own rig;
 a rig whose table height is measured at the start of an episode is made per episode with
 :meth:`Rig.on_table`.
@@ -17,9 +17,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-import robouse_rsi.config.robots.robodojo_x5 as W
+import robouse_rsi.config.robotics.robodojo_x5 as x5
 
-ASSETS = W.ROBOT_MODEL_ROOT
+ASSETS = x5.ROBOT_MODEL_ROOT
 
 
 @dataclass(frozen=True, eq=False)
@@ -74,18 +74,17 @@ class Rig:
 
 ROBODOJO = Rig(
     name="robodojo",
-    bases=dict(W.ARM_BASES),
+    bases=dict(x5.ARM_BASES),
     urdf=ASSETS / "X5A.urdf",
     tips={"left": "link6", "right": "link6"},
-    joint_ranges=W.JOINT_RANGES,
-    grasp_reach=W.GRASP_REACH,
-    tip_reach=W.TIP_REACH,
-    table_z=W.TABLE_Z,
-    table_x=W.TABLE_X,
-    table_y=W.TABLE_Y,
-    # RoboDojo reports the opening it applied, which runs up to 20 % ahead of the fingers; in R0 a
-    # reading of 0.78 or more after closing meant the fingers had not closed on anything
-    gripper=GripperModel(gap=W.finger_gap, closed=0.01, jammed=0.78, leads=True, open_gap_m=0.089),
-    step_s=W.SECONDS_PER_ACTION,
-    arms=W.ARMS,
+    joint_ranges=x5.JOINT_RANGES,
+    grasp_reach=x5.GRASP_REACH,
+    tip_reach=x5.TIP_REACH,
+    table_z=x5.TABLE_Z,
+    table_x=x5.TABLE_X,
+    table_y=x5.TABLE_Y,
+    # The applied gripper command can lead the physical opening.
+    gripper=GripperModel(gap=x5.finger_gap, closed=0.01, jammed=0.78, leads=True, open_gap_m=0.089),
+    step_s=x5.SECONDS_PER_ACTION,
+    arms=x5.ARMS,
 )

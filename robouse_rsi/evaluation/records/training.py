@@ -1,5 +1,3 @@
-"""Load complete, observed multimodal conversations without model dependencies."""
-
 import io
 import json
 from copy import deepcopy

@@ -1,14 +1,14 @@
-"""Outer-loop integration: isolated trials, real recorders, and frozen knowledge."""
-
 import json
 from copy import deepcopy
+from importlib import import_module
 from pathlib import Path
 from threading import Event
+from types import SimpleNamespace
 
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.campaign import load_campaign, validate_campaign
+from robouse_rsi.config.orchestration.campaign import load_campaign, validate_campaign
 from robouse_rsi.orchestration.campaign.runner import CampaignRunner, run_campaign
 
 
@@ -159,8 +159,9 @@ def test_experience_protocol_preserves_published_files_only(tmp_path):
 
 def test_campaign_uses_actual_agent_runtime_and_dialogue_recorder(tmp_path, monkeypatch):
     from robouse_rsi.core.recording import record_evidence
-    from robouse_rsi.core.services import AdapterRegistry, BaseAdapter
+    from robouse_rsi.core.services import BaseAdapter
     from robouse_rsi.core.types import EpisodeResult, Observation
+    from robouse_rsi.integrations.registry import AdapterRegistry
     from robouse_rsi.runtime.services.objects import ObjectAdapter
 
     seen, closed = [], []
@@ -217,7 +218,6 @@ def test_campaign_uses_actual_agent_runtime_and_dialogue_recorder(tmp_path, monk
             }
         ),
     )
-    from importlib import import_module
 
     import_module(
         "robouse_rsi.runtime.launch.agent"
@@ -257,8 +257,6 @@ def test_exploration_cells_are_unique_across_stages(tmp_path):
 
 
 def test_registered_trial_executor_loads_only_selected_plugin(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-
     executor = FixtureExecutor()
     loaded = []
 

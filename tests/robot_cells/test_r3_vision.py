@@ -1,10 +1,4 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""R3 vision fixes: what measure says when its cameras cannot pin an object down.
-
-Outlines come from the colour stand-in for SAM3 in test_vision, on FakeTable's exact pictures; where
-it matters, the robot is drawn over the boxes as the real pictures show it.
-"""
-
 from __future__ import annotations
 
 import math
@@ -13,7 +7,7 @@ import re
 import numpy as np
 import pytest
 
-from robouse_rsi.config.robots.robodojo_x5 import ARMS, TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import ARMS, TABLE_Z
 from robouse_rsi.robotics.motion.pose_control import ik
 from robouse_rsi.robotics.motion.pose_control.chain import arm_chain
 from robouse_rsi.robotics.motion.pose_control.pose import rotation_of

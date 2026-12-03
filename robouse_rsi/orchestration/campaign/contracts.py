@@ -1,5 +1,3 @@
-"""Contracts for trial executors and multi-episode workflows."""
-
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -11,6 +9,8 @@ from robouse_rsi.core.types import EpisodeResult
 
 @dataclass(frozen=True)
 class TrialResult:
+    """Outcome of one stage attempt, including the directory containing its evidence."""
+
     stage: str
     attempt: int
     directory: str
@@ -20,6 +20,8 @@ class TrialResult:
 
 
 class TrialExecutor(Protocol):
+    """Validate a stage configuration and run one trial with its reset options and cancellation signal."""
+
     def validate(self, config: Mapping) -> None: ...
     def run(
         self, config: Mapping, directory: Path, *, reset: Mapping, cancel: Event
@@ -27,6 +29,8 @@ class TrialExecutor(Protocol):
 
 
 class CampaignContext(Protocol):
+    """Operations a campaign workflow uses to run trials, freeze knowledge, and collect results."""
+
     stages: tuple[Mapping, ...]
 
     def cancelled(self) -> bool: ...
@@ -37,6 +41,8 @@ class CampaignContext(Protocol):
 
 @dataclass(frozen=True)
 class AttemptResult:
+    """A single exploration attempt, with separate environment verdict and agent status."""
+
     index: int
     cell: str
     directory: str
@@ -45,6 +51,8 @@ class AttemptResult:
 
 
 class ExplorationContext(Protocol):
+    """Run attempts and expose their results to reflection and knowledge publication."""
+
     def cancelled(self) -> bool: ...
     def attempt(self, index: int) -> AttemptResult: ...
     def reflect(self, attempt: AttemptResult) -> Mapping: ...

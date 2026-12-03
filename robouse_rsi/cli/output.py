@@ -1,5 +1,3 @@
-"""CLI output formatting, separate from transport and domain operations."""
-
 import json
 
 

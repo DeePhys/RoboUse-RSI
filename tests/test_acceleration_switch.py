@@ -1,5 +1,3 @@
-"""Selection, resume and model lifetime checks without models or simulators."""
-
 import json
 import sys
 import threading
@@ -206,9 +204,7 @@ def fake_native_runtime(monkeypatch):
 
     monkeypatch.setattr(acceleration, "_policy", fake_policy)
     monkeypatch.setattr(acceleration, "_process", fake_process)
-    monkeypatch.setattr(
-        "robouse_rsi.evaluation.comparison.acceleration_cases.prepare_case", fake_prepare
-    )
+    monkeypatch.setattr(acceleration, "prepare_case", fake_prepare)
     return observed
 
 

@@ -117,7 +117,8 @@ def align_instructions(frames, rows, outcome, *, allow_partial=False):
             if parent:
                 predictions[parent].append((op, start, ends.get(op)))
     by_sequence = {r["sequence"]: r for r in rows}
-    provenance, reasons = {}, {}
+    provenance = {}
+    reasons = {}
     for op, start in delegates.items():
         request = start["data"].get("input_ref") or {}
         instruction = request.get("instruction") if isinstance(request, dict) else None
@@ -162,27 +163,26 @@ def align_instructions(frames, rows, outcome, *, allow_partial=False):
                 continue
             for call in calls:
                 args = call["arguments"]
-                if (
-                    (
-                        code_mode
-                        and call.get("name") == "python"
+                if code_mode:
+                    matches_instruction = (
+                        call.get("name") == "python"
                         and args == code_start["data"].get("input_ref")
                         and teacher_end["sequence"] < code_start["sequence"] < start["sequence"]
                     )
-                    or (
-                        not delegated
-                        and call.get("name") == "policy.run"
+                elif not delegated:
+                    matches_instruction = (
+                        call.get("name") == "policy.run"
                         and args.get("instruction") == instruction
                         and args.get("policy") == request.get("policy")
                     )
-                    or (
-                        skill_mode
-                        and call.get("name") == start["data"].get("primitive")
+                else:
+                    matches_instruction = (
+                        call.get("name") == start["data"].get("primitive")
                         and args == code_start["data"].get("input_ref")
                         and args.get("prompt") == instruction
                         and teacher_end["sequence"] < code_start["sequence"] < start["sequence"]
                     )
-                ):
+                if matches_instruction:
                     matches.append((teacher_op, sample))
         if len(matches) != 1:
             reasons[op] = "missing_or_ambiguous_model_instruction"
@@ -232,7 +232,8 @@ def align_instructions(frames, rows, outcome, *, allow_partial=False):
             "subtask_success": None,
             "quality": "executed_not_semantically_verified",
         }
-    labelled, excluded = [], []
+    labelled = []
+    excluded = []
     for frame in frames:
         row = by_sequence.get(frame["sequence"], {})
         operation = row.get("operation_id")

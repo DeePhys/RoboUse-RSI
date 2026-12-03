@@ -1,5 +1,3 @@
-"""Reference LIBERO Pi0.5 model, using the same isolated policy service lifecycle."""
-
 import os
 
 import numpy as np
@@ -25,12 +23,12 @@ def encode_observation(obs):
 
 
 def decode_actions(value):
-    a = np.asarray(value, dtype=np.float32)
-    if a.ndim == 3 and a.shape[0] == 1:
-        a = a[0]
-    if a.ndim != 2 or a.shape[-1] != 7 or not np.isfinite(a).all():
+    actions = np.asarray(value, dtype=np.float32)
+    if actions.ndim == 3 and actions.shape[0] == 1:
+        actions = actions[0]
+    if actions.ndim != 2 or actions.shape[-1] != 7 or not np.isfinite(actions).all():
         raise ValueError("Expected finite [T,7] OSC actions")
-    return [{"value": row.tolist()} for row in a]
+    return [{"value": row.tolist()} for row in actions]
 
 
 class Model(RLinfModel):

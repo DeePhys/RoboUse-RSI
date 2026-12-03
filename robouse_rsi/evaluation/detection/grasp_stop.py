@@ -2,8 +2,6 @@
 # Licensed under the Apache License, Version 2.0.
 # Adapted from robots/robodojo/tools.py and robots/libero/tools.py at
 # RLinf/RPent 0e406bb96d670d0c18a4cea9a6ea047119661d19.
-"""Public proprioception-based skill termination, independent of task scoring."""
-
 import math
 
 
@@ -18,7 +16,10 @@ class LiftGraspStop:
     def __init__(self, arms, *, descent=0.06, lift=0.04, closed=0.55, opened=None):
         self.validate_settings(arms, descent=descent, lift=lift, closed=closed, opened=opened)
         self.arms = dict(arms)
-        self.descent, self.lift, self.closed, self.opened = descent, lift, closed, opened
+        self.descent = descent
+        self.lift = lift
+        self.closed = closed
+        self.opened = opened
         self.track = {}
         self.matched_arm = None
 
@@ -41,17 +42,17 @@ class LiftGraspStop:
             )
             if not math.isfinite(z) or not math.isfinite(grip):
                 raise ValueError("Non-finite grasp observation")
-            t = self.track.setdefault(
+            trajectory = self.track.setdefault(
                 arm, {"start_z": z, "min_z": z, "peak": z, "start_grip": grip}
             )
-            t["last_grip"] = grip
-            if z < t["min_z"]:
-                t["min_z"] = t["peak"] = z
+            trajectory["last_grip"] = grip
+            if z < trajectory["min_z"]:
+                trajectory["min_z"] = trajectory["peak"] = z
             else:
-                t["peak"] = max(t["peak"], z)
+                trajectory["peak"] = max(trajectory["peak"], z)
             if (
-                t["start_z"] - t["min_z"] >= self.descent
-                and t["peak"] - t["min_z"] >= self.lift
+                trajectory["start_z"] - trajectory["min_z"] >= self.descent
+                and trajectory["peak"] - trajectory["min_z"] >= self.lift
                 and grip < self.closed
                 and (self.opened is None or grip >= self.opened)
             ):

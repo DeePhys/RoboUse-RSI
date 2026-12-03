@@ -1,5 +1,3 @@
-"""Finalize method-independent previews from the benchmark recording boundary."""
-
 import json
 import shutil
 from pathlib import Path

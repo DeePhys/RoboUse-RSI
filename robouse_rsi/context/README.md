@@ -72,7 +72,7 @@ python -m robouse_rsi memory corpus import --root /path/to/corpus --output data/
 python -m robouse_rsi memory corpus snapshot --root data/memory/imported --output runs/memory-snapshot.json
 ```
 
-The path `/path/to/corpus` must be replaced with an existing experience library, and the output will use the new directory. For the complete configuration of production, freezing, and testing, see [Research Workflow](../../docs/research-workflows.md).
+The path `/path/to/corpus` must be replaced with an existing experience library, and the output will use the new directory. For the complete configuration of production, freezing, and testing, see [Research Workflow](../../docs/experiments/research-workflows.md).
 
 ## Module reference
 

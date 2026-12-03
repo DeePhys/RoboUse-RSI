@@ -14,28 +14,31 @@ from unittest.mock import patch
 
 import numpy as np
 
+from robouse_rsi.evaluation.detection.action_tracking import tracking_receipt
+from robouse_rsi.evaluation.records.experiments import events
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.runtime.launch.policy import load_policy
-from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 from robouse_rsi.utils.serialization import plain
 
 
-def rows(path):
+def rows(path: Path) -> list[dict]:
+    """Read nonempty JSON lines from an archive in their original order."""
     return [json.loads(line) for line in path.read_text().splitlines() if line]
 
 
-def replay(run, output, strategy="anchored"):
-    run, output = Path(run), Path(output)
-    output.mkdir(parents=True, exist_ok=True)
+def _load_replay_inputs(run: Path, output: Path):
+    """Read a unified recording or a legacy Astra archive in replay order."""
     if (run / "manifest.json").exists():
         import yaml
-
-        from robouse_rsi.evaluation.records.experiments import events
 
         records = events(run, resolve=True)
 
         def saved(name):
-            return [r["data"]["record"] for r in records if r["data"].get("source") == name]
+            return [
+                r["data"]["record"] for r in records if r["data"].get("source") == name
+            ]
 
         exchanges = saved("exchanges.jsonl")
         observations = {x["step"]: x for x in saved("observations.jsonl")}
@@ -52,6 +55,25 @@ def replay(run, output, strategy="anchored"):
         calibration = episode / "head_calibration_context.jsonl"
         calibration_values = rows(calibration) if calibration.exists() else []
         harness = run / "harness.json"
+    return exchanges, observations, receipts, calibration_values, harness
+
+
+def replay(run: str | Path, output: str | Path, strategy: str = "anchored") -> dict:
+    """Replay recorded policy responses and verify requests, actions, and execution receipts.
+
+    Args:
+        run: Directory containing a unified recording or a legacy Astra archive.
+        output: Directory for the replay report and request mismatch diagnostics.
+        strategy: Memory selection strategy passed to the replayed agent.
+
+    Returns:
+        Counts of matched requests, actions, and receipts, plus memory statistics.
+    """
+    run, output = Path(run), Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    exchanges, observations, receipts, calibration_values, harness = (
+        _load_replay_inputs(run, output)
+    )
     if not exchanges:
         raise ValueError("No recorded ICL exchanges to replay")
     position = 0
@@ -62,9 +84,13 @@ def replay(run, output, strategy="anchored"):
         expected = exchanges[position]["request"]
         if payload != expected:
             differing = [
-                k for k in set(payload) | set(expected) if payload.get(k) != expected.get(k)
+                k
+                for k in set(payload) | set(expected)
+                if payload.get(k) != expected.get(k)
             ]
-            (output / f"payload-{position + 1}-actual.json").write_text(json.dumps(payload))
+            (output / f"payload-{position + 1}-actual.json").write_text(
+                json.dumps(payload)
+            )
             raise AssertionError(f"Turn {position + 1} request differs: {differing}")
         response = deepcopy(exchanges[position]["response"])
         position += 1
@@ -72,7 +98,6 @@ def replay(run, output, strategy="anchored"):
 
     registry = AdapterRegistry()
     registry.register("recorded", lambda spec: ObjectAdapter({"generate": generate}))
-    output.mkdir(parents=True, exist_ok=True)
     with (
         patch.dict(
             os.environ,
@@ -112,24 +137,24 @@ def replay(run, output, strategy="anchored"):
             for index, entry in enumerate(executed):
                 action = entry["command"]
                 for key in action:
-                    np.testing.assert_allclose(commands[index][key], action[key], atol=0, rtol=0)
+                    np.testing.assert_allclose(
+                        commands[index][key], action[key], atol=0, rtol=0
+                    )
                 matched_actions += 1
                 step = entry["step"]
                 agent.archive[step] = deepcopy(observations[step])
-                from robouse_rsi.evaluation.detection.action_tracking import tracking_receipt
-
                 agent.ledger.append(
                     {
                         "resulting_step": step,
                         "executed_action": deepcopy(action),
                         "state_after": deepcopy(observations[step]["state"]),
-                        "tracking": tracking_receipt(action, observations[step]["state"]),
+                        "tracking": tracking_receipt(
+                            action, observations[step]["state"]
+                        ),
                     }
                 )
                 agent.step = step
         agent.finalize()
-        from robouse_rsi.evaluation.records.experiments import events
-
         actual_receipts = [
             r["data"]["record"]
             for r in events(output, resolve=True)
@@ -146,9 +171,12 @@ def replay(run, output, strategy="anchored"):
             "source_run": str(run.resolve()),
         }
         agent.close()
-    (output / "replay-report.json").write_text(json.dumps(plain(report), indent=2) + "\n")
+    (output / "replay-report.json").write_text(
+        json.dumps(plain(report), indent=2) + "\n"
+    )
     return report
 
 
-def run_from_options(args):
+def run_from_options(args) -> None:
+    """Write replay diagnostics to the selected directory and print the summary."""
     print(json.dumps(replay(args.run, args.output), indent=2))

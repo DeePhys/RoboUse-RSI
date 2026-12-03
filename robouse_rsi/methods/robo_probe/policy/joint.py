@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""RoboProbe joint tool policy with injected planner transport and native action contracts."""
-
 from __future__ import annotations
 
 import json
@@ -9,7 +7,7 @@ import uuid
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from robouse_rsi.config.motion_planning import (
+from robouse_rsi.config.execution.policies.roboprobe import (
     _DEFAULT_IMAGE_HORIZON,
     _DEFAULT_MAX_LLM_CALLS,
     _DEFAULT_REASONING_EFFORT,
@@ -36,16 +34,10 @@ from robouse_rsi.context.memory.ingestion.motion_demonstrations import (
     _icl_mode,
     _icl_text_root,
 )
+from robouse_rsi.context.selection.factory import build_index_selector
 from robouse_rsi.context.selection.recent_images import recent_image_messages
-from robouse_rsi.core.motion import (
-    Action,
-    ActionSpec,
-    CapabilityFailure,
-    InfrastructureFailure,
-    MotionOutcome,
-    MotionPlan,
-    Observation,
-)
+from robouse_rsi.core.errors import CapabilityFailure, InfrastructureFailure
+from robouse_rsi.core.types import Action, Observation
 from robouse_rsi.methods.robo_probe.memory import HistorySelection, protect_image_turn
 from robouse_rsi.methods.robo_probe.policy.source_revision import source_revision
 from robouse_rsi.methods.robo_probe.policy.tool_schema import tool_schemas
@@ -55,6 +47,7 @@ from robouse_rsi.methods.robo_probe.prompts.recipes import (
     use_task_recipe,
 )
 from robouse_rsi.methods.robo_probe.prompts.render import joint_system, task_goal
+from robouse_rsi.robotics.motion.actions import ActionSpec, MotionOutcome, MotionPlan
 from robouse_rsi.robotics.motion.joint_targets import (
     _interpolate_chunk,
     _named_targets_to_vector,
@@ -88,16 +81,11 @@ class JointAgentPolicy:
         self._prompt_files = json.loads(self._env.get("ROBOUSE_RSI_POLICY_PROMPT_FILES", "null"))
         self._history_selection = HistorySelection()
         if self._env.get("ROBOUSE_RSI_MOTION_MEMORY_SELECTOR"):
-            from robouse_rsi.context.selection.factory import build_index_selector
-
             self._history_selection = build_index_selector(
                 json.loads(self._env["ROBOUSE_RSI_MOTION_MEMORY_SELECTOR"])
             )
         validate_rgb_only_depth(self._env)
-        # Resolved once, here, so a planner name nothing recognises is refused
-        # before the simulator spends its cold start rather than at the first
-        # transcript write -- and so the trace cannot disagree with the client
-        # about which model ran.
+        # Validate the planner before simulator startup and reuse it in the trace.
         self._client_config = client_config_from_env(self._env)
         self._tools = self._build_tools(action_spec)
         self._max_llm_calls = _optional_int(

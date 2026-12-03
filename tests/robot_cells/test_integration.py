@@ -1,5 +1,3 @@
-"""General cells: real kernel/bridge/HTTP protocol with explicit model and physics doubles."""
-
 import json
 import threading
 import time
@@ -8,11 +6,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 import pytest
 
-from robouse_rsi.config.robot_cells import RobotCellsConfig
+from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
 from robouse_rsi.context.assembly.image_window import Conversation
-from robouse_rsi.core.execution import POLICY_WAIT
 from robouse_rsi.execution.code.cells.episode import play
-from robouse_rsi.execution.code.native.bridge import Bridge
+from robouse_rsi.execution.code.native.bridge import POLICY_WAIT, Bridge
 from robouse_rsi.integrations.models.sam3_multi import candidates
 
 from .fakes import FakeTable
@@ -72,7 +69,7 @@ def test_invalid_configuration_is_rejected_before_launch(values):
 
 
 def test_missing_geometry_fails_before_robot_host(tmp_path, monkeypatch):
-    from robouse_rsi.config import robot_geometry
+    from robouse_rsi.config.robotics import geometry as robot_geometry
     from robouse_rsi.execution.code.cells import episode
 
     monkeypatch.setattr(robot_geometry, "ROBOT_MODEL_ROOT", tmp_path / "missing")

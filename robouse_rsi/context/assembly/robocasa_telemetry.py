@@ -1,26 +1,17 @@
-"""Supervision context from measured RoboCasa action history."""
-
 from robouse_rsi.config.context import TelemetryPresentation
 
 
 def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> list[str]:
-    # Only the last few chunks, and only columns that map to visible changes. A whole-episode table reaches
-    # 30 rows x 12 numbers by window 15, slowing inference and soaking up attention on numbers; what matters is
-    # what changed in the image. The per-row absolute eef_to is of no use to the model (the current position is
-    # given once at the end), and the base column is always the same for arm-only policies, so it is printed only when the base actually moved.
-    # 2026-09-20 (user): the judge was missing proprioception, the actions taken, and history
-    # beyond 3 chunks. Now: the last TEL_CHUNKS (default 20) chunks as a table that also gives
-    # where the hand ended and the wrist orientation; every earlier chunk of the episode is
-    # sampled into a trajectory summary below, re-sent every window, so it survives compaction.
+    # Show recent chunks in full and sample the earlier trajectory so each window retains history.
     presentation = presentation or TelemetryPresentation.defaults("robocasa")
-    nkeep = presentation.chunks
-    allc = tel.get("chunks", [])
-    shown = allc[-nkeep:] if nkeep > 0 else allc
-    earlier = allc[: len(allc) - len(shown)]
+    chunk_limit = presentation.chunks
+    chunks = tel.get("chunks", [])
+    shown = chunks[-chunk_limit:] if chunk_limit > 0 else chunks
+    earlier = chunks[: len(chunks) - len(shown)]
     lines = [
         f"What the arm did in the last {len(shown)} chunk(s)"
         + (
-            f" (of {len(allc)} so far this episode; the earlier ones are summarised below)"
+            f" (of {len(chunks)} so far this episode; the earlier ones are summarised below)"
             if earlier
             else ""
         )
@@ -43,16 +34,16 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
             )
         )
     if earlier:
-        k = max(1, -(-len(earlier) // 12))  # at most ~12 sampled rows
-        samp = earlier[::k]
-        if samp[-1] is not earlier[-1]:
-            samp.append(earlier[-1])
+        sample_stride = max(1, -(-len(earlier) // 12))  # at most ~12 sampled rows
+        sampled_chunks = earlier[::sample_stride]
+        if sampled_chunks[-1] is not earlier[-1]:
+            sampled_chunks.append(earlier[-1])
         lines.append("")
         lines.append(
-            f"Earlier in this episode (every {k} chunk(s) of the first {len(earlier)}): "
+            f"Earlier in this episode (every {sample_stride} chunk(s) of the first {len(earlier)}): "
             "step, hand xyz (m), wrist rpy (deg), gripper width (mm), grip cmd"
         )
-        for c in samp:
+        for c in sampled_chunks:
             lines.append(
                 "  step {:<5} hand {:<25} wrist {:<22} width {:<6} grip cmd {}".format(
                     c["t"][1],
@@ -62,9 +53,10 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
                     c.get("cmd_gripper"),
                 )
             )
-        base = c.get("cmd_base")
-        if base is not None and (c.get("base_mode_frac") or 0) > 0:
-            lines.append(f"       base command {base} frac {c.get('base_mode_frac')}")
+        last_sample = sampled_chunks[-1]
+        base = last_sample.get("cmd_base")
+        if base is not None and (last_sample.get("base_mode_frac") or 0) > 0:
+            lines.append(f"       base command {base} frac {last_sample.get('base_mode_frac')}")
     for finding in findings:
         lines.append("  " + finding.reason)
     ga = tel.get("grasp_attempts") or []
@@ -146,10 +138,11 @@ def telemetry_lines(tel: dict, r: dict, *, presentation=None, findings=()) -> li
     # Step clock. Chunks handed back to the policy (16 steps per chunk) and every step of the model's own
     # move_to / nudge etc. are deducted from it (env_service._raw_step). Without the number, the model treated
     # hand-backs as free probes and four cells ended at the step limit.
-    _ct, _mx = r.get("committed_timestep"), r.get("max_steps")
-    if _ct is not None and _mx:
+    committed_steps = r.get("committed_timestep")
+    max_steps = r.get("max_steps")
+    if committed_steps is not None and max_steps:
         lines.append(
-            f"Policy steps used so far: {int(_ct)} of {int(_mx)} ({max(0, int(_mx) - int(_ct))} left; "
+            f"Policy steps used so far: {int(committed_steps)} of {int(max_steps)} ({max(0, int(max_steps) - int(committed_steps))} left; "
             f"policy chunks and your own moves both count). Every step of the episode comes out of these, "
             f"your own moves included."
         )

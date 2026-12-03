@@ -24,4 +24,4 @@ if not path.exists():
 PY
 "$benchmark_venv/bin/python" environment/setup-benchmarks.py
 
-"$benchmark_venv/bin/python" -c 'from robouse_rsi.config.benchmark_runtime import validate_runtime; validate_runtime()'
+"$benchmark_venv/bin/python" -c 'from robouse_rsi.config.integrations.benchmark_runtime import validate_runtime; validate_runtime()'

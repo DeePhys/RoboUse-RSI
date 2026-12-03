@@ -15,7 +15,7 @@ from uuid import uuid4
 
 import numpy as np
 
-from robouse_rsi.config.image_profiles import image_encoding
+from robouse_rsi.config.context.image_profiles import image_encoding
 from robouse_rsi.context.assembly.cache import history_breakpoints, observation_end
 from robouse_rsi.context.assembly.observation_images import camera_input_parts
 from robouse_rsi.context.memory.trajectory import TrajectoryMemory
@@ -163,9 +163,9 @@ class ActionDialogue(ModelSession):
             entry = self.archive[step]
             state = {"observation_step": step, "robot_state": entry["state"]}
             content.append({"type": "input_text", "text": json.dumps(state, ensure_ascii=False)})
-            c = self.dialogue_config
+            config = self.dialogue_config
             images = {
-                camera: prompt_image(entry["images"][camera], image_encoding(c.image_profile))
+                camera: prompt_image(entry["images"][camera], image_encoding(config.image_profile))
                 for camera in cameras
             }
             content.extend(
@@ -173,9 +173,9 @@ class ActionDialogue(ModelSession):
                     step,
                     images,
                     cameras,
-                    profile=c.image_profile,
-                    detail=c.image_detail,
-                    image_layout=c.image_layout,
+                    profile=config.image_profile,
+                    detail=config.image_detail,
+                    image_layout=config.image_layout,
                 )
             )
             if self.mark_observation_end:
@@ -297,16 +297,7 @@ class ActionDialogue(ModelSession):
                         "local_safety_hold": True,
                     },
                 )
-            visual = self._observations(steps, self.dialogue_config.feedback_cameras)
-            extra_cameras = tuple(
-                camera
-                for camera in self.dialogue_config.endpoint_cameras
-                if camera not in self.dialogue_config.feedback_cameras or self.step not in steps
-            )
-            if extra_cameras:
-                visual.extend(self._observations([self.step], extra_cameras))
-            self.messages.append({"role": "user", "content": visual})
-            self.live_history_tail_start = len(self.messages)
+            self._append_feedback_observations(steps)
             self._log(
                 "safety_holds.jsonl",
                 {
@@ -352,16 +343,7 @@ class ActionDialogue(ModelSession):
             self.pending = None
             return
         # Archive each observation unchanged; the request view may omit old RGB.
-        visual = self._observations(steps, self.dialogue_config.feedback_cameras)
-        extra_cameras = tuple(
-            camera
-            for camera in self.dialogue_config.endpoint_cameras
-            if camera not in self.dialogue_config.feedback_cameras or self.step not in steps
-        )
-        if extra_cameras:
-            visual.extend(self._observations([self.step], extra_cameras))
-        self.messages.append({"role": "user", "content": visual})
-        self.live_history_tail_start = len(self.messages)
+        self._append_feedback_observations(steps)
         self._log(
             "tool_results.jsonl",
             {
@@ -372,6 +354,19 @@ class ActionDialogue(ModelSession):
             },
         )
         self.pending = None
+
+    def _append_feedback_observations(self, steps):
+        config = self.dialogue_config
+        visual = self._observations(steps, config.feedback_cameras)
+        extra_cameras = tuple(
+            camera
+            for camera in config.endpoint_cameras
+            if camera not in config.feedback_cameras or self.step not in steps
+        )
+        if extra_cameras:
+            visual.extend(self._observations([self.step], extra_cameras))
+        self.messages.append({"role": "user", "content": visual})
+        self.live_history_tail_start = len(self.messages)
 
     def _request_inputs(self):
         self.cache_boundaries = []
@@ -588,8 +583,7 @@ class ActionDialogue(ModelSession):
             if hold is not None:
                 return hold
             raise ValueError("Action correction limit reached: " + str(exc)) from exc
-        c = self.dialogue_config
-        returned = converted[: c.execute_horizon]
+        returned = converted[: self.dialogue_config.execute_horizon]
         self.pending = {
             "call_id": call_id,
             "start": self.step,

@@ -1,5 +1,3 @@
-"""Schema definitions for on-demand experience and run-artifact access."""
-
 from robouse_rsi.core.decisions import Capability, ToolOutcome
 from robouse_rsi.utils.validation.schema import object_schema
 

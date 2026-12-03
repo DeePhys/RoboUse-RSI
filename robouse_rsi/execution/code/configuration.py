@@ -1,6 +1,3 @@
-"""Translate code-session phase settings to runtime permissions."""
-
-
 def code_session_options(settings):
     """Translate method stages to explicit runtime and storage permissions."""
     options = dict(settings)

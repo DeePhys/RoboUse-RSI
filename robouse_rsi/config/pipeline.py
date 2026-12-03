@@ -1,5 +1,3 @@
-"""Dependency-free loader for composable runtime pipeline settings."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -31,10 +29,7 @@ class PipelineConfig:
 
     @classmethod
     def load(cls, path: str | Path) -> PipelineConfig:
-        source = Path(path).expanduser().resolve()
-        data = load_mapping(source)
-        if not isinstance(data, dict):
-            raise ValueError("pipeline config must be a mapping")
+        data = load_mapping(path)
         config = cls(
             benchmark=_section(data, "benchmark"),
             agent=_section(data, "agent"),
@@ -50,7 +45,7 @@ class PipelineConfig:
         return config
 
     def validate(self) -> None:
-        from robouse_rsi.config.services import parse_services
+        from robouse_rsi.config.runtime.services import parse_services
 
         parse_services(self.services, self.bindings)
         if not self.benchmark.get("name"):

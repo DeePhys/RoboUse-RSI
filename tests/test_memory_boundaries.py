@@ -1,5 +1,3 @@
-"""Memory ordering, evidence completeness, scope isolation and workflow boundaries."""
-
 import ast
 import json
 from dataclasses import replace
@@ -29,11 +27,11 @@ def observation(step, value):
 
 
 def interaction(before, after, **kwargs):
-    n = after.step - before.step
+    executed_steps = after.step - before.step
     return Interaction(
         before,
         ActionChunk(()),
-        ExecutionReceipt(n, n, "completed", final_step=after.step),
+        ExecutionReceipt(executed_steps, executed_steps, "completed", final_step=after.step),
         after,
         **kwargs,
     )
@@ -52,14 +50,14 @@ def test_zero_step_changed_snapshot_is_after_feedback_in_both_views(factory):
     memory.append(interaction(old, revised))
     memory.append(interaction(revised, final))
     output = memory.context_items(final)
-    sequence = [
-        ("observe", item["observation"].robot_state["value"])
-        if "observation" in item
-        else ("receipt", item["receipt"].executed)
-        if "receipt" in item
-        else ("action",)
-        for item in output
-    ]
+    sequence = []
+    for item in output:
+        if "observation" in item:
+            sequence.append(("observe", item["observation"].robot_state["value"]))
+        elif "receipt" in item:
+            sequence.append(("receipt", item["receipt"].executed))
+        else:
+            sequence.append(("action",))
     assert sequence == [
         ("observe", "initial"),
         ("action",),
@@ -272,13 +270,12 @@ def test_memory_core_layers_do_not_own_workflows_or_provider_messages():
     for path in root.rglob("*.py"):
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
-            names = (
-                [node.module or ""]
-                if isinstance(node, ast.ImportFrom)
-                else [alias.name for alias in node.names]
-                if isinstance(node, ast.Import)
-                else []
-            )
+            if isinstance(node, ast.ImportFrom):
+                names = [node.module or ""]
+            elif isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            else:
+                names = []
             assert not any(
                 name.startswith(
                     (

@@ -1,10 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Model transport, context limits, retry accounting and provider cache evidence.
-
-ActionDialogue supplies conversation state; no task or memory selection is owned here.
-"""
-
 import hashlib
 import json
 import os
@@ -13,7 +8,12 @@ from copy import deepcopy
 from pathlib import Path
 
 from robouse_rsi.context.assembly.observation_images import validate_prompt_image
-from robouse_rsi.execution.policies.requests import BudgetExceeded
+from robouse_rsi.execution.policies.requests import (
+    BudgetExceeded,
+    bound_request,
+    codex_request,
+    request,
+)
 from robouse_rsi.integrations.providers.responses_http import RequestTransportError
 from robouse_rsi.integrations.providers.responses_protocol import (
     provider_cache_usage,
@@ -26,6 +26,8 @@ from robouse_rsi.runtime.recording.policy import PolicyRecording
 
 
 class ModelSession(PolicyRecording):
+    """Send dialogue requests within the configured time and token budgets and record provider usage."""
+
     def __init__(self, model_cfg, dialogue_config):
         self.dialogue_config = dialogue_config
         self.cfg = model_cfg
@@ -57,47 +59,46 @@ class ModelSession(PolicyRecording):
         self.pending_reserved_tokens = 0
         self.started = time.monotonic()
         self.budget_poisoned = False
-        c = dialogue_config
-        self.max_chunk = c.predict_horizon
-        self.max_output = c.max_output_tokens or c.output_token_reservation
-        self.effort = os.environ.get("ASTRA_REASONING_EFFORT", c.reasoning_effort)
-        self.max_requests = None if c.max_turns is None else c.max_turns * c.max_transport_attempts
-        self.max_total_tokens = c.max_total_tokens
-        self.max_seconds = c.max_seconds
-        self.request_timeout_s = c.request_timeout_s
+        self.max_chunk = dialogue_config.predict_horizon
+        self.max_output = (
+            dialogue_config.max_output_tokens or dialogue_config.output_token_reservation
+        )
+        self.effort = os.environ.get("ASTRA_REASONING_EFFORT", dialogue_config.reasoning_effort)
+        self.max_requests = (
+            None
+            if dialogue_config.max_turns is None
+            else dialogue_config.max_turns * dialogue_config.max_transport_attempts
+        )
+        self.max_total_tokens = dialogue_config.max_total_tokens
+        self.max_seconds = dialogue_config.max_seconds
+        self.request_timeout_s = dialogue_config.request_timeout_s
 
     def _time_limit_reached(self):
         return self.max_seconds is not None and time.monotonic() - self.started >= self.max_seconds
 
     def _send_request(self, payload):
         if self.cfg.get("planner") is not None:
-            from robouse_rsi.execution.policies.requests import bound_request
-
             return bound_request(self, payload, self.cfg["planner"])
         if self.cfg.get("provider", "responses") == "codex":
-            from robouse_rsi.execution.policies.requests import codex_request
-
             return codex_request(self, payload)
-        from robouse_rsi.execution.policies.requests import request
-
         return request(self, payload)
 
     def payload_metrics(self, payload):
-        c = self.dialogue_config
+        config = self.dialogue_config
         images = []
 
         def scrub(value):
             if isinstance(value, dict):
                 if value.get("type") == "input_image":
-                    if value.get("detail") != c.image_detail:
+                    if value.get("detail") != config.image_detail:
                         raise ValueError(
                             "Image detail differs from the configured TRAIN/LIVE contract"
                         )
                     validate_prompt_image(
                         value["image_url"],
-                        profile=c.image_profile,
-                        detail=c.image_detail,
-                        image_layout=c.image_layout,
+                        profile=config.image_profile,
+                        detail=config.image_detail,
+                        image_layout=config.image_layout,
                     )
                     images.append(value)
                     return {"type": "input_image", "detail": value["detail"]}
@@ -110,12 +111,18 @@ class ModelSession(PolicyRecording):
         wire_bytes = len(json.dumps(payload).encode())
         reserve = text_bytes + len(images) * 1024 + self.max_output
         if (
-            (c.max_context_text_bytes is not None and text_bytes > c.max_context_text_bytes)
-            or (c.max_context_images is not None and len(images) > c.max_context_images)
-            or (c.max_context_wire_bytes is not None and wire_bytes > c.max_context_wire_bytes)
+            (
+                config.max_context_text_bytes is not None
+                and text_bytes > config.max_context_text_bytes
+            )
+            or (config.max_context_images is not None and len(images) > config.max_context_images)
             or (
-                c.max_context_reserved_tokens is not None
-                and reserve > c.max_context_reserved_tokens
+                config.max_context_wire_bytes is not None
+                and wire_bytes > config.max_context_wire_bytes
+            )
+            or (
+                config.max_context_reserved_tokens is not None
+                and reserve > config.max_context_reserved_tokens
             )
         ):
             raise BudgetExceeded(
@@ -129,33 +136,32 @@ class ModelSession(PolicyRecording):
             "reservation_note": "Estimate assumes no cache discount; not monetary guarantee",
         }
 
+    def _reasoning_replay_status(self, outgoing):
+        """Classify replayed reasoning items by comparing their content and original order."""
+        expected = self.returned_reasoning_items
+        if not outgoing:
+            if self.reasoning_replay_disabled:
+                return "disabled_after_provider_rejection"
+            if not expected:
+                return "no_reasoning_items_provided"
+        if outgoing == expected:
+            return "exact_replay"
+        if self.live_memory:
+            # Compaction may drop whole chunks. Retained items must match in order.
+            remaining = iter(expected)
+            if all(any(candidate == item for candidate in remaining) for item in outgoing):
+                return "intentional_chunk_compaction"
+        return "replay_mismatch"
+
     def _request(self, payload):
         outgoing_reasoning = [item for item in payload["input"] if item.get("type") == "reasoning"]
-        expected_reasoning = self.returned_reasoning_items
-        # Whole-chunk compression intentionally removes its opaque reasoning too.
-        # Retained items must remain an exact, ordered subsequence of originals.
-        remaining = iter(expected_reasoning)
-        exact_subsequence = all(
-            any(candidate == item for candidate in remaining) for item in outgoing_reasoning
-        )
-        replay_status = (
-            "disabled_after_provider_rejection"
-            if self.reasoning_replay_disabled and not outgoing_reasoning
-            else "no_reasoning_items_provided"
-            if not expected_reasoning and not outgoing_reasoning
-            else "exact_replay"
-            if outgoing_reasoning == expected_reasoning
-            else "intentional_chunk_compaction"
-            if self.live_memory and exact_subsequence
-            else "replay_mismatch"
-        )
         self._log(
             "reasoning_replay.jsonl",
             {
                 "turn": self.turns + 1,
                 "expected_items": len(self.returned_reasoning_items),
                 "outgoing_items": len(outgoing_reasoning),
-                "status": replay_status,
+                "status": self._reasoning_replay_status(outgoing_reasoning),
                 "expected_item_sha256": [
                     hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
                     for item in self.returned_reasoning_items
@@ -194,13 +200,12 @@ class ModelSession(PolicyRecording):
                         # an identical paid retry.
                         raise
                     self.reasoning_replay_disabled = True
-                delay = (
-                    0.0
-                    if recovery is not None
-                    else exc.retry_after_s
-                    if exc.retry_after_s is not None
-                    else min(2 ** (attempt - 1), 8)
-                )
+                if recovery is not None:
+                    delay = 0.0
+                elif exc.retry_after_s is not None:
+                    delay = exc.retry_after_s
+                else:
+                    delay = min(2 ** (attempt - 1), 8)
                 if self.max_seconds is not None:
                     run_remaining = self.max_seconds - (time.monotonic() - self.started)
                     if delay >= run_remaining:

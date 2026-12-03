@@ -1,5 +1,3 @@
-"""Native role contracts for local Qwen and Spotter's Responses judge channel."""
-
 import json
 from types import SimpleNamespace
 

@@ -1,11 +1,9 @@
 # Adapted from RoboProbe (Apache-2.0); see THIRD_PARTY_NOTICES.md#roboprobe.
-"""Offline subset scores; incomplete dimensions never receive an overall score."""
-
 from collections import defaultdict
 from collections.abc import Sequence
 from typing import Any
 
-from robouse_rsi.config.motion_batch import DIMENSIONS
+from robouse_rsi.config.evaluation.roboprobe_batch import DIMENSIONS
 
 
 def summarize(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:

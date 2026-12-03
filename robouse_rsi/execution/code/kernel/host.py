@@ -112,7 +112,7 @@ class Kernel:
     def start(self) -> None:
         self.close()
         self.workspace.mkdir(parents=True, exist_ok=True)
-        ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
+        host_socket, worker_socket = socket.socketpair(socket.AF_UNIX, socket.SOCK_STREAM)
         env = {
             "PATH": "/usr/bin:/bin",
             "HOME": str(self.workspace),
@@ -129,13 +129,13 @@ class Kernel:
                 "-B",
                 "-c",
                 BOOT,
-                str(theirs.fileno()),
+                str(worker_socket.fileno()),
                 str(self.workspace),
                 str(ROOT),
                 str(self.cpu_s),
                 self.proxy,
             ],
-            pass_fds=(theirs.fileno(),),
+            pass_fds=(worker_socket.fileno(),),
             env=env,
             cwd=str(self.workspace),
             stdin=subprocess.DEVNULL,
@@ -143,8 +143,8 @@ class Kernel:
             stderr=open(self.workspace.parent / "worker.err", "ab"),
             start_new_session=True,
         )
-        theirs.close()
-        self.conn = Connection(ours.detach())
+        worker_socket.close()
+        self.conn = Connection(host_socket.detach())
         self.starts += 1
         deadline = time.monotonic() + 120.0
         while not self.conn.poll(0.05):
@@ -203,12 +203,12 @@ class Kernel:
         if self.proc is None or self.proc.poll() is not None:
             restarted = self.starts > 0
             self.start()
-        t0 = time.monotonic()
+        started = time.monotonic()
         wire.send(self.conn, ("exec", code))
         calls: list[dict] = []
-        last = t0
+        last_activity = started
         interrupted_at = None
-        why = ""
+        interruption_reason = ""
         stop_reason = None
         while True:
             if cancelled():
@@ -218,46 +218,46 @@ class Kernel:
                     "",
                     "Cancelled: code execution cancelled",
                     stopped=True,
-                    elapsed=time.monotonic() - t0,
+                    elapsed=time.monotonic() - started,
                     calls=calls,
                 )
             now = time.monotonic()
             if interrupted_at is None:
-                if now - last > self.idle_s:
-                    why = (
+                if now - last_activity > self.idle_s:
+                    interruption_reason = (
                         f"the cell was stopped after {self.idle_s:.0f} s without finishing or calling the "
                         "robot (sleeping or waiting?). Variables defined so far are kept."
                     )
-                elif now - t0 > self.total_s:
-                    why = (
+                elif now - started > self.total_s:
+                    interruption_reason = (
                         f"the cell was stopped after running {self.total_s / 60:.0f} minutes in all. "
                         "Variables defined so far are kept."
                     )
-                if why:
-                    self.log({"kind": "cell_interrupt", "why": why})
+                if interruption_reason:
+                    self.log({"kind": "cell_interrupt", "why": interruption_reason})
                     os.kill(self.proc.pid, signal.SIGINT)
                     interrupted_at = now
             elif now - interrupted_at > GRACE_S:
                 self._kill()
                 self.close()
-                self.log({"kind": "worker_killed", "why": why})
+                self.log({"kind": "worker_killed", "why": interruption_reason})
                 return CellResult(
                     "",
-                    f"Interrupted: {why.split('. ')[0]}; the Python process did not stop "
+                    f"Interrupted: {interruption_reason.split('. ')[0]}; the Python process did not stop "
                     "and was restarted: all variables are lost.",
                     stopped=stop_reason is not None,
                     restarted=True,
-                    elapsed=now - t0,
+                    elapsed=now - started,
                     calls=calls,
                 )
             if not self.conn.poll(0.05):
                 if self.proc.poll() is not None:
-                    return self._died(t0, calls, restarted, stop_reason)
+                    return self._died(started, calls, stop_reason)
                 continue
             try:
                 msg = wire.recv_untrusted(self.conn)
             except (EOFError, OSError):
-                return self._died(t0, calls, restarted, stop_reason)
+                return self._died(started, calls, stop_reason)
             except Exception as exc:  # noqa: BLE001 - a message the host refuses to read
                 self._kill()
                 self.close()
@@ -266,20 +266,20 @@ class Kernel:
                     f"SandboxError: the cell sent something the host does not accept ({exc}); "
                     "the Python process was restarted: all variables are lost.",
                     restarted=True,
-                    elapsed=time.monotonic() - t0,
+                    elapsed=time.monotonic() - started,
                     calls=calls,
                 )
             kind = msg[0] if isinstance(msg, tuple) and msg else None
             if kind == "done":
-                _, out, err, stopped, elapsed = msg
-                if why and err and err.startswith("Interrupted"):
-                    err = f"Interrupted: {why}"
+                _, output, error, stopped, _elapsed = msg
+                if interruption_reason and error and error.startswith("Interrupted"):
+                    error = f"Interrupted: {interruption_reason}"
                 return CellResult(
-                    str(out),
-                    None if err is None else str(err),
+                    str(output),
+                    None if error is None else str(error),
                     stopped=bool(stopped) or stop_reason is not None,
                     restarted=restarted,
-                    elapsed=time.monotonic() - t0,
+                    elapsed=time.monotonic() - started,
                     calls=calls,
                 )
             if kind != "call" or len(msg) != 5:
@@ -288,8 +288,12 @@ class Kernel:
             if stop_reason is not None:
                 wire.send(self.conn, ("stop", stop_reason))
                 continue
-            t_call = time.monotonic()
-            record = {"name": str(name), "t": round(t_call - t0, 3), "args": brief(args, kwargs)}
+            call_started = time.monotonic()
+            record = {
+                "name": str(name),
+                "t": round(call_started - started, 3),
+                "args": brief(args, kwargs),
+            }
             try:
                 value = self.dispatch(str(name), tuple(args), dict(kwargs))
                 wire.send(self.conn, ("result", call_id, value))
@@ -306,11 +310,11 @@ class Kernel:
                 record["error"] = text[:300]
                 record["traceback"] = traceback.format_exc()[-4000:]
                 wire.send(self.conn, ("error", call_id, "RobotError", text))
-            record["s"] = round(time.monotonic() - t_call, 3)
+            record["s"] = round(time.monotonic() - call_started, 3)
             calls.append(record)
-            last = time.monotonic()
+            last_activity = time.monotonic()
 
-    def _died(self, t0, calls, restarted, stop_reason) -> CellResult:
+    def _died(self, started, calls, stop_reason) -> CellResult:
         code = self.proc.poll() if self.proc is not None else None
         self.close()
         self.log({"kind": "worker_died", "exit": code})
@@ -321,7 +325,7 @@ class Kernel:
             "it will be restarted for the next cell: all variables are lost.",
             stopped=stop_reason is not None,
             restarted=True,
-            elapsed=time.monotonic() - t0,
+            elapsed=time.monotonic() - started,
             calls=calls,
         )
 

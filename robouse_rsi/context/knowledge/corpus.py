@@ -2,8 +2,6 @@
 # Licensed under the Apache License, Version 2.0.
 # Merge semantics adapted from rpent/memory/manager.py at
 # RLinf/RPent 0e406bb96d670d0c18a4cea9a6ea047119661d19.
-"""Published experience, isolated exploration drafts, and provenance snapshots."""
-
 import fcntl
 import hashlib
 import json
@@ -16,6 +14,7 @@ from robouse_rsi.context.protocols.layered_files import (
     render_document,
     safe_name,
 )
+from robouse_rsi.utils.hashing import file_sha256
 
 
 class ExperienceCorpus:
@@ -42,7 +41,7 @@ class ExperienceCorpus:
                 continue
             target = self.path(relative)
             if target.is_file():
-                files[relative.as_posix()] = hashlib.sha256(target.read_bytes()).hexdigest()
+                files[relative.as_posix()] = file_sha256(target)
         digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
         return {"sha256": digest, "files": files}
 
@@ -79,7 +78,8 @@ class ExperienceCorpus:
             for source in sorted(inbox.glob("*.md")):
                 try:
                     source = self.path(source.relative_to(self.root))
-                    relative, metadata, body = self.protocol.draft(source.name, source.read_text())
+                    draft = source.read_text()
+                    relative, metadata, body = self.protocol.draft(source.name, draft)
                     if cell not in metadata["evidence"]["cells"]:
                         raise ValueError("Draft must cite its producing cell")
                 except (ValueError, PermissionError) as exc:
@@ -91,12 +91,13 @@ class ExperienceCorpus:
                     target.write_text(render_document(metadata, body))
                     report["published"].append(relative)
                 else:
+                    existing = target.read_text()
                     try:
-                        old, old_body = parse_document(target.read_text())
+                        old, old_body = parse_document(existing)
                         if not old:
-                            raise ValueError("Existing plain Markdown has no mergeable evidence")
+                            old_body = existing
                     except ValueError:
-                        old, old_body = {}, target.read_text()
+                        old, old_body = {}, existing
                     credited = cell in (old.get("evidence", {}).get("cells") or [])
                     if old and not credited:
                         merged = self.protocol.merge_evidence(old, metadata)
@@ -105,81 +106,65 @@ class ExperienceCorpus:
                     if not credited and body.strip() != old_body.strip():
                         conflict = self.path(f"_internal/conflicts/{target.stem}__from_{cell}.md")
                         conflict.parent.mkdir(parents=True, exist_ok=True)
-                        if conflict.exists() and conflict.read_text() != source.read_text():
+                        if conflict.exists() and conflict.read_text() != draft:
                             conflict = conflict.with_name(
-                                conflict.stem
-                                + "-"
-                                + hashlib.sha256(source.read_bytes()).hexdigest()[:12]
-                                + ".md"
+                                f"{conflict.stem}-{file_sha256(source)[:12]}.md"
                             )
-                        conflict.write_text(source.read_text())
+                        conflict.write_text(draft)
                         report["conflicts"].append(conflict.relative_to(self.root).as_posix())
                 archive = self.path(f"_internal/merged/{cell}/{source.name}")
                 archive.parent.mkdir(parents=True, exist_ok=True)
                 if archive.exists() and archive.read_bytes() != source.read_bytes():
                     archive = archive.with_name(
-                        archive.stem
-                        + "-"
-                        + hashlib.sha256(source.read_bytes()).hexdigest()[:12]
-                        + archive.suffix
+                        f"{archive.stem}-{file_sha256(source)[:12]}{archive.suffix}"
                     )
                 shutil.move(str(source), archive)
             if solved:
-                run_dir = Path(run_dir).resolve()
-                pair = [run_dir / f"{cell}.json", run_dir / f"{cell}_recipe.jsonl"]
-                for source in pair:
-                    if source.exists() and not source.resolve().is_relative_to(run_dir):
-                        raise PermissionError("Task artifact leaves its run directory")
-                targets = [self.path(f"task-specific/{p.name}") for p in pair]
-                if all(p.is_file() for p in pair) and not any(p.exists() for p in targets):
-                    json.loads(pair[0].read_text())
-                    arrays = set()
-
-                    def collect(value):
-                        if isinstance(value, dict):
-                            if set(value) == {"array_artifact", "shape", "dtype"}:
-                                arrays.add(value["array_artifact"])
-                            for child in value.values():
-                                collect(child)
-                        elif isinstance(value, list):
-                            for child in value:
-                                collect(child)
-
-                    for line in pair[1].read_text().splitlines():
-                        if line.strip():
-                            collect(json.loads(line))
-                    resources = []
-                    for relative in sorted(arrays):
-                        leaf = Path(relative)
-                        source = (run_dir / leaf).resolve()
-                        if (
-                            leaf.is_absolute()
-                            or len(leaf.parts) != 2
-                            or leaf.parts[0] != "arrays"
-                            or ".." in leaf.parts
-                            or not source.is_relative_to(run_dir)
-                        ):
-                            raise PermissionError("Recipe array leaves its artifact directory")
-                        if not source.is_file():
-                            raise FileNotFoundError(source)
-                        destination = self.path(f"task-specific/{relative}")
-                        if destination.exists() and destination.read_bytes() != source.read_bytes():
-                            raise ValueError("Conflicting recipe array artifact")
-                        resources.append((source, destination))
-                    for source, destination in resources:
-                        destination.parent.mkdir(parents=True, exist_ok=True)
-                        if not destination.exists():
-                            shutil.copyfile(source, destination)
-                    targets[0].parent.mkdir(parents=True, exist_ok=True)
-                    for source, target in zip(pair, targets):
-                        shutil.copyfile(source, target)
-                    report["task"] = True
-                elif any(p.exists() for p in targets) and not all(p.exists() for p in targets):
-                    report["skipped"].append(
-                        {"error": "Incomplete existing task audit/recipe pair"}
-                    )
+                self._publish_recipe(cell, run_dir, report)
             self.rebuild_index()
         return report
+
+    def _publish_recipe(self, cell, run_dir, report):
+        run_dir = Path(run_dir).resolve()
+        pair = [run_dir / f"{cell}.json", run_dir / f"{cell}_recipe.jsonl"]
+        for source in pair:
+            if source.exists() and not source.resolve().is_relative_to(run_dir):
+                raise PermissionError("Task artifact leaves its run directory")
+        targets = [self.path(f"task-specific/{path.name}") for path in pair]
+        if all(path.is_file() for path in pair) and not any(path.exists() for path in targets):
+            json.loads(pair[0].read_text())
+            arrays = set()
+            for line in pair[1].read_text().splitlines():
+                if line.strip():
+                    arrays.update(_array_artifacts(json.loads(line)))
+            resources = []
+            for relative in sorted(arrays):
+                leaf = Path(relative)
+                source = (run_dir / leaf).resolve()
+                if (
+                    leaf.is_absolute()
+                    or len(leaf.parts) != 2
+                    or leaf.parts[0] != "arrays"
+                    or ".." in leaf.parts
+                    or not source.is_relative_to(run_dir)
+                ):
+                    raise PermissionError("Recipe array leaves its artifact directory")
+                if not source.is_file():
+                    raise FileNotFoundError(source)
+                destination = self.path(f"task-specific/{relative}")
+                if destination.exists() and destination.read_bytes() != source.read_bytes():
+                    raise ValueError("Conflicting recipe array artifact")
+                resources.append((source, destination))
+            for source, destination in resources:
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                if not destination.exists():
+                    shutil.copyfile(source, destination)
+            targets[0].parent.mkdir(parents=True, exist_ok=True)
+            for source, target in zip(pair, targets):
+                shutil.copyfile(source, target)
+            report["task"] = True
+        elif any(path.exists() for path in targets) and not all(path.exists() for path in targets):
+            report["skipped"].append({"error": "Incomplete existing task audit/recipe pair"})
 
     def rebuild_index(self):
         lines = ["# Layered memory index", ""]
@@ -206,8 +191,10 @@ class CorpusAccess:
     def __init__(self, corpus, output, *, mode="evaluate", cell=None):
         if mode not in ("evaluate", "explore"):
             raise ValueError("Unknown memory access mode")
-        self.corpus, self.output = corpus, Path(output).resolve()
-        self.mode, self.cell = mode, safe_name(cell) if cell is not None else None
+        self.corpus = corpus
+        self.output = Path(output).resolve()
+        self.mode = mode
+        self.cell = safe_name(cell) if cell is not None else None
         if mode == "explore" and cell is None:
             raise ValueError("Exploration needs a cell identifier")
         if self.output.is_relative_to(corpus.root) or corpus.root.is_relative_to(self.output):
@@ -280,6 +267,17 @@ class CorpusAccess:
             except PermissionError:
                 pass
         return {"path": str(target), "files": visible}
+
+
+def _array_artifacts(value):
+    if isinstance(value, dict):
+        if set(value) == {"array_artifact", "shape", "dtype"}:
+            yield value["array_artifact"]
+        for child in value.values():
+            yield from _array_artifacts(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _array_artifacts(child)
 
 
 def import_corpus(source, destination):

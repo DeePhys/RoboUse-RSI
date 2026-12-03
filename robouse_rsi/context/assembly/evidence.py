@@ -1,5 +1,3 @@
-"""Encode public observations as multimodal attachments, never RGB number arrays."""
-
 from dataclasses import asdict, is_dataclass
 from pathlib import Path
 

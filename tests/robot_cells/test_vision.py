@@ -8,11 +8,12 @@ its centre does), so what the tests see as error is the method's own, not a segm
 from __future__ import annotations
 
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from robouse_rsi.config.robots.robodojo_x5 import GRASP_REACH, TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import GRASP_REACH, TABLE_Z
 from robouse_rsi.integrations.models.sam3_candidates import Segment
 from robouse_rsi.robotics.motion.pose_control import ik
 from robouse_rsi.robotics.motion.pose_control.chain import arm_chain, slide
@@ -240,28 +241,28 @@ class OutlinesByColour:
     ):
         self.calls.append({"text": text, "points": points})
         out = []
-        for b in self.table.boxes:
-            m = np.all(image == np.array(b.color, np.uint8), axis=-1)
-            if m.sum() < 30:
+        for box in self.table.boxes:
+            mask = np.all(image == np.array(box.color, np.uint8), axis=-1)
+            if mask.sum() < 30:
                 continue
             if points is not None:
                 x, y = points[0]
                 xi, yi = int(round(x)), int(round(y))
-                if not (0 <= xi < m.shape[1] and 0 <= yi < m.shape[0] and m[yi, xi]):
+                if not (0 <= xi < mask.shape[1] and 0 <= yi < mask.shape[0] and mask[yi, xi]):
                     continue
             score = 0.9
             if points is None and text is not None:
                 words = set(text.lower().split())
-                score *= len(words & set(b.label.split())) / max(len(words), 1)
+                score *= len(words & set(box.label.split())) / max(len(words), 1)
                 if not score:
                     continue
-            ys, xs = np.nonzero(m)
+            ys, xs = np.nonzero(mask)
             out.append(
                 Segment(
-                    mask=m,
+                    mask=mask,
                     score=score,
                     box=(int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())),
-                    area=int(m.sum()),
+                    area=int(mask.sum()),
                 )
             )
         return out
@@ -414,7 +415,6 @@ def test_to_world_flags_a_pixel_on_the_robot_in_the_picture_it_was_picked_from(s
     # The left arm hangs over the red block, its hand in the head picture.  A pixel on the hand is
     # flagged, one on the blue block is not, and what counts is the picture the pixel was picked from
     # (the host's `shown`), not the current one.
-    from types import SimpleNamespace
 
     from robouse_rsi.robotics.perception.multiview.spots import to_world
 

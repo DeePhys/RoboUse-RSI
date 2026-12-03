@@ -1,10 +1,10 @@
-"""Export evidence from a completed native supervised trajectory."""
-
 from __future__ import annotations
 
 import json
 import subprocess
 from pathlib import Path
+
+from robouse_rsi.evaluation.records.experiments import export_timeline
 
 
 def run(batch):
@@ -19,8 +19,6 @@ def run(batch):
     evidence = root / "trajectory/supervision"
     unified = root if (root / "manifest.json").exists() else evidence
     if (unified / "manifest.json").exists():
-        from robouse_rsi.evaluation.records.experiments import export_timeline
-
         export_timeline(unified, root / "visualization" / "timeline.json")
         return 0
     result = json.loads((evidence / "result.json").read_text())

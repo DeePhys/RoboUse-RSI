@@ -1,5 +1,3 @@
-"""Launch retained shell deployment adapters from Python workflows."""
-
 import os
 
 from robouse_rsi.runtime.launch.processes import run_process
@@ -14,7 +12,7 @@ def launch_environment(environment=None):
     return result
 
 
-def run_legacy(method, arguments, *, environment=None):
+def run_supervision(method, arguments, *, environment=None):
     return run_process(
         [
             "bash",

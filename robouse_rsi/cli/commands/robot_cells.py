@@ -1,19 +1,14 @@
-"""Internal worker entry for general robot cells."""
-
 import argparse
 import json
-from pathlib import Path
+
+from robouse_rsi.cli.arguments import add_policy_worker_arguments
 
 
 def worker(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--check", action="store_true")
-    parser.add_argument("--fd", type=int)
-    parser.add_argument("--output", type=Path)
-    parser.add_argument("--capture-only", action="store_true")
+    parser = argparse.ArgumentParser(description="Internal worker entry for general robot cells.")
+    add_policy_worker_arguments(parser)
     args = parser.parse_args(argv)
-    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
 
     if args.check:
         from robouse_rsi.execution.code.cells.episode import check_dependencies

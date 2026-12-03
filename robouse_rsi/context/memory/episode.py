@@ -1,5 +1,3 @@
-"""Episode facades: one canonical store, explicit benchmark and context protocols."""
-
 from uuid import uuid4
 
 from robouse_rsi.context.memory.definition.interaction import Interaction, InteractionSelector

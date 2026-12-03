@@ -1,11 +1,9 @@
-"""Render a review of already selected, time-indexed evidence."""
-
 import json
 from copy import deepcopy
 
 from robouse_rsi.config.context import ReviewPresentation, context_defaults
-from robouse_rsi.config.control.supervision import REPAIR_LIMITS
-from robouse_rsi.core.model_input import GenerationInput
+from robouse_rsi.config.execution.control.supervision import REPAIR_LIMITS
+from robouse_rsi.core.services import GenerationInput
 from robouse_rsi.evaluation.detection.window_review import SCREEN_SCHEMA
 from robouse_rsi.orchestration.recovery.planning.window_review import judgment_schema
 

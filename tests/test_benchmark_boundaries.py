@@ -1,5 +1,6 @@
-"""Native adapters stay independent of method policy and execution orchestration."""
-
+import ast
+import importlib
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -84,8 +85,6 @@ def test_robocasa_serve_entry_routes_to_runtime_without_starting_a_simulator(tmp
 )
 @pytest.mark.parametrize("charge", [False, True])
 def test_legacy_step_accounting_and_exception_cleanup(cls, module, charge, monkeypatch):
-    import importlib
-
     monkeypatch.setattr(importlib.import_module(module), "INTERVENE_CHARGES_STEP_LIM", charge)
     is_dojo = cls is RoboDojoExecutionMixin
     env = SimpleNamespace(take_action_cnt=[3] if is_dojo else 3, step_lim=10)
@@ -125,8 +124,31 @@ def test_policy_handback_spends_only_available_budget(cls):
         host._spend_action("nudge")
 
 
+@pytest.mark.parametrize("host_type", [RoboDojoExecutionMixin, RoboTwinExecutionMixin])
+def test_only_window_owner_can_close_budget_and_unlock_judge(host_type):
+    host = host_type()
+    host._init_intervention_state()
+    host._step_count = 0
+    host._capture_snapshot = Mock(return_value={})
+    host._capture_takeover_pose = Mock(return_value={})
+    host.harness_open_action_budget(1, control_token="window")
+    host.harness_judge_lock(control_token="judge")
+
+    with pytest.raises(PermissionError):
+        host.harness_close_action_budget("judge")
+    host._spend_action("nudge")
+    assert host.harness_close_action_budget("window")["actions_used"] == 1
+    with pytest.raises(PrimitiveExecutionError, match="budget"):
+        host._spend_action("nudge")
+
+    with pytest.raises(PermissionError):
+        host.harness_judge_unlock("window")
+    assert host._judge_locked
+    assert host.harness_judge_unlock("judge") == {"ok": True, "judge_locked": False}
+
+
 def test_robotwin_recovery_rules_keep_rewrite_evidence_and_input_immutable():
-    from robouse_rsi.config.intervention import PlanRules
+    from robouse_rsi.config.orchestration.intervention import PlanRules
 
     host = RoboTwinExecutionMixin()
     host._init_intervention_state()
@@ -243,9 +265,6 @@ def test_policy_request_adapter_preserves_camera_order_and_array_contract():
 
 
 def test_benchmark_has_no_plan_orchestration_entrypoints():
-    import ast
-    from pathlib import Path
-
     root = Path(__file__).parents[1] / "robouse_rsi/integrations/benchmarks"
     forbidden = {
         "execute_plan",

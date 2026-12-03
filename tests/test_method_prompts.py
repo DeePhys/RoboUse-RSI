@@ -1,5 +1,3 @@
-"""Editable method documents reach real policy inputs across runtime boundaries."""
-
 import importlib
 import json
 from types import SimpleNamespace
@@ -7,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.icl import DialogueConfig
+from robouse_rsi.config.execution.policies.action_dialogue import DialogueConfig
 from robouse_rsi.config.method import load_method, prepare_method
 from robouse_rsi.config.prompt_sources import render_prompt
 from robouse_rsi.methods.catalog import METHODS_ROOT, create
@@ -122,7 +120,7 @@ def test_icl_prompt_config_reaches_policy_through_worker_environment(tmp_path, m
 
 
 def test_copied_probe_uses_local_markdown_in_model_request(tmp_path, monkeypatch):
-    from test_roboprobe_joint import _move, _observation, _policy
+    from roboprobe_fixtures import _move, _observation, _policy
 
     import robouse_rsi.methods
 
@@ -191,8 +189,28 @@ def test_reference_prompt_entries_are_visible_in_recipes():
 
 
 def test_prompt_path_resolution_leaves_tool_parameter_schemas_intact(tmp_path):
-    from robouse_rsi.config.prompt_sources import resolve_prompt_paths
+    from robouse_rsi.config.documents import resolve_document_paths
 
     schema = {"type": "object", "properties": {"instructions_file": {"type": "string"}}}
     value = {"tools": {"open_document": {"parameters": schema}}}
-    assert resolve_prompt_paths(value, base=tmp_path) == value
+    assert resolve_document_paths(value, base=tmp_path) == value
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "orchestration/supervision/prompts/BRIEF_RT.md",
+        "execution/code/cells/prompts/01_rules.md",
+        "methods/emerge_policy/prompts/verified_policy.md",
+        "orchestration/agents/prompts/libero_hybrid_evaluation.md",
+    ],
+)
+def test_packaged_prompt_paths_resolve_outside_checkout(tmp_path, monkeypatch, source):
+    from robouse_rsi.config.documents import resolve_document_paths
+    from robouse_rsi.config.prompt_sources import read_prompt
+    from robouse_rsi.utils.paths import PACKAGE_ROOT
+
+    monkeypatch.chdir(tmp_path)
+    current = f"robouse_rsi/{source}"
+    assert resolve_document_paths({"prompt_file": current}, base=tmp_path)["prompt_file"] == current
+    assert read_prompt(current) == (PACKAGE_ROOT / source).read_text()

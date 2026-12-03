@@ -1,15 +1,15 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""Thin adapter that runs one exact layout against the shared RoboDojo environment."""
-
 from __future__ import annotations
 
+import faulthandler
 import importlib
 import inspect
 import json
 import os
 import sys
 import traceback
+import uuid
 from pathlib import Path
 
 from robouse_rsi.integrations.benchmarks.dependencies import ROBODOJO
@@ -29,8 +29,16 @@ class _OfflineClient:
         return None
 
 
+def _apply_step_limit(environment, max_steps):
+    if max_steps is None:
+        return
+    if max_steps <= 0:
+        raise ValueError("max_steps must be positive")
+    environment.step_lim = min(environment.step_lim, max_steps)
+
+
 def run_from_options(args) -> int:
-    from robouse_rsi.config.benchmark_runtime import validate_runtime
+    from robouse_rsi.config.integrations.benchmark_runtime import validate_runtime
 
     validate_runtime()
     if getattr(args, "reviewer_config", None) is not None:
@@ -45,8 +53,8 @@ def run_from_options(args) -> int:
             raise ValueError("hexashell rollout requires --agent-config")
         args.agent_config = args.agent_config.resolve()
         # Validate the workflow and frozen profile before starting Isaac Sim.
-        from robouse_rsi.config.hexashell import HexaShellConfig
-        from robouse_rsi.config.shell_profiles import activate, profile
+        from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
+        from robouse_rsi.config.execution.policies.shell_profiles import activate, profile
         from robouse_rsi.orchestration.registry import builtin_workflows
 
         hexa = HexaShellConfig.load(args.agent_config)
@@ -54,8 +62,8 @@ def run_from_options(args) -> int:
         activate(hexa.source_root)
         profile(hexa.source_root, args.task)
     if getattr(args, "rollout", "policy") in ("pyrualean", "robot_cells"):
-        from robouse_rsi.config.pyrualean import PyRUALeanConfig
-        from robouse_rsi.config.python_cells_source import verify_source
+        from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+        from robouse_rsi.config.execution.policies.python_cells_source import verify_source
         from robouse_rsi.orchestration.registry import builtin_workflows
 
         if getattr(args, "runtime_backend", "eval") != "eval":
@@ -64,8 +72,12 @@ def run_from_options(args) -> int:
             raise ValueError("pyrualean rollout requires --agent-config")
         args.agent_config = args.agent_config.resolve()
         if args.rollout == "robot_cells":
-            from robouse_rsi.config.robot_cells import RobotCellsConfig as PyRUALeanConfig
-            from robouse_rsi.config.robot_cells import source_record as verify_source
+            from robouse_rsi.config.execution.policies.robot_cells import (
+                RobotCellsConfig as PyRUALeanConfig,
+            )
+            from robouse_rsi.config.execution.policies.robot_cells import (
+                source_record as verify_source,
+            )
         pyrua = PyRUALeanConfig.load(args.agent_config)
         builtin_workflows().build(pyrua.method, context_kind="native_policy")
         verify_source()
@@ -111,8 +123,6 @@ def run_from_options(args) -> int:
     from robouse_rsi.integrations.benchmarks.robodojo.factory import configure_assets
 
     configure_assets(data_root)
-
-    import faulthandler
 
     from env.camera_manager.capture.render_sync import add_zero_delay_kit_args
 
@@ -165,9 +175,7 @@ def run_from_options(args) -> int:
             "host": args.host,
             "protocol": "http",
             "policy_server_url": f"http://{args.host}:{args.port}",
-            "evaluation_id": os.environ.setdefault(
-                "ROBODOJO_RUN_ID", __import__("uuid").uuid4().hex
-            ),
+            "evaluation_id": os.environ.setdefault("ROBODOJO_RUN_ID", uuid.uuid4().hex),
             "trial_id": f"{args.task}-{os.environ['ROBODOJO_RUN_ID']}",
             "action_case_id": f"{args.task}_case",
             "repeat_index": None,
@@ -247,10 +255,7 @@ def run_from_options(args) -> int:
             else:
                 from robouse_rsi.execution.code.native.pyrualean import run_native
 
-            if args.max_steps is not None:
-                if args.max_steps <= 0:
-                    raise ValueError("max_steps must be positive")
-                env.step_lim = min(env.step_lim, args.max_steps)
+            _apply_step_limit(env, args.max_steps)
             stage = "run PyRUA-Lean workflow"
             run_native(
                 env, args.agent_config, results_root, task=args.task, capture_only=args.capture_only
@@ -260,10 +265,7 @@ def run_from_options(args) -> int:
         if args.rollout == "hexashell":
             from robouse_rsi.execution.code.shell.controller import run_native
 
-            if args.max_steps is not None:
-                if args.max_steps <= 0:
-                    raise ValueError("max_steps must be positive")
-                env.step_lim = min(env.step_lim, args.max_steps)
+            _apply_step_limit(env, args.max_steps)
             stage = "run HexaShell workflow"
             run_native(
                 env, args.agent_config, results_root, task=args.task, capture_only=args.capture_only
@@ -294,7 +296,7 @@ def run_from_options(args) -> int:
         experiment_output = None
         experiment_spec = None
         if args.rollout in {"supervised", "agent", "motion_joint", "motion_eef"}:
-            from robouse_rsi.config.experiment import experiment_identity
+            from robouse_rsi.config.evaluation.experiment import experiment_identity
             from robouse_rsi.runtime.launch.run_paths import run_directory
 
             experiment_spec = {
@@ -347,9 +349,7 @@ def run_from_options(args) -> int:
 
             bind_evaluation(env, supervised)
         if getattr(args, "max_steps", None) is not None:
-            if args.max_steps <= 0:
-                raise ValueError("max_steps must be positive")
-            env.step_lim = min(env.step_lim, args.max_steps)
+            _apply_step_limit(env, args.max_steps)
             if roboprobe:
                 env._robouse_rsi_step_limit = int(args.max_steps)
         if args.rollout == "agent":

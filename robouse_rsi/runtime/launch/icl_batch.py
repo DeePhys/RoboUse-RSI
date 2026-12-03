@@ -1,17 +1,15 @@
-"""Create reproducible trial inputs and execute independent ICL episodes."""
-
-import hashlib
 import json
 import os
 import shutil
 from dataclasses import asdict
 from pathlib import Path
 
-from robouse_rsi.config.benchmark_runtime import simulator_python
-from robouse_rsi.config.icl_batch import ICLBatchConfig
-from robouse_rsi.config.paths import data_root
+from robouse_rsi.config.integrations.benchmark_runtime import simulator_python
+from robouse_rsi.config.paths import ICL_PRESETS, data_root, icl_preset_path
+from robouse_rsi.config.runtime.icl_batch import ICLBatchConfig
 from robouse_rsi.runtime.launch.commands import launch_environment
 from robouse_rsi.runtime.launch.processes import run_process
+from robouse_rsi.utils.hashing import file_sha256
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
@@ -71,9 +69,7 @@ def episode_command(config, destination, policy_python, sim_python, data):
 def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=False):
     config.validate()
     root = PROJECT_ROOT
-    template = Path(
-        template or root / "robouse_rsi/config/icl/protocols/zero_shot_b25.json"
-    ).resolve()
+    template = icl_preset_path(template or ICL_PRESETS / "protocols/zero_shot_b25.json").resolve()
     profile = build_profile(config, template)
     policy_python = os.environ.get("ROBOUSE_RSI_POLICY_PYTHON", str(root / ".venv/bin/python"))
     sim_python = simulator_python()
@@ -96,7 +92,7 @@ def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=Fal
     )
     # License acceptance, credentials, and proxy settings are supplied by the caller.
     batch_root.mkdir(parents=True, exist_ok=True)
-    from robouse_rsi.config.experiment import experiment_identity
+    from robouse_rsi.config.evaluation.experiment import experiment_identity
     from robouse_rsi.runtime.launch.run_paths import run_directory
 
     identity = experiment_identity(
@@ -124,10 +120,7 @@ def run_batch(config: ICLBatchConfig, *, output=None, template=None, dry_run=Fal
             if config.memory_strategy == "full"
             else "robouse_rsi.methods.robo_icl.memory.AnchoredTrajectoryMemory"
         ),
-        "memory_source_sha256": {
-            str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in files
-        },
+        "memory_source_sha256": {str(path.relative_to(root)): file_sha256(path) for path in files},
     }
     (destination / "memory-backend.json").write_text(json.dumps(provenance, indent=2) + "\n")
     (destination / "experiment.json").write_text(

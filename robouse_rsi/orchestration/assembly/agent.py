@@ -1,7 +1,7 @@
-"""Configuration assembly for the generic decision/tool runner."""
-
 from pathlib import Path
 
+from robouse_rsi.config.orchestration.extensions import validate_extension
+from robouse_rsi.config.orchestration.plan_control import configured_control, control_settings
 from robouse_rsi.context.knowledge.corpus import CorpusAccess, ExperienceCorpus
 from robouse_rsi.context.memory.tool_memory import ToolMemory
 from robouse_rsi.core.decisions import Capability, ToolOutcome
@@ -17,22 +17,21 @@ from robouse_rsi.orchestration.assembly.decision import agent_policy
 from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.robotics.representations.chunks import native_chunk
 from robouse_rsi.runtime.services.roles import ServiceEnvironment, ServiceEnvironmentCodec
+from robouse_rsi.utils.plugins import instantiate_extension, load_factory
 
 
 def assemble(config, services, directory, *, workflow=None, session=None):
     """Select an assembly recipe, then run it through the shared decision runtime."""
-    workflow = (
-        workflow
-        if workflow is not None
-        else builtin_workflows().build(config.get("method"), context_kind="agent")
-    )
+    if workflow is None:
+        workflow = builtin_workflows().build(config.get("method"), context_kind="agent")
     validate_workflow_capabilities(config, workflow)
     spec = config.get("assembly")
-    builder, settings = build_components, {}
-    if spec is not None:
-        from robouse_rsi.utils.plugins import load_factory
-
-        builder, settings = load_factory(spec["factory"]), spec.get("settings", {})
+    if spec is None:
+        builder = build_components
+        settings = {}
+    else:
+        builder = load_factory(spec["factory"])
+        settings = spec.get("settings", {})
     components = builder(
         config, services, directory, workflow=workflow, session=session, **settings
     )
@@ -89,15 +88,19 @@ def build_robot(config, services, *, session=None):
 
 def build_agent(config, services, tools):
     if "factory" in config["agent"]:
-        from robouse_rsi.config.extensions import build_extension
         from robouse_rsi.orchestration.agents.configured import ConfiguredAgent
 
         spec = {
             key: config["agent"][key] for key in ("factory", "settings") if key in config["agent"]
         }
         policy = agent_policy(config["agent"])
-        agent = build_extension(
-            spec, requires=("decide",), services=services, tools=tools, policy=policy
+        agent = instantiate_extension(
+            validate_extension(spec),
+            spec.get("settings", {}),
+            requires=("decide",),
+            services=services,
+            tools=tools,
+            policy=policy,
         )
         return ConfiguredAgent(agent, policy)
     agent_type = ModelAgent
@@ -115,20 +118,23 @@ def build_agent(config, services, tools):
 
 
 def build_context(config, services, memory):
-    from robouse_rsi.config.extensions import build_extension
     from robouse_rsi.context.assembly.builder import MemoryContext
 
     spec = config.get("context_builder")
     if spec is None:
         return MemoryContext(memory)
-    return build_extension(spec, requires=("build",), memory=memory, services=services)
+    return instantiate_extension(
+        validate_extension(spec),
+        spec.get("settings", {}),
+        requires=("build",),
+        memory=memory,
+        services=services,
+    )
 
 
 def bind_workflow(config, agent, tools, robot, workflow, services, directory):
     """Bind optional checks and planning before the workflow starts."""
-    from robouse_rsi.config.plan_control import configured_control, control_settings
-
-    _, loader = _configure_verification(config, services, workflow)
+    loader = _configure_verification(config, services, workflow)
     control = configured_control(config)
     if control is None and getattr(workflow, "control_settings", None) is not None:
         control = control_settings(workflow.control_settings)
@@ -153,13 +159,15 @@ def register_capabilities(config, services, robot, environment):
     if "perception" in config:
         from robouse_rsi.execution.tools.perception import register_segmentation
 
-        p = config["perception"]
+        perception = config["perception"]
         register_segmentation(
             tools,
-            services.role(p["role"]),
+            services.role(perception["role"]),
             robot.observe,
-            cameras=p["cameras"],
-            source=services.role(p["source_role"]) if p.get("source_role") else None,
+            cameras=perception["cameras"],
+            source=services.role(perception["source_role"])
+            if perception.get("source_role")
+            else None,
         )
     if "actions" in config:
         robot.register_actions(
@@ -214,26 +222,30 @@ def register_capabilities(config, services, robot, environment):
 
 
 def build_memory(config, tools, directory):
-    settings = config.get("memory", {})
-    from robouse_rsi.config.plan_control import configured_control
     from robouse_rsi.context.selection.factory import build_selector
 
+    memory_settings = config.get("memory", {})
     control = configured_control(config)
-    selection = build_selector(settings, full_history=bool(control and control["context"]))
+    selection = build_selector(memory_settings, full_history=bool(control and control["context"]))
     memory = ToolMemory(selection)
-    memory.reset(maximum=settings.get("maximum"))
+    memory.reset(maximum=memory_settings.get("maximum"))
     access = None
     snapshot = None
     if "experience" in config:
-        settings = config["experience"]
-        corpus = ExperienceCorpus(settings["root"])
-        if settings.get("mode", "evaluate") == "explore" or settings.get("initialize_empty", False):
+        experience_settings = config["experience"]
+        corpus = ExperienceCorpus(experience_settings["root"])
+        if experience_settings.get("mode", "evaluate") == "explore" or experience_settings.get(
+            "initialize_empty", False
+        ):
             corpus.root.mkdir(parents=True, exist_ok=True)
         snapshot = corpus.snapshot()
-        if settings.get("snapshot") is not None:
-            corpus.verify(settings["snapshot"])
+        if experience_settings.get("snapshot") is not None:
+            corpus.verify(experience_settings["snapshot"])
         access = CorpusAccess(
-            corpus, directory, mode=settings.get("mode", "evaluate"), cell=settings.get("cell")
+            corpus,
+            directory,
+            mode=experience_settings.get("mode", "evaluate"),
+            cell=experience_settings.get("cell"),
         )
         register_experience_tools(tools, access)
     tools.register(
@@ -267,8 +279,6 @@ def validate_workflow_capabilities(config, workflow):
     if getattr(workflow, "requires_verification", False) and not verification:
         raise ValueError("Selected workflow requires verification settings")
     required = {"configure_verification"} if verification else set()
-    from robouse_rsi.config.plan_control import configured_control, control_settings
-
     control = configured_control(config)
     if control is not None:
         required.add("bind_controller")
@@ -286,22 +296,23 @@ def validate_workflow_capabilities(config, workflow):
 def _configure_verification(config, services, workflow):
     verification_key = "emerge" if "emerge" in config else "verification"
     if verification_key not in config:
-        return None, None
+        return None
     from robouse_rsi.context.knowledge.documents import SkillsLoader
     from robouse_rsi.evaluation.verification.subgoal import SubgoalVerifier
 
     settings = dict(config[verification_key])
-    orchestration = settings.pop("orchestration", None)
     extension = settings.pop("evaluator", None)
     policy = agent_policy(config["agent"])
     role = settings.pop("verifier_role", None)
     if extension is None:
         verifier = SubgoalVerifier(services.role(role), policy)
     else:
-        from robouse_rsi.config.extensions import build_extension
-
-        verifier = build_extension(
-            extension, requires=("verify",), services=services, policy=policy
+        verifier = instantiate_extension(
+            validate_extension(extension),
+            extension.get("settings", {}),
+            requires=("verify",),
+            services=services,
+            policy=policy,
         )
     workspace = settings.pop("workspace", None)
     loader = SkillsLoader(
@@ -310,13 +321,13 @@ def _configure_verification(config, services, workflow):
     )
     skills = loader.load_skills_for_context([s["name"] for s in loader.list_skills()])
     workflow.configure_verification(verifier, skills=skills, **settings)
-    return orchestration, loader
+    return loader
 
 
 def attach_code_session(config, agent, tools, robot, environment, directory):
     if "code_session" not in config:
         return agent
-    from robouse_rsi.config.knowledge import knowledge_settings
+    from robouse_rsi.config.context.knowledge import knowledge_settings
     from robouse_rsi.context.knowledge.workspace import WorkspaceKnowledge
     from robouse_rsi.execution.code.configuration import code_session_options
     from robouse_rsi.execution.code.session import PersistentCodeSession, SessionAgent

@@ -1,10 +1,9 @@
 # Configuration and observation contract adapted from RPent (Apache-2.0),
 # revision 0e406bb96d670d0c18a4cea9a6ea047119661d19.
-"""Reference RLinf/OpenPI inference, exposed through the RoboUse-RSI policy lifecycle."""
-
 import json
 import os
 import shutil
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -79,7 +78,7 @@ class Model(BasePolicy):
         root = Path(settings["weights"]).expanduser().resolve()
         if not (root / "model.safetensors").is_file():
             raise FileNotFoundError(root / "model.safetensors")
-        config_path = Path(__file__).resolve().parents[2] / "config/references" / self.config_file
+        config_path = Path(__file__).resolve().parents[2] / "config/integrations" / self.config_file
         if settings.get("tokenizer"):
             tokenizer = Path(settings["tokenizer"]).expanduser().resolve()
             cache = root / "openpi-cache"
@@ -98,8 +97,6 @@ class Model(BasePolicy):
             raise ValueError("checkpoint_layout must be grouped or interleaved")
         self.model = get_model(OmegaConf.create(config), torch_dtype=None)
         if self.checkpoint_layout == "interleaved":
-            from dataclasses import replace
-
             from openpi import transforms
             from rlinf.models.embodiment.openpi.transforms.pipeline import build_openpi_transforms
 

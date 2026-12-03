@@ -1,5 +1,3 @@
-"""Discover method recipes and copy their local extensions without copying the core."""
-
 import json
 import keyword
 import os
@@ -13,41 +11,12 @@ from robouse_rsi.config.method import load_method
 from robouse_rsi.config.method.sections import document_path
 
 METHODS_ROOT = Path(__file__).parent
-_DOCUMENT_SUFFIXES = (".yaml", ".yml", ".json")
-METHOD_ALIASES = {
-    "roboicl": "robo_icl",
-    "roboprobe": "robo_probe",
-    "pyrualean": "pyrua_lean",
-    "hexashell": "hexa_shell",
-    "emerge": "emerge_policy",
-}
-
-
-def _document(directory, stem):
-    """Use one source per document; retain support for existing JSON method packages."""
-    paths = [directory / f"{stem}{suffix}" for suffix in _DOCUMENT_SUFFIXES]
-    found = [path for path in paths if path.is_file()]
-    if len(found) > 1:
-        raise ValueError(f"Keep only one {stem} configuration in {directory}")
-    if not found:
-        raise FileNotFoundError(paths[0])
-    return found[0]
 
 
 def _rewrite_scalars(path, changes):
     """Rebind copied scalar values without discarding YAML comments or formatting."""
     if not changes:
         return
-    if path.suffix == ".json":
-        data = load_mapping(path)
-        for keys, value in changes.items():
-            parent = data
-            for key in keys[:-1]:
-                parent = parent[key]
-            parent[keys[-1]] = value
-        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-        return
-
     import yaml
 
     text = path.read_text(encoding="utf-8")
@@ -78,7 +47,7 @@ class MethodDescription:
 
     @property
     def settings_path(self):
-        return _document(self.directory, "settings")
+        return self.directory / "settings.yaml"
 
     def arguments(self):
         return ["methods", "run", self.name]
@@ -88,13 +57,8 @@ def describe(name, *, root=METHODS_ROOT):
     if not name.isidentifier() or keyword.iskeyword(name):
         raise ValueError("Method name must be a Python identifier")
     directory = root / name
-    if not directory.exists() and name in METHOD_ALIASES:
-        name = METHOD_ALIASES[name]
-        directory = root / name
-    settings_path = _document(directory, "settings")
+    settings_path = directory / "settings.yaml"
     metadata = load_mapping(settings_path).get("method")
-    if metadata is None:
-        metadata = load_mapping(_document(directory, "method"))
     if (
         not isinstance(metadata, dict)
         or set(metadata) != {"title", "description"}
@@ -106,32 +70,34 @@ def describe(name, *, root=METHODS_ROOT):
 
 
 def available(*, root=METHODS_ROOT):
-    directories = sorted(
-        {
-            p.parent
-            for p in root.glob("*/*")
-            if p.stem in {"settings", "method"} and p.suffix in _DOCUMENT_SUFFIXES and p.is_file()
-        }
+    return tuple(
+        describe(path.parent.name, root=root) for path in sorted(root.glob("*/settings.yaml"))
     )
-    methods = []
-    for directory in directories:
-        if any((directory / f"method{suffix}").is_file() for suffix in _DOCUMENT_SUFFIXES) or (
-            "method" in load_mapping(_document(directory, "settings"))
-        ):
-            methods.append(describe(directory.name, root=root))
-    return tuple(methods)
+
+
+def _rebind_runtime_paths(template, destination, name):
+    """Keep the copied method pointing to the original interpreters and assets."""
+    runtime_path = destination / "runtime.yaml"
+    runtime = load_mapping(runtime_path)
+    changes = {}
+    if "experiment" in runtime:
+        changes[("experiment", "method")] = name
+    for key in ("python", "cwd", "policy_python", "sam3_checkpoint"):
+        value = runtime.get(key)
+        if isinstance(value, str) and value and not Path(value).expanduser().is_absolute():
+            if key != "python" or "/" in value:
+                target = os.path.abspath(template / value)
+                changes[(key,)] = os.path.relpath(target, destination.absolute())
+    _rewrite_scalars(runtime_path, changes)
 
 
 def create(name, *, source="harness_vla", root=METHODS_ROOT):
     """Copy settings and method-owned Python, rebinding only this method's imports."""
     if not re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", name) or keyword.iskeyword(name):
         raise ValueError("Choose a lowercase snake_case method name, such as my_method")
-    if name in METHOD_ALIASES:
-        raise ValueError(f"{name} is a reserved alias for {METHOD_ALIASES[name]}")
     if (METHODS_ROOT / f"{name}.py").is_file() or (root / f"{name}.py").is_file():
         raise ValueError(f"{name} conflicts with a Python module in the methods package")
-    source_name = METHOD_ALIASES.get(source, source)
-    source_root = root if (root / source_name).is_dir() else METHODS_ROOT
+    source_root = root if (root / source).is_dir() else METHODS_ROOT
     template = describe(source, root=source_root).directory
     source = template.name
     destination = root / name
@@ -150,7 +116,7 @@ def create(name, *, source="harness_vla", root=METHODS_ROOT):
                 rebound = references.sub(rf"\g<1>{name}", text)
                 if rebound != text:
                     path.write_text(rebound, encoding="utf-8")
-        settings_path = _document(destination, "settings")
+        settings_path = destination / "settings.yaml"
         settings = load_mapping(settings_path)
         parent = settings.get("extends")
         if parent:
@@ -160,30 +126,12 @@ def create(name, *, source="harness_vla", root=METHODS_ROOT):
                 _rewrite_scalars(
                     settings_path, {("extends",): os.path.relpath(target, destination)}
                 )
-        runtime_path = _document(destination, "runtime")
-        runtime = load_mapping(runtime_path)
-        changes = {}
-        if "experiment" in runtime:
-            changes[("experiment", "method")] = name
-        for key in ("python", "cwd", "policy_python", "sam3_checkpoint"):
-            value = runtime.get(key)
-            if isinstance(value, str) and value and not Path(value).expanduser().is_absolute():
-                if key != "python" or "/" in value:
-                    target = os.path.abspath(template / value)
-                    changes[(key,)] = os.path.relpath(target, destination.absolute())
-        _rewrite_scalars(runtime_path, changes)
+        _rebind_runtime_paths(template, destination, name)
         metadata = {
             "title": name,
             "description": f"Method based on {source}; configure or extend its components.",
         }
-        if "method" in settings:
-            _rewrite_scalars(
-                settings_path, {("method", key): value for key, value in metadata.items()}
-            )
-        else:
-            _rewrite_scalars(
-                _document(destination, "method"), {(key,): value for key, value in metadata.items()}
-            )
+        _rewrite_scalars(settings_path, {("method", key): value for key, value in metadata.items()})
     except BaseException:
         shutil.rmtree(destination)
         raise

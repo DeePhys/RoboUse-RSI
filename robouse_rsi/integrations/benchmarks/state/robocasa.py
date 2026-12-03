@@ -6,7 +6,6 @@ Serialized controller state contains data only; restoration resolves live target
 
 from __future__ import annotations
 
-import hashlib
 import json
 import pickle
 import random
@@ -17,23 +16,15 @@ from typing import Any
 
 import numpy as np
 
-try:  # pragma: no cover - exercised only inside the RoboCasa/Cosmos env
-    from robouse_rsi.integrations.benchmarks.observations.robocasa import prepare_observation
-    from robouse_rsi.integrations.benchmarks.state.physics import (
-        SimulatorSnapshot as PhysicsSimulatorSnapshot,
-    )
-    from robouse_rsi.integrations.benchmarks.state.physics import (
-        _capture_simulator_snapshot as _capture_physics_snapshot,
-    )
-    from robouse_rsi.utils.arrays import copy_arrays as _copy_observation
-except ImportError:  # pragma: no cover - allows importing this module for
-    # unit tests that only exercise the pure-Python (de)serialization helpers
-    # on a hand-built fake env, without the full cosmos_policy/robosuite stack.
-    PhysicsSimulatorSnapshot = None  # type: ignore[assignment,misc]
-    _capture_physics_snapshot = None  # type: ignore[assignment]
-    _copy_observation = None  # type: ignore[assignment]
-    prepare_observation = None  # type: ignore[assignment]
-
+from robouse_rsi.integrations.benchmarks.observations.robocasa import prepare_observation
+from robouse_rsi.integrations.benchmarks.state.physics import (
+    SimulatorSnapshot as PhysicsSimulatorSnapshot,
+)
+from robouse_rsi.integrations.benchmarks.state.physics import (
+    _capture_simulator_snapshot as _capture_physics_snapshot,
+)
+from robouse_rsi.utils.arrays import array_sha256 as _array_sha256
+from robouse_rsi.utils.arrays import copy_arrays as _copy_observation
 
 _UNSNAPSHOTTABLE = object()
 
@@ -149,17 +140,6 @@ def capture_simulator_snapshot(env: Any) -> SimulatorSnapshot:
     )
 
 
-def _array_sha256(array: np.ndarray) -> str:
-    value = np.ascontiguousarray(array)
-    digest = hashlib.sha256()
-    digest.update(str(value.dtype).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(json.dumps(value.shape).encode("ascii"))
-    digest.update(b"\0")
-    digest.update(value.tobytes())
-    return digest.hexdigest()
-
-
 def restore_simulator_snapshot(
     env: Any,
     snapshot: SimulatorSnapshot,
@@ -208,12 +188,6 @@ def restore_simulator_snapshot(
     return raw, policy_observation, checks
 
 
-# Disk serialization (T1's actual new contribution -- everything above this
-# line is a byte-identical extraction of existing, already-battle-tested
-# logic; do not "improve" it here, that would defeat the point of reusing
-# code the two branch3 runners already trust).
-
-
 def _target_type_names(snapshot: SimulatorSnapshot) -> list[str]:
     return [
         f"{type(state.target).__module__}.{type(state.target).__qualname__}"
@@ -227,10 +201,7 @@ def dump_snapshot(snapshot: SimulatorSnapshot, directory: Path | str) -> Path:
     out.mkdir(parents=True, exist_ok=True)
 
     physics = snapshot.physics
-    # model_xml is not needed to restore physics (only flattened_state is --
-    # see benchmark/rollouts/run_remote_robocasa_targeted_collect.py's own
-    # _restore_simulator_snapshot, which never reads it) but the dataclass
-    # requires it and it's useful provenance, so persist it as plain text.
+    # Physics restoration uses flattened_state; retain the model XML as provenance.
     (out / "model.xml").write_text(physics.model_xml)
     np.savez(
         out / "physics.npz",
@@ -245,7 +216,8 @@ def dump_snapshot(snapshot: SimulatorSnapshot, directory: Path | str) -> Path:
     # np.random.get_state() is ('MT19937', keys(uint32[624]), pos, has_gauss,
     # cached_gaussian); store the algorithm name separately since it's a str.
     aux_arrays = {f"aux__{k}": v for k, v in snapshot.physics_auxiliary.items()}
-    np.savez(out / "aux.npz", **aux_arrays) if aux_arrays else None
+    if aux_arrays:
+        np.savez(out / "aux.npz", **aux_arrays)
 
     with (out / "controllers.pkl").open("wb") as fh:
         pickle.dump(
@@ -328,13 +300,7 @@ def load_snapshot(directory: Path | str, env: Any) -> SimulatorSnapshot:
         for target, values in zip(controller_targets, controller_values_list)
     )
 
-    state_sha256 = hashlib.sha256()
-    state_sha256.update(str(flattened_state.dtype).encode("ascii"))
-    state_sha256.update(b"\0")
-    state_sha256.update(json.dumps(flattened_state.shape).encode("ascii"))
-    state_sha256.update(b"\0")
-    state_sha256.update(np.ascontiguousarray(flattened_state).tobytes())
-    if state_sha256.hexdigest() != meta["state_sha256"]:
+    if _array_sha256(flattened_state) != meta["state_sha256"]:
         raise RuntimeError("loaded flattened_state hash does not match meta.json")
 
     physics = PhysicsSimulatorSnapshot(

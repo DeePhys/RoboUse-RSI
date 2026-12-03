@@ -1,5 +1,3 @@
-"""Lossless RoboDojo joint-action mapping to RoboScope's public contract."""
-
 import numpy as np
 
 

@@ -1,5 +1,4 @@
-"""Workflow selection validates before starting external services."""
-
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -49,8 +48,6 @@ def test_invalid_workflow_settings(spec):
 
 
 def test_method_validation_happens_before_service_construction(tmp_path, monkeypatch):
-    import json
-
     from robouse_rsi.runtime.launch.agent import run_from_options
 
     path = asset_file("robouse_rsi/config/agent.example.json")

@@ -11,7 +11,12 @@ case "${1:-}" in
   -h|--help) echo 'Usage: launch.sh CUDA_DEVICE PORT POLICY_URL BENCHMARK POLICY_FAMILY [RUN_PREFIX]'; exit 0 ;;
 esac
 [ "$#" -ge 5 ] || { echo 'Usage: launch.sh CUDA_DEVICE PORT POLICY_URL BENCHMARK POLICY_FAMILY [RUN_PREFIX]' >&2; exit 2; }
-cuda=$1; port=$2; policy_url=$3; benchmark=$4; family=$5; prefix=${6:-rounds}
+cuda=$1
+port=$2
+policy_url=$3
+benchmark=$4
+family=$5
+prefix=${6:-rounds}
 case "$benchmark" in robocasa|robotwin) ;; *) echo "no monitoring service adapter for benchmark: $benchmark" >&2; exit 2 ;; esac
 case "$family" in pi05|cosmos|robotwin) ;; *) echo "unsupported family: $family" >&2; exit 2 ;; esac
 # MAX_RESETS is passed in by the caller as an environment variable (the judge driver's reset limit), default 5.

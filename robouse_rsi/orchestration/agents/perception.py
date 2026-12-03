@@ -1,5 +1,3 @@
-"""A short perception report from measured masks and public camera observations."""
-
 from robouse_rsi.context.assembly.decision import decision_payload
 from robouse_rsi.core.decisions import DecisionInput
 from robouse_rsi.orchestration.agents.model_agent import StructuredAgent

@@ -1,13 +1,7 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""R3's changes to motion/driver.py and robot/host.py: a release that leaves the fingers on what they
-held stops the cell (FREE_GAP_M), and a target a few mm too low for the fingertips is raised
-(CLEAR_RAISE_M).  (The slip stop in descents is in test_stops.py; R3's halt after an open descent that
-rests on something, its half-turn note and its hand-over offer, as R4 changed them, in
-test_r4_motion.py.)"""
-
 from __future__ import annotations
 
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_Z
 from robouse_rsi.execution.code.cells.host import RobotHost
 from robouse_rsi.execution.code.kernel.host import CallFailed
 from robouse_rsi.robotics.motion.pose_control import ik
@@ -38,8 +32,6 @@ def _holding(arms, floor=0.4, z=0.15):
 
 
 def test_a_release_that_leaves_the_fingers_on_it_stops_the_cell():
-    """In R0's Open tasks, 7 held things came away with the hand after opens that stopped at 0.41-0.48,
-    less than 2 cm wider than what they held, and the lift that followed in the cell took them along."""
     arms = _Arms()
     driver = _holding(arms)  # 4.6 cm wide
     arms.grip_cap = 0.55  # held back at a 4.0 cm gap
@@ -64,8 +56,6 @@ def test_a_release_that_leaves_the_fingers_on_it_stops_the_cell():
 
 
 def test_a_release_that_opens_well_past_what_it_held_or_nearly_fully_goes_on():
-    """R1: 19 holding opens stopped more than 0.05 short and all let go; 3 of them opened to 0.87-0.94
-    around things 6-7 cm wide.  Into a narrow holder the fingers stop short but well past the width."""
     for floor, cap in (
         (0.2, 0.70),
         (0.6, 0.90),
@@ -111,7 +101,6 @@ def test_a_release_on_the_way_stops_the_cell_too():
 
 
 def test_a_target_a_few_mm_too_low_for_the_fingertips_is_raised():
-    """R1 refused 40 poses for the fingertips; from the same joints 31 now go, 1-5 mm higher."""
     driver = _Arms().driver()
     low = driver.goto("left", (-0.15, -0.15, TABLE_Z + 0.010), **DOWN)  # 0.775: 5 mm under 0.780
     assert low.moved and abs(low.at[2] - 0.780) < 0.002 and abs(low.target[2] - 0.780) < 1e-9, str(

@@ -26,7 +26,7 @@ Window supervision interface uses the `screen()` flag/risk/why format, where fla
 Service connection and replica selection are in `runtime/services/chat_client.py`, with hints and evidence arranged as follows.
 `context/assembly/screening.py` and `context/assembly/diagnosis.py`. The detector invokes the model via injected services.
 Local models or remote API are selected by the service and accessed via `integrations/providers`.
-`config/defaults/detection.json` is used to store default settings and prompts; runtime can be accessed through
+`config/evaluation/detection.json` is used to store default settings and prompts; runtime can be accessed through
 `ROBOUSE_RSI_DETECTION_CONFIG=/path/detection.yaml`, load configuration, and preserve SCREENER_HOST,
 QWEN_PORTS and other explicit environment settings continue to override values in the file.
 

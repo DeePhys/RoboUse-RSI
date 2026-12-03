@@ -1,5 +1,3 @@
-"""Supply current explicit plan state independently of historical context sampling."""
-
 from dataclasses import replace
 
 

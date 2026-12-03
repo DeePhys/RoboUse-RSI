@@ -14,6 +14,8 @@ import sys
 from pathlib import Path
 
 from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.paths import ICL_PRESETS
+from robouse_rsi.config.runtime.launch import LaunchConfig
 from robouse_rsi.utils.paths import PROJECT_ROOT, external_assets
 
 METHODS = (
@@ -142,9 +144,9 @@ def prepare_case(
     for name, value in (("seed", seed), ("layout", layout), ("worker_id", worker_id)):
         _integer(value, name)
     _integer(max_steps, "max_steps", 1)
-    m = _machine(machine)
-    search_path = runtime_search_path(m)
-    port = m["port_base"] + worker_id * 10
+    machine = _machine(machine)
+    search_path = runtime_search_path(machine)
+    port = machine["port_base"] + worker_id * 10
     if port + 1 > 65535:
         raise ValueError("worker_id exceeds the available policy port range")
     if method in POLICY_METHODS and (not isinstance(socket_path, str) or not socket_path):
@@ -162,17 +164,15 @@ def prepare_case(
         return str(path)
 
     def source(name):
-        from robouse_rsi.utils.paths import external_assets
-
         if name.endswith(".example.json"):
             return load_mapping(external_assets() / "robouse_rsi/config" / name)
         group = "recipes" if name.startswith("experiments/") else "config"
         return load_mapping(PROJECT_ROOT / "robouse_rsi" / group / name)
 
     def language_model():
-        settings = {"model": m["model"]}
-        if m.get("codex_binary"):
-            settings["binary"] = str(m["codex_binary"])
+        settings = {"model": machine["model"]}
+        if machine.get("codex_binary"):
+            settings["binary"] = str(machine["codex_binary"])
         return {"adapter": "codex_structured", "settings": settings}
 
     def policy_service():
@@ -188,24 +188,24 @@ def prepare_case(
 
     results = directory / "results"
     env = {
-        "ROBOUSE_RSI_DATA_ROOT": m["data_root"],
+        "ROBOUSE_RSI_DATA_ROOT": machine["data_root"],
         "ROBOUSE_RSI_RESULTS_ROOT": str(results),
-        "ROBODOJO_ROOT": m["benchmark_root"],
+        "ROBODOJO_ROOT": machine["benchmark_root"],
         "PYTHONPATH": str(PROJECT_ROOT),
         "PYTHONUNBUFFERED": "1",
         "PATH": search_path,
         "PYTHONNOUSERSITE": "1",
-        "ROBOUSE_RSI_CODEX_MODEL": m["model"],
+        "ROBOUSE_RSI_CODEX_MODEL": machine["model"],
     }
-    if m.get("codex_binary"):
-        env["ROBOUSE_RSI_CODEX_BINARY"] = str(m["codex_binary"])
-        env["ROBOUSE_RSI_CODEX_BIN"] = str(m["codex_binary"])
+    if machine.get("codex_binary"):
+        env["ROBOUSE_RSI_CODEX_BINARY"] = str(machine["codex_binary"])
+        env["ROBOUSE_RSI_CODEX_BIN"] = str(machine["codex_binary"])
     services, limitations = [], []
     options = {
         "task": task,
         "seed": seed,
         "layout": layout,
-        "data_root": m["data_root"],
+        "data_root": machine["data_root"],
         "results_root": str(results),
         "port": 0,
         "policy_name": LABELS[method],
@@ -230,20 +230,20 @@ def prepare_case(
     options["rollout"] = rollout
 
     if method == "roboicl":
-        harness = source("icl/shared_harness.json")
+        harness = load_mapping(ICL_PRESETS / "shared_harness.json")
         harness.update(
-            predict_horizon=m["action_horizon"],
-            execute_horizon=m["action_horizon"],
+            predict_horizon=machine["action_horizon"],
+            execute_horizon=machine["action_horizon"],
             live_anchor_interval=25,
             live_anchor_count=5,
-            reasoning_effort=m["reasoning_effort"],
-            max_turns=m["max_decisions"],
-            max_seconds=m["case_timeout_seconds"],
+            reasoning_effort=machine["reasoning_effort"],
+            max_turns=machine["max_decisions"],
+            max_seconds=machine["case_timeout_seconds"],
         )
         env.update(
             ASTRA_HARNESS_CONFIG=write("harness.json", harness),
             ASTRA_LOG_DIR=str(results / "icl"),
-            ASTRA_REASONING_EFFORT=m["reasoning_effort"],
+            ASTRA_REASONING_EFFORT=machine["reasoning_effort"],
             ASTRA_TRACKING_GUARD="1",
             ASTRA_VALIDATE_RGB="1",
             ASTRA_NETWORK_MODE="direct",
@@ -257,10 +257,10 @@ def prepare_case(
             "host": "127.0.0.1",
             "port": port,
             "settings": {
-                "model": m["model"],
+                "model": machine["model"],
                 "task_name": task,
                 "seed": seed,
-                "reasoning_effort": m["reasoning_effort"],
+                "reasoning_effort": machine["reasoning_effort"],
                 "provider": "codex",
                 "memory_strategy": "anchored",
             },
@@ -268,7 +268,7 @@ def prepare_case(
         services.append(
             {
                 "command": [
-                    m["policy_python"],
+                    machine["policy_python"],
                     "-m",
                     "robouse_rsi.cli.main",
                     "serve",
@@ -291,7 +291,7 @@ def prepare_case(
                 role: {
                     "service": "model",
                     "operation": "generate",
-                    "profile": {"effort": m["reasoning_effort"], "timeout": 360},
+                    "profile": {"effort": machine["reasoning_effort"], "timeout": 360},
                 }
                 for role in ("screen", "judge")
             },
@@ -310,9 +310,9 @@ def prepare_case(
         services.append(
             {
                 "command": [
-                    m["policy_python"],
+                    machine["policy_python"],
                     "-m",
-                    "robouse_rsi.cli.roboscope_bridge",
+                    "robouse_rsi.cli.entrypoints.roboscope_bridge",
                     "--socket",
                     str(socket_path),
                     "--port",
@@ -345,7 +345,7 @@ def prepare_case(
             config["bindings"]["operator"] = {"service": "model", "operation": "generate"}
         for binding in config["bindings"].values():
             if binding.get("service") == "model":
-                binding["profile"] = {"effort": m["reasoning_effort"], "timeout": 360}
+                binding["profile"] = {"effort": machine["reasoning_effort"], "timeout": 360}
                 if method == "emerge":
                     # Retry one stalled CLI attempt within the same total call
                     # budget; both comparison arms use the identical policy.
@@ -354,8 +354,8 @@ def prepare_case(
             config["services"]["policy"] = policy_service()
         config.update(
             max_policy_steps=max_steps,
-            max_decisions=m["max_decisions"],
-            max_tool_calls=m["max_decisions"],
+            max_decisions=machine["max_decisions"],
+            max_tool_calls=machine["max_decisions"],
         )
         config["experiment"] = {
             "benchmark": "robodojo",
@@ -374,11 +374,11 @@ def prepare_case(
         if method == "rpent":
             perception = config["services"]["perception"]["settings"]
             perception.update(
-                python=m["policy_python"], port=port + 1, log=str(directory / "sam3.log")
+                python=machine["policy_python"], port=port + 1, log=str(directory / "sam3.log")
             )
             perception["settings"] = {
-                "checkpoint": m["sam3_checkpoint"],
-                "device": m["sam3_device"],
+                "checkpoint": machine["sam3_checkpoint"],
+                "device": machine["sam3_device"],
             }
             config["experience"].update(
                 root=str(directory / "memory"), initialize_empty=True, mode="evaluate"
@@ -400,7 +400,7 @@ def prepare_case(
                 knowledge_root=str(directory / "knowledge"),
                 frozen_root=str(directory / "frozen"),
                 max_steps=max_steps,
-                max_executions=m["max_decisions"],
+                max_executions=machine["max_decisions"],
             )
             limitations.append(
                 "EmbodiedEvo Playground code/knowledge loop with same-scene reset for rigid objects; no full Playground/Freeze/Test campaign is scheduled."
@@ -414,13 +414,13 @@ def prepare_case(
         )
         config = source(file)
         config.update(
-            policy_python=m["policy_python"],
-            sam3_checkpoint=m["sam3_checkpoint"],
-            model=m["model"],
+            policy_python=machine["policy_python"],
+            sam3_checkpoint=machine["sam3_checkpoint"],
+            model=machine["model"],
             model_transport="codex",
-            reasoning_effort=m["reasoning_effort"],
-            max_turns=m["max_decisions"],
-            max_wall_seconds=m["case_timeout_seconds"],
+            reasoning_effort=machine["reasoning_effort"],
+            max_turns=machine["max_decisions"],
+            max_wall_seconds=machine["case_timeout_seconds"],
         )
         if method == "pyrualean":
             config["services"]["policy"] = policy_service()
@@ -432,25 +432,23 @@ def prepare_case(
     elif method == "roboprobe":
         env.update(
             L3_INSPECT_TRANSPORT="codex",
-            L3_INSPECT_MODEL=m["model"],
-            L3_INSPECT_REASONING_EFFORT=m["reasoning_effort"],
+            L3_INSPECT_MODEL=machine["model"],
+            L3_INSPECT_REASONING_EFFORT=machine["reasoning_effort"],
             L3_INSPECT_CODEX_DIR=str(directory / "codex"),
             L3_INSPECT_IMAGE_HORIZON="2",
             L3_INSPECT_KEEP_ALL_IMAGES="0",
             L3_INSPECT_HARD_TIMEOUT_S="360",
         )
-        if m.get("codex_binary"):
-            env["L3_INSPECT_CODEX_BINARY"] = str(m["codex_binary"])
+        if machine.get("codex_binary"):
+            env["L3_INSPECT_CODEX_BINARY"] = str(machine["codex_binary"])
     recipe = {
         "version": 1,
         "command": ["serve", "robodojo"],
-        "python": m["sim_python"],
+        "python": machine["sim_python"],
         "cwd": str(PROJECT_ROOT),
         "options": options,
     }
     launch = write("launch.json", recipe)
-    from robouse_rsi.config.launch import LaunchConfig
-
     parsed = LaunchConfig.load(launch)
     result = {
         "method": method,

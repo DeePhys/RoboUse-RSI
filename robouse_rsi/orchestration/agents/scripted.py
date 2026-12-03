@@ -1,5 +1,3 @@
-"""A finite program-driven agent, useful for deterministic controls and baselines."""
-
 from copy import deepcopy
 from uuid import uuid4
 

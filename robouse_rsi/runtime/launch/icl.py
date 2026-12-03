@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""One shared launcher for ICL tasks; no API request is made by --dry-run."""
-
 import fcntl
 import hashlib
 import json
@@ -15,26 +13,29 @@ import time
 import traceback
 from pathlib import Path
 
-from robouse_rsi.config.benchmark_runtime import simulator_python
-from robouse_rsi.config.icl_tasks import (
+from robouse_rsi.config.execution.policies.icl_protocol import load_profile, load_task
+from robouse_rsi.config.integrations.benchmark_runtime import simulator_python
+from robouse_rsi.config.paths import CODE, ICL_PRESETS, icl_preset_path
+from robouse_rsi.config.paths import data_root as get_data_root
+from robouse_rsi.config.paths import results_root as get_results_root
+from robouse_rsi.context.assembly.image_budget import anchored_image_budget, reference_image_count
+from robouse_rsi.integrations.benchmarks.dependencies import source_lock, verify_submodules
+from robouse_rsi.integrations.benchmarks.references.robodojo.reference_setting import (
+    load_reference_setting,
+    reference_record,
+)
+from robouse_rsi.integrations.benchmarks.references.robodojo.reference_setting import (
+    reference_path as configured_reference_path,
+)
+from robouse_rsi.integrations.benchmarks.robodojo import ASSET_LOCK
+from robouse_rsi.integrations.benchmarks.robodojo.task_catalog import (
     layout_path as configured_layout_path,
 )
-from robouse_rsi.config.icl_tasks import (
-    load_profile,
-    load_task,
+from robouse_rsi.integrations.benchmarks.robodojo.task_catalog import (
     render_official_task_prompt,
     task_name,
     task_source,
 )
-from robouse_rsi.config.icl_tasks import (
-    reference_path as configured_reference_path,
-)
-from robouse_rsi.config.paths import CODE, ICL_CONFIG_DIR
-from robouse_rsi.config.paths import data_root as get_data_root
-from robouse_rsi.config.paths import results_root as get_results_root
-from robouse_rsi.config.reference_setting import load_reference_setting, reference_record
-from robouse_rsi.context.assembly.image_budget import anchored_image_budget, reference_image_count
-from robouse_rsi.integrations.benchmarks.dependencies import source_lock, verify_submodules
 from robouse_rsi.integrations.providers.responses_protocol import (
     validate_api_mode,
     validate_endpoint,
@@ -65,17 +66,30 @@ def policy_socket_ready(port):
     PolicyClient(f"http://127.0.0.1:{port}").health()
 
 
+def _wait_for_policy(process, port, output):
+    deadline = time.monotonic() + 300
+    while True:
+        if process.poll() is not None:
+            raise RuntimeError(f"Policy exited {process.returncode}; see {output}/server.log")
+        try:
+            policy_socket_ready(port)
+            return
+        except (OSError, RuntimeError) as exc:
+            if time.monotonic() > deadline:
+                raise TimeoutError("Policy startup exceeded 300 seconds") from exc
+            time.sleep(1)
+
+
+def _interrupt_on_signal(*_):
+    raise KeyboardInterrupt
+
+
 def asset_preflight(data_root, layout_path):
     from robouse_rsi.integrations.benchmarks.robodojo.materials import validate_layout_visual_assets
 
     visual_paths = validate_layout_visual_assets(data_root, json.loads(layout_path.read_text()))
-    lock = json.loads((ICL_CONFIG_DIR / "data.lock.json").read_text())["assets"]
+    lock = json.loads(ASSET_LOCK.read_text())
     manifest_path = data_root / ".robouse-rsi-assets.json"
-    if not manifest_path.is_file():
-        # Read-only compatibility with already downloaded asset manifests.
-        legacy_manifest = data_root / ".roboicl-assets.json"
-        if legacy_manifest.is_file():
-            manifest_path = legacy_manifest
     if not manifest_path.is_file():
         raise FileNotFoundError(
             f"Missing {manifest_path}; run python -m robouse_rsi.cli.main assets robodojo"
@@ -126,6 +140,72 @@ def asset_preflight(data_root, layout_path):
         "scope": scope,
         "assets_tree_sha256": manifest.get("assets_tree_sha256"),
     }
+
+
+def _reference_source_report(episode, verification, task, data_root, checked_sources):
+    source = Path(episode["source_file"]).expanduser()
+    if not source.is_absolute():
+        source = data_root / source
+    elif not source.is_file():
+        candidate = data_root / "runtime-data" / task / "train" / source.name
+        if candidate.is_file():
+            source = candidate
+    source_digest = episode.get("sha256")
+    if source_digest in checked_sources:
+        raise ValueError(f"TRAIN bundle repeats a source episode: {source}")
+    checked_sources.add(source_digest)
+    if source.is_file():
+        actual_digest = sha(source)
+        if actual_digest != source_digest:
+            raise ValueError(f"TRAIN source SHA256 mismatch: {source}")
+        return {"path": str(source), "sha256": actual_digest, "available": True}
+
+    # Portable bundles may omit the original HDF5, but their sidecar must bind
+    # its hash to a passed source audit. A present source is always re-hashed above.
+    matching = [
+        item
+        for item in verification.get("episodes", [])
+        if item.get("source_sha256") == source_digest
+    ]
+    if len(matching) != 1 or matching[0].get("passed") is not True:
+        raise FileNotFoundError(
+            f"TRAIN source is absent and verification sidecar has no passed audit: {source}"
+        )
+    return {
+        "path": str(source),
+        "sha256": source_digest,
+        "available": False,
+        "status": "offline_verified_bundle",
+    }
+
+
+def _reference_image_budget(bundle, config):
+    cameras = config.get("demo_cameras", ["cam_head", "cam_left_wrist", "cam_right_wrist"])
+    layout = config.get("image_layout", "triptych")
+    train_images = reference_image_count(
+        bundle,
+        cameras=cameras,
+        frame0_cameras=config.get("demo_frame0_cameras", ()),
+        image_layout=layout,
+        include_result_observations=config.get("train_result_observations", False),
+    )
+    if not config.get("live_anchor_count", 0):
+        return {
+            "train_images": train_images,
+            "max_total_images": None,
+            "note": "No static bound for non-anchored history; policy enforces request limits.",
+        }
+    budget = anchored_image_budget(
+        train_images,
+        config["live_anchor_count"],
+        config.get("feedback_cameras", cameras),
+        layout,
+        retain_latest=config.get("live_retain_latest", False),
+    )
+    cap = config.get("max_context_images")
+    if cap is not None and budget["max_total_images"] > cap:
+        raise ValueError(f"TRAIN + LIVE worst-case image budget exceeds {cap}: {budget}")
+    return budget
 
 
 def reference_preflight(task, shots, config, ref, profile, data_root):
@@ -190,47 +270,9 @@ def reference_preflight(task, shots, config, ref, profile, data_root):
                     example.get("result_prompt_images", {})
                 ) != {"cam_head", "cam_left_wrist", "cam_right_wrist"}:
                     raise ValueError(f"TRAIN chunk is missing embedded result camera images: {ref}")
-            source = Path(episode["source_file"]).expanduser()
-            if not source.is_absolute():
-                source = data_root / source
-            elif not source.is_file():
-                candidate = data_root / "runtime-data" / task / "train" / source.name
-                if candidate.is_file():
-                    source = candidate
-            if episode.get("sha256") in checked_sources:
-                raise ValueError(f"TRAIN bundle repeats a source episode: {source}")
-            checked_sources.add(episode.get("sha256"))
-            if source.is_file():
-                actual = sha(source)
-                if actual != episode.get("sha256"):
-                    raise ValueError(f"TRAIN source SHA256 mismatch: {source}")
-                report["source_files"].append(
-                    {"path": str(source), "sha256": actual, "available": True}
-                )
-            else:
-                # A portable, independently checked bundle may be replayed
-                # without shipping the original HDF5.  Require the persisted
-                # verification sidecar to bind the episode source hash and
-                # successful source audit; if the source later appears, the
-                # branch above re-hashes it and remains authoritative.
-                episode_reports = verification.get("episodes", [])
-                matching = [
-                    item
-                    for item in episode_reports
-                    if item.get("source_sha256") == episode.get("sha256")
-                ]
-                if len(matching) != 1 or matching[0].get("passed") is not True:
-                    raise FileNotFoundError(
-                        f"TRAIN source is absent and verification sidecar has no passed audit: {source}"
-                    )
-                report["source_files"].append(
-                    {
-                        "path": str(source),
-                        "sha256": episode.get("sha256"),
-                        "available": False,
-                        "status": "offline_verified_bundle",
-                    }
-                )
+            report["source_files"].append(
+                _reference_source_report(episode, verification, task, data_root, checked_sources)
+            )
         report.update(bundle_sha256=digest, verification_sha256=sha(ref / "verification.json"))
         setting_file = profile.get("reference_setting")
         if not setting_file:
@@ -253,34 +295,7 @@ def reference_preflight(task, shots, config, ref, profile, data_root):
             "manifest": setting["_path"],
             "selected_action_starts": locked["selected_action_starts"],
         }
-    cameras = config.get("demo_cameras", ["cam_head", "cam_left_wrist", "cam_right_wrist"])
-    layout = config.get("image_layout", "triptych")
-    fixed = reference_image_count(
-        bundle,
-        cameras=cameras,
-        frame0_cameras=config.get("demo_frame0_cameras", ()),
-        image_layout=layout,
-        include_result_observations=config.get("train_result_observations", False),
-    )
-    if config.get("live_anchor_count", 0):
-        report["image_budget"] = anchored_image_budget(
-            fixed,
-            config["live_anchor_count"],
-            config.get("feedback_cameras", cameras),
-            layout,
-            retain_latest=config.get("live_retain_latest", False),
-        )
-        cap = config.get("max_context_images")
-        if cap is not None and report["image_budget"]["max_total_images"] > cap:
-            raise ValueError(
-                f"TRAIN + LIVE worst-case image budget exceeds {cap}: {report['image_budget']}"
-            )
-    else:
-        report["image_budget"] = {
-            "train_images": fixed,
-            "max_total_images": None,
-            "note": "No static bound for non-anchored history; policy enforces request limits.",
-        }
+    report["image_budget"] = _reference_image_budget(bundle, config)
     return report
 
 
@@ -324,6 +339,7 @@ def check(
     profile=None,
     reference=None,
     preflight_report=None,
+    task_overrides_file=None,
 ):
     data_root = get_data_root(data_root)
     sim_python = python_path(simulator_python(explicit=sim_python))
@@ -332,12 +348,12 @@ def check(
     )
     if profile is None:
         profile = load_profile(
-            os.environ.get("ROBOUSE_RSI_PROFILE", ICL_CONFIG_DIR / "protocols/zero_shot_b25.json")
+            os.environ.get("ROBOUSE_RSI_PROFILE", ICL_PRESETS / "protocols/zero_shot_b25.json")
         )
     validate_api_mode(profile.get("api_mode", "responses"))
     if "endpoint" in profile:
         validate_endpoint(profile.get("api_mode", "responses"), profile["endpoint"])
-    c = load_task(task)
+    task_config = load_task(task, overrides_file=task_overrides_file)
     if profile.get("shot_count") is not None and shots != profile["shot_count"]:
         raise ValueError(f"Protocol {profile['id']} requires shots={profile['shot_count']}")
     task_horizons = profile.get("task_horizons")
@@ -352,18 +368,18 @@ def check(
         sim_python,
         policy_python,
     ]
-    config = json.loads((ICL_CONFIG_DIR / "shared_harness.json").read_text())
+    config = json.loads((ICL_PRESETS / "shared_harness.json").read_text())
     config.update(profile.get("harness_overrides", {}))
     # Task contracts refine the shared/protocol defaults. Keeping this last
     # makes task-specific constraints authoritative without duplicating the
     # common harness in every task file.
-    config.update(c.get("harness_overrides", {}))
+    config.update(task_config.get("harness_overrides", {}))
     config.update(predict_horizon=task_horizons[task], execute_horizon=task_horizons[task])
-    document_version, document_source, document_prompt = render_official_task_prompt(c)
+    document_version, document_source, document_prompt = render_official_task_prompt(task_config)
     config["official_task_documentation_version"] = document_version
     config["official_task_documentation_source"] = document_source
     config["official_task_prompt"] = document_prompt
-    aliases = c.get("reference_instruction_aliases", {}).get(variant, [])
+    aliases = task_config.get("reference_instruction_aliases", {}).get(variant, [])
     if (
         not isinstance(aliases, list)
         or any(not isinstance(value, str) or not value for value in aliases)
@@ -378,26 +394,25 @@ def check(
     horizon = config["predict_horizon"]
     if not 1 <= horizon <= 64:
         raise ValueError("action horizon must be 1..64")
-    ref = (
-        absolute_path(reference)
-        if reference is not None
-        else configured_reference_path(data_root, task, horizon, profile["train_chunk_count"])
-        if shots
-        else data_root
-    )
+    if reference is not None:
+        ref = absolute_path(reference)
+    elif shots:
+        ref = configured_reference_path(data_root, task, horizon, profile["train_chunk_count"])
+    else:
+        ref = data_root
     if shots:
         paths += [ref / "train_reference_bundle.json", ref / "verification.json"]
-    for p in paths:
-        if not p.exists():
-            if shots and p.parent == ref:
+    for path in paths:
+        if not path.exists():
+            if shots and path.parent == ref:
                 raise FileNotFoundError(
-                    f"{p}; build/import a verified J={profile['train_chunk_count']} reference"
+                    f"{path}; build/import a verified J={profile['train_chunk_count']} reference"
                 )
-            raise FileNotFoundError(p)
+            raise FileNotFoundError(path)
     report = reference_preflight(task, shots, config, ref, profile, data_root)
     if preflight_report is not None:
         preflight_report.update(report)
-    return c, actual, config, ref, paths[1]
+    return task_config, actual, config, ref, paths[1]
 
 
 def stop(p):
@@ -441,7 +456,7 @@ def acquire_gpu_slot(gpu, requested_slot=None, *, results_root=None):
 
 
 def run_from_options(args):
-
+    """Prepare the ICL episode, launch its processes, and record the outcome."""
     if min(args.seed, args.layout, args.gpu) < 0:
         raise ValueError("seed/layout/gpu must be nonnegative")
     if args.max_steps is not None and args.max_steps < 1:
@@ -458,12 +473,12 @@ def run_from_options(args):
     results_root = absolute_path(args.results_root)
     sim_python = python_path(args.sim_python)
     policy_python = python_path(args.policy_python)
-    profile_path = absolute_path(
+    profile_path = icl_preset_path(
         args.harness_profile
-        or ICL_CONFIG_DIR
+        or ICL_PRESETS
         / "protocols"
         / ("one_shot_j12_b12.json" if args.shots else "zero_shot_b25.json")
-    )
+    ).absolute()
     profile = load_profile(profile_path)
     args.model = args.model or os.environ.get("ASTRA_MODEL") or profile.get("model", "gpt-6-astra")
     if args.memory_capacity is not None:
@@ -477,10 +492,11 @@ def run_from_options(args):
     if args.endpoint:
         profile["endpoint"] = args.endpoint
     selector = getattr(args, "memory_selector", None)
+    selector_config = json.loads(selector) if selector is not None else None
     if selector is not None:
-        from robouse_rsi.config.memory_selection import validate_selector
+        from robouse_rsi.config.context.selection import validate_selector
 
-        validate_selector({"selector": json.loads(selector)}, protocol="trajectory")
+        validate_selector({"selector": selector_config}, protocol="trajectory")
     api_mode = profile.get("api_mode", "responses")
     if profile.get("launch_blocked_reason") and not (args.dry_run or args.capture_only):
         raise RuntimeError(
@@ -489,7 +505,7 @@ def run_from_options(args):
     conda_exe = python_path(args.conda_exe) if args.conda_exe else None
 
     preflight_report = {}
-    c, task, config, reference, layout_path = check(
+    _, task, config, reference, layout_path = check(
         args.task,
         args.shots,
         args.seed,
@@ -501,6 +517,7 @@ def run_from_options(args):
         policy_python=policy_python,
         profile=profile,
         reference=args.reference,
+        task_overrides_file=args.task_overrides_file,
         preflight_report=preflight_report,
     )
     asset_report = asset_preflight(data_root, layout_path)
@@ -514,11 +531,11 @@ def run_from_options(args):
     if args.omit_max_output_tokens:
         config.pop("max_output_tokens", None)
     effort = config.get("reasoning_effort", "xhigh")
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", args.port or 0))
-        port = s.getsockname()[1]
+    with socket.socket() as port_probe:
+        port_probe.bind(("127.0.0.1", args.port or 0))
+        port = port_probe.getsockname()[1]
 
-    from robouse_rsi.config.experiment import experiment_identity
+    from robouse_rsi.config.evaluation.experiment import experiment_identity
     from robouse_rsi.runtime.launch.run_paths import run_directory
 
     experiment = {
@@ -566,7 +583,7 @@ def run_from_options(args):
             if selector or args.memory_strategy == "full"
             else "robouse_rsi.methods.robo_icl.memory.AnchoredTrajectoryMemory"
         ),
-        "memory_selector": json.loads(selector) if selector else None,
+        "memory_selector": selector_config,
         "provider": args.provider,
         "robodojo_task": task,
         "layout_file": str(layout_path),
@@ -648,29 +665,15 @@ def run_from_options(args):
             *cmd,
         ]
 
-    simulator_environment = policy_environment.copy()
-    simulator_environment["PYTHONPATH"] = os.pathsep.join(python_paths("sim"))
+    simulator_environment = _simulator_environment(policy_environment, sim_python)
     policy_environment["PATH"] = (
         str(policy_python.parent) + os.pathsep + policy_environment.get("PATH", "")
     )
-    simulator_environment["PATH"] = (
-        str(sim_python.parent) + os.pathsep + simulator_environment.get("PATH", "")
-    )
-    # Some Isaac Sim installations need an explicit libstdc++ preload; leave
-    # the choice to the installation instead of assuming a Conda layout.
-    if os.environ.get("ROBOUSE_RSI_SIM_LD_PRELOAD"):
-        simulator_environment["LD_PRELOAD"] = os.environ["ROBOUSE_RSI_SIM_LD_PRELOAD"]
-    icd = "/etc/vulkan/icd.d/nvidia_icd.json"
-    if Path(icd).exists():
-        simulator_environment.update(VK_DRIVER_FILES=icd, VK_ICD_FILENAMES=icd)
 
     policy_process = simulator_process = None
     status = "failed"
     returncode = 1
-    signal.signal(
-        signal.SIGTERM,
-        lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()),
-    )
+    signal.signal(signal.SIGTERM, _interrupt_on_signal)
     print(f"Run: {output}", flush=True)
 
     try:
@@ -685,19 +688,7 @@ def run_from_options(args):
                     start_new_session=True,
                 )
 
-            deadline = time.monotonic() + 300
-            while True:
-                if policy_process.poll() is not None:
-                    raise RuntimeError(
-                        f"Policy exited {policy_process.returncode}; see {output}/server.log"
-                    )
-                try:
-                    policy_socket_ready(port)
-                    break
-                except (OSError, RuntimeError) as exc:
-                    if time.monotonic() > deadline:
-                        raise TimeoutError("Policy startup exceeded 300 seconds") from exc
-                    time.sleep(1)
+            _wait_for_policy(policy_process, port, output)
 
         with (workspace / "client.log").open("w") as log:
             simulator_process = subprocess.Popen(
@@ -800,14 +791,27 @@ def run_from_options(args):
     return returncode
 
 
+def _simulator_environment(policy_environment, sim_python):
+    simulator_environment = policy_environment.copy()
+    simulator_environment["PYTHONPATH"] = os.pathsep.join(python_paths("sim"))
+    simulator_environment["PATH"] = (
+        str(sim_python.parent) + os.pathsep + simulator_environment.get("PATH", "")
+    )
+    # Some Isaac Sim installations need an explicit libstdc++ preload; leave
+    # the choice to the installation instead of assuming a Conda layout.
+    if os.environ.get("ROBOUSE_RSI_SIM_LD_PRELOAD"):
+        simulator_environment["LD_PRELOAD"] = os.environ["ROBOUSE_RSI_SIM_LD_PRELOAD"]
+    icd = "/etc/vulkan/icd.d/nvidia_icd.json"
+    if Path(icd).exists():
+        simulator_environment.update(VK_DRIVER_FILES=icd, VK_ICD_FILENAMES=icd)
+
+    return simulator_environment
+
+
 def _policy_environment(
     args, *, profile, data_root, results_root, run_id, output, effort, reference
 ):
     selector = getattr(args, "memory_selector", None)
-    if selector is not None:
-        from robouse_rsi.config.memory_selection import validate_selector
-
-        validate_selector({"selector": json.loads(selector)}, protocol="trajectory")
     api_mode = profile.get("api_mode", "responses")
     policy_environment = os.environ.copy()
     policy_environment.pop("ROBOUSE_RSI_POLICY_PROMPT_FILES", None)

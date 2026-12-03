@@ -5,10 +5,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from robouse_rsi.cli.commands.run import benchmark as run_benchmark
-from robouse_rsi.cli.dispatch import ROOT, run
+from robouse_rsi.cli.dispatch import run
 from robouse_rsi.cli.main import main
 from robouse_rsi.evaluation.detection.screener import detect
 from robouse_rsi.evaluation.detection.types import DetectionInput
+from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
 class RuntimeIntegrationTests(unittest.TestCase):
@@ -23,7 +24,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
             self.assertEqual(run("judge", ["--dry-run"]), 0)
         command = process.call_args.args[0]
         self.assertEqual(
-            command[:2], ["bash", str(ROOT / "robouse_rsi/runtime/launch/supervision.sh")]
+            command[:2], ["bash", str(PROJECT_ROOT / "robouse_rsi/runtime/launch/supervision.sh")]
         )
         self.assertEqual(command[2:], ["judge", "--dry-run"])
 
@@ -71,7 +72,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
             "failure_factory.py",
             "oracle_retry_predicates.py",
         }
-        benchmark = ROOT / "robouse_rsi" / "integrations" / "benchmarks"
+        benchmark = PROJECT_ROOT / "robouse_rsi" / "integrations" / "benchmarks"
         self.assertFalse(forbidden & {path.name for path in benchmark.iterdir()})
         self.assertFalse((benchmark / "simulation").exists())
         self.assertFalse((benchmark / "episode_sets").exists())
@@ -79,7 +80,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
         self.assertFalse((benchmark / "snapshot_bridge.py").exists())
 
     def test_recovery_uses_explicit_names(self):
-        recovery = ROOT / "robouse_rsi" / "orchestration" / "recovery"
+        recovery = PROJECT_ROOT / "robouse_rsi" / "orchestration" / "recovery"
         self.assertTrue(recovery.is_dir())
         for path in recovery.rglob("*.py"):
             source = path.read_text()
@@ -110,7 +111,13 @@ class RuntimeIntegrationTests(unittest.TestCase):
             )
         self.assertEqual(
             process.call_args.args[0][:5],
-            [str(ROOT / ".venv/bin/python"), "-m", "robouse_rsi.cli.main", "evaluate", "policy"],
+            [
+                str(PROJECT_ROOT / ".venv/bin/python"),
+                "-m",
+                "robouse_rsi.cli.main",
+                "evaluate",
+                "policy",
+            ],
         )
 
 

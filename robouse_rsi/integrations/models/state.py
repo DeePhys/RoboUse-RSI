@@ -1,6 +1,4 @@
 # Adapted from XPolicyLab; see LICENSE.
-"""Owned robot state packing; dimensions come from the benchmark's robot config."""
-
 import json
 
 import numpy as np

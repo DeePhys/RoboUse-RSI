@@ -1,5 +1,3 @@
-"""RoboCasa composite recovery actions, plan execution and execution reports."""
-
 from __future__ import annotations
 
 import math
@@ -9,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robocasa import (
+from robouse_rsi.config.execution.control.robocasa import (
     _FAULT_STOPS,
     AIM_MAX_BOTTOM_M,
     AIM_MAX_STEPS,
@@ -201,38 +199,15 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
                     raise
                 out["tilt_error"] = f"{type(exc).__name__}: {exc}"[:100]
             size = int(self._render_size)
-
-            def look_now():
-                views, errs = [], {}
-                for cam in ("wrist",) + tuple(k for k in DEFAULT_CAMERA_KEYS if k != "wrist"):
-                    try:
-                        views.append(
-                            (
-                                cam,
-                                self._render_depth(cam, size),
-                                self._pixel_to_world_matrix(cam, size),
-                            )
-                        )
-                    except Exception as exc:
-                        errs[cam] = f"{type(exc).__name__}: {exc}"[:120]
-                sc = ga.analyse_views(views, ref_xyz=ref, hand_xyz=eef())
-                out["views"] = {
-                    **dict(sc.get("views", {}).items()),
-                    **{n: "render failed " + e for n, e in errs.items()},
-                }
-                out["look_xyz"] = [round(float(v), 3) for v in eef()]
-                return sc
-
-            scene = look_now()
+            scene = self._aim_scene(ga, ref, out, size)
             if scene["plane"] is None:
                 # no support plane in any view -- look again from 10 cm higher (wider wrist view) once
                 self.move_to((eef() + np.array([0.0, 0.0, 0.10])).tolist(), gripper="open")
                 out["looked_twice"] = True
-                scene = look_now()
+                scene = self._aim_scene(ga, ref, out, size)
 
             # a graspable thing stands on the support plane, and a third-person
             # view's 12-18 pixel fragment (often floating 16-23 cm up: a shelf lip, a door edge) is noise.
-            # Those closed on nothing or slipped 9 of 10 times; wrist-view blobs with real area held 4 of 4.
             def keep(bs):
                 return [
                     b
@@ -262,7 +237,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
                     )
                     self.move_to(look2.tolist(), gripper="open")
                     out["relooked"] = [round(float(v), 3) for v in c.centre]
-                    scene = look_now()
+                    scene = self._aim_scene(ga, ref, out, size)
                     plane, raw = scene["plane"] or plane, scene["blobs"]
                     blobs = keep(raw)
             out["blobs"] = len(blobs)
@@ -316,6 +291,33 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
         finally:
             self._aim_cap_at = None
             self._round_budget, self._round_used = saved_budget, saved_used
+
+    def _aim_scene(self, grasp, reference, result, size):
+        views = []
+        render_errors = {}
+        for camera in ("wrist",) + tuple(key for key in DEFAULT_CAMERA_KEYS if key != "wrist"):
+            try:
+                views.append(
+                    (
+                        camera,
+                        self._render_depth(camera, size),
+                        self._pixel_to_world_matrix(camera, size),
+                    )
+                )
+            except Exception as exc:
+                render_errors[camera] = f"{type(exc).__name__}: {exc}"[:120]
+        scene = grasp.analyse_views(
+            views,
+            ref_xyz=reference,
+            hand_xyz=np.asarray(self._obs_value("robot0_eef_pos"), dtype=np.float64),
+        )
+        result["views"] = {
+            **dict(scene.get("views", {}).items()),
+            **{camera: "render failed " + error for camera, error in render_errors.items()},
+        }
+        position = np.asarray(self._obs_value("robot0_eef_pos"), dtype=np.float64)
+        result["look_xyz"] = [round(float(value), 3) for value in position]
+        return scene
 
     def _resolve_plan_target(self, target: Any) -> tuple[list[float], dict[str, Any]]:
         """Resolve targets in a plan to world coordinates.
@@ -391,23 +393,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
             # with nothing executed. Abandoning halfway is harder to recover from than rejecting outright -- the model would get a half-changed
             # world and first have to work out which steps took effect.
             if i == 0:
-                bad = self._policy_step_gate(plan)
-                if bad is None:
-                    try:
-                        ep = self._episode or {}
-                        bad = _repair_gate_check(
-                            str(ep.get("task", "")),
-                            plan,
-                            int(getattr(self, "_round_policy_chunks", 0)),
-                            int(getattr(self, "_window_faults", 0)),
-                            eef_pos=[
-                                float(v) for v in np.asarray(self._obs_value("robot0_eef_pos"))
-                            ],
-                            resolve_xyz=self._resolve_plan_target,
-                            rules=self.plan_rules,
-                        )
-                    except Exception:
-                        bad = None
+                bad = self._plan_gate_error(plan)
                 if bad is not None:
                     stop_reason, stopped_at = "error", -1
                     log.append(
@@ -492,9 +478,7 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
                     # hand-back that raises part-way (policy server 500, render error) keeps the
                     # steps it ran charged. Its limit min(horizon, budget - committed) keeps it
                     # inside the budget, so _raw_step's refusal never fires in here.
-                    # right after a held aim the policy, handed an object, opened the gripper and
-                    # dropped it in 5 of 6 cases. A hand-back right after a held aim (or with "hold": true) keeps the
-                    # gripper shut while the policy moves the arm; "hold": false turns that off.
+                    # Keep the gripper closed after a held aim unless the hand-back explicitly overrides hold.
                     hold = raw.get("hold")
                     if hold is None:
                         hold = any(
@@ -658,3 +642,21 @@ class RoboCasaExecutionMixin(RoboCasaPlanRules, RoboCasaMotionMixin):
         except Exception as exc:
             out["render_error"] = f"{type(exc).__name__}: {exc}"
         return out
+
+    def _plan_gate_error(self, plan):
+        error = self._policy_step_gate(plan)
+        if error is not None:
+            return error
+        try:
+            episode = self._episode or {}
+            return _repair_gate_check(
+                str(episode.get("task", "")),
+                plan,
+                int(getattr(self, "_round_policy_chunks", 0)),
+                int(getattr(self, "_window_faults", 0)),
+                eef_pos=[float(value) for value in np.asarray(self._obs_value("robot0_eef_pos"))],
+                resolve_xyz=self._resolve_plan_target,
+                rules=self.plan_rules,
+            )
+        except Exception:
+            return None

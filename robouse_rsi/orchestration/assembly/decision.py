@@ -1,6 +1,4 @@
-"""Construct agent policies from validated declarative settings."""
-
-from robouse_rsi.config.agent import policy_values
+from robouse_rsi.config.orchestration.agent import policy_values
 from robouse_rsi.orchestration.agents.policies import DecisionPolicy
 
 

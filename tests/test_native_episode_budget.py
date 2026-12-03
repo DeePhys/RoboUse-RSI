@@ -1,5 +1,3 @@
-"""Native policy turn limits retain the real verdict and a distinct budget status."""
-
 import json
 from pathlib import Path
 from types import SimpleNamespace

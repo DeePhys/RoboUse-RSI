@@ -1,5 +1,3 @@
-"""Recognize narrowly defined Codex transport notices, never decide completion."""
-
 import re
 
 _DISCONNECTED = (

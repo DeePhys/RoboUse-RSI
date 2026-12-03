@@ -23,9 +23,8 @@ import math
 
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
-from robouse_rsi.core.robot_errors import Refused
-from robouse_rsi.core.robot_results import Spot
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_Z
+from robouse_rsi.core.errors import Refused
 from robouse_rsi.robotics.perception.multiview.cameras import (
     Camera,
     cameras_for,
@@ -33,6 +32,7 @@ from robouse_rsi.robotics.perception.multiview.cameras import (
     triangulate,
 )
 from robouse_rsi.robotics.perception.multiview.robotmask import robot_mask
+from robouse_rsi.robotics.results import Spot
 
 #: Rays of a matched pair should pass closer than this (mm); beyond it the picks likely differ.
 PAIR_GAP_MM = 5.0

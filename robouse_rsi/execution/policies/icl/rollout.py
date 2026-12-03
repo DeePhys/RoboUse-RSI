@@ -1,7 +1,5 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""ICL single-environment execution loop for an upstream RoboDojo env."""
-
 from __future__ import annotations
 
 import os
@@ -9,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from robouse_rsi.config.icl import DialogueConfig, load_config
+from robouse_rsi.config.execution.policies.action_dialogue import DialogueConfig, load_config
 from robouse_rsi.evaluation.detection.action_tracking import TrackingGuard, tracking_receipt
 from robouse_rsi.execution.policies.failure import PolicyServiceError, policy_call
 from robouse_rsi.integrations.benchmarks.camera_calibration import capture_head_calibration

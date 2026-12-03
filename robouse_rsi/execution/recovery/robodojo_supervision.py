@@ -1,9 +1,8 @@
-"""Single-episode bridge to native observation and bounded repair primitives."""
-
 from __future__ import annotations
 
-from robouse_rsi.config.control.supervision import REPAIR_LIMITS
+from robouse_rsi.config.execution.control.supervision import REPAIR_LIMITS
 from robouse_rsi.core.errors import PrimitiveExecutionError
+from robouse_rsi.core.recording import current_sink, record_evidence
 from robouse_rsi.core.types import Action, ActionChunk, Observation
 from robouse_rsi.execution.recovery.robodojo import RoboDojoExecutionMixin
 from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
@@ -59,7 +58,6 @@ class RoboDojoSupervision(RoboDojoExecutionMixin):
             )
         if self._intervene_steps >= self._repair_step_limit:
             raise PrimitiveExecutionError("Repair control-step budget exhausted", reason="budget")
-        from robouse_rsi.core.recording import current_sink
 
         def execute():
             return RoboDojoCodec().execute(
@@ -75,8 +73,6 @@ class RoboDojoSupervision(RoboDojoExecutionMixin):
         self._intervene_steps += receipt.executed
         if receipt.executed != 1:
             raise PrimitiveExecutionError("Repair command was not executed", reason="episode_end")
-        from robouse_rsi.core.recording import record_evidence
-
         record_evidence(
             "benchmark",
             "control_step.executed",
@@ -88,7 +84,8 @@ class RoboDojoSupervision(RoboDojoExecutionMixin):
     def begin_repair(
         self, primitive_budget=REPAIR_LIMITS.max_primitives, step_budget=REPAIR_LIMITS.step_budget
     ):
-        self._round_budget, self._round_used = primitive_budget, 0
+        self._round_budget = primitive_budget
+        self._round_used = 0
         self._intervene_steps = 0
         self._repair_step_limit = step_budget
         self._cartesian_blocked = False

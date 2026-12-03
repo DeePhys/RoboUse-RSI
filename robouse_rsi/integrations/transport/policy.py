@@ -1,5 +1,3 @@
-"""One owned RPC transport for every RoboUse-RSI policy lifecycle."""
-
 from __future__ import annotations
 
 import threading

@@ -154,7 +154,7 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(len(memory.records()[0].monitor_events), 2)
 
     def test_pipeline_config_defaults_to_full_history_icl(self):
-        config = PipelineConfig.load("robouse_rsi/config/profiles/icl_only.json")
+        config = PipelineConfig.load("robouse_rsi/recipes/pipelines/icl_only.json")
         self.assertEqual(config.environment()["SCREEN"], "0")
         self.assertEqual(config.environment()["MAX_INTERVENTIONS"], "0")
         self.assertEqual(config.environment()["ENGINE"], "api")

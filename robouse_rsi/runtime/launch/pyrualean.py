@@ -1,11 +1,9 @@
-"""Launch a PyRUA-Lean attempt using the existing RoboDojo evaluation host."""
-
 import json
 import os
 import subprocess
 
-from robouse_rsi.config.pyrualean import PyRUALeanConfig
-from robouse_rsi.config.python_cells_source import verify_source
+from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+from robouse_rsi.config.execution.policies.python_cells_source import verify_source
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 

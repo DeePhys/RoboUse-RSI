@@ -1,5 +1,3 @@
-"""Reset replenishes native actions, never submissions or exploration time."""
-
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -11,7 +9,7 @@ from robouse_rsi.integrations.benchmarks.codecs.robodojo_playground import RoboD
 
 
 def test_native_workspaces_and_exchange_do_not_follow_simulator_cwd(tmp_path):
-    from robouse_rsi.config.agent_paths import resolve_agent_paths
+    from robouse_rsi.config.orchestration.agent_paths import resolve_agent_paths
 
     config = {
         "services": {

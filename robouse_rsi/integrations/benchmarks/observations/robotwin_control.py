@@ -1,5 +1,3 @@
-"""Native RoboTwin camera rendering, calibration and depth unprojection."""
-
 from __future__ import annotations
 
 import math
@@ -8,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robotwin import (
+from robouse_rsi.config.execution.control.robotwin import (
     _DEFAULT_CAMERA_ALIASES,
 )
 from robouse_rsi.core.errors import PrimitiveExecutionError
@@ -44,7 +42,7 @@ class RoboTwinObservationMixin:
         return None
 
     def render(self) -> dict[str, Any]:
-        """Camera views in the shape ``robouse-rsi tools render`` expects (pixels, not paths)."""
+        """Camera views in the shape ``python -m robouse_rsi tools render`` expects (pixels, not paths)."""
         obs = self._observation()
         shot = self._frames_from_obs(obs)
         return {

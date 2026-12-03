@@ -1,5 +1,3 @@
-"""Local HTTP presentation adapter over the incremental experiment reader."""
-
 from __future__ import annotations
 
 import base64
@@ -13,8 +11,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from robouse_rsi.evaluation.records.live import LiveExperiments, llm_window
+from robouse_rsi.evaluation.records.method_state import method_state
+from robouse_rsi.evaluation.records.training_records import dataset_cell
+from robouse_rsi.ui.views.capabilities import capabilities
 from robouse_rsi.ui.views.conversations import conversations
 from robouse_rsi.ui.views.presentation import EventPresentation
+from robouse_rsi.ui.views.research import ResearchCampaigns
 
 STATIC = Path(__file__).with_name("static")
 VIEWER_FILES = {
@@ -165,106 +167,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif url.path == "/api/runs":
             self.json_response(store.discover())
         elif url.path == "/api/research":
-            from robouse_rsi.ui.views.research import ResearchCampaigns
-
             research = ResearchCampaigns(store.root)
             self.json_response(
                 research.detail(get("campaign")) if get("campaign") else research.discover()
             )
         elif url.path == "/api/capabilities":
-            from robouse_rsi.ui.views.capabilities import capabilities
-
             root, manifest = store.run(get("run", "."))
             self.json_response(capabilities(root, manifest, get("episode")))
         elif url.path == "/api/events":
-            # Start with a small page for the first image, then fill history with
-            # larger bounded batches instead of rescanning for every 150 rows.
-            limit = 600 if get("batch") == "history" else 150
-            snapshot = store.snapshot(get("run", "."), get("episode"), get("cursor"), limit=limit)
-            root, _ = store.run(get("run", "."))
-            presenter = EventPresentation(root)
-            views = {}
-            for row in snapshot["events"]:
-                try:
-                    views[row["event_id"]] = presenter.describe(row)
-                except (OSError, ValueError, TypeError, KeyError) as exc:
-                    views[row["event_id"]] = {
-                        "title": "Event preview unavailable",
-                        "summary": str(exc),
-                        "status": "Read error",
-                        "images": [],
-                    }
-            snapshot["presentations"] = views
-            from robouse_rsi.evaluation.records.method_state import method_state
-
-            snapshot["method_state"] = method_state(root, snapshot["manifest"], get("episode"))
-            self.json_response(snapshot)
+            self.send_events(store, get)
         elif url.path == "/api/llm":
-            snapshot = llm_window(store, get("run", "."), get("episode"), get("cursor"))
-            if snapshot.get("unchanged"):
-                self.json_response(snapshot)
-            else:
-                root, _ = store.run(get("run", "."))
-                result = conversations(
-                    snapshot.pop("events"), EventPresentation(root), snapshot["execution"]
-                )
-                result["errors"] += snapshot.pop("errors")
-                self.json_response({**snapshot, **result})
+            self.send_conversations(store, get)
         elif url.path == "/api/media":
             self.json_response({"files": store.media(get("run", "."))})
         elif url.path == "/api/robot-image":
-            from robouse_rsi.evaluation.records.training_records import dataset_cell
-
-            root, _ = store.run(get("run", "."))
-            feature = get("feature", "")
-            if not feature.startswith("observation.images."):
-                raise ValueError("Not a robot camera feature")
-            value = dataset_cell(
-                root,
-                {
-                    "robot_ref": get("dataset", ""),
-                    "frame": int(get("frame", "-1")),
-                    "feature": feature,
-                },
-            )
-            raw = value.get("bytes") if isinstance(value, dict) else None
-            if (
-                not isinstance(raw, bytes)
-                or len(raw) > 16 * 1024 * 1024
-                or not raw.startswith(b"\x89PNG\r\n\x1a\n")
-            ):
-                raise ValueError("Invalid robot image")
-            self.send_response(200)
-            self.send_header("Content-Type", "image/png")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
+            self.send_robot_image(store, get)
         elif url.path == "/api/image":
-            path = store.attachment(get("run", "."), get("path", ""))
-            with path.open("rb") as stream:
-                raw = stream.read(16 * 1024 * 1024 + 1)
-            if len(raw) > 16 * 1024 * 1024:
-                raise ValueError("Image exceeds 16 MiB")
-            if hashlib.sha256(raw).hexdigest() != get("sha256"):
-                raise ValueError("Image digest mismatch")
-            encoding = get("encoding", "raster")
-            if encoding not in {"raster", "base64"}:
-                raise ValueError("Unsupported image encoding")
-            if encoding == "base64":
-                raw = base64.b64decode(raw, validate=True)
-            if raw.startswith(b"\x89PNG\r\n\x1a\n"):
-                mime = "image/png"
-            elif raw.startswith(b"\xff\xd8\xff"):
-                mime = "image/jpeg"
-            elif raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
-                mime = "image/webp"
-            else:
-                raise ValueError("Unsupported raster image")
-            self.send_response(200)
-            self.send_header("Content-Type", mime)
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
+            self.send_attachment_image(store, get)
         elif url.path == "/api/file":
             self.send_file(store.attachment(get("run", "."), get("path", "")))
         elif url.path in VIEWER_ROUTES:
@@ -272,10 +191,98 @@ class DashboardHandler(BaseHTTPRequestHandler):
         else:
             self.json_response({"error": "Not found"}, 404)
 
+    def send_events(self, store, get):
+        # Start with a small page for the first image, then fill history with
+        # larger bounded batches instead of rescanning for every 150 rows.
+        limit = 600 if get("batch") == "history" else 150
+        snapshot = store.snapshot(get("run", "."), get("episode"), get("cursor"), limit=limit)
+        root, _ = store.run(get("run", "."))
+        presenter = EventPresentation(root)
+        views = {}
+        for row in snapshot["events"]:
+            try:
+                views[row["event_id"]] = presenter.describe(row)
+            except (OSError, ValueError, TypeError, KeyError) as exc:
+                views[row["event_id"]] = {
+                    "title": "Event preview unavailable",
+                    "summary": str(exc),
+                    "status": "Read error",
+                    "images": [],
+                }
+        snapshot["presentations"] = views
+        snapshot["method_state"] = method_state(root, snapshot["manifest"], get("episode"))
+        self.json_response(snapshot)
+
+    def send_conversations(self, store, get):
+        snapshot = llm_window(store, get("run", "."), get("episode"), get("cursor"))
+        if snapshot.get("unchanged"):
+            self.json_response(snapshot)
+        else:
+            root, _ = store.run(get("run", "."))
+            result = conversations(
+                snapshot.pop("events"), EventPresentation(root), snapshot["execution"]
+            )
+            result["errors"] += snapshot.pop("errors")
+            self.json_response({**snapshot, **result})
+
+    def send_robot_image(self, store, get):
+        root, _ = store.run(get("run", "."))
+        feature = get("feature", "")
+        if not feature.startswith("observation.images."):
+            raise ValueError("Not a robot camera feature")
+        value = dataset_cell(
+            root,
+            {
+                "robot_ref": get("dataset", ""),
+                "frame": int(get("frame", "-1")),
+                "feature": feature,
+            },
+        )
+        raw = value.get("bytes") if isinstance(value, dict) else None
+        if (
+            not isinstance(raw, bytes)
+            or len(raw) > 16 * 1024 * 1024
+            or not raw.startswith(b"\x89PNG\r\n\x1a\n")
+        ):
+            raise ValueError("Invalid robot image")
+        self.send_image(raw, "image/png")
+
+    def send_attachment_image(self, store, get):
+        path = store.attachment(get("run", "."), get("path", ""))
+        with path.open("rb") as stream:
+            raw = stream.read(16 * 1024 * 1024 + 1)
+        if len(raw) > 16 * 1024 * 1024:
+            raise ValueError("Image exceeds 16 MiB")
+        if hashlib.sha256(raw).hexdigest() != get("sha256"):
+            raise ValueError("Image digest mismatch")
+        encoding = get("encoding", "raster")
+        if encoding not in {"raster", "base64"}:
+            raise ValueError("Unsupported image encoding")
+        if encoding == "base64":
+            raw = base64.b64decode(raw, validate=True)
+        if raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            mime = "image/png"
+        elif raw.startswith(b"\xff\xd8\xff"):
+            mime = "image/jpeg"
+        elif raw.startswith(b"RIFF") and raw[8:12] == b"WEBP":
+            mime = "image/webp"
+        else:
+            raise ValueError("Unsupported raster image")
+        self.send_image(raw, mime)
+
+    def send_image(self, raw, mime):
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
     def send_file(self, path):
         with path.open("rb") as stream:
             size = path.stat().st_size
-            start, end, status = 0, size - 1, 200
+            start = 0
+            end = size - 1
+            status = 200
             requested = self.headers.get("Range")
             if requested:
                 match = re.fullmatch(r"bytes=(\d*)-(\d*)", requested)

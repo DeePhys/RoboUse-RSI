@@ -11,9 +11,9 @@ The main agent maintains and restores branches, independently verifying the evid
 Default configuration uses LIBERO spatial task 0 and a structured model service. First, install the simulation and assets according to [environment guide](../../../environment/README.md), then configure the operator/verifier services in [runtime.yaml](runtime.yaml). The two services can share the same model service, but are invoked separately and recorded.
 
 ```bash
-robouse-rsi methods run emerge_policy --dry-run
-robouse-rsi methods run emerge_policy
-robouse-rsi ui
+python -m robouse_rsi methods run emerge_policy --dry-run
+python -m robouse_rsi methods run emerge_policy
+python -m robouse_rsi ui
 ```
 
 RoboDojo requires corresponding arm action or policy delegation interfaces. See the VLA delegation example in [emerge_policy_robodojo.yaml](../../recipes/experiments/emerge_policy_robodojo.yaml); this workflow differs from the default complete plan control configuration.

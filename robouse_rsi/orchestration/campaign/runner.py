@@ -1,12 +1,10 @@
-"""Run isolated trials and transfer explicit knowledge through an outer workflow."""
-
 from copy import deepcopy
 from dataclasses import asdict
 from importlib.metadata import entry_points
 from pathlib import Path
 from threading import Event
 
-from robouse_rsi.config.campaign import validate_campaign
+from robouse_rsi.config.orchestration.campaign import validate_campaign
 from robouse_rsi.context.knowledge.publication import CampaignKnowledge
 from robouse_rsi.orchestration.campaign.contracts import TrialExecutor, TrialResult
 from robouse_rsi.orchestration.registry import builtin_workflows
@@ -15,7 +13,7 @@ from robouse_rsi.utils.io.json import atomic_json
 
 class AgentTrial:
     def validate(self, config):
-        from robouse_rsi.config.agent import validate_config
+        from robouse_rsi.config.orchestration.agent import validate_config
         from robouse_rsi.orchestration.assembly.agent import validate_workflow_capabilities
 
         _, bindings = validate_config(config)
@@ -25,7 +23,7 @@ class AgentTrial:
         validate_workflow_capabilities(config, workflow)
 
     def run(self, config, directory, *, reset, cancel):
-        from robouse_rsi.config.agent import validate_config
+        from robouse_rsi.config.orchestration.agent import validate_config
         from robouse_rsi.runtime.launch.agent import execute_agent
         from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
@@ -37,13 +35,13 @@ class AgentTrial:
 
 class ExplorationTrial:
     def validate(self, config):
-        from robouse_rsi.config.exploration import validate_exploration
+        from robouse_rsi.config.orchestration.exploration import validate_exploration
 
         validate_exploration(config)
         builtin_workflows().build(config.get("method"), context_kind="exploration")
 
     def run(self, config, directory, *, reset, cancel):
-        from robouse_rsi.config.exploration import validate_exploration
+        from robouse_rsi.config.orchestration.exploration import validate_exploration
         from robouse_rsi.orchestration.campaign.exploration import ExplorationRunner
         from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
@@ -56,6 +54,8 @@ class ExplorationTrial:
 
 
 class CampaignRunner:
+    """Validate campaign stages, allocate trial directories, and track results and knowledge snapshots."""
+
     def __init__(
         self,
         config,
@@ -83,7 +83,8 @@ class CampaignRunner:
         self.knowledge = CampaignKnowledge(
             self.output / "knowledge", config.get("knowledge", {}), providers=knowledge_providers
         )
-        self.results, self.publications = [], []
+        self.results = []
+        self.publications = []
         self.completed = set()
         self.started = False
         # Validate every stage before making a service connection or modifying output.
@@ -212,15 +213,16 @@ class CampaignRunner:
     def freeze(self, name):
         if not self.started or self.cancelled():
             raise RuntimeError("Campaign not running")
-        if not any(s.get("freeze") == name for s in self.stages):
+        if not any(stage.get("freeze") == name for stage in self.stages):
             raise ValueError("Freeze must be declared in campaign")
         result = self.knowledge.freeze(name)
         result["sources"] = [
-            r.directory
-            for r in self.results
+            trial.directory
+            for trial in self.results
             if any(
-                s["name"] == r.stage and s.get("knowledge") == {"name": name, "access": "write"}
-                for s in self.stages
+                stage["name"] == trial.stage
+                and stage.get("knowledge") == {"name": name, "access": "write"}
+                for stage in self.stages
             )
         ]
         self.publications.append(result)
@@ -228,23 +230,25 @@ class CampaignRunner:
         return result
 
     def finish(self):
-        tests = [
-            r
-            for r in self.results
+        evaluation_trials = [
+            trial
+            for trial in self.results
             if any(
-                s["name"] == r.stage and s.get("knowledge", {}).get("access") == "read"
-                for s in self.stages
+                stage["name"] == trial.stage and stage.get("knowledge", {}).get("access") == "read"
+                for stage in self.stages
             )
         ]
-        scored = [r for r in tests if r.success is not None]
+        scored = [trial for trial in evaluation_trials if trial.success is not None]
         return self.save(
             "cancelled" if self.cancelled() else "completed",
             evaluation={
-                "trials": len(tests),
+                "trials": len(evaluation_trials),
                 "scored": len(scored),
-                "unscored": len(tests) - len(scored),
-                "successes": sum(r.success for r in scored),
-                "success_rate": sum(r.success for r in scored) / len(scored) if scored else None,
+                "unscored": len(evaluation_trials) - len(scored),
+                "successes": sum(trial.success for trial in scored),
+                "success_rate": sum(trial.success for trial in scored) / len(scored)
+                if scored
+                else None,
             },
         )
 

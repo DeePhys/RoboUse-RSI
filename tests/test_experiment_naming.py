@@ -1,14 +1,14 @@
-"""Experiment grouping, collision safety and compatibility with explicit outputs."""
-
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
-from robouse_rsi.config.experiment import experiment_identity, validate_experiment
+from robouse_rsi.config.evaluation.experiment import experiment_identity, validate_experiment
 from robouse_rsi.runtime.launch.run_paths import configured_output, run_directory
 
 
@@ -133,9 +133,6 @@ def test_icl_preview_uses_anchor_interval_not_memory_capacity(monkeypatch, tmp_p
 
 
 def test_icl_dry_run_serializes_explicit_reference_without_launching(monkeypatch, tmp_path, capsys):
-    from pathlib import Path
-    from unittest.mock import patch
-
     from robouse_rsi.cli.commands.run import icl
     from robouse_rsi.runtime.launch import icl as icl_run
 

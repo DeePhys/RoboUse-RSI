@@ -1,5 +1,3 @@
-"""Select recent complete interactions without mutating stored evidence."""
-
 from robouse_rsi.context.selection.trajectory import FullTrajectoryView
 
 

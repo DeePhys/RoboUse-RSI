@@ -1,5 +1,3 @@
-"""Versioned workspaces are additive and show only bounded, recorded research data."""
-
 import hashlib
 import json
 import threading

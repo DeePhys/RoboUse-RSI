@@ -1,5 +1,3 @@
-"""UI labels over the shared dialogue grouping used by saved reading files."""
-
 from robouse_rsi.evaluation.records.conversations import conversations as group_conversations
 from robouse_rsi.ui.views.conversation_context import interaction_context
 from robouse_rsi.ui.views.presentation import OPERATIONS, ROLES

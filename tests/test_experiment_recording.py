@@ -1,11 +1,10 @@
-"""Evidence contract: exact public inputs, causality, interruption and portability."""
-
 import base64
 import json
 import multiprocessing
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -13,8 +12,9 @@ import pytest
 from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.core.services import RoleBinding, ServiceSpec
 from robouse_rsi.evaluation.records.experiments import events, resolve_artifact
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.runtime.recording import ExperimentRecorder
-from robouse_rsi.runtime.services import AdapterRegistry, ServiceRuntime
+from robouse_rsi.runtime.services import ServiceRuntime
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 
 
@@ -214,8 +214,6 @@ def test_nonterminal_benchmark_is_unscored_and_run_ids_do_not_collide(tmp_path):
 
 
 def test_canonical_video_preserves_sparse_steps_without_execution_trace(tmp_path):
-    from types import SimpleNamespace
-
     import imageio_ffmpeg
 
     from robouse_rsi.runtime.launch.agent import save_environment_artifacts

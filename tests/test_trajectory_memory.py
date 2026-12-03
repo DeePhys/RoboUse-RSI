@@ -1,6 +1,6 @@
-"""Check canonical memory retention, exact GAP intervals and immutable ingestion."""
-
+import ast
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -101,7 +101,7 @@ def interaction(start, end):
 
 
 def test_pipeline_context_partial_execution_and_rejection_tail():
-    config = PipelineConfig.load(ROOT / "robouse_rsi/config/profiles/icl_zero_shot.json")
+    config = PipelineConfig.load(ROOT / "robouse_rsi/recipes/pipelines/icl_zero_shot.json")
     memory = build_memory(config, maximum=200)
     assert isinstance(memory, InteractionMemory)
     assert isinstance(memory.live.output, AnchoredTrajectoryView)
@@ -144,8 +144,6 @@ def test_invalid_receipt_does_not_mutate_archive():
 
 
 def test_management_does_not_depend_on_protocol_or_policy():
-    import ast
-
     tree = ast.parse((ROOT / "robouse_rsi/context/memory/storage/units.py").read_text())
     imports = [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)]
     assert all(
@@ -169,8 +167,6 @@ def test_invalid_ingestion_or_reset_preserves_existing_history():
 
 
 def test_memory_store_rejects_overlaps_and_changed_retries():
-    from dataclasses import replace
-
     from robouse_rsi.context.memory.storage.units import MemoryStore
     from robouse_rsi.context.protocols.tool_calls import ToolCallProtocol
 

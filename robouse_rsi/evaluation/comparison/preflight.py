@@ -77,10 +77,10 @@ for name in request["discover"]:
                        "missing_module": getattr(exc, "name", None)})
 if request.get("check_robot_geometry"):
     try:
-        from robouse_rsi.config.robot_geometry import check_robot_geometry
+        from robouse_rsi.config.robotics.geometry import check_robot_geometry
         check_robot_geometry()
     except Exception as exc:
-        errors.append({"module": "robouse_rsi.config.robot_geometry", "error_type": type(exc).__name__,
+        errors.append({"module": "robouse_rsi.config.robotics.geometry", "error_type": type(exc).__name__,
                        "error": str(exc)})
 torch = sys.modules.get("torch")
 if torch is not None and torch.cuda.is_initialized():

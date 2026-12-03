@@ -1,7 +1,8 @@
-"""Behavioral checks for owned factories, lifecycle, batching and service cleanup."""
-
+import importlib.util
 import sys
 import threading
+from contextlib import nullcontext
+from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -208,9 +209,6 @@ def test_benchmark_launcher_finds_tools_from_selected_venv(monkeypatch, tmp_path
 
 
 def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path):
-    import importlib.util
-    from pathlib import Path
-
     app = Mock()
     app.close.side_effect = lambda **kwargs: sys.exit(kwargs.get("exit_code", 0))
     launcher = Mock(return_value=SimpleNamespace(app=app))
@@ -245,7 +243,7 @@ def test_robodojo_fast_shutdown_preserves_startup_failure(monkeypatch, tmp_path)
         raise RuntimeError("simulator import failed")
 
     with (
-        patch("robouse_rsi.config.benchmark_runtime.validate_runtime"),
+        patch("robouse_rsi.config.integrations.benchmark_runtime.validate_runtime"),
         patch.object(module.importlib, "import_module", side_effect=importing),
     ):
         with pytest.raises(SystemExit) as stopped:
@@ -305,8 +303,6 @@ def test_native_codecs_report_running_and_actual_action_count():
 
 
 def test_policy_evaluation_returns_native_verdict_with_decision_budget(monkeypatch):
-    from contextlib import nullcontext
-
     from robouse_rsi.core.types import EpisodeResult
     from robouse_rsi.evaluation.runners import policy
 

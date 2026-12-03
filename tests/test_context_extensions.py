@@ -1,5 +1,3 @@
-"""Editable prompts and sparse history must reach real inputs without losing evidence."""
-
 import json
 from dataclasses import replace
 from types import SimpleNamespace
@@ -65,7 +63,7 @@ def test_indices_also_select_executed_trajectory_segments_with_real_gaps():
 
 
 def test_roboprobe_memory_config_changes_actual_client_history():
-    from test_roboprobe_joint import _env, _move, _observation, _RecordingClient, _spec
+    from roboprobe_fixtures import _env, _move, _observation, _RecordingClient, _spec
 
     from robouse_rsi.methods.robo_probe.policy.joint import JointAgentPolicy
 
@@ -122,9 +120,9 @@ def test_code_history_preserves_output_and_images_after_window_trim(tmp_path):
 
 
 def test_prompt_files_resolve_from_installed_package_not_working_directory(tmp_path, monkeypatch):
-    from robouse_rsi.config.agent import policy_values
-    from robouse_rsi.config.code_policy import CodePolicyConfig
-    from robouse_rsi.config.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.execution.policies.code_policy import CodePolicyConfig
+    from robouse_rsi.config.execution.policies.robot_cells import RobotCellsConfig
+    from robouse_rsi.config.orchestration.agent import policy_values
     from robouse_rsi.execution.code.cells.episode import task_prompt
 
     monkeypatch.chdir(tmp_path)
@@ -162,19 +160,3 @@ def test_spotter_method_prompt_file_reaches_review_input(tmp_path):
     assert "CUSTOM SCREEN threshold=7" in payload["prompt"]
     with pytest.raises(ValueError, match="Review prompt"):
         review_templates({"invented_role": str(source)})
-
-
-@pytest.mark.parametrize(
-    ("previous", "current"),
-    [
-        ("context.working:WorkingContext", "working:WorkingContext"),
-        ("context.model:ModelContext", "selection.model:ModelHistoryContextBuilder"),
-        ("selection.trajectory:FullTrajectoryView", "selection.trajectory:FullTrajectoryView"),
-    ],
-)
-def test_saved_context_factories_resolve_to_current_implementations(previous, current):
-    from robouse_rsi.utils.plugins import load_factory
-
-    assert load_factory("robouse_rsi.memory." + previous) is load_factory(
-        "robouse_rsi.context." + current
-    )

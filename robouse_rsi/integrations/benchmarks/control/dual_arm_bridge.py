@@ -1,5 +1,3 @@
-"""Adapt the official RoboDojo EvalEnv to public, budgeted motion primitives."""
-
 from dataclasses import asdict
 from types import SimpleNamespace
 
@@ -19,7 +17,8 @@ class DualArmPrimitiveBridge:
     )
 
     def __init__(self, environment, codec):
-        self.environment, self.codec = environment, codec
+        self.environment = environment
+        self.codec = codec
         self.records = []
         self.primitives = SimpleNamespace(
             env=self, _last_obs=None, _check_cancelled=self.check_budget

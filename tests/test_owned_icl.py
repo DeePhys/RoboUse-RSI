@@ -1,5 +1,3 @@
-"""Owned ICL pipeline: dependency boundary, actions, transport and partial feedback."""
-
 import ast
 import json
 import subprocess
@@ -11,14 +9,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from robouse_rsi.config.icl import DialogueConfig
+from robouse_rsi.config.execution.policies.action_dialogue import DialogueConfig
 from robouse_rsi.execution.policies.icl.rollout import eval_one_episode
 from robouse_rsi.execution.policies.service_rollout import run_episode
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.integrations.transport.http_rpc import HttpRpcClient, HttpRpcServer, RpcError
 from robouse_rsi.integrations.transport.policy import PolicyClient, dispatch_for
 from robouse_rsi.methods.robo_icl.policy import ICLAgent
 from robouse_rsi.robotics.representations.conversion import convert_action_tensor
-from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.runtime.services.objects import ObjectAdapter
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,6 +64,15 @@ main(['--help'])
     )
     assert result.returncode == 0, result.stderr
     assert "--memory-strategy" in result.stdout
+
+
+def test_policy_import_without_optional_demonstration_reader():
+    script = """
+import sys
+sys.modules["h5py"] = None
+from robouse_rsi.methods.robo_icl.policy import ICLAgent
+"""
+    subprocess.run([sys.executable, "-c", script], cwd=ROOT, check=True)
 
 
 def state():

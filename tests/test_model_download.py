@@ -1,5 +1,3 @@
-"""Range downloads preserve partial files and validate complete model assets."""
-
 import io
 import re
 
@@ -60,3 +58,90 @@ def test_file_download_preserves_an_existing_mismatched_asset(tmp_path):
             2,
         )
     assert path.read_bytes() == b"existing"
+
+
+@pytest.mark.parametrize("filename", ["../outside.bin", "/outside.bin"])
+def test_file_download_rejects_unsafe_paths_before_side_effects(tmp_path, filename):
+    def unexpected_call(*args):
+        pytest.fail("Unsafe paths must be rejected before verification or downloading")
+
+    with pytest.raises(ValueError, match="Unsafe remote filename"):
+        download_models._download_file(
+            unexpected_call,
+            unexpected_call,
+            tmp_path,
+            "owner/model",
+            "revision",
+            "model",
+            {"rfilename": filename, "size": 4},
+            1,
+        )
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_file_download_retains_parts_when_final_verification_fails(tmp_path):
+    payload = b"corrupted"
+
+    with pytest.raises(RuntimeError, match="Hash mismatch"):
+        download_models._download_file(
+            lambda *args: io.BytesIO(payload),
+            lambda *args: False,
+            tmp_path,
+            "owner/model",
+            "revision",
+            "model",
+            {"rfilename": "weights.bin", "size": len(payload)},
+            1,
+        )
+
+    assert not (tmp_path / "weights.bin").exists()
+    assert (tmp_path / "weights.bin.assembling").read_bytes() == payload
+    assert (tmp_path / ".download-parts/weights.bin/0").read_bytes() == payload
+
+
+def test_file_download_retries_interrupted_response_from_saved_offset(tmp_path, monkeypatch):
+    monkeypatch.setattr(download_models.time, "sleep", lambda seconds: None)
+    payload = b"abcdefgh"
+    requests = []
+
+    def request(url, headers):
+        requests.append(headers)
+        if len(requests) == 1:
+            return io.BytesIO(payload[:3])
+        response = io.BytesIO(payload[3:])
+        response.status = 206
+        response.headers = {"Content-Range": "bytes 3-7/8"}
+        return response
+
+    download_models._download_file(
+        request,
+        lambda path, file_info: path.is_file() and path.read_bytes() == payload,
+        tmp_path,
+        "owner/model",
+        "revision",
+        "model",
+        {"rfilename": "weights.bin", "size": len(payload)},
+        1,
+    )
+
+    assert requests == [{}, {"Range": "bytes=3-7"}]
+    assert (tmp_path / "weights.bin").read_bytes() == payload
+    assert not (tmp_path / ".download-parts/weights.bin").exists()
+
+
+@pytest.mark.parametrize("adapter", ["pi05_rlinf", "pi05_libero_rlinf"])
+def test_rlinf_preflight_accepts_checkpoint_with_bundled_config(tmp_path, adapter):
+    from robouse_rsi.integrations.models.preflight import preflight_model
+
+    weights = tmp_path / "model.safetensors"
+    tokenizer = tmp_path / "tokenizer.model"
+    settings = {"weights": str(tmp_path), "tokenizer": str(tokenizer)}
+    with pytest.raises(FileNotFoundError, match="model.safetensors"):
+        preflight_model(adapter, settings)
+    weights.touch()
+    with pytest.raises(FileNotFoundError, match="tokenizer.model"):
+        preflight_model(adapter, settings)
+    tokenizer.touch()
+    preflight_model(adapter, settings)
+    with pytest.raises(FileNotFoundError, match="config.json"):
+        preflight_model("pi05", settings)

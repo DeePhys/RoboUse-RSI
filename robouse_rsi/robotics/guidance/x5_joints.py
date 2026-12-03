@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Verified model-facing operating notes for the RoboDojo ARX X5 embodiment."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

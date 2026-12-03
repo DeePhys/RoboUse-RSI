@@ -1,8 +1,6 @@
 # Adapted from RoboICL (MIT), commit 17b379a6deea33f71bd31e05bd60d1daf627acfb.
 # See licenses/RoboICL-MIT.txt; runtime implementation is owned by RoboUse-RSI.
-"""One RGB-to-prompt encoding path for TRAIN and live camera observations."""
-
-from robouse_rsi.config.image_profiles import (
+from robouse_rsi.config.context.image_profiles import (
     TRIPTYCH_CAMERA_ORDER,
     TRIPTYCH_PANEL_SIZE_WH,
     image_encoding,
@@ -13,10 +11,10 @@ from robouse_rsi.utils.image.processing import compose_strip, validate_image
 
 def image_layout_content(image_layout="separate"):
     """Describe a shared layout once in the fixed prompt, not at every frame."""
-    layout = image_layout_metadata(image_layout)
-    width, height = TRIPTYCH_PANEL_SIZE_WH
     if image_layout == "separate":
         return []
+    layout = image_layout_metadata(image_layout)
+    width, height = TRIPTYCH_PANEL_SIZE_WH
     return [
         {
             "type": "input_text",
@@ -50,15 +48,13 @@ def camera_input_parts(
     step, images, cameras, *, profile="thumbnail_jpeg", detail="low", image_layout="separate"
 ):
     """Share TRAIN/LIVE assembly; separate JPEGs remain byte-for-byte unchanged."""
+    contract = image_encoding(profile, detail, image_layout)
     if image_layout == "triptych":
-        contract = image_encoding(profile, detail, image_layout)
         url = _triptych_image(images, cameras)
         validate_image(url, contract)
         return [
             {"type": "input_image", "detail": detail, "image_url": url},
         ]
-    image_layout_metadata(image_layout)
-    contract = image_encoding(profile, detail)
     content = []
     for camera in cameras:
         url = images[camera]

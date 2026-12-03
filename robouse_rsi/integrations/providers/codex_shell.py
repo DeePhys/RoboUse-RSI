@@ -1,5 +1,3 @@
-"""One native Codex CLI process per robot episode, with its own tool loop."""
-
 from __future__ import annotations
 
 import json
@@ -9,34 +7,41 @@ import signal
 import subprocess
 import time
 from pathlib import Path
+from uuid import uuid4
 
+from robouse_rsi.core.recording import current_sink
 from robouse_rsi.integrations.providers.shell_accounting import event_accounting, read_events
 
 # The model can inspect this transport client; frozen perception/motion tool
 # implementations and all simulator state remain outside its readable roots.
 CLIENT = """#!/usr/bin/python3
-import fcntl,json,os,sys,time
+import fcntl
+import json
+import os
+import sys
+import time
 from pathlib import Path
-root=Path(__file__).resolve().parents[1]
-with (root/".robo.lock").open("w") as lock:
-    fcntl.flock(lock,fcntl.LOCK_EX)
-    state=json.loads((root/"obs/state.json").read_text())
+
+root = Path(__file__).resolve().parents[1]
+with (root / ".robo.lock").open("w") as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    state = json.loads((root / "obs/state.json").read_text())
     if state.get("episode_over"):
-        print(json.dumps({"episode_over":True,"step":state["step"]}))
+        print(json.dumps({"episode_over": True, "step": state["step"]}))
         sys.exit(3)
-    name=f"{time.time_ns():020d}-{os.getpid()}.json"
-    target=root/"inbox"/name
-    temporary=target.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"argv":["robo",*sys.argv[1:]]}))
+    name = f"{time.time_ns():020d}-{os.getpid()}.json"
+    target = root / "inbox" / name
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps({"argv": ["robo", *sys.argv[1:]]}))
     temporary.replace(target)
-    response=root/"outbox"/name
-    start=time.monotonic()
+    response = root / "outbox" / name
+    started = time.monotonic()
     while not response.exists():
-        if time.monotonic()-start>600:
-            print(json.dumps({"error":"client_timeout","use":"robo status"}))
+        if time.monotonic() - started > 600:
+            print(json.dumps({"error": "client_timeout", "use": "robo status"}))
             sys.exit(4)
-        time.sleep(.05)
-    receipt=json.loads(response.read_text())
+        time.sleep(0.05)
+    receipt = json.loads(response.read_text())
     print(json.dumps(receipt["result"]))
     sys.exit(receipt["exit_code"])
 """
@@ -219,18 +224,17 @@ class CodexShellSession:
     """One isolated coding-agent process per episode; no robot state in this layer."""
 
     def __init__(self, config, workspace, output):
-        self.config, self.workspace, self.output = config, Path(workspace), Path(output)
+        self.config = config
+        self.workspace = Path(workspace)
+        self.output = Path(output)
         self.process = None
         self.streams = []
         self.started = None
-        from uuid import uuid4
 
         self.recording_id = uuid4().hex
         self._event_offset = 0
 
     def record(self, event, **data):
-        from robouse_rsi.core.recording import current_sink
-
         sink = current_sink()
         if sink is not None:
             sink.event(

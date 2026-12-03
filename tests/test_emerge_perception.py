@@ -1,5 +1,3 @@
-"""Real adapter contracts with light model substitutes; native runs are separate."""
-
 from types import SimpleNamespace
 
 import numpy as np

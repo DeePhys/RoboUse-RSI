@@ -1,5 +1,3 @@
-"""Bind robot execution and bounded policy delegation to the generic tool interface."""
-
 from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import uuid4
@@ -144,7 +142,9 @@ class RobotCapabilities(EnvironmentExecution):
 
     def run_policy(self, arguments, context):
         binding = self.policies[arguments["policy"]]
-        executed, status, reason = 0, "completed", "step_budget"
+        executed = 0
+        status = "completed"
+        reason = "step_budget"
         binding.reset()
         try:
             while executed < arguments["max_steps"]:
@@ -193,13 +193,16 @@ def register_primitive(registry, *, spec, invoke, observe):
         before = observe()
         result = invoke(**arguments)
         after = observe()
-        ok = (
-            result.get("ok", "error" not in result and result.get("reached", True)) is True
-            if spec.effect == "motion"
-            else "error" not in result
-        )
+        if spec.effect == "motion":
+            completed = (
+                result.get("ok", "error" not in result and result.get("reached", True)) is True
+            )
+        else:
+            completed = "error" not in result
         return ToolOutcome(
-            "completed" if ok else "interrupted", after.step - before.step, {"feedback": result}
+            "completed" if completed else "interrupted",
+            after.step - before.step,
+            {"feedback": result},
         )
 
     registry.register(spec, execute)

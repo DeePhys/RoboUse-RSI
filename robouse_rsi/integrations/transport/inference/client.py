@@ -1,5 +1,3 @@
-"""HTTP client for the portable Cosmos Policy inference service."""
-
 from __future__ import annotations
 
 import json

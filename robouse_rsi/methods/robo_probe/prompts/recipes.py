@@ -1,23 +1,10 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Per-task wiki capability dimension, Description and Scoring, as recipes.
-
-The dimension is the benchmark's own grouping of its 42 simulation tasks --
-Generalization, Memory, Precision, Long-Horizon, Open -- and says what the task
-is built to test, which is the closest thing the model gets to being told how
-much care a task wants. The paper's sixth group, DLC, is an auxiliary
-domain-randomized training-data directory rather than an evaluation task, so no
-recipe carries it.
-
-Task descriptions contain public benchmark rules only; historical strategies
-and empirical task notes are not bundled.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
 
-from robouse_rsi.config.motion_planning import _optional_bool
+from robouse_rsi.config.execution.policies.roboprobe import _optional_bool
 
 RECIPE_DIR = Path(__file__).resolve().parent / "tasks"
 

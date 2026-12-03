@@ -1,5 +1,3 @@
-"""Validate model annotations before they enter the exemplar corpus."""
-
 import json
 import re
 

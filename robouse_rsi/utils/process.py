@@ -1,5 +1,3 @@
-"""Cleanup of subprocesses owned by a service adapter."""
-
 import subprocess
 
 

@@ -1,5 +1,3 @@
-"""Native robodojo motion; runtime supplies execution budgets and method-policy hooks."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
@@ -7,7 +5,7 @@ from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robodojo import (
+from robouse_rsi.config.execution.control.robodojo import (
     GRIP_EMPTY_NORM,
     GRIPPER_STEPS,
     MAX_STEP_M,

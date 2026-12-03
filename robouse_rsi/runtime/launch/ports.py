@@ -1,8 +1,24 @@
-"""Wait for a bind address; never discover or terminate its existing owner."""
-
 import math
 import socket
 import time
+
+
+def _port_is_free(host: str, port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind((host, port))
+        except OSError:
+            return False
+    return True
+
+
+def pick_port(host: str, port: int, tries: int = 16) -> int:
+    """Choose the first available TCP port in the requested range."""
+    for candidate in range(int(port), int(port) + int(tries)):
+        if _port_is_free(host, candidate):
+            return candidate
+    raise RuntimeError(f"no free port in [{port}, {port + tries})")
 
 
 def wait_for_port(host: str, port: int, timeout: float = 45.0):

@@ -1,6 +1,7 @@
-"""Read training-first conversations and robot frames for analysis and the UI."""
-
 from copy import deepcopy
+
+from robouse_rsi.evaluation.records.dataset_paths import dataset_directory
+from robouse_rsi.evaluation.records.robot_video import dataset_info, video_image
 
 
 def dialogue_events(document):
@@ -51,8 +52,6 @@ def dataset_cell(root, reference):
     """Read a video/image or numeric feature without loading model libraries."""
     import pyarrow.parquet as pq
 
-    from robouse_rsi.evaluation.records.dataset_paths import dataset_directory
-
     root = dataset_directory(root)
     directory = (root / reference["robot_ref"]).resolve()
     if not any(directory.is_relative_to(root / kind) for kind in ("robot", "robot_instruction")):
@@ -61,8 +60,6 @@ def dataset_cell(root, reference):
     if type(index) is not int or index < 0:
         raise ValueError("Invalid robot frame")
     feature = reference["feature"]
-    from robouse_rsi.evaluation.records.robot_video import dataset_info, video_image
-
     info = dataset_info(directory)
     video = info["features"].get(feature, {}).get("dtype") == "video"
     columns = ["episode_index", "timestamp"] if video else [feature]

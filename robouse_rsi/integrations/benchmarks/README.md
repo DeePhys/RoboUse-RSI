@@ -4,7 +4,7 @@ This module integrates the native environments of RoboCasa, RoboDojo, RoboTwin, 
 
 | Position | Responsibilities |
 | --- | --- |
-| [config/benchmarks.py](../../config/benchmarks.py) | Each benchmark's factory, codec, dependency path, and optional tools |
+| [config/integrations/benchmarks.py](../../config/integrations/benchmarks.py) | Each benchmark's factory, codec, dependency path, and optional tools |
 | `loading.py` | Create a native environment, select an adapter; third-party dependencies deferred loading |
 | `robodojo/` | Native environment factory, step-by-step execution interface, material and resource validation, and RoboDojo-specific motion adaptation |
 | `service.py` | Expose BenchmarkSession as a service adapter with an operation whitelist |
@@ -60,7 +60,7 @@ Fixed version of RoboDojo / IsaacLab source code remains unchanged; Python 3.11 
 | RoboTwin → Pi0.5 Request Format | `integrations/models/robotwin_observation.py` |
 | Image array layout conversion | `utils/image/arrays.py` |
 | WXYZ Quaternion Calculations and Control Abnormalities | `utils/geometry.py`, `core/errors.py` |
-| Control and Recovery Parameters | `config/control/` |
+| Control and Recovery Parameters | `config/execution/control/` |
 | Experiment data and result paths | `config/paths.py` |
 | RoboDojo Process Import, Kit Parameter Isolation | `runtime/hosts/robodojo_imports.py`, `runtime/hosts/kit_args.py` |
 | Camera Diagnostics Workflow and Outputs | `runtime/validation/camera.py` |
@@ -71,7 +71,7 @@ Regression testing uses controlled native interface stubs to verify lifecycle, b
 
 `load_benchmark("libero_pro", settings={"suite": "libero_object_swap", "task": 2, "seed": 0})` uses a fixed version of RLinf's LIBERO-PRO benchmark in a Python 3.11 environment. The `libero.py` module manages the benchmark's lifecycle; codec outputs unified observations and scores. The `control/libero*` directory provides OSC primitives, common cameras, and calibration inverse projection. Image directions are processed separately, and the native `terminated` flag indicates success.
 
-Installation, configuration, and control protocol see [LIBERO-PRO Guide](../../../docs/libero-pro.md).
+Installation, configuration, and control protocol see [LIBERO-PRO Guide](../../../docs/experiments/libero-pro.md).
 
 ## Standard LIBERO
 

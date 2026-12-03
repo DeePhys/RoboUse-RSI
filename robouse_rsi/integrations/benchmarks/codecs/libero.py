@@ -1,8 +1,7 @@
-"""Public LIBERO sensors and native OSC commands in the common episode contract."""
-
 import numpy as np
 
 from robouse_rsi.core.types import EpisodeResult, ExecutionReceipt, Observation
+from robouse_rsi.integrations.benchmarks.recording import capture, record_transition
 
 
 class LiberoCodec:
@@ -39,8 +38,6 @@ class LiberoCodec:
                 or set(action.parameters) != {"value"}
             ):
                 raise ValueError('LIBERO expects {"value": [dx, dy, dz, rx, ry, rz, gripper]}')
-            from robouse_rsi.integrations.benchmarks.recording import capture, record_transition
-
             captured = capture(self, env)
             env.step(action.parameters["value"])
             record_transition(self, env, captured, action.parameters["value"])
@@ -56,10 +53,16 @@ class LiberoCodec:
         return env.terminated or env.truncated
 
     def result(self, env):
+        if env.terminated:
+            status = "success"
+        elif env.truncated:
+            status = "finished"
+        else:
+            status = "running"
         return EpisodeResult(
             env.terminated,
             env.steps,
-            "success" if env.terminated else "finished" if env.truncated else "running",
+            status,
             {"terminated": env.terminated, "truncated": env.truncated, **env.identity},
         )
 

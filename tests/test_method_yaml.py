@@ -1,5 +1,3 @@
-"""YAML recipes retain configuration semantics and editable comments when copied."""
-
 import json
 from pathlib import Path
 
@@ -13,11 +11,10 @@ from robouse_rsi.methods import catalog
 @pytest.mark.parametrize("method", [item.name for item in catalog.available()])
 def test_yaml_recipe_and_external_json_produce_the_same_run(method, tmp_path):
     source = catalog.describe(method).settings_path
-    assert {path.name for path in source.parent.glob("*.yaml")} == {
-        "settings.yaml",
-        "runtime.yaml",
-        "components.yaml",
-    }
+    expected_files = {"settings.yaml", "runtime.yaml", "components.yaml"}
+    if method == "robo_icl":
+        expected_files.add("task_overrides.yaml")
+    assert {path.name for path in source.parent.glob("*.yaml")} == expected_files
     # A resolved recipe keeps declaration-relative paths when saved elsewhere.
     external = tmp_path / "external.json"
     external.write_text(json.dumps(load_method(source)))
@@ -93,23 +90,7 @@ def test_copy_retains_yaml_comments_and_rebinds_multiline_metadata(tmp_path):
     assert not list(copied.glob("*.json"))
 
 
-@pytest.mark.parametrize("suffix", [".yaml", ".yml", ".json"])
-def test_catalog_reads_one_configuration_format_and_rejects_ambiguous_copies(tmp_path, suffix):
-    directory = tmp_path / "local"
-    directory.mkdir()
-    # JSON is also valid YAML; the non-JSON syntax is exercised in the other cases above.
-    (directory / f"method{suffix}").write_text(
-        json.dumps({"title": "Local", "description": "Fixture"})
-    )
-    (directory / f"settings{suffix}").write_text('{"schema_version": 1}')
-    assert catalog.available(root=tmp_path)[0].settings_path.suffix == suffix
-    duplicate = ".yaml" if suffix == ".json" else ".json"
-    (directory / f"settings{duplicate}").write_text('{"schema_version": 1}')
-    with pytest.raises(ValueError, match="Keep only one"):
-        catalog.describe("local", root=tmp_path)
-
-
-def test_all_yaml_method_resources_are_included_in_package_data():
+def test_method_and_configuration_resources_are_included_in_package_data():
     tomllib = pytest.importorskip("tomllib")
 
     root = Path(__file__).resolve().parents[1]
@@ -118,14 +99,19 @@ def test_all_yaml_method_resources_are_included_in_package_data():
     packaged = {path for pattern in patterns for path in (root / "robouse_rsi").glob(pattern)}
     assert set(catalog.METHODS_ROOT.rglob("*.yaml")) <= packaged
     assert set((root / "robouse_rsi/config/presets").rglob("*.yaml")) <= packaged
-    assert not list(catalog.METHODS_ROOT.rglob("*.json"))
+    assert set((root / "robouse_rsi").glob("**/prompts/*.md")) <= packaged
+    for directory in ("config", "recipes", "integrations/benchmarks/robodojo/tasks"):
+        assert set((root / "robouse_rsi" / directory).rglob("*.json")) <= packaged
+    preset_files = set((catalog.METHODS_ROOT / "robo_icl/presets").rglob("*.json"))
+    assert set(catalog.METHODS_ROOT.rglob("*.json")) == preset_files
+    assert preset_files <= packaged
+    assert root / "robouse_rsi/integrations/benchmarks/robodojo/assets.lock.json" in packaged
 
 
-@pytest.mark.parametrize("suffix", [".yaml", ".yml", ".json"])
-def test_inline_metadata_is_discoverable_in_all_supported_formats(tmp_path, suffix):
+def test_catalog_discovers_inline_method_metadata(tmp_path):
     directory = tmp_path / "local"
     directory.mkdir()
-    (directory / f"settings{suffix}").write_text(
+    (directory / "settings.yaml").write_text(
         json.dumps(
             {"schema_version": 3, "method": {"title": "Local", "description": "A custom method"}}
         )

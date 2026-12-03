@@ -1,5 +1,3 @@
-"""Execute a validated recipe through the stable CLI entrypoint, without a shell."""
-
 from robouse_rsi.runtime.launch.commands import launch_environment
 from robouse_rsi.runtime.launch.processes import run_process
 

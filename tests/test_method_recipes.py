@@ -1,5 +1,3 @@
-"""Optional components and local algorithms reach real runtime interfaces."""
-
 import importlib
 import json
 import sys
@@ -119,7 +117,7 @@ def test_icl_rejects_selector_missing_replay_hooks(tmp_path):
 
 
 def test_custom_selector_is_constructed_only_for_execution(tmp_path, monkeypatch):
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.context.selection.trajectory import FullTrajectoryView
     from robouse_rsi.methods.robo_icl import memory
 
@@ -192,7 +190,7 @@ def test_packaged_prompt_does_not_depend_on_working_directory(tmp_path, monkeypa
 
 def test_harness_copy_and_inheritance_keep_agent_and_experience_separate(tmp_path, monkeypatch):
     import robouse_rsi.methods
-    from robouse_rsi.config.agent import policy_values
+    from robouse_rsi.config.orchestration.agent import policy_values
 
     directory = create("local_harness", source="harness_vla", root=tmp_path)
     monkeypatch.setattr(
@@ -232,7 +230,7 @@ def test_agent_only_configuration_rejected_by_other_runners(tmp_path, field):
 
 
 def test_emerge_rejects_sampled_context_through_the_selector_interface():
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
 
     config = prepare_method(METHODS_ROOT / "emerge_policy/settings.yaml").config
     config["memory"] = {
@@ -299,7 +297,7 @@ def test_cloned_icl_policy_reaches_the_native_service(tmp_path, monkeypatch):
 
 
 def test_motion_factory_is_forwarded_to_the_simulator_only_when_selected(tmp_path, monkeypatch):
-    from robouse_rsi.config.motion_batch import DEFAULT_MANIFEST, load_manifest
+    from robouse_rsi.config.evaluation.roboprobe_batch import DEFAULT_MANIFEST, load_manifest
     from robouse_rsi.runtime.launch.motion_planning import run_batch
 
     factory = "robouse_rsi.methods.robo_probe.policy.eef:EefAgentPolicy"

@@ -1,5 +1,3 @@
-"""Behavioral boundaries for robot, runtime, services, tools and generic utilities."""
-
 import io
 import json
 import threading
@@ -20,9 +18,10 @@ from robouse_rsi.execution.actions.candidates import CosmosCallConfig
 from robouse_rsi.execution.actions.candidates_run import ChunkResult, run_best_of_k_closed_loop
 from robouse_rsi.execution.tools import ModelAPI
 from robouse_rsi.execution.tools.capabilities import CapabilityRegistry
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.integrations.transport.policy import dispatch_for
 from robouse_rsi.robotics.representations.chunks import native_chunk
-from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.utils.io.json import atomic_write_json
 
 

@@ -35,7 +35,7 @@ Reference tools and prompts correspond to RPent commit `d59dbd2ba5ea2c440222ae20
 
 ## Recompute the results from episode records
 
-[Download the CSV for all 246 scored episodes](../results/robodojo-harness-vla.csv). Each row identifies an episode by `task, seed, layout`. The environment reports `success` as 0 or 1, and `steps` records the number of steps executed. Model-call and token counts come from the episode records. Total input tokens include cached input. Run the following command from the repository root using Python’s standard library.
+[Download the CSV for all 246 scored episodes](results/robodojo-harness-vla.csv). Each row identifies an episode by `task, seed, layout`. The environment reports `success` as 0 or 1, and `steps` records the number of steps executed. Model-call and token counts come from the episode records. Total input tokens include cached input. Run the following command from the repository root using Python’s standard library.
 
 ```bash
 python3 - <<'PY'
@@ -44,7 +44,7 @@ from collections import defaultdict
 from statistics import mean
 
 tasks = defaultdict(list)
-with open("docs/results/robodojo-harness-vla.csv") as f:
+with open("docs/evaluation/results/robodojo-harness-vla.csv") as f:
     for row in csv.DictReader(f):
         tasks[row["task"]].append(int(row["success"]))
 

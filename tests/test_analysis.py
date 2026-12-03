@@ -1,5 +1,3 @@
-"""Analysis boundaries, migrated online evidence, and saved-artifact rendering."""
-
 import json
 from pathlib import Path
 from unittest.mock import Mock
@@ -23,16 +21,16 @@ def test_telemetry_separates_missing_measurements_from_measured_discrepancy():
     assert low.label == "low_motion"
     large = telemetry_findings([{"track_err_arm_rad": [0.3, 0], "moved_cm": [0, 0]}])[0]
     assert large.label == "joint_error" and large.details["errors_rad"] == {"left": 0.3}
-    tel = {
+    telemetry = {
         "chunks": [{"chunk": 1, "t": [0, 5], "track_err_arm_rad": [0.3, 0], "moved_cm": [0, 0]}],
         "active_arm": "left",
         "eef_now": {"left": [1, 2, 3, 1, 0, 0, 0], "right": [4, 5, 6, 1, 0, 0, 0]},
     }
     text = "\n".join(
         telemetry_lines(
-            tel,
+            telemetry,
             {"committed_timestep": 5, "max_steps": 20},
-            findings=telemetry_findings(tel["chunks"]),
+            findings=telemetry_findings(telemetry["chunks"]),
         )
     )
     assert large.reason in text

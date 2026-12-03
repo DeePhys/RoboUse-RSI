@@ -1,5 +1,4 @@
-"""HexaShell configuration, frozen tools, command transport and failure boundaries."""
-
+import hashlib
 import json
 import subprocess
 import sys
@@ -10,9 +9,14 @@ from types import SimpleNamespace
 
 import pytest
 
-from robouse_rsi.config.hexashell import HexaShellConfig
-from robouse_rsi.config.shell_profiles import COMMIT, profile, task_prompt, verify_source
-from robouse_rsi.config.task_packs import pack_root
+from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
+from robouse_rsi.config.execution.policies.shell_profiles import (
+    COMMIT,
+    profile,
+    task_prompt,
+    verify_source,
+)
+from robouse_rsi.config.integrations.task_packs import pack_root
 from robouse_rsi.execution.tools.shell_protocol import base_commands, parse_command
 from robouse_rsi.orchestration.registry import builtin_workflows
 
@@ -29,7 +33,7 @@ def hexa():
         )
     for package in ("numpy", "scipy", "cv2", "PIL", "transforms3d"):
         pytest.importorskip(package)
-    from robouse_rsi.config.shell_profiles import activate
+    from robouse_rsi.config.execution.policies.shell_profiles import activate
 
     activate(SOURCE)
     from robouse_rsi.execution.tools.shell_registry import Registry
@@ -136,7 +140,7 @@ def test_prompt_uses_native_instruction_and_released_text(hexa):
 
 def test_source_drift_is_rejected_before_import(hexa, monkeypatch):
     # Owned algorithms may be extended; profile paths are validated without changing sys.path.
-    from robouse_rsi.config.shell_profiles import activate
+    from robouse_rsi.config.execution.policies.shell_profiles import activate
 
     before = list(sys.path)
     assert activate(SOURCE)["implementation"] == "robouse_rsi"
@@ -201,10 +205,16 @@ def env(monkeypatch):
 class ScriptedSession:
     """Run the real robo transport client without a model or simulator."""
 
-    script = "import subprocess; subprocess.run(['bin/robo','wait','.04'],check=True); subprocess.run(['bin/robo','done'],check=True)"
+    script = """
+import subprocess
+
+subprocess.run(["bin/robo", "wait", ".04"], check=True)
+subprocess.run(["bin/robo", "done"], check=True)
+"""
 
     def __init__(self, config, workspace, output):
-        self.workspace, self.process = workspace, None
+        self.workspace = workspace
+        self.process = None
 
     def start(self, prompt):
         self.process = subprocess.Popen(
@@ -358,8 +368,6 @@ def test_session_sandbox_and_config_serialization(tmp_path):
 
 @pytest.mark.parametrize("write_report", [True, False])
 def test_native_evaluator_owns_setup_and_report(env, tmp_path, monkeypatch, write_report):
-    import hashlib
-
     import robouse_rsi.execution.code.shell.controller as runtime
 
     monkeypatch.setattr(runtime, "CodexShellSession", ScriptedSession)

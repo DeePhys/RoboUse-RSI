@@ -1,5 +1,3 @@
-"""Behavior across generic components, workflow policy and runtime enforcement."""
-
 import json
 from dataclasses import replace
 from threading import Event
@@ -9,7 +7,7 @@ import numpy as np
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.joint_motion import JointMotionSettings
+from robouse_rsi.config.robotics.joint_motion import JointMotionSettings
 from robouse_rsi.core.decisions import (
     Capability,
     Decision,
@@ -37,7 +35,9 @@ def request(effect="motion"):
 
 class Evidence:
     def __init__(self, verdicts):
-        self.verdicts, self.requests, self.options = iter(verdicts), [], []
+        self.verdicts = iter(verdicts)
+        self.requests = []
+        self.options = []
 
     def call(self, payload, **options):
         self.requests.append(payload)
@@ -166,7 +166,7 @@ def test_workflow_preparation_sees_current_plan():
 
 
 def test_generic_verification_configuration_without_reference_prompts(tmp_path):
-    from robouse_rsi.config.agent import validate_config
+    from robouse_rsi.config.orchestration.agent import validate_config
     from robouse_rsi.orchestration.assembly.agent import assemble
     from robouse_rsi.runtime.services import ServiceRuntime, builtin_registry
 
@@ -242,7 +242,7 @@ def test_skill_metadata_cannot_silently_drop_requirements(tmp_path, metadata):
 
 
 def test_external_tool_packs_reject_conflicting_instance_timing(tmp_path):
-    from robouse_rsi.config.hexashell import HexaShellConfig
+    from robouse_rsi.config.execution.policies.hexashell import HexaShellConfig
 
     with pytest.raises(ValueError, match="fixed default motion"):
         HexaShellConfig(source_root=tmp_path, motion={"joint_speed": 1.0})

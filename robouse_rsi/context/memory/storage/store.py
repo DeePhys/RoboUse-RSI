@@ -32,8 +32,6 @@
 #   * the suite tier is gone; `task_only/` holds JSON best-config records with
 #     their own schema instead of opaque audit/recipe pairs.
 
-"""The three memory-bank tools: validate, rebuild_index, merge_inbox."""
-
 from __future__ import annotations
 
 import fcntl
@@ -42,7 +40,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from robouse_rsi.config.memory import bank_root
+from robouse_rsi.config.context.memory import bank_root
 from robouse_rsi.context.memory.definition import schema
 from robouse_rsi.context.memory.definition.schema import SchemaError
 

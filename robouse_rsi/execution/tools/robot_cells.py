@@ -3,7 +3,7 @@
 # See LICENSE and THIRD_PARTY_NOTICES.md#hexashell.
 """The ``robot`` object a cell sees.  Every call travels to the host process, which owns the arms,
 the cameras and the perception models; results come back as the plain types of
-:mod:`robouse_rsi.core.robot_results`.
+:mod:`robouse_rsi.robotics.results`.
 
 Units: metres, degrees.  World frame: x to the robot's right, y away from the robot, z up; the
 table top is at z = 0.765.  Pixels are (x, y) = (column, row) from the top-left corner.

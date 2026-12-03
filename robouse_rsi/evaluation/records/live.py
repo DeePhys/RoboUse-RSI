@@ -1,8 +1,7 @@
-"""Bounded, incremental readers for a running experiment; no execution dependencies."""
-
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -10,6 +9,7 @@ from pathlib import Path
 
 from robouse_rsi.core.recording import CATEGORIES, SCHEMA_VERSION
 from robouse_rsi.core.recording.format import is_interaction_layout
+from robouse_rsi.evaluation.records.dataset_paths import dataset_directory
 
 MAX_LINE = 8 * 1024 * 1024
 MAX_JSON = 4 * 1024 * 1024
@@ -119,7 +119,11 @@ class LiveExperiments:
                     raise ValueError()
             except (ValueError, TypeError) as exc:
                 raise ValueError("Invalid stream cursor") from exc
-        rows, offsets, counts, errors, resets = [], {}, dict.fromkeys(sorted(CATEGORIES), 0), [], []
+        rows = []
+        offsets = {}
+        counts = dict.fromkeys(sorted(CATEGORIES), 0)
+        errors = []
+        resets = []
         more = False
         bytes_read = 0
         for identifier in selected:
@@ -224,8 +228,6 @@ class LiveExperiments:
 
     def _dataset_media(self, root, manifest):
         """Expose only videos from declared robot segments in this run's dataset."""
-        from robouse_rsi.evaluation.records.dataset_paths import dataset_directory
-
         dataset = dataset_directory(root)
         for episode_id, episode in manifest.get("datasets", {}).items():
             for segment in episode.get("robot", []):
@@ -320,7 +322,6 @@ class LiveExperiments:
 
 def llm_window(store, key, episode=None, cursor=None):
     """Read a bounded recent LLM window; do not mistake partial lines for events."""
-    import hashlib
 
     root, manifest = store.run(key)
     identifiers = manifest.get("episodes", [])
@@ -354,7 +355,10 @@ def llm_window(store, key, episode=None, cursor=None):
     ).hexdigest()
     if cursor == token:
         return {"cursor": token, "unchanged": True}
-    rows, errors, budget, truncated = [], [], MAX_BATCH_BYTES, False
+    rows = []
+    errors = []
+    budget = MAX_BATCH_BYTES
+    truncated = False
     for _, identifier, path, size in sorted(files, reverse=True):
         if not budget or len(rows) >= MAX_BATCH_EVENTS:
             truncated = True

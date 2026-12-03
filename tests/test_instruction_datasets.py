@@ -1,5 +1,3 @@
-"""Observed model instructions label only causally verified, executed controls."""
-
 import copy
 import json
 import shutil
@@ -24,7 +22,7 @@ def make_run(
     response_wrapper=None,
 ):
     run = ExperimentRecorder(path, config={"recording": {"primary": "interactions"}})
-    ep = run.episode()
+    episode = run.episode()
     pixels = np.full((8, 8, 3), 90, dtype=np.uint8)
     image = path / "input.png"
     Image.fromarray(pixels).save(image)
@@ -60,7 +58,7 @@ def make_run(
             return json.loads(answer)
 
         def delegate():
-            ep.call("policy", "predict_actions", lambda: [[0.1], [0.2]], args)
+            episode.call("policy", "predict_actions", lambda: [[0.1], [0.2]], args)
             for step in range(decision * 2, decision * 2 + 2):
 
                 def execute():
@@ -70,7 +68,7 @@ def make_run(
                         "robot_state": {"q": [step]},
                         "images": {"front": pixels},
                     }
-                    ep.event(
+                    episode.event(
                         "benchmark",
                         "robot.transition",
                         data={
@@ -87,11 +85,11 @@ def make_run(
                     )
                     return {"executed": 1, "status": "completed"}
 
-                ep.call("benchmark", "execute", execute, {"source": "pi05"})
+                episode.call("benchmark", "execute", execute, {"source": "pi05"})
             return {"executed_steps": 2, "data": {"stop_reason": "step_budget"}}
 
-        with ep.scope(f"decision-{decision}"):
-            ep.call(
+        with episode.scope(f"decision-{decision}"):
+            episode.call(
                 "llm",
                 "generate",
                 model,
@@ -99,8 +97,8 @@ def make_run(
                 role="planner",
                 metadata={"model": None if response_wrapper else "teacher-test"},
             )
-            ep.call("runtime", "policy.run", delegate, args)
-    ep.finish("completed", verdict={"success": False})
+            episode.call("runtime", "policy.run", delegate, args)
+    episode.finish("completed", verdict={"success": False})
     run.finish("completed")
     run.close()
     return run
@@ -163,9 +161,9 @@ def test_three_products_are_independent_and_instruction_boundaries_survive_reloc
     collection.rename(moved)
     for index, segment in enumerate(data["robot_instruction"]):
         root = moved / relative_source / segment["path"]
-        ds = LeRobotDataset("test/instruction", root=root, video_backend="pyav")
-        assert ds[0]["task"] == segment["instruction"]
-        assert ds[0]["observation.images.front"].shape == (3, 8, 8)
+        dataset = LeRobotDataset("test/instruction", root=root, video_backend="pyav")
+        assert dataset[0]["task"] == segment["instruction"]
+        assert dataset[0]["observation.images.front"].shape == (3, 8, 8)
         assert segment["control_start"] == index * 2
         assert segment["control_end_exclusive"] == index * 2 + 2
         table = pq.read_table(root / "data/chunk-000/file-000.parquet").to_pylist()

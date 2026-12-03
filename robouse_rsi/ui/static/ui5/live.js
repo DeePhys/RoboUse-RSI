@@ -1,4 +1,3 @@
-// Adapt the recording APIs to the trajectory viewer. Only the selected episode is paged.
 import {
   RunStore,
   benchmarkName,
@@ -38,7 +37,12 @@ function cameraFrame(observation, key, sequence) {
     label: img.label || img.reference?.feature || "Camera",
     src: imageURL(img, key)
   }));
-  const order = label => /left/i.test(label) ? 0 : /head|overview|front/i.test(label) ? 1 : /right/i.test(label) ? 2 : 3;
+  const order = label => {
+    if (/left/i.test(label)) return 0;
+    if (/head|overview|front/i.test(label)) return 1;
+    if (/right/i.test(label)) return 2;
+    return 3;
+  };
   cameras.sort((a, b) => order(a.label) - order(b.label));
   return {
     step: observation.step,
@@ -114,6 +118,31 @@ function recordedEvents(store) {
   };
 }
 
+function episodeChoices({
+  key,
+  manifest,
+  result
+}) {
+  const ids = manifest.episodes?.length ? manifest.episodes : [""];
+  const shortName = taskTitle(manifest);
+  return ids.map(episode => ({
+    id: JSON.stringify([key, episode]),
+    key,
+    episode,
+    title: manifest.name,
+    shortName,
+    benchmark: benchmarkName(manifest) || "—",
+    method: methodLabel(manifest),
+    _shortName: shortName,
+    _taskName: shortName,
+    _zhTask: manifest.name,
+    task: manifest.name,
+    outcome: ids.length === 1 ? verdict(result) : verdict(null),
+    _displaySteps: "—",
+    subtitle: [manifest.run_label, episode].filter(Boolean).join(" · ")
+  }));
+}
+
 export function connectViewer(ui) {
   const store = new RunStore();
   let selected = null,
@@ -134,29 +163,7 @@ export function connectViewer(ui) {
     void store.select(choice.key, choice.episode);
   }
   store.addEventListener("runs", () => {
-    choices = store.runs.flatMap(({
-      key,
-      manifest,
-      result
-    }) => {
-      const ids = manifest.episodes?.length ? manifest.episodes : [""];
-      return ids.map(episode => ({
-        id: JSON.stringify([key, episode]),
-        key,
-        episode,
-        title: manifest.name,
-        shortName: taskTitle(manifest),
-        benchmark: benchmarkName(manifest) || "—",
-        method: methodLabel(manifest),
-        _shortName: taskTitle(manifest),
-        _taskName: taskTitle(manifest),
-        _zhTask: manifest.name,
-        task: manifest.name,
-        outcome: ids.length === 1 ? verdict(result) : verdict(null),
-        _displaySteps: "—",
-        subtitle: [manifest.run_label, episode].filter(Boolean).join(" · ")
-      }));
-    });
+    choices = store.runs.flatMap(episodeChoices);
     const saved = choices.find(r => r.id === selected?.id);
     if (saved && selected) Object.assign(saved, {
       outcome: selected.outcome,

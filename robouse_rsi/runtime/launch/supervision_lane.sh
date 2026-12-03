@@ -1,17 +1,4 @@
 #!/bin/bash
-# Full-episode VLM supervision experiment v7: paired comparison of "policy alone" vs "policy + a judge call every N chunks"
-# Usage: judge_driver_v7.sh <lane>; env vars TARGET / WINDOW / INTERVENE_BUDGET / PLAN_ROUNDS
-#
-# The only difference from v6 is **how interventions are delivered**; judging, control and bookkeeping are unchanged:
-#   v6: the model typed rex primitives one at a time via Bash; a median intervention took 15 tool turns and 272 s,
-#       while the server executed those actions in under 10 s -- 96% of the time went to re-thinking between primitives.
-#   v7: judging and planning are one call; the model returns a JSON plan of <=8 primitives, and the server's
-#       execute_plan runs it in order, stopping at a **checkpoint** (after a lift) or an **anomaly** (empty grasp, servo missed,
-#       target clipped, contact force over threshold, budget exhausted) and handing back the step log and freshly rendered frames.
-#       The model then continues with the next plan segment or finishes. No Bash at any point.
-# Expected turns: 15 -> 3~4. In the v1 transcripts the model only really used two kinds of feedback: "after the lift, confirm the object
-# moved with the hand" and "a step clearly failed, so change course"; the former is the checkpoint, the latter the abort conditions,
-# and both are kept.
 case "${1:-}" in
   -h|--help) echo 'Usage: judge_driver_v7.sh LANE (configure ROBOUSE_RSI_RUN_DIRECTORY, ROBOUSE_RSI_QUEUE_DIRECTORY, FAMILY_OVERRIDE and NGPU through the environment)'; exit 0 ;;
 esac
@@ -107,8 +94,7 @@ fi
 # LEARN=1 after each trajectory the judge writes that episode's lesson as a draft into inbox/<cell_tag>/;
 #         a human runs memory_cli merge-inbox to decide whether it goes in -- the bank is never rewritten automatically.
 LEARN=${LEARN:-0}
-# Object instance split: A = instances seen in training, B = held out for generalization. harness has always defaulted to B,
-# while both policies' published baselines were measured on A -- without aligning, our numbers cannot be compared to theirs.
+# Object instance split: A uses training instances; B uses held-out instances.
 SPLIT=${SPLIT:-B}
 INTERVENE_BUDGET=${INTERVENE_BUDGET:-8}; MAX_INTERVENTIONS=${MAX_INTERVENTIONS:-8}
 # Max plan segments per intervention (each segment = one execute_plan + one model call).
@@ -120,25 +106,16 @@ if [ "$FAMILY" = robotwin ] || [ "$FAMILY" = robodojo ]; then
 else
   PLAN_ROUNDS=${PLAN_ROUNDS:-5}; LATE_IV_FRAC=${LATE_IV_FRAC:-45}; export QWEN_POINT_TILES=${QWEN_POINT_TILES:-1}
 fi
-# Whether rewinding is allowed. With ALLOW_RESET=0 reset_window is never called and retry does not appear among the model's
-# options -- it must finish within one intervention or give up. This measures what "starting over" is really worth:
-# in episodes with reset, 6 of 11 plan segments came after a reset, and a single episode took 40 min wall clock.
+# Disabling reset also removes retry from the repair options.
 ALLOW_RESET=${ALLOW_RESET:-1}
 # Rewinds allowed per episode, passed to env_service (0 is equivalent to ALLOW_RESET=0).
 MAX_RESETS=${MAX_RESETS:-5}
 [ "$ALLOW_RESET" = 1 ] || MAX_RESETS=0
 [ "$MAX_RESETS" = 0 ] && ALLOW_RESET=0
-# Local screener (four Qwen replicas on a local GPU host): every window goes through it first; if it passes, the judge is not called.
-# **Off by default**: with SCREEN=0 this whole block is skipped and behavior is identical to v7 without a screener
-# (SKIPPED empty -> no gap notice; OPUS_CALLED set to 1 at window 1 -> the brief is still inlined in window 1;
-#  results gain a screened_windows field that is always 0). The comparison experiment relies on this switch:
-# both arms run the same file and the same prompt, differing only in whether the screener runs first.
+# When screening is enabled, only flagged windows reach the judge.
 SCREEN=${SCREEN:-0}; SCREENER_HOST=${SCREENER_HOST:-127.0.0.1}
-# Round three switched to opus 5: round-two interventions could not tell "which moment needs fixing", and judging was too conservative.
 JUDGE_DEADLINE=${JUDGE_DEADLINE:-600}; ACT_DEADLINE=${ACT_DEADLINE:-1500}   # per-call deadlines (s); RoboTwin thinking runs raise JUDGE_DEADLINE
-# Qwen thinking: the screener and the window verdict never think; the repair turns of an intervention
-# (exec rounds, push, replan, repeat) think when QWEN_REPAIR_THINK=1, up to QWEN_THINK_BUDGET (5000) tokens
-# (agent/qwen_call.py). QWEN_REPAIR_THINK=0 is the paper's setting: no call thinks.
+# QWEN_REPAIR_THINK applies only to repair calls.
 QWEN_REPAIR_THINK=${QWEN_REPAIR_THINK:-1}
 # Judge backend: claude = claude code cli, codex = codex cli.
 # They differ in three ways, all smoothed over in engine_turn:
@@ -183,11 +160,11 @@ REUSE_CONTROL=${REUSE_CONTROL:-}
 
 # Startup self-check. Memory retrieval and quota checks run with 2>/dev/null, so a missing file just silently returns empty --
 # there were once several whole rounds with zero memory injection and nobody noticed. Exit right away if anything is missing.
-NEED_BRIEFS="robouse_rsi/config/prompts/BRIEF_PNP.md robouse_rsi/config/prompts/BRIEF_MECH.md"
-[ "$FAMILY" = robotwin ] && NEED_BRIEFS="$NEED_BRIEFS robouse_rsi/config/prompts/BRIEF_RT.md"
+NEED_BRIEFS="robouse_rsi/orchestration/supervision/prompts/BRIEF_PNP.md robouse_rsi/orchestration/supervision/prompts/BRIEF_MECH.md"
+[ "$FAMILY" = robotwin ] && NEED_BRIEFS="$NEED_BRIEFS robouse_rsi/orchestration/supervision/prompts/BRIEF_RT.md"
 [ "$FAMILY" = robotwin ] && RESTAGE_REACH="goes back there in one planned path, however far"
 for f in robouse_rsi/cli/main.py robouse_rsi/cli/commands/tools.py robouse_rsi/cli/commands/memory.py robouse_rsi/cli/commands/serve.py \
-         robouse_rsi/cli/commands/supervision.py robouse_rsi/config/prompts/JUDGE_BRIEF_V7.md $NEED_BRIEFS robouse_rsi/cli/scripts/service.sh; do
+         robouse_rsi/cli/commands/supervision.py robouse_rsi/orchestration/supervision/prompts/JUDGE_BRIEF_V7.md $NEED_BRIEFS robouse_rsi/runtime/launch/environment.sh; do
   [ -f "$P/$f" ] || { echo "missing file: $P/$f" >&2; exit 4; }
 done
 # RoboTwin keeps its own lesson bank: RoboCasa's kitchen lessons are noise on a dual-arm
@@ -236,7 +213,7 @@ if [ "${ROBOUSE_RSI_SUPERVISION_PREFLIGHT:-0}" = 1 ]; then
   printf '{"ok":true,"family":"%s","async_mode":%s}\n' "$FAMILY" "$ASYNC"
   exit 0
 fi
-OUT=${ROBOUSE_RSI_RUN_DIRECTORY:?launch through robouse-rsi supervise to allocate a run directory}
+OUT=${ROBOUSE_RSI_RUN_DIRECTORY:?launch through python -m robouse_rsi supervise to allocate a run directory}
 RESULTS=$OUT/results.jsonl
 QUEUE=${ROBOUSE_RSI_QUEUE_DIRECTORY:?missing experiment queue directory}/episodes_$FAMILY.txt
 mkdir -p "$OUT/lane$LANE" "$OUT/claims"
@@ -416,9 +393,7 @@ restart_svc(){
     # so it asks the service to exit and the supervisor loop relaunches it 3 s later. First wait for the old process to really be gone, then for
     # the new one to come up; otherwise meta may still be probing the old, exiting process.
     $H quit >/dev/null 2>&1
-    # Wait up to 60 s for the old process to be truly gone. After quit it may take a dozen seconds or more to exit (it finishes writing video);
-    # waiting only 10 s sends episode-begin to the exiting process -> episode creation fails. That is how 32 of 37 cells
-    # in one round were lost (2026-09-21). The same root cause in single-machine mode is handled by the port wait in launch_svc.sh.
+    # Allow the exiting simulator to finish writing video before starting the next episode.
     for i in $(seq 1 30); do $H meta >/dev/null 2>&1 || break; sleep 2; done
     tries=${SVC_WAIT_TRIES:-18}
   elif [ "$ON_POD" = 1 ]; then
@@ -459,24 +434,39 @@ restart_svc(){
 # The step cap must be converted too: the old acc>30 at 8 chunks/call = 240 chunks; keeping 30 would cut the control arm
 # to 60 chunks at WINDOW=2, trading an old bug for a new one. Now counted in total chunks.
 CTRL_MAX_CHUNKS=${CTRL_MAX_CHUNKS:-240}
-run_to_end(){ local acc=0 chunks=0 td=""
-  # For RoboDojo the control arm needs more than success/failure: the official leaderboard score is the mean episode_score, and failed
-  # episodes still earn partial credit on the 35 tasks with staged scoring (run_eval records process_score/100 for them).
-  # truth is written to disk only when --truth-dir is passed. The third argument is passed only for the robodojo family; for the other two
-  # $td is empty and expands to no argument at all, so argv is exactly as before this change.
-  { [ "$FAMILY" = robodojo ] || [ "$FAMILY" = robotwin ]; } && [ -n "${3:-}" ] && td="--truth-dir $3"
+run_to_end() {
+  local window_index=0 executed_chunks=0
+  local frames_dir="$1" tag_prefix="$2" reply success terminal
+  local -a truth_args=()
+  if [[ "$FAMILY" == robodojo || "$FAMILY" == robotwin ]] && [ -n "${3:-}" ]; then
+    truth_args=(--truth-dir "$3")
+  fi
+
   while true; do
-    # advance must have a deadline: once Isaac hits a CUDA crash (cudaErrorIllegalAddress) the RPC never returns;
-    # lane30 of rd380 hung for 48 minutes unnoticed that way. A timeout / no reply ends the episode as a failure,
-    # and restart_svc gives the next episode a clean service.
-    local r; r=$(timeout ${ADV_DEADLINE:-600} $H advance --num-chunks $WINDOW --frames-dir "$1" --tag "$2$acc" $td 2>&1 | tail -1)
-    [ -z "$r" ] && { log "  control advance timed out / no reply (${ADV_DEADLINE:-600}s), ending as failure"; echo False; return; }
-    local done_=$(echo "$r" | jget done); local ok=$(echo "$r" | jget task_success)
-    acc=$((acc+1)); chunks=$((chunks+WINDOW))
-    [ "$ok" = "True" ] && { echo True; return; }
-    [ "$done_" = "True" ] && { echo False; return; }
-    [ $chunks -ge $CTRL_MAX_CHUNKS ] && { echo False; return; }
-  done; }
+    # A stalled simulator may never answer. End this episode so the next can restart it.
+    reply=$(timeout "${ADV_DEADLINE:-600}" $H advance --num-chunks "$WINDOW" \
+      --frames-dir "$frames_dir" --tag "$tag_prefix$window_index" "${truth_args[@]}" 2>&1 | tail -1)
+    if [ -z "$reply" ]; then
+      log "  control advance timed out / no reply (${ADV_DEADLINE:-600}s), ending as failure"
+      echo False
+      return
+    fi
+
+    terminal=$(echo "$reply" | jget done)
+    success=$(echo "$reply" | jget task_success)
+    window_index=$((window_index + 1))
+    executed_chunks=$((executed_chunks + WINDOW))
+
+    if [ "$success" = True ]; then
+      echo True
+      return
+    fi
+    if [ "$terminal" = True ] || [ "$executed_chunks" -ge "$CTRL_MAX_CHUNKS" ]; then
+      echo False
+      return
+    fi
+  done
+}
 
 # Quota-limit detection: both CLIs' wording goes here; better to wait an extra round than to waste a trajectory.
 # Rate-limit detection only looks at structured fields and never greps the model's text for keywords: during the t1 rerun "429"
@@ -1003,16 +993,8 @@ SPEC
 # sensor, normalised gripper opening -- and gets its own bimanual addendum below.
 if [ "$FAMILY" = robodojo ] || [ "$FAMILY" = robotwin ]; then
   PLAN_SPEC="$PLAN_SPEC_BASE"
-  # First strip three things from PLAN_SPEC that do not exist on RoboDojo, then append the addendum. Keeping them is worse than removing them:
-  # the judge writes plans exactly as the prompt says, and they fail every time. That is how the first real intervention was lost --
-  # Qwen followed the spec to the letter with {"target": {"pixel": ...}}, two plan segments in a row errored, and the episode was judged giveup.
-  #   1. Pixel targeting: needs a depth map. RoboDojo's arx_x5.yml sets depth / approximate_depth /
-  #      intrinsic_matrix all to false, and the depth annotator in camera_config.yml is commented out.
-  #      Enabling it changes the benchmark environment, and the control arm's score could no longer be compared to the official
-  #      leaderboard -- both arms must share the environment, so it stays off. The judge aims with relative offsets instead, which also proved steadier on RoboCasa.
-  #   2. retreat's pre_grasp anchor: relies on "the approach point before the last empty closure", a state machine RoboCasa
-  #      wrote around finger separation in millimetres; this robot has no finger separation.
-  #   3. Wrist contact-force abort: this robot has no force sensor.
+  # Omit pixel targets, pre-grasp retreat and force aborts on bimanual robots:
+  # their observations lack depth, a pre-grasp anchor and wrist force.
   PLAN_SPEC=$(printf '%s' "$PLAN_SPEC" | awk '
     BEGIN { RS = ""; ORS = "\n\n" }
     /A pixel target is unprojected/ { next }
@@ -1305,6 +1287,59 @@ v=d.get(sys.argv[2])
 print('' if v is None else (json.dumps(v,ensure_ascii=False) if isinstance(v,(list,dict)) else v))
 " "$1" "$2" 2>/dev/null; }
 
+reset_treatment_state() {
+  SID=""
+  W=0
+  NINT=0
+  JUDGED=0
+  EVENTS="[]"
+  TS=False
+  GAVEUP=0
+  BADADV=0
+  GIVEUP_PUSHED=0
+  EVER_CLOSED=0
+  NREFUND=0
+  FIRSTMISS_W=""
+  NEARLY=0
+  PREV_NGW=0
+  MISS_W=-99
+  NGW=0
+  CODEX_ALT=0
+  ALT_REBRIEF=0
+
+  IV_LAST_W=""
+  IV_MEMO=""
+  IV_EXPECT=""
+  VERIFY_PENDING=0
+  NVERIFY=0
+
+  # Remember screened windows so the judge knows which evidence it has not seen.
+  SCREENED=0
+  SKIPPED=""
+  SKIPINFO=""
+  SFLAGS=""
+  OPUS_CALLED=0
+  PREV_IV_SHAPE=""
+  PREV_IV_NGRASP=""
+  REPEAT_PUSHED=0
+
+  NCOMPACT=0
+  COMPACT_NEXT=0
+  COMPACTED_W=0
+  COMPACT_PENDING=0
+
+  RUNNER_ON=0
+  RUNNER_PID=""
+  ASKIP=""
+  ASYNC_JUMPW=""
+  NASKIP=0
+  NARAN=0
+  ABATCH=""
+  NBATCH=0
+  ASTALE=0
+  NASTALE=0
+}
+
 
 while true; do
   GOT=$(wc -l < $RESULTS | xargs); [ "$GOT" -ge $TARGET ] && { log "reached $TARGET results, done"; break; }
@@ -1340,9 +1375,7 @@ while true; do
   # episode cap, so up to that cap the judge behaves exactly as in a scaled run.
   MAXSTEPS_GATE=$(echo "$BEG" | jget scaled_max_steps); case "$MAXSTEPS_GATE" in ""|None) MAXSTEPS_GATE=$MAXSTEPS;; esac
   if [ -n "$REUSE_CONTROL" ] && [ -f "$REUSE_CONTROL" ]; then
-    # The baseline lookup cannot go by cell name alone: the control arm is only reproducible for "the same policy family + the same window granularity".
-    # m2astra tripped on granularity (control --num-chunks 8 vs treatment WINDOW=2: different request_id sequences
-    # mean different trajectories). If the family or granularity does not match, treat it as not found, run it live, and say so in the log.
+    # Reuse a control only when the family and window match: chunking changes the policy request sequence.
     CTRL=$(python3 - "$REUSE_CONTROL" "$CELL" "$FAMILY" "$WINDOW" << 'PY'
 import json, sys
 want, fam, win = sys.argv[2], sys.argv[3], int(sys.argv[4])
@@ -1381,10 +1414,6 @@ PY
     log "  control (policy alone): $CTRL (${CTRL_S}s)"
   fi
 
-  # Control only: builds a baseline bank for harness experiments. With matched granularity the control arm is fully reproducible
-  # (55 int=0 cells measured identical across arms), so one baseline run is enough;
-  # later experiments look it up by (family, checkpoint, WINDOW, task, seed, episode).
-  # This path calls no CLI and no screener and builds no treatment arm; an episode is just the policy-alone run.
   if [ "${CTRL_ONLY:-0}" = 1 ]; then
     python3 - "$CELL" "$TASK" "$SEED" "$EP" "$CTRL" "$LANE" "$FAMILY" "$WINDOW" "${CTRL_S:--1}" "$INSTR" << 'PY' >> $RESULTS
 import json,sys
@@ -1409,12 +1438,7 @@ PY
   BEG2=$($H episode-begin --task "$TASK" --seed "$SEED" --episode-index "$EP" --obj-instance-split "$SPLIT" 2>&1 | tail -1)
   [ "$(echo "$BEG2" | jget ok)" != "True" ] && { log "  treatment-arm episode-begin failed, skipping: $(echo "$BEG2" | cut -c1-200)"; continue; }
   TREAT_T0=$(date +%s)
-  SID=""; W=0; NINT=0; JUDGED=0; EVENTS="[]"; TS=False; GAVEUP=0; BADADV=0; GIVEUP_PUSHED=0; EVER_CLOSED=0; NREFUND=0; FIRSTMISS_W=""; NEARLY=0; PREV_NGW=0; MISS_W=-99; NGW=0; CODEX_ALT=0; ALT_REBRIEF=0
-  IV_LAST_W=""; IV_MEMO=""; IV_EXPECT=""; VERIFY_PENDING=0; NVERIFY=0
-  # Screener bookkeeping: how many windows were passed, which ones (the judge must be told about the gap), and flag history.
-  SCREENED=0; SKIPPED=""; SKIPINFO=""; SFLAGS=""; OPUS_CALLED=0; PREV_IV_SHAPE=""; PREV_IV_NGRASP=""; REPEAT_PUSHED=0
-  NCOMPACT=0; COMPACT_NEXT=0; COMPACTED_W=0; COMPACT_PENDING=0
-  RUNNER_ON=0; RUNNER_PID=""; ASKIP=""; ASYNC_JUMPW=""; NASKIP=0; NARAN=0; ABATCH=""; NBATCH=0; ASTALE=0; NASTALE=0
+  reset_treatment_state
   if [ "$ASYNC" != 0 ]; then rm -rf "$CD/async"; : > "$CD/async_timing.jsonl"; fi
   while true; do
     W=$((W+1))
@@ -1552,13 +1576,8 @@ print(1 if any(float(c.get('cmd_gripper') if c.get('cmd_gripper') is not None el
     OKW=$(echo "$ADV" | jget task_success); CT=$(echo "$ADV" | jget committed_timestep)
     [ "$OKW" = "True" ] && { TS=True; log "  window $W policy completed the task on its own"; break; }
     if [ "$DONE" = "True" ]; then log "  window $W reached the step limit, ending"; break; fi
-    # --- PnP hard gate: do not judge until the policy has attempted a grasp ---
-    # Five rounds of data: 4 of 5 broken PnP episodes and all 5 wasted interventions happened before the policy had attempted a grasp;
-    # 11 of 12 rescues came after the first missed grasp. "Has grasped" = an empty closure was recorded, or the gripper once closed below 40 mm
-    # (a successful grasp produces no empty-closure event and is recognised by aperture; otherwise the carrying phase would be gated forever).
+    # Use gripper closure as well as missed grasps to detect the first pick attempt.
     if [ "$CLOSECMD" = 1 ] || [ "${GWMM:-99}" -lt 30 ]; then EVER_CLOSED=1; fi
-    # Second PnP gate: after the first missed grasp, let the policy try again on its own. In control runs the policy usually re-grasps
-    # by itself after a miss; both episodes broken in the first 53 of qwen1200 were interventions at the first miss, then the same recipe three times.
     # Rule: only one miss recorded and less than 2 windows since the first miss -> do not judge; a second miss,
     # or two windows after the miss (whatever was going to happen has happened), calls the judge.
     NGN=$(python3 -c "
@@ -1694,12 +1713,12 @@ print(json.dumps(l))")
         echo
         # Pick one rewind section by mode: ALLOW_RESET=1 (learning round, sim can rewind) keeps the REWIND block,
         # otherwise the NO-REWIND block. Both used to go into the prompt; the model believed "no rewind" and did not retry once in three rounds.
-        awk -v f="$P/robouse_rsi/config/prompts/$BRIEF_TASK" -v rw="$ALLOW_RESET" \
+        awk -v f="$P/robouse_rsi/orchestration/supervision/prompts/$BRIEF_TASK" -v rw="$ALLOW_RESET" \
             '/<!--TASK-SECTION-->/{while((getline l < f)>0) print l; next}
              /<!--NO-REWIND-->/{skip=(rw==1); next} /<!--\/NO-REWIND-->/{skip=0; next}
              /<!--REWIND-->/{skip=(rw!=1); next} /<!--\/REWIND-->/{skip=0; next}
              !skip {print}' \
-            "$P/robouse_rsi/config/prompts/JUDGE_BRIEF_V7.md"
+            "$P/robouse_rsi/orchestration/supervision/prompts/JUDGE_BRIEF_V7.md"
         [ "${RELAX:-0}" = 1 ] && cat << 'RELAXEOF'
 
 OVERRIDE FOR THIS RUN (it replaces the matching lines above wherever they differ):
@@ -1843,8 +1862,6 @@ l.append({'window':$W,'committed':int('${CT:-0}'),'judge':'monitor','would':'$V'
 print(json.dumps(l))")
       V=ok
     fi
-    # Per human review: once the judge says giveup, no more interventions this episode; the policy runs to the end.
-    # In round three one episode judged intervene ten times but acted once; the other nine were blocked by the cap and idled, wasting money.
     if [ "$V" = "intervene" ] && [ "${VERIFY_PENDING:-0}" = 1 ]; then
       log "  window $W verification window: intervened in the previous window, observe only (judge wanted to intervene, blocked)"
       NVERIFY=$((NVERIFY+1)); V=ok
@@ -1876,9 +1893,7 @@ print(int(100 * ct / mx) if mx > 0 else 100)" 2>/dev/null)
         NEARLY=$((NEARLY+1)); V=ok
       fi
     fi
-    # first interventions that started after window 20 (~40% of the budget) went
-    # 0/8 while control recovered 3/8 on its own -- too few steps left to finish a repair, and they take away the policy own
-    # late retries. A FIRST intervention past LATE_IV_FRAC of the step budget is not started; follow-ups are unaffected.
+    # The late cutoff applies only to the first intervention.
     if [ "$V" = "intervene" ] && [ "$NINT" = 0 ] && [ "${LATE_IV_FRAC:-0}" -gt 0 ] 2>/dev/null; then
       _lfrac=$(python3 -c "
 ct, mx = float('${CT:-0}' or 0), float('${MAXSTEPS_GATE:-${MAXSTEPS:-0}}' or 0)
@@ -2057,8 +2072,6 @@ print(1 if s.get('policy_steps_left') == 0 else 0)" "$EX" 2>/dev/null)" = 1 ]; t
           log "  window $W a${ATT}r$R the episode's step budget is used up (the judge's own steps included), intervention over"
           RES=step_budget_exhausted; break
         fi
-        # How many empty grasps so far in this intervention. Consecutive empty grasps = the hand has drifted from where the grasp was first missed,
-        # and more small corrections in place just keep closing on nothing -- 4 of 11 interventions ran out this way.
         [ "$SR" = closed_empty ] && NEMPTY=$((NEMPTY+1))
         NEXTHINT=""
         case "$SR" in
@@ -2253,8 +2266,6 @@ PEOF
         RJ=$(extract_json "$EJ")
         RES=$(jfield "$RJ" result); RES=${RES:-fixed}
         PLAN=$(jfield "$RJ" plan)
-        # Push back once on a giveup in the first segment. Measured: 8 of 11 interventions ended in giveup, most with the hand still next to
-        # the object and the object still in place -- not a lost cause, just no further attempt.
         if [ "$RES" = giveup ] && [ "$R" -le 1 ] && [ "$GIVEUP_PUSHED" != 1 ]; then
           GIVEUP_PUSHED=1
           log "  window $W giveup on the first segment, pushing back once: return to the re-stage point and retry"
@@ -2528,59 +2539,10 @@ PY
   fi
   TREAT_S=$(( $(date +%s) - TREAT_T0 ))
   log "  treatment (with judge): $TS | screener passed ${SCREENED:-0} windows, $JUDGED judge calls, $NINT interventions, $NCOMPACT compactions (control ${CTRL_S:--1}s / treatment ${TREAT_S}s)"
-  # Note: the heredoc is quoted (<< 'PY'), so the shell does no expansion; every value must come in via argv.
-  # $FAMILY / ${LOOKAHEAD} used to be embedded directly in the Python, ended up as literal strings, int() threw,
-  # and the result line for a whole episode was never written.
-  python3 - "$CELL" "$TASK" "$SEED" "$EP" "$CTRL" "$TS" "$JUDGED" "$NINT" "$EVENTS" "$WINDOW" "$LANE" "$FAMILY" "${LOOKAHEAD:-0}" "${NCOMPACT:-0}" "${SCREENED:-0}" "${CTRL_S:--1}" "${TREAT_S:--1}" "$CD" "${ASTALE:-0}" "${NASTALE:-0}" << 'PY' >> $RESULTS
-import json,sys,glob,os
-c,t,s,e,ctrl,ts,nj,ni,ev,win,lane,fam,la,nc,nscr,cs,tsec,cd=sys.argv[1:19]
-# Split the treatment arm's wall clock into: CLI calls (judge + intervention), screener, and the rest (sim + disk writes).
-# Each turn's duration_ms is timed by claude_turn itself; the screener's dt is recorded by screen_window.py.
-def _sum(pat, key, scale):
-    tot = 0.0
-    for f in glob.glob(os.path.join(cd, pat)):
-        # Codex audit metadata repeats the response timing; count each call once.
-        if f.endswith(".call.json"): continue
-        try:
-            v = (json.load(open(f)) or {}).get(key)
-            if v: tot += float(v) / scale
-        except Exception: pass
-    return round(tot, 1)
-model_s = _sum("judge_w*.json", "duration_ms", 1000.0) + _sum("act_w*.json", "duration_ms", 1000.0) \
-        + _sum("act*/*/exec_*.json", "duration_ms", 1000.0)
-screen_s = _sum("screen_w*.json", "dt", 1.0)
-# ASYNC_SCREEN: split the wall clock. adv_s = policy+sim time spent by the background runner,
-# wait_s = time the loop sat waiting for it, so the part of adv_s hidden behind screening/judging is
-# adv_s - wait_s, and the same trajectory run synchronously would have taken treat_s + that.
-asy = {}
-tf = os.path.join(cd, "async_timing.jsonl")
-if os.path.exists(tf):
-    adv = wait = iv = hold = 0.0; nadv = 0; nrule = 0
-    for line in open(tf):
-        try: r = json.loads(line)
-        except Exception: continue
-        d = float(r.get("t1", 0)) - float(r.get("t0", 0))
-        if d < 0 or d > 1e5: continue
-        if r.get("kind") == "adv": adv += d; nadv += 1
-        elif r.get("kind") == "wait": wait += d
-        elif r.get("kind") == "iv": iv += d
-        elif r.get("kind") == "hold": hold += d
-        elif r.get("kind") == "rule_stop": nrule += 1
-    evl = json.loads(ev)
-    asy = {"async": 1, "adv_s": round(adv, 1), "adv_windows": nadv, "wait_s": round(wait, 1), "iv_s": round(iv, 1),
-           "hidden_s": round(adv - wait, 1), "sync_equiv_s": round(int(tsec) + adv - wait, 1),
-           "async_skipped": sum(1 for x in evl if x.get("judge") == "async_skipped"),
-           "async_ran_while_judging": sum(1 for x in evl if x.get("judge") == "async_ran_while_judging"),
-           "async_batched": sum(1 for x in evl if x.get("judge") == "async_batched"),
-           "hold_s": round(hold, 1), "rule_stops": nrule,
-           "stale_steps": int(sys.argv[19]) if len(sys.argv) > 19 else None,
-           "stale_ivs": int(sys.argv[20]) if len(sys.argv) > 20 else None}
-print(json.dumps({**asy, "cell":c,"task":t,"seed":int(s),"episode":int(e),
- "supervision_backend":"paired_supervision","control_success":(None if ctrl=="None" else ctrl=="True"),"treatment_success":ts=="True",
- "judge_calls":int(nj),"interventions":int(ni),"events":json.loads(ev),
- "window_chunks":int(win),"lane":int(lane),"policy_family":fam,"lookahead":int(la),
- "compactions":int(nc),"screened_windows":int(nscr),
- "ctrl_s":int(cs),"treat_s":int(tsec),"model_s":model_s,"screen_s":screen_s},ensure_ascii=False))
-PY
+  python3 -m robouse_rsi.cli.entrypoints.supervision_result \
+    "$CELL" "$TASK" "$SEED" "$EP" "$CTRL" "$TS" "$JUDGED" "$NINT" \
+    "$EVENTS" "$WINDOW" "$LANE" "$FAMILY" "${LOOKAHEAD:-0}" "${NCOMPACT:-0}" \
+    "${SCREENED:-0}" "${CTRL_S:--1}" "${TREAT_S:--1}" "$CD" \
+    "${ASTALE:-0}" "${NASTALE:-0}" >> "$RESULTS"
 done
 log "════ judge lane$LANE finished, $(wc -l < $RESULTS | xargs) results total ════"

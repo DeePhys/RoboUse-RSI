@@ -47,7 +47,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, ClassVar
 
-from robouse_rsi.config.robots.robodojo_x5 import TCP_OFFSET
+from robouse_rsi.config.robotics.robodojo_x5 import TCP_OFFSET
 from robouse_rsi.execution.code.primitives.adapters import RobotAdapter
 from robouse_rsi.execution.code.primitives.robot import RobotBase
 
@@ -57,8 +57,6 @@ VLA_CHUNK_ACTIONS = 50
 MOVE_TOL_M = 0.01
 #: ... and the gripper is turned less than this from the asked orientation (degrees).
 MOVE_TOL_DEG = 5.0
-#: The grasp point, between the finger pads, on the pointing axis: metres from the
-#: end-effector link (RoboDojo's ``gripper_bias``).
 #: Native actions one ``home`` can execute before it returns.
 HOME_MAX_ACTIONS = 25
 #: ``home`` stops once every joint is this close to its starting angle (radians).
@@ -748,18 +746,18 @@ class RobodojoRobot(RobotBase):
             "camera": camera,
             "min_score": float(min_score),
         }
-        p = self._readonly("segment", kwargs)
-        if not p.get("found"):
-            return Segment(False, None, 0, None, None, str(p.get("camera", camera)))
-        centroid = p.get("centroid_rc") or ()
-        moments = p.get("mask_moments") or ()
+        payload = self._readonly("segment", kwargs)
+        if not payload.get("found"):
+            return Segment(False, None, 0, None, None, str(payload.get("camera", camera)))
+        centroid = payload.get("centroid_rc") or ()
+        moments = payload.get("mask_moments") or ()
         return Segment(
             found=True,
             centroid=(int(centroid[0]), int(centroid[1])) if len(centroid) == 2 else None,
             area_px=int(moments[0]) if moments else 0,
-            score=float(p["score"]) if p.get("score") is not None else None,
-            box=p.get("box_px"),
-            camera=str(p.get("camera", camera)),
+            score=float(payload["score"]) if payload.get("score") is not None else None,
+            box=payload.get("box_px"),
+            camera=str(payload.get("camera", camera)),
         )
 
     def back_project(self, row: int, col: int, camera: str = "cam_head") -> WorldPoint:
@@ -779,13 +777,13 @@ class RobodojoRobot(RobotBase):
         """
         camera = _camera(camera, self.CAMERAS)
         kwargs: dict[str, Any] = {"row": int(row), "col": int(col), "camera": camera}
-        p = self._readonly("back_project", kwargs)
-        pixel = p.get("pixel") or (int(row), int(col))
+        payload = self._readonly("back_project", kwargs)
+        pixel = payload.get("pixel") or (int(row), int(col))
         return WorldPoint(
             pixel=(int(pixel[0]), int(pixel[1])),
-            xyz=_tuple3(p.get("world_xyz")),
-            depth_m=float(p.get("depth_m", math.nan)),
-            camera=str(p.get("camera", camera)),
+            xyz=_tuple3(payload.get("world_xyz")),
+            depth_m=float(payload.get("depth_m", math.nan)),
+            camera=str(payload.get("camera", camera)),
         )
 
     def locate(
@@ -822,15 +820,15 @@ class RobodojoRobot(RobotBase):
             "camera": camera,
             "min_score": float(min_score),
         }
-        p = self._readonly("locate", kwargs)
-        centroid = p.get("centroid_rc") or ()
+        payload = self._readonly("locate", kwargs)
+        centroid = payload.get("centroid_rc") or ()
 
         def num(key: str) -> float | None:
-            return float(p[key]) if p.get(key) is not None else None
+            return float(payload[key]) if payload.get(key) is not None else None
 
-        center = p.get("center_xyz")
+        center = payload.get("center_xyz")
         return ObjectPose(
-            found=bool(p.get("found")),
+            found=bool(payload.get("found")),
             center_xyz=_tuple3(center) if center is not None else None,
             top_z=num("top_z"),
             height_m=num("height_m"),
@@ -840,9 +838,9 @@ class RobodojoRobot(RobotBase):
             grasp_yaw=num("grasp_yaw"),
             score=num("score"),
             centroid=(int(centroid[0]), int(centroid[1])) if len(centroid) == 2 else None,
-            area_px=int(p.get("area_px") or 0),
-            camera=str(p.get("camera", camera)),
-            note=str(p["geometry_error"]) if p.get("geometry_error") else None,
+            area_px=int(payload.get("area_px") or 0),
+            camera=str(payload.get("camera", camera)),
+            note=str(payload["geometry_error"]) if payload.get("geometry_error") else None,
         )
 
     # -- the VLA ------------------------------------------------------------
@@ -1057,25 +1055,25 @@ class RobodojoRobot(RobotBase):
             return self.state()
         return self._last_state
 
-    def _move(self, arm: str, target: tuple[float, ...], p: dict[str, Any]) -> Move:
-        commanded = p.get("target_xyz")
-        angles = p.get("final_angles") or {}
+    def _move(self, arm: str, target: tuple[float, ...], payload: dict[str, Any]) -> Move:
+        commanded = payload.get("target_xyz")
+        angles = payload.get("final_angles") or {}
         return Move(
-            arm=str(p.get("arm", arm)),
+            arm=str(payload.get("arm", arm)),
             target_xyz=_tuple3(commanded if commanded is not None else target),
-            start_xyz=_tuple3(p.get("start_xyz")),
-            final_xyz=_tuple3(p.get("final_xyz")),
-            dist_to_target_m=float(p.get("dist_to_target_m", math.inf)),
-            orientation_error_deg=float(p.get("orientation_error_deg", math.nan)),
+            start_xyz=_tuple3(payload.get("start_xyz")),
+            final_xyz=_tuple3(payload.get("final_xyz")),
+            dist_to_target_m=float(payload.get("dist_to_target_m", math.inf)),
+            orientation_error_deg=float(payload.get("orientation_error_deg", math.nan)),
             pitch=float(angles.get("pitch", math.nan)),
             yaw=float(angles.get("yaw", math.nan)),
             roll=float(angles.get("roll", math.nan)),
-            reached=bool(p.get("reached")),
-            path=str(p["path"]) if p.get("path") else None,
-            ik_error=str(p["ik_error"]) if p.get("ik_error") else None,
-            note=str(p["note"]) if p.get("note") else None,
-            blocked=bool(p.get("blocked")),
-            steps_used=int(p.get("steps_used", 0)),
+            reached=bool(payload.get("reached")),
+            path=str(payload["path"]) if payload.get("path") else None,
+            ik_error=str(payload["ik_error"]) if payload.get("ik_error") else None,
+            note=str(payload["note"]) if payload.get("note") else None,
+            blocked=bool(payload.get("blocked")),
+            steps_used=int(payload.get("steps_used", 0)),
             truncated=self._latest_state().truncated,
         )
 

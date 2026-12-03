@@ -1,9 +1,8 @@
-"""Versioned, atomic interaction files and content-addressed binary evidence."""
-
 from __future__ import annotations
 
 import base64
 import fcntl
+import io
 import json
 import math
 import os
@@ -12,6 +11,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from collections import Counter
 from contextlib import contextmanager
 from dataclasses import asdict, is_dataclass
 from datetime import datetime, timezone
@@ -45,6 +45,7 @@ def now():
 
 
 def task_result(verdict=None, source=None):
+    """Normalize the environment verdict, leaving success unknown for nonterminal episodes."""
     value = asdict(verdict) if is_dataclass(verdict) else dict(verdict or {})
     success = value.get("success")
     if (
@@ -82,7 +83,7 @@ class ExperimentRecorder:
             if manifest.exists():
                 raise FileExistsError(manifest)
             self.mode = mode
-            from robouse_rsi.config.experiment import experiment_identity
+            from robouse_rsi.config.evaluation.experiment import experiment_identity
             from robouse_rsi.config.paths import datasets_root
 
             identity = experiment_identity(config)
@@ -202,7 +203,6 @@ class ExperimentRecorder:
         if isinstance(value, np.ndarray):
             if not external:
                 return value.tolist()
-            import io
 
             stream = io.BytesIO()
             png = value.dtype == np.uint8 and value.ndim == 3 and value.shape[-1] in (3, 4)
@@ -274,17 +274,16 @@ class ExperimentRecorder:
         return episode
 
     def finish(self, reason, *, metrics=None):
+        """Aggregate episode results. Success stays unknown until one succeeds or all have failed."""
         episodes = []
         for path in sorted((self.root / "episodes").glob("*/result.json")):
             episodes.append(json.loads(path.read_text()))
         successes = [r["task"]["success"] for r in episodes]
-        success = (
-            True
-            if True in successes
-            else False
-            if successes and all(v is False for v in successes)
-            else None
-        )
+        success = None
+        if True in successes:
+            success = True
+        elif successes and all(value is False for value in successes):
+            success = False
         value = {
             "schema_version": SCHEMA_VERSION,
             "run_id": self.manifest["run_id"],
@@ -346,9 +345,10 @@ class ExperimentRecorder:
                 continue
             result_path = self.root / "episodes" / directory.name / "result.json"
             episode = json.loads(result_path.read_text()) if result_path.exists() else result
-            if result["execution"]["status"] in {"completed", "budget_exhausted"} and episode[
-                "execution"
-            ]["status"] in {"completed", "budget_exhausted"}:
+            finished_statuses = {"completed", "budget_exhausted"}
+            run_finished = result["execution"]["status"] in finished_statuses
+            episode_finished = episode["execution"]["status"] in finished_statuses
+            if run_finished and episode_finished:
                 continue
             # Each worker owns a workspace; preserve duplicate log names separately.
             target = self.root / "diagnostics" / directory.name / workspace.name
@@ -363,8 +363,11 @@ class ExperimentRecorder:
 
 
 class EpisodeRecorder:
+    """Record calls, observations, and the environment verdict for one episode of a run."""
+
     def __init__(self, experiment, episode_id):
-        self.experiment, self.episode_id = experiment, episode_id
+        self.experiment = experiment
+        self.episode_id = episode_id
         self.directory = experiment.root / "episodes" / episode_id
 
     @property
@@ -388,7 +391,7 @@ class EpisodeRecorder:
         with self.experiment.locked():
             current_manifest = json.loads((self.experiment.root / "manifest.json").read_text())
             if current_manifest["recording"].get("primary") in {"training-v1", "dual-v1"}:
-                raise ValueError("Training dataset is finalized; start a new experiment")
+                raise ValueError("Dataset is finalized; start a new experiment")
             state_path = self.experiment.root / ".recording-sequence"
             sequence = int(state_path.read_text()) + 1 if state_path.exists() else 1
             atomic_json(state_path, sequence)
@@ -478,40 +481,35 @@ class EpisodeRecorder:
             return result
 
     def metrics(self):
+        """Count calls and failures by category and aggregate the usage reported in episode events."""
         totals = {}
         rows = read_episode_events(
             self.directory, storage=self.experiment.manifest["recording"].get("storage")
         )
+        counts = Counter((row["category"], row["event"]) for row in rows)
         for category in CATEGORIES:
-            records = [row for row in rows if row["category"] == category]
-            totals[f"{category}_calls"] = sum(r["event"] == "call.started" for r in records)
-            totals[f"{category}_failed_calls"] = sum(r["event"] == "call.failed" for r in records)
+            totals[f"{category}_calls"] = counts[category, "call.started"]
+            totals[f"{category}_failed_calls"] = counts[category, "call.failed"]
         totals.update(usage_metrics(rows))
         return totals
 
     def finish(self, reason, *, verdict=None, source=None, metrics=None):
+        """Write the episode result. Explicit metrics take precedence over recorded metrics and steps."""
+        task = task_result(verdict, source)
+        encoded_task = self.experiment.encode(task)
+        episode_metrics = self.metrics()
+        step_source = task["details"] if is_dataclass(verdict) else verdict
+        if step_source is not None and "steps" in step_source:
+            episode_metrics["control_steps"] = step_source.get("steps")
+        episode_metrics.update(metrics or {})
+
         value = {
             "schema_version": SCHEMA_VERSION,
             "run_id": self.experiment.manifest["run_id"],
             "episode_id": self.episode_id,
             "execution": {"status": execution_status(reason), "reason": reason},
-            "task": self.experiment.encode(task_result(verdict, source)),
-            "metrics": self.experiment.encode(
-                {
-                    **self.metrics(),
-                    **(
-                        {
-                            "control_steps": (
-                                asdict(verdict) if is_dataclass(verdict) else verdict
-                            ).get("steps")
-                        }
-                        if verdict is not None
-                        and "steps" in (asdict(verdict) if is_dataclass(verdict) else verdict)
-                        else {}
-                    ),
-                    **(metrics or {}),
-                }
-            ),
+            "task": encoded_task,
+            "metrics": self.experiment.encode(episode_metrics),
             "updated_at": now(),
         }
         with self.experiment.locked():

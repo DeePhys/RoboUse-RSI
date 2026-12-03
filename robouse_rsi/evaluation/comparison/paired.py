@@ -1,5 +1,3 @@
-"""Success rates for saved paired control/treatment trials."""
-
 from pathlib import Path
 
 from robouse_rsi.evaluation.records.records import read_rows

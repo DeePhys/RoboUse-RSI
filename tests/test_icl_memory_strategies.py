@@ -1,5 +1,3 @@
-"""Basic ICL keeps full history; anchor sampling is an explicit independent choice."""
-
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -117,21 +115,14 @@ def test_defaults_and_invalid_sampling_options(tmp_path):
 
 def test_icl_routes_full_and_reproduction_profile_routes_anchored():
     with patch("robouse_rsi.cli.commands.run.icl", return_value=0) as dispatch:
-        assert run("run", ["icl", "align_blocks", "--shots", "0", "--dry-run"]) == 0
-        assert dispatch.call_args.args[0][-2:] == ["--memory-strategy", "full"]
         assert (
             run(
                 "run",
-                ["icl", "align_blocks", "--shots", "0", "--memory-strategy=anchored", "--dry-run"],
-            )
-            == 0
-        )
-        assert "--memory-strategy=anchored" in dispatch.call_args.args[0]
-        assert "full" not in dispatch.call_args.args[0]
-        assert (
-            run(
-                "run",
-                ["--config", str(ROOT / "robouse_rsi/config/profiles/icl_only.json"), "--dry-run"],
+                [
+                    "--config",
+                    str(ROOT / "robouse_rsi/recipes/pipelines/icl_only.json"),
+                    "--dry-run",
+                ],
             )
             == 0
         )
@@ -142,7 +133,7 @@ def test_icl_routes_full_and_reproduction_profile_routes_anchored():
                 "run",
                 [
                     "--config",
-                    str(ROOT / "robouse_rsi/config/profiles/icl_zero_shot.json"),
+                    str(ROOT / "robouse_rsi/recipes/pipelines/icl_zero_shot.json"),
                     "--dry-run",
                 ],
             )

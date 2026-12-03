@@ -1,10 +1,8 @@
-"""Launch recipes must parse with IsaacLab's public underscore-only options."""
-
 import argparse
 
 import pytest
 
-from robouse_rsi.config.launch import LaunchConfig
+from robouse_rsi.config.runtime.launch import LaunchConfig
 from robouse_rsi.runtime.hosts.kit_args import disable_hang_dialog, normalize_native_arguments
 
 

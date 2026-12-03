@@ -1,10 +1,9 @@
-"""Own a configured adapter in a separate Python environment over local RPC."""
-
 import json
 import os
 import socket
 import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -104,8 +103,6 @@ class LocalAdapter(RPCAdapter):
 
 
 def serve_adapter(config):
-    import threading
-
     from robouse_rsi.integrations.registry import builtin_registry
     from robouse_rsi.integrations.transport.http_rpc import HttpRpcServer
 

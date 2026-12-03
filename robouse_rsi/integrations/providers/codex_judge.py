@@ -1,5 +1,3 @@
-"""Persistent, tool-free Codex judge transport for the supervision driver."""
-
 from __future__ import annotations
 
 import hashlib

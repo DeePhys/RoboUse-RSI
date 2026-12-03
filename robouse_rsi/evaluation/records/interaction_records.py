@@ -1,14 +1,13 @@
-"""Storage-layout-aware readers; legacy journals remain read compatible."""
-
 import json
 from pathlib import Path
 
+from robouse_rsi.core.recording import CATEGORIES
 from robouse_rsi.core.recording.format import LAYOUT, unpack_interaction
+from robouse_rsi.evaluation.records.records import read_rows
+from robouse_rsi.evaluation.records.training_records import dialogue_events, robot_events
 
 
 def interaction_paths(directory, category=None):
-    from robouse_rsi.core.recording import CATEGORIES
-
     directory = Path(directory)
     for name in [category] if category else sorted(CATEGORIES):
         yield from sorted((directory / name).glob("*.json"))
@@ -16,9 +15,6 @@ def interaction_paths(directory, category=None):
 
 
 def read_episode_events(directory, *, category=None, storage=None, live=False):
-    from robouse_rsi.core.recording import CATEGORIES
-    from robouse_rsi.evaluation.records.records import read_rows
-
     if storage not in (None, LAYOUT):
         raise ValueError("Unsupported experiment storage layout")
     directory = Path(directory)
@@ -40,12 +36,8 @@ def read_interaction(path):
         raise ValueError("Interaction files cannot be symbolic links")
     document = json.loads(path.read_text(encoding="utf-8"))
     if document.get("format") == "vlm-dialogue-v1":
-        from robouse_rsi.evaluation.records.training_records import dialogue_events
-
         return dialogue_events(document)
     if document.get("format") == "robot-trajectory-v1":
-        from robouse_rsi.evaluation.records.training_records import robot_events
-
         return robot_events(document)
     if document.get("format") == "diagnostics-v1":
         return document["events"]

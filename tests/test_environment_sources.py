@@ -1,5 +1,3 @@
-"""Installation must preserve working copies while reusing the pinned dependency."""
-
 import importlib.util
 import subprocess
 from pathlib import Path
@@ -46,3 +44,20 @@ def test_failed_fetch_does_not_leave_partial_checkout(installer, tmp_path):
     with pytest.raises(subprocess.CalledProcessError):
         installer.prepare("example", source)
     assert list((installer.ROOT / "third_party").iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    ("target", "requirements"),
+    [
+        ("libero-policy", "libero-policy-resolved.txt"),
+        ("robodojo-tools", "reference-policy-resolved.txt"),
+    ],
+)
+def test_source_groups_prepare_every_editable_dependency(installer, target, requirements):
+    environment = installer.MANIFESTS.parent
+    packages = installer.packages()
+    roots = [Path(packages[name]["path"]) for name in installer.TARGETS[target]]
+    for line in (environment / "policies" / requirements).read_text().splitlines():
+        if line.startswith("-e ") and line != "-e .":
+            path = Path(line.removeprefix("-e "))
+            assert any(path.is_relative_to(root) for root in roots), path

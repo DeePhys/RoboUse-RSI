@@ -14,8 +14,13 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy.spatial.transform import Rotation
 
-from robouse_rsi.config.joint_motion import JointMotionSettings
+from robouse_rsi.config.robotics.joint_motion import JointMotionSettings
+from robouse_rsi.core.types import Action, ActionChunk
+from robouse_rsi.integrations.benchmarks.camera_readiness import blank_cameras
+from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
+from robouse_rsi.integrations.benchmarks.control.robodojo import read_joint_limits
 from robouse_rsi.robotics.motion.shell_motion import geometry, motion
 from robouse_rsi.robotics.motion.shell_motion.core import (
     TCP_OFFSET_M,
@@ -64,7 +69,9 @@ def write_json(path, value):
 
 class Arm:
     def __init__(self, manager, robot, tag):
-        self._manager, self._robot, self.tag = manager, robot, tag
+        self._manager = manager
+        self._robot = robot
+        self.tag = tag
         self.home_joints = self.joints().copy()
         self.joint_target = self.home_joints.copy()
         self.gripper_target = 1.0
@@ -108,8 +115,6 @@ class EpisodeAPI:
         self.read_only = False
         self.deadline = None
         self._cached_obs = None
-        from robouse_rsi.integrations.benchmarks.codecs.robodojo import RoboDojoCodec
-
         self.codec = RoboDojoCodec()
 
     def close(self):
@@ -147,10 +152,6 @@ class EpisodeAPI:
     def observe(self):
         if self._cached_obs is not None:
             return self._cached_obs
-        from scipy.spatial.transform import Rotation
-
-        from robouse_rsi.integrations.benchmarks.camera_readiness import blank_cameras
-
         for _ in range(31):
             obs = self._env.get_obs()
             if not blank_cameras({0: obs}):
@@ -242,17 +243,12 @@ class EpisodeAPI:
                 action[manager.process_name(arm._robot.arm_name)] = arm.joint_target.tolist()
                 action[manager.process_name(arm._robot.gripper_name)] = [float(arm.gripper_target)]
             before = self.step
-            from robouse_rsi.core.types import Action, ActionChunk
-
             self.codec.execute(
                 self._env, ActionChunk((Action("robot", "joint", action),), source="shell_tools")
             )
             if self.step - before != 1:
                 raise RuntimeError("Native joint action must advance exactly one control step")
             self._cached_obs = None
-
-            # Native termination can return from the next iteration before
-            # this trajectory finishes. Persist the last dispatched step too.
 
         return not self.over
 
@@ -274,8 +270,6 @@ class EpisodeAPI:
         return self.hold(self.motion_settings.gripper_steps)
 
     def _plan(self, arm, target, joints=None, start_ee=None):
-        from robouse_rsi.integrations.benchmarks.control.robodojo import read_joint_limits
-
         limits = read_joint_limits(self._env.robot_manager, arm._robot, [0])[0].T
         return motion.plan_line(
             self.planner(arm.tag),

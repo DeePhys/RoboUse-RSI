@@ -1,9 +1,8 @@
-"""Export observed conversations using LLaMA-Factory's ShareGPT image schema."""
-
 import json
 from pathlib import Path
 
 from robouse_rsi.evaluation.records.experiments import resolve_artifact
+from robouse_rsi.utils.io.json import atomic_json
 
 FORMAT = "llamafactory-sharegpt-v1"
 
@@ -51,7 +50,9 @@ def sharegpt(sample, root):
     messages = sample["messages"]
     if sample["training"]["target_message_index"] != len(messages) - 1:
         raise ValueError("Training target must be the final assistant message")
-    images, conversations, system = [], [], []
+    images = []
+    conversations = []
+    system = []
     tags = {"user": "human", "assistant": "gpt", "tool": "observation"}
     for index, message in enumerate(messages):
         role = message.get("role")
@@ -127,13 +128,12 @@ def sharegpt(sample, root):
 
 def export_episode(root, episode_id, samples, *, output_root=None):
     """Write a standard JSON array plus a separate provenance/exclusion index."""
-    from robouse_rsi.utils.io.json import atomic_json
-
     root = Path(root)
     output_root = Path(output_root) if output_root is not None else root
     directory = output_root / "llm" / episode_id
     directory.mkdir(parents=True, exist_ok=True)
-    exported, index = [], []
+    exported = []
+    index = []
     samples = sorted(samples, key=lambda pair: pair[1]["metadata"]["events"][0]["sequence"])
     for path, sample in samples:
         metadata = {
@@ -189,8 +189,6 @@ def export_episode(root, episode_id, samples, *, output_root=None):
 
 
 def write_catalog(root, datasets):
-    from robouse_rsi.utils.io.json import atomic_json
-
     root = Path(root)
     directory = root / "llm"
     directory.mkdir(parents=True, exist_ok=True)
@@ -214,18 +212,19 @@ def write_catalog(root, datasets):
     # Staging may hardlink an earlier README: replace, never mutate that inode.
     (directory / "README.md").unlink(missing_ok=True)
     (directory / "README.md").write_text(
-        "# LLaMA-Factory 数据集\n\n"
-        "`dataset_info.json` 注册非空数据集，`<episode>/samples.json` 是 ShareGPT JSON 数组。\n"
-        "`index.json` 的 row 为数组下标；未导出项附有原因。失败任务也可能包含有效交互，"
-        "请按 index 中的任务结果筛选训练数据。\n\n"
-        "在 LLaMA-Factory 训练配置中设置：\n\n```yaml\n"
-        "dataset_dir: /absolute/path/to/run/llm\n"
+        "# Recorded model conversations\n\n"
+        "`dataset_info.json` registers nonempty ShareGPT datasets. Each episode has a "
+        "`samples.json` array. Its `index.json` maps calls to rows, gives reasons for "
+        "omissions, and links to the recorded exchanges through `interaction_path`. "
+        "Check the task outcome when selecting conversations from failed episodes.\n\n"
+        "To fine-tune with LLaMA-Factory, select a registered dataset and the template for "
+        "your model. Replace the example paths with the paths for your run.\n\n"
+        "```yaml\ndataset_dir: /absolute/path/to/run/llm\n"
         "media_dir: /absolute/path/to/run\n"
         "dataset: robouse_rsi_episode_000\n"
         "mask_history: true\ntrain_on_prompt: false\n```\n\n"
-        "替换为实际路径和 dataset_info.json 中的名称，并选择模型对应的 template。"
-        "图片复用实验 artifacts；移动数据时请保留整个实验目录。"
-        "API 输出约束显式加入 system，图片按原顺序转换为 <image>；"
-        "原始请求与回答仍可从 index 的 interaction_path 查看。\n",
+        "Keep the run directory together when moving these files. Image references use the "
+        "run artifacts. API output constraints appear in the system message, and image "
+        "placeholders follow the original request order.\n",
         encoding="utf-8",
     )

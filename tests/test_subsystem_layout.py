@@ -1,5 +1,4 @@
-"""Migration contracts: installed module names, isolation, and resource paths."""
-
+import ast
 import importlib.util
 import json
 from pathlib import Path
@@ -7,7 +6,7 @@ from pathlib import Path
 import pytest
 from external_assets import asset_file
 
-from robouse_rsi.config.policies import POLICIES
+from robouse_rsi.config.integrations.policies import POLICIES
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,6 +36,7 @@ def test_public_analysis_commands_reach_relocated_handlers(
 # checking those historical paths against the installed package.
 RECOVERY = "robouse_rsi/orchestration/recovery/execution/"
 SUBSYSTEM_MOVES = {
+    "robouse_rsi/orchestration/agents/contracts.py": "robouse_rsi/core/decisions.py",
     "robouse_rsi/robotics/representations/eef_docs.py": "robouse_rsi/robotics/guidance/x5_cartesian.py",
     "robouse_rsi/robotics/representations/x5_notes.py": "robouse_rsi/robotics/guidance/x5_joints.py",
     "robouse_rsi/integrations/benchmarks/motion/trace.py": "robouse_rsi/integrations/benchmarks/robodojo/motion/trace.py",
@@ -101,8 +101,6 @@ def test_deployment_catalog_resolves_both_models_and_method_policies():
 
 
 def test_kernel_rejects_non_api_modules_after_proxy_relocation(tmp_path):
-    import pytest
-
     from robouse_rsi.execution.code.kernel.host import Kernel
 
     for proxy in (
@@ -115,8 +113,6 @@ def test_kernel_rejects_non_api_modules_after_proxy_relocation(tmp_path):
 
 
 def test_record_readers_and_metrics_cannot_import_execution_or_evaluation_runners():
-    import ast
-
     from test_architecture import resolved_imports
 
     package = ROOT / "robouse_rsi"
@@ -145,8 +141,6 @@ def test_record_readers_and_metrics_cannot_import_execution_or_evaluation_runner
 
 
 def test_external_adapters_cannot_import_running_code_sessions():
-    import ast
-
     from test_architecture import resolved_imports
 
     package = ROOT / "robouse_rsi"

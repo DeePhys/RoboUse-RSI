@@ -1,16 +1,14 @@
-"""Existing RoboCasa recovery-plan gates, separate from native control."""
-
 from __future__ import annotations
 
 from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robocasa import (
+from robouse_rsi.config.execution.control.robocasa import (
     _BLOWUP_MOVE_TO_MAX_M,
     _BLOWUP_TASK_PREFIXES,
 )
-from robouse_rsi.config.intervention import PlanRules, rules_for
+from robouse_rsi.config.orchestration.intervention import PlanRules, rules_for
 
 
 class RoboCasaPlanRules:
@@ -95,7 +93,7 @@ def _repair_gate_check(
         and eef_pos is not None
         and resolve_xyz is not None
     ):
-        cur = np.asarray(eef_pos, dtype=np.float64)
+        current_position = np.asarray(eef_pos, dtype=np.float64)
         for i, st in enumerate(plan):
             if not isinstance(st, dict) or str(st.get("op")) != "move_to":
                 continue
@@ -103,12 +101,12 @@ def _repair_gate_check(
                 xyz, _ = resolve_xyz(st.get("target"))
             except Exception:
                 continue
-            d = float(np.linalg.norm(np.asarray(xyz, dtype=np.float64) - cur))
-            if d > _BLOWUP_MOVE_TO_MAX_M:
+            distance_m = float(np.linalg.norm(np.asarray(xyz, dtype=np.float64) - current_position))
+            if distance_m > _BLOWUP_MOVE_TO_MAX_M:
                 return i, (
                     f"on this fixture the Cartesian controller is unstable far from the current "
-                    f"pose: a move_to of {d * 100:.0f} cm is refused (limit {_BLOWUP_MOVE_TO_MAX_M * 100:.0f} cm). "
+                    f"pose: a move_to of {distance_m * 100:.0f} cm is refused (limit {_BLOWUP_MOVE_TO_MAX_M * 100:.0f} cm). "
                     "Use a short lift or nudge and hand back to the policy instead."
                 )
-            cur = np.asarray(xyz, dtype=np.float64)
+            current_position = np.asarray(xyz, dtype=np.float64)
     return None

@@ -1,12 +1,12 @@
-"""Native-method evaluation with optional RoboScope Kit acceleration or comparison."""
-
 import argparse
 import json
 from pathlib import Path
 
 
 def evaluate(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Native-method evaluation with optional RoboScope Kit acceleration or comparison."
+    )
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--config", type=Path)
     source.add_argument(

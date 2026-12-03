@@ -1,7 +1,6 @@
-"""Read saved progress; never start an environment or request a model."""
-
 from pathlib import Path
 
+from robouse_rsi.evaluation.records.experiments import events
 from robouse_rsi.evaluation.records.records import log_rows, run_directories
 
 
@@ -14,8 +13,6 @@ def run(batch):
             if path.exists():
                 print(filename, path.read_text()[:2500])
         if (directory / "manifest.json").exists():
-            from robouse_rsi.evaluation.records.experiments import events
-
             rows = events(directory, live=True)
             print("recorded events:", len(rows), "last:", rows[-1]["event"] if rows else None)
             continue

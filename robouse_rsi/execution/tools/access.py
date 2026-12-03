@@ -1,6 +1,4 @@
-"""Restrict a shared tool collection for one caller without copying its handlers."""
-
-from robouse_rsi.execution.interfaces import ToolAccess
+from robouse_rsi.core.decisions import ToolAccess
 
 
 class ToolView:

@@ -1,6 +1,10 @@
 import os
+import socket
+import subprocess
+import time
+from pathlib import Path
 
-from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.core.services import BaseAdapter, ServiceSpec
 from robouse_rsi.integrations.configuration import endpoint, settings
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
@@ -42,10 +46,6 @@ class LocalPi05Adapter(PolicyHTTPAdapter):
     """Legacy binary endpoint around the registered RoboUse-RSI pi05 model."""
 
     def __init__(self, spec):
-        from pathlib import Path
-
-        from robouse_rsi.core.services import ServiceSpec
-
         config = settings(
             spec,
             {"python", "weights", "device", "port", "timeout", "startup_timeout", "log"},
@@ -70,11 +70,6 @@ class LocalPi05Adapter(PolicyHTTPAdapter):
         )
 
     def start(self):
-        import socket
-        import subprocess
-        import time
-        from pathlib import Path
-
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", self.launch_config["port"]))
         root = PROJECT_ROOT

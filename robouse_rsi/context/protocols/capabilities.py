@@ -1,5 +1,3 @@
-"""Tool calls are ordinary MemoryUnits; execution traces remain linked child evidence."""
-
 from copy import deepcopy
 
 from robouse_rsi.context.memory.definition.unit import (

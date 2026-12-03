@@ -1,5 +1,3 @@
-"""Exercise persistent supervision judging without calling a model."""
-
 import json
 from pathlib import Path
 from types import SimpleNamespace

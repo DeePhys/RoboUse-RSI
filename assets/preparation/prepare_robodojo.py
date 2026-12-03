@@ -1,10 +1,18 @@
-"""Prepare only the assets referenced by a pinned RoboDojo evaluation layout."""
-
+import concurrent.futures
+import http.client
+import json
 import os
+import shutil
 import subprocess
+import time
+import urllib.parse
+import urllib.request
+from functools import partial
 
 from robouse_rsi.config.paths import data_root
+from robouse_rsi.integrations.benchmarks.robodojo import ASSET_LOCK
 from robouse_rsi.integrations.benchmarks.robodojo.materials import layout_visual_assets
+from robouse_rsi.utils.hashing import file_sha256
 from robouse_rsi.utils.paths import PROJECT_ROOT
 
 
@@ -59,123 +67,128 @@ def prepare(task="align_blocks", seed=0, layout=0):
         _prepare_layout(dest, task, seed, layout)
 
 
-def _prepare_layout(dest, task, seed, layout):
-    import concurrent.futures
-    import hashlib
-    import http.client
-    import json
-    import shutil
-    import time
-    import urllib.parse
-    import urllib.request
+def _download_lfs_asset(path, target, size, revision, valid, mirror_handler):
+    """Resume a pinned LFS download and publish it after digest verification."""
 
-    CACHE = dest.parent / "robodojo-assets-cache"
-    OLD = PROJECT_ROOT / "third_party/RoboDojo/.cache/robodojo_assets_repo"
-    REV = "0a709fe7863f6c869a8d141676585a883fce4270"
-    layout_path = f"Assets/Eval_Layout/RoboDojo/arx_x5/{seed}/{task}_{layout}.json"
-
-    class Conn(http.client.HTTPSConnection):
-        def __init__(self, *a, **kw):
-            address = os.environ.get("ROBOUSE_RSI_SOURCE_ADDRESS")
-            if address:
-                kw["source_address"] = (address, 0)
-            super().__init__(*a, **kw)
-
-    class Handler(urllib.request.HTTPSHandler):
-        def https_open(self, req):
-            return self.do_open(Conn, req, context=self._context)
-
-    def digest(p):
-        return hashlib.sha256(p.read_bytes()).hexdigest()
-
-    def get(path):
-        raw = subprocess.check_output(["git", "-C", str(CACHE), "show", f"{REV}:{path}"])
-        target = dest / path
-        target.parent.mkdir(parents=True, exist_ok=True)
-        if raw.startswith(b"version https://git-lfs.github.com/spec/v1"):
-            lines = raw.decode().splitlines()
-            sha = lines[1].split("sha256:")[1]
-            size = int(lines[2].split()[1])
-
-            def valid(p):
-                return p.is_file() and p.stat().st_size == size and digest(p) == sha
-
-            if not valid(target):
-                for cache in (
-                    OLD / path,
-                    CACHE / path,
-                    OLD / ".git/lfs/objects" / sha[:2] / sha[2:4] / sha,
-                ):
-                    if valid(cache):
-                        shutil.copyfile(cache, target)
-                        break
-                else:
-                    url = (
-                        "https://hf-mirror.com/datasets/RoboDojo-Benchmark/RoboDojo/resolve/"
-                        + REV
-                        + "/"
-                        + urllib.parse.quote(path)
-                    )
-                    partial = target.with_name(target.name + ".part")
-                    pinned_url = (
-                        "https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/"
-                        f"resolve/{REV}/{urllib.parse.quote(path)}"
-                    )
-                    resume_download = True
-                    for attempt in range(8):
-                        try:
-                            use_origin = attempt % 2 == 1
-                            opener = (
-                                urllib.request.build_opener()
-                                if use_origin
-                                else urllib.request.build_opener(
-                                    urllib.request.ProxyHandler({}), Handler()
-                                )
-                            )
-                            offset = partial.stat().st_size if partial.exists() else 0
-                            if not resume_download or offset >= size:
-                                offset = 0
-                            req = urllib.request.Request(
-                                pinned_url if use_origin else url,
-                                headers={
-                                    "User-Agent": "Mozilla/5.0",
-                                    **({"Range": f"bytes={offset}-"} if offset else {}),
-                                },
-                            )
-                            with opener.open(req, timeout=20) as response:
-                                resumed = response.status == 206 and response.headers.get(
-                                    "Content-Range", ""
-                                ).startswith(f"bytes {offset}-")
-                                if response.status == 206 and not resumed:
-                                    raise ValueError("unexpected content range")
-                                with partial.open("ab" if resumed else "wb") as output:
-                                    while True:
-                                        block = response.read(65536)
-                                        if not block:
-                                            break
-                                        output.write(block)
-
-                            if not valid(partial):
-                                resume_download = False
-                                raise ValueError("hash mismatch " + path)
-                            partial.replace(target)
+    url = (
+        "https://hf-mirror.com/datasets/RoboDojo-Benchmark/RoboDojo/resolve/"
+        + revision
+        + "/"
+        + urllib.parse.quote(path)
+    )
+    partial = target.with_name(target.name + ".part")
+    pinned_url = (
+        "https://huggingface.co/datasets/RoboDojo-Benchmark/RoboDojo/"
+        f"resolve/{revision}/{urllib.parse.quote(path)}"
+    )
+    resume_download = True
+    for attempt in range(8):
+        try:
+            use_origin = attempt % 2 == 1
+            opener = (
+                urllib.request.build_opener()
+                if use_origin
+                else urllib.request.build_opener(urllib.request.ProxyHandler({}), mirror_handler())
+            )
+            offset = partial.stat().st_size if partial.exists() else 0
+            if not resume_download or offset >= size:
+                offset = 0
+            req = urllib.request.Request(
+                pinned_url if use_origin else url,
+                headers={
+                    "User-Agent": "Mozilla/5.0",
+                    **({"Range": f"bytes={offset}-"} if offset else {}),
+                },
+            )
+            with opener.open(req, timeout=20) as response:
+                resumed = response.status == 206 and response.headers.get(
+                    "Content-Range", ""
+                ).startswith(f"bytes {offset}-")
+                if response.status == 206 and not resumed:
+                    raise ValueError("unexpected content range")
+                with partial.open("ab" if resumed else "wb") as output:
+                    while True:
+                        block = response.read(65536)
+                        if not block:
                             break
-                        except Exception:
-                            if attempt == 7:
-                                raise
-                            time.sleep(2)
-            print("VERIFIED", path, flush=True)
-        else:
-            target.write_bytes(raw)
-        return {"path": path, "size": target.stat().st_size, "sha256": digest(target)}
+                        output.write(block)
 
-    ensure_asset_tree(CACHE, REV)
-    get(layout_path)
+            if not valid(partial):
+                resume_download = False
+                raise ValueError("hash mismatch " + path)
+            partial.replace(target)
+            break
+        except Exception:
+            if attempt == 7:
+                raise
+            time.sleep(2)
+
+
+class _SourceAddressConnection(http.client.HTTPSConnection):
+    def __init__(self, *args, **kwargs):
+        address = os.environ.get("ROBOUSE_RSI_SOURCE_ADDRESS")
+        if address:
+            kwargs["source_address"] = (address, 0)
+        super().__init__(*args, **kwargs)
+
+
+class _SourceAddressHandler(urllib.request.HTTPSHandler):
+    def https_open(self, request):
+        return self.do_open(_SourceAddressConnection, request, context=self._context)
+
+
+def _prepare_asset(path, *, destination, cache, legacy_cache, revision):
+    raw = subprocess.check_output(["git", "-C", str(cache), "show", f"{revision}:{path}"])
+    target = destination / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if raw.startswith(b"version https://git-lfs.github.com/spec/v1"):
+        lines = raw.decode().splitlines()
+        expected_digest = lines[1].split("sha256:")[1]
+        size = int(lines[2].split()[1])
+
+        def valid(candidate):
+            return (
+                candidate.is_file()
+                and candidate.stat().st_size == size
+                and file_sha256(candidate) == expected_digest
+            )
+
+        if not valid(target):
+            lfs_object = (
+                legacy_cache
+                / ".git/lfs/objects"
+                / expected_digest[:2]
+                / expected_digest[2:4]
+                / expected_digest
+            )
+            for candidate in (legacy_cache / path, cache / path, lfs_object):
+                if valid(candidate):
+                    shutil.copyfile(candidate, target)
+                    break
+            else:
+                _download_lfs_asset(path, target, size, revision, valid, _SourceAddressHandler)
+        print("VERIFIED", path, flush=True)
+    else:
+        target.write_bytes(raw)
+    return {"path": path, "size": target.stat().st_size, "sha256": file_sha256(target)}
+
+
+def _prepare_layout(dest, task, seed, layout):
+    cache = dest.parent / "robodojo-assets-cache"
+    legacy_cache = PROJECT_ROOT / "third_party/RoboDojo/.cache/robodojo_assets_repo"
+    lock = json.loads(ASSET_LOCK.read_text())
+    revision = lock["revision"]
+    layout_path = f"Assets/Eval_Layout/RoboDojo/arx_x5/{seed}/{task}_{layout}.json"
+    prepare_asset = partial(
+        _prepare_asset, destination=dest, cache=cache, legacy_cache=legacy_cache, revision=revision
+    )
+    ensure_asset_tree(cache, revision)
+    prepare_asset(layout_path)
     scene = json.loads((dest / layout_path).read_text())
     prefixes, exact = layout_assets(scene)
     exact.append(layout_path)
     all_paths = subprocess.check_output(
-        ["git", "-C", str(CACHE), "ls-tree", "-r", "--name-only", REV, "Assets"], text=True
+        ["git", "-C", str(cache), "ls-tree", "-r", "--name-only", revision, "Assets"], text=True
     ).splitlines()
     for path in exact:
         if path not in all_paths:
@@ -195,17 +208,19 @@ def _prepare_layout(dest, task, seed, layout):
         flush=True,
     )
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
-        rows = list(executor.map(get, paths))
+        rows = list(executor.map(prepare_asset, paths))
     for template in (dest / "Assets/Robots").glob("*/curobo_tmp.yml"):
         output = template.with_name("curobo.yml")
         output.write_text(template.read_text().replace("${ASSETS_PATH}", str(dest)))
         relative = output.relative_to(dest).as_posix()
         rows = [r for r in rows if r["path"] != relative]
-        rows.append({"path": relative, "size": output.stat().st_size, "sha256": digest(output)})
+        rows.append(
+            {"path": relative, "size": output.stat().st_size, "sha256": file_sha256(output)}
+        )
     manifest = {
         "schema": "robouse_rsi.assets.install.v1",
-        "repo_id": "RoboDojo-Benchmark/RoboDojo",
-        "revision": REV,
+        "repo_id": lock["repo_id"],
+        "revision": revision,
         "scope": "explicit-files",
         "files": rows,
         "task": task,
@@ -218,7 +233,7 @@ def _prepare_layout(dest, task, seed, layout):
     (manifests / f"{task}-s{seed}-l{layout}.json").write_text(json.dumps(manifest, indent=2))
     index_path = dest / ".robouse-rsi-assets.json"
     previous = json.loads(index_path.read_text()) if index_path.exists() else {}
-    if previous and previous.get("revision") != REV:
+    if previous and previous.get("revision") != revision:
         raise ValueError("Existing asset manifest uses a different revision")
     merged = {r["path"]: r for r in previous.get("files", [])}
     merged.update({r["path"]: r for r in rows})

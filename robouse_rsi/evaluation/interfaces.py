@@ -1,5 +1,3 @@
-"""Assessment is separate from the workflow's choice to retry or stop."""
-
 from typing import Literal, Protocol, TypedDict
 
 from robouse_rsi.core.decisions import DecisionInput

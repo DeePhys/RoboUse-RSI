@@ -1,5 +1,3 @@
-"""Composable responses to active monitor events."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping

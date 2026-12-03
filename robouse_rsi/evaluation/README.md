@@ -6,7 +6,7 @@ This subsystem converts real-world execution evidence into risk assessments, res
 | --- | --- |
 | `detection/` | Risk screening, telemetry rules, action tracking, IK continuity, and grasp stop detection |
 | `verification/` | Subgoal validation based on observations and tool receipts |
-| `records/` | Experiment findings, interaction pairing, state, attachments, video, training records, and method state retrieval |
+| `records/` | Experiment findings, interaction pairing, state, attachments, video, exported episode records, and method state retrieval |
 | `metrics/` | Trajectory aggregation, dimension scoring, and token usage |
 | `comparison/` | Pairwise analysis and acceleration evaluation; the acceleration runner and pure analysis are located in separate modules |
 | [recovery/](recovery/) | Restore anchor points, replay failed scenarios, and evaluate different repair branches |
@@ -23,4 +23,4 @@ Failure diagnosis model input uses `context/assembly/diagnosis.py`, model detect
 
 Run `python -m robouse_rsi analysis status runs` from the project root directory to check the progress; see the guide below for offline analysis commands and required recording formats.
 
-[Record Reading](records/README.md) · [Accelerated Evaluation](../../docs/inference-acceleration.md) · [Format of Recorded Observations](../runtime/RECORDING.md)
+[Record Reading](records/README.md) · [Accelerated Evaluation](../../docs/experiments/inference-acceleration.md) · [Format of Recorded Observations](../runtime/RECORDING.md)

@@ -1,7 +1,8 @@
-"""Bind public RGB observations to a separately configured perception service."""
+import numpy as np
 
 from robouse_rsi.core.decisions import Capability, ToolOutcome
-from robouse_rsi.execution.tools.experience import object_schema
+from robouse_rsi.core.recording import record_evidence
+from robouse_rsi.utils.validation.schema import object_schema
 
 
 def register_segmentation(registry, client, observe, *, cameras, source=None):
@@ -26,8 +27,6 @@ def register_segmentation(registry, client, observe, *, cameras, source=None):
         query["return_mask"] = True
         result = client.call(query, operation="segment")
         if result.get("found"):
-            import numpy as np
-
             mask = np.asarray(result.pop("mask"), dtype=bool)
             if source is not None:
                 result.update(
@@ -50,8 +49,6 @@ def register_segmentation(registry, client, observe, *, cameras, source=None):
                 "robot_state": {},
                 "images": {"segment_overlay.png": overlay},
             }
-            from robouse_rsi.core.recording import record_evidence
-
             record_evidence(
                 "runtime",
                 "perception.segmentation",
@@ -62,34 +59,37 @@ def register_segmentation(registry, client, observe, *, cameras, source=None):
             )
         return ToolOutcome("completed", data={"camera": camera, **result})
 
+    if source is None:
+        description = "Segment a target by text. Use centroid_rc [row,col] immediately with calibrated depth in the same camera."
+        prompt_properties = {"text_prompt": {"type": "string", "minLength": 1}}
+        required = ("text_prompt",)
+    else:
+        description = (
+            "Segment by text or pixel; return a mask overlay and calibrated median world_xyz."
+        )
+        prompt_properties = {
+            "prompt": {"type": "string"},
+            "point": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {"type": "integer", "minimum": 0},
+            },
+            "step": {"type": "integer", "minimum": -1},
+        }
+        required = ()
+
     registry.register(
         Capability(
             "segment",
-            (
-                "Segment by text or pixel; return a mask overlay and calibrated median world_xyz."
-                if source is not None
-                else "Segment a target by text. Use centroid_rc [row,col] immediately with calibrated depth in the same camera."
-            ),
+            description,
             object_schema(
                 {
-                    **(
-                        {"text_prompt": {"type": "string", "minLength": 1}}
-                        if source is None
-                        else {
-                            "prompt": {"type": "string"},
-                            "point": {
-                                "type": "array",
-                                "minItems": 2,
-                                "maxItems": 2,
-                                "items": {"type": "integer", "minimum": 0},
-                            },
-                            "step": {"type": "integer", "minimum": -1},
-                        }
-                    ),
+                    **prompt_properties,
                     "camera": {"type": "string", "enum": list(cameras)},
                     "min_score": {"type": "number", "minimum": 0, "maximum": 1},
                 },
-                ("text_prompt",) if source is None else (),
+                required,
             ),
         ),
         segment,

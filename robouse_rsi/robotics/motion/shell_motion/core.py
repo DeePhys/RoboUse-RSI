@@ -1,10 +1,8 @@
 # Derived from HexaShell (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
 # Adapted for RoboUse-RSI: package imports and shared execution/recording boundaries.
-"""Constants, exceptions and one helper that tools import from `robouse_rsi.robotics.motion.shell_motion.core`. Values are the harness defaults."""
-
 import numpy as np
 
-from robouse_rsi.config.joint_motion import JointMotionSettings
+from robouse_rsi.config.robotics.joint_motion import JointMotionSettings
 from robouse_rsi.robotics.motion.shell_motion import geometry as geo
 
 # Public default costs used by explicitly loaded tool packs. Instance execution

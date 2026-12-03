@@ -1,8 +1,7 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Apply an image window to message copies, optionally preserving selected turns."""
-
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
 
@@ -39,7 +38,6 @@ def _compact_message_history_in_place(
 
 def recent_image_messages(messages, *, image_horizon=None, protect=None):
     """Select model context without deleting source memory or training evidence."""
-    from copy import deepcopy
 
     selected = deepcopy(list(messages))
     if image_horizon is not None:

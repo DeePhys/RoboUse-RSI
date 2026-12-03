@@ -32,7 +32,7 @@ _ALLOWED = {
     ("numpy.core.numeric", "_frombuffer"),
     ("numpy._core.numeric", "_frombuffer"),
 }
-_RESULT_MODULES = ("robouse_rsi.core.robot_results",)
+_RESULT_MODULES = ("robouse_rsi.robotics.results",)
 
 
 class HostUnpickler(pickle.Unpickler):

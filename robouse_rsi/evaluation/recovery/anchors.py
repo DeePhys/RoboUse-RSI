@@ -1,33 +1,8 @@
-"""Bridge between benchmark state and recovery snapshot IO.
-
-The restore contract in :mod:`robouse_rsi.integrations.benchmarks.state.robocasa`
-is the load-bearing invariant of the
-whole line of work: ``restore_simulator_snapshot`` recomputes the sha256 of the
-restored flattened simulator state and raises when it differs from the anchor's
-``state_sha256``, and ``robouse_rsi.evaluation.recovery.replay.restore_anchor`` additionally
-raises when any ``policy_input_*`` observation check fails. This module deliberately
-adds NO try/except around either -- a weakened hash check would silently turn "we
-reproduced the failure state exactly" into "we started somewhere near it", which is
-the one thing this experiment cannot tolerate.
-
-Layout:
-
-* :func:`read_anchor_records` / :func:`find_anchor` -- anchors.jsonl reading.
-* :func:`build_env` -- ``robouse_rsi.evaluation.recovery.replay.build_env_and_cfg`` plus the
-  layout/style consistency assertion (``check_layout_style_match``), which is how
-  the replay line proves the reconstructed scene is the anchor's scene.
-* :func:`restore` -- the restore itself; returns the anchor's policy observation
-  together with the task instruction and the target object's name.
-
-Imports are done lazily inside the functions so this module stays importable (and
-``py_compile``-able) off-pod, where robosuite/robocasa do not exist.
-"""
-
 from __future__ import annotations
 
 import json
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -77,14 +52,7 @@ def find_anchor(path: Path | str, anchor_id: str) -> dict[str, Any]:
 
 
 def anchor_task_description(anchor: Mapping[str, Any]) -> str:
-    """The REAL language instruction, not the env class name.
-
-    Prefer
-    ``task_description`` / ``task_text`` (e.g. "pick the sweet potato from the
-    counter and place it in the cabinet") over ``task`` (e.g. "PnPCounterToCab").
-    Both keys are usually present and non-empty, so a bare ``or`` chain over the
-    wrong order silently picks the class name.
-    """
+    """Prefer the language instruction over the environment's task class name."""
     return str(anchor.get("task_description") or anchor.get("task_text") or anchor.get("task"))
 
 
@@ -97,16 +65,7 @@ def load_frozen_observation(anchor: Mapping[str, Any]) -> dict[str, np.ndarray]:
 
 
 def build_env(anchor: Mapping[str, Any], *, run_id: str, output_dir: Path) -> tuple[Any, Any]:
-    """Reconstruct the exact env the anchor was collected under.
-
-    Delegates to ``robouse_rsi.evaluation.recovery.replay.build_env_and_cfg`` (PandaMobile, the
-    official pickled controller config, our three cameras, the anchor's own
-    obj_instance_split / layout strategy) and then asserts the recomputed
-    layout/style pair equals the anchor's recorded one -- ``build_env_and_cfg``'s
-    own docstring says the caller must do this before trusting anything
-    downstream.
-    """
-    from dataclasses import replace
+    """Rebuild the anchor's scene and verify its recorded layout/style pair."""
 
     from robouse_rsi.evaluation.recovery.replay import (
         build_env_and_cfg,
@@ -118,22 +77,8 @@ def build_env(anchor: Mapping[str, Any], *, run_id: str, output_dir: Path) -> tu
     match = check_layout_style_match(anchor, cfg)
 
     if not match["matches"]:
-        # build_env_and_cfg RE-DERIVES the scene from (split, seed, episode). That
-        # derivation was verified on 2026-09-03 against a seed195 split-B anchor,
-        # but it does NOT reproduce the 2026-09-02 split-A train pool: episode-0002
-        # /anchor-001 records layout 9 / style 0 while the "TRAIN_NONTEST" strategy
-        # recomputes 6 / 11 (observed 2026-09-11).
-        #
-        # The anchor records layout_id/style_id precisely so the scene can be
-        # rebuilt, so PIN the recorded pair instead of trusting the re-derivation.
-        # official_layout_style_pair() ast.literal_eval's this string and indexes
-        # it, so a single-pair list is returned verbatim for any episode_idx, and
-        # create_robocasa_env passes exactly that pair to robosuite.make.
-        #
-        # This cannot silently build the WRONG scene: restore_simulator_snapshot
-        # re-hashes the restored flattened state against the anchor's own
-        # state_sha256 and raises on any difference, so a mis-built kitchen fails
-        # loudly one call later rather than producing quietly bogus physics.
+        # Some older anchors used a different layout-selection strategy. Pin the
+        # recorded pair; restore() still verifies the state hash and policy input.
         try:
             env.close()
         except Exception:
@@ -161,15 +106,9 @@ def restore(
     *,
     frozen_observation: Mapping[str, np.ndarray] | None = None,
 ) -> RestoredAnchor:
-    """Restore ``anchor``'s failure snapshot onto ``env``, hash-verified.
+    """Restore a failure snapshot, rejecting state-hash or policy-input mismatches.
 
-    Raises (via ``robouse_rsi.integrations.benchmarks.state.robocasa.restore_simulator_snapshot``) when the
-    restored flattened state's sha256 differs from the anchor's, and (via
-    ``robouse_rsi.evaluation.recovery.replay.restore_anchor``) when any policy-input array
-    differs. Both are the contract, not an inconvenience: do not soften them.
-
-    ``env`` may be restored repeatedly -- every rollout mutates it, so the caller
-    re-restores before each paired attempt.
+    Restore before each paired attempt because every rollout mutates the scene.
     """
     from robouse_rsi.evaluation.recovery.replay import restore_anchor
     from robouse_rsi.integrations.benchmarks.state.robocasa import load_snapshot

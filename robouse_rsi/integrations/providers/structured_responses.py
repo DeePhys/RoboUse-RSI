@@ -10,8 +10,7 @@ import math
 import os
 from pathlib import Path
 
-from robouse_rsi.core.model_input import GenerationInput
-from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.core.services import BaseAdapter, GenerationInput
 from robouse_rsi.integrations.configuration import endpoint, settings
 from robouse_rsi.integrations.providers.responses_http import send_request
 from robouse_rsi.integrations.providers.responses_judge import text_of

@@ -1,5 +1,3 @@
-"""Own finite, preconfigured experiment processes requested through the local UI."""
-
 import json
 import os
 import signal
@@ -46,8 +44,12 @@ class ExperimentLauncher:
         with self.lock:
             return {
                 "experiments": [
-                    {"id": k, "label": v.get("label", k), "timeout_seconds": v["timeout_seconds"]}
-                    for k, v in self.entries.items()
+                    {
+                        "id": name,
+                        "label": entry.get("label", name),
+                        "timeout_seconds": entry["timeout_seconds"],
+                    }
+                    for name, entry in self.entries.items()
                 ],
                 "job": dict(self.job) if self.job else None,
             }
@@ -105,13 +107,13 @@ class ExperimentLauncher:
                     # or allowing another configured experiment to start.
                     self._stop(process)
                     with self.lock:
-                        cancelled = self.job["status"] == "cancelling"
-                        result.update(
-                            status="cancelled"
-                            if cancelled
-                            else ("completed" if code == 0 else "failed"),
-                            returncode=code,
-                        )
+                        if self.job["status"] == "cancelling":
+                            status = "cancelled"
+                        elif code == 0:
+                            status = "completed"
+                        else:
+                            status = "failed"
+                        result.update(status=status, returncode=code)
                 except subprocess.TimeoutExpired:
                     self._stop(process)
                     with self.lock:

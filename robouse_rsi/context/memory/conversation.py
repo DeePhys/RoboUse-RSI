@@ -1,5 +1,3 @@
-"""Chat protocol facade backed by canonical memory units, never a disk transcript."""
-
 import json
 from copy import deepcopy
 from uuid import uuid4
@@ -12,6 +10,7 @@ from robouse_rsi.context.memory.definition.unit import (
 )
 from robouse_rsi.context.memory.storage.units import MemoryStore
 from robouse_rsi.context.protocols.chat import ChatMessageProtocol
+from robouse_rsi.context.selection.indices import checked_indices
 
 
 class ConversationMemory:
@@ -53,8 +52,6 @@ class ConversationMemory:
 
     def context(self, selection=None):
         """Render selected complete turns; the active turn and fixed prefix stay intact."""
-        from robouse_rsi.context.selection.indices import checked_indices
-
         messages = self.messages()
         if selection is None or not self._turn_starts:
             return messages

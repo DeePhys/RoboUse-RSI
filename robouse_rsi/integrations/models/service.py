@@ -1,5 +1,3 @@
-"""Transport and local process adapters for the owned policy lifecycle."""
-
 from __future__ import annotations
 
 import json
@@ -10,8 +8,10 @@ import tempfile
 import time
 from pathlib import Path
 
+from robouse_rsi.config.integrations.policies import definition
 from robouse_rsi.core.services import BaseAdapter, ServiceSpec
 from robouse_rsi.integrations.configuration import endpoint, settings
+from robouse_rsi.integrations.models.preflight import preflight_model
 from robouse_rsi.integrations.transport.policy import PolicyClient
 from robouse_rsi.utils.paths import PROJECT_ROOT
 from robouse_rsi.utils.process import stop_process
@@ -74,8 +74,6 @@ class LocalPolicyAdapter(PolicyAdapter):
             },
             {"model", "port"},
         )
-        from robouse_rsi.config.policies import definition
-
         entry = definition(self.launch["model"])
         if self.launch.get("benchmark") and self.launch["benchmark"] not in entry.benchmarks:
             raise ValueError("Model and benchmark are incompatible")
@@ -100,8 +98,6 @@ class LocalPolicyAdapter(PolicyAdapter):
         )
         if not python.is_file():
             raise FileNotFoundError(python)
-        from robouse_rsi.integrations.models.preflight import preflight_model
-
         preflight_model(self.launch["model"], self.launch.get("model_settings", {}))
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", self.launch["port"]))

@@ -1,5 +1,3 @@
-"""Public camera evidence and OSC primitive dispatch; never expose object truth."""
-
 import numpy as np
 
 from robouse_rsi.integrations.benchmarks.codecs.libero import LiberoCodec

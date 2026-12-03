@@ -21,9 +21,9 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from robouse_rsi.core.robot_errors import Refused
-from robouse_rsi.core.robot_results import CameraInfo
+from robouse_rsi.core.errors import Refused
 from robouse_rsi.robotics.perception.robot_state import CAMERAS, Snapshot
+from robouse_rsi.robotics.results import CameraInfo
 
 WIDTH, HEIGHT = 640, 480
 HEAD_FOCAL = 288.1325

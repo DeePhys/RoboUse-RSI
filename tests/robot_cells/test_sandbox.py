@@ -1,9 +1,4 @@
 # Adapted from HexaShell e0190dd (Apache-2.0); see THIRD_PARTY_NOTICES.md#hexashell.
-"""The cell sandbox holds: no files outside the workspace, no network, no processes, no signals.
-
-Run: ``python tests/test_sandbox.py`` in the policy environment.
-"""
-
 from __future__ import annotations
 
 import os

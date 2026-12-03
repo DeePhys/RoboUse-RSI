@@ -1,16 +1,15 @@
-"""Existing RoboTwin recovery-plan rules, separate from native control."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from typing import Any
 
 import numpy as np
 
-from robouse_rsi.config.control.robotwin import (
+from robouse_rsi.config.execution.control.robotwin import (
     MOTION_MODE,
 )
-from robouse_rsi.config.intervention import rules_for
+from robouse_rsi.config.orchestration.intervention import rules_for
 from robouse_rsi.core.errors import PrimitiveExecutionError
 
 
@@ -34,17 +33,31 @@ class RoboTwinPlanRules:
             pose = entry.get(key)
             if not pose:
                 continue
-            p = self._logged_pose(pose)
-            if float(np.linalg.norm(p[:3] - target)) <= 0.08:
+            logged_pose = self._logged_pose(pose)
+            if float(np.linalg.norm(logged_pose[:3] - target)) <= 0.08:
                 return True
         held = ((self._takeover_pose or {}).get(side) or {}).get("pose")
         if held and float(np.linalg.norm(np.asarray(held[:3], dtype=np.float64) - target)) <= 0.08:
             return True
         return False
 
+    @staticmethod
+    def _raise_first_target(steps):
+        for step in steps:
+            for key in ("dxyz", "xyz"):
+                position = step.get(key)
+                if isinstance(position, (list, tuple)) and len(position) == 3:
+                    step[key] = [float(position[0]), float(position[1]), float(position[2]) + 0.01]
+                    return
+            if isinstance(step.get("target"), Mapping) and "dz" in step["target"]:
+                step["target"] = dict(step["target"], dz=float(step["target"]["dz"]) + 0.01)
+                return
+            if step.get("dz") is not None:
+                step["dz"] = float(step["dz"]) + 0.01
+                return
+
     def _plan_fix(self, plan: Sequence[Any]) -> tuple[list[dict[str, Any]], list[str]]:
         """Apply optional automatic recovery heuristics, returning a copy and revision reasons."""
-        from copy import deepcopy
 
         steps = deepcopy(list(plan))
         if not rules_for(self).rewrite_plans:
@@ -62,28 +75,13 @@ class RoboTwinPlanRules:
                 )
                 steps = keep or [{"op": "policy", "chunks": 1}]
 
-        sig = self._plan_sig(steps)
+        signature = self._plan_sig(steps)
         if any(str(st.get("op")) != "policy" for st in steps):
-            for att, old in self._failed_plan_sigs:
-                if old == sig:
-                    for st in steps:
-                        for key in ("dxyz", "xyz"):
-                            v = st.get(key)
-                            if isinstance(v, (list, tuple)) and len(v) == 3:
-                                st[key] = [float(v[0]), float(v[1]), float(v[2]) + 0.01]
-                                break
-                        else:
-                            if isinstance(st.get("target"), Mapping) and "dz" in st["target"]:
-                                st["target"] = dict(
-                                    st["target"], dz=float(st["target"]["dz"]) + 0.01
-                                )
-                            elif st.get("dz") is not None:
-                                st["dz"] = float(st["dz"]) + 0.01
-                            else:
-                                continue
-                        break
+            for attempt, previous_signature in self._failed_plan_sigs:
+                if previous_signature == signature:
+                    self._raise_first_target(steps)
                     notes.append(
-                        f"this plan repeated attempt {att}, which failed; it was raised by 1 cm so "
+                        f"this plan repeated attempt {attempt}, which failed; it was raised by 1 cm so "
                         "the retry is not identical. A centimetre is rarely the difference -- change "
                         "the approach, the arm or who makes the close yourself."
                     )
@@ -248,40 +246,41 @@ class RoboTwinPlanRules:
         """Comparable form of a plan: op, arm, and every numeric argument rounded
         (metres to 5 mm, radians to 0.05, pixels to 4 px)."""
 
-        def rnd(v: Any, q: float) -> Any:
-            if isinstance(v, (int, float)) and not isinstance(v, bool):
-                return round(round(float(v) / q) * q, 4)
-            if isinstance(v, (list, tuple)):
-                return tuple(rnd(x, q) for x in v)
-            if isinstance(v, Mapping):
-                return tuple(sorted((k, rnd(x, 4.0 if k == "pixel" else q)) for k, x in v.items()))
-            return v
-
-        out = []
-        for st in steps:
-            items = []
-            for k, v in sorted(st.items()):
-                q = 0.05 if k == "drot" else 0.005
-                items.append(
-                    (
-                        k,
-                        rnd(v, q)
-                        if k
-                        not in (
-                            "op",
-                            "arm",
-                            "state",
-                            "gripper",
-                            "action",
-                            "gripper_left",
-                            "gripper_right",
-                            "to",
-                        )
-                        else str(v).lower(),
+        def quantize(value: Any, resolution: float) -> Any:
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                return round(round(float(value) / resolution) * resolution, 4)
+            if isinstance(value, (list, tuple)):
+                return tuple(quantize(item, resolution) for item in value)
+            if isinstance(value, Mapping):
+                return tuple(
+                    sorted(
+                        (key, quantize(item, 4.0 if key == "pixel" else resolution))
+                        for key, item in value.items()
                     )
                 )
-            out.append(tuple(items))
-        return tuple(out)
+            return value
+
+        signature = []
+        for step in steps:
+            items = []
+            for key, value in sorted(step.items()):
+                resolution = 0.05 if key == "drot" else 0.005
+                if key in (
+                    "op",
+                    "arm",
+                    "state",
+                    "gripper",
+                    "action",
+                    "gripper_left",
+                    "gripper_right",
+                    "to",
+                ):
+                    normalized = str(value).lower()
+                else:
+                    normalized = quantize(value, resolution)
+                items.append((key, normalized))
+            signature.append(tuple(items))
+        return tuple(signature)
 
     @staticmethod
     def _is_close_value(value: Any) -> bool:

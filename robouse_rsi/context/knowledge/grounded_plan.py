@@ -2,8 +2,6 @@
 # Licensed under the Apache License, Version 2.0.
 # Adapted from robots/robodojo/flash/{plan,replay}.py at
 # RLinf/RPent 0e406bb96d670d0c18a4cea9a6ea047119661d19.
-"""Validate transferable grounded-plan knowledge without running an agent."""
-
 import math
 
 from robouse_rsi.robotics.perception.mask_anchor import ANCHOR_METHOD

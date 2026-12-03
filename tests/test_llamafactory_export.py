@@ -1,5 +1,3 @@
-"""LLaMA-Factory schema, loss target, and source-preserving export."""
-
 import json
 
 import numpy as np
@@ -74,7 +72,7 @@ def test_current_export_is_idempotent_and_preserves_raw_interactions(tmp_path):
     from robouse_rsi.evaluation.records.dataset_paths import collection_directory, dataset_directory
 
     run = ExperimentRecorder(tmp_path / "run", config={"recording": {"primary": "interactions"}})
-    ep = run.episode()
+    episode = run.episode()
     image = tmp_path / "input.png"
     Image.fromarray(np.full((4, 4, 3), 90, dtype=np.uint8)).save(image)
 
@@ -89,11 +87,11 @@ def test_current_export_is_idempotent_and_preserves_raw_interactions(tmp_path):
         record_evidence("llm", "response.received", body={"raw_text": '{"a":1}\n'})
         return {"answer": "adapter"}
 
-    ep.call("llm", "generate", invoke, {})
-    ep.finish("completed", verdict={"success": False})
+    episode.call("llm", "generate", invoke, {})
+    episode.finish("completed", verdict={"success": False})
     run.finish("completed")
     run.close()
-    raw = {p: p.read_bytes() for p in ep.directory.rglob("*.json")}
+    raw = {p: p.read_bytes() for p in episode.directory.rglob("*.json")}
     result = finalize_with_runtime(run.root)["episode_000"]
     assert result["llm_samples"] == 1 and result["excluded_llm_samples"] == 0
     assert result["robot"] == []

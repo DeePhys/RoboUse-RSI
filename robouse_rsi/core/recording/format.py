@@ -10,11 +10,6 @@ from __future__ import annotations
 import hashlib
 import json
 
-from robouse_rsi.core.recording._conversation import (
-    conversation_fields,
-    restore_conversation_fields,
-)
-
 LAYOUT = "interactions-v1"
 
 
@@ -25,24 +20,41 @@ def is_interaction_layout(manifest):
     return storage == LAYOUT
 
 
-def pack_interaction(rows):
-    first = rows[0]
-    document = {
-        "format": LAYOUT,
-        "category": first["category"],
-        "operation": next(
-            (r["data"]["operation"] for r in rows if "operation" in r["data"]), first["event"]
-        ),
-        "role": next((r["role"] for r in rows if r.get("role")), None),
-        "status": "recorded",
-    }
-    payloads, fingerprints, history = {}, {}, []
+def _conversation_fields(value, direction):
+    """Return a shallow view and reversible key aliases; preserve unknown shapes."""
+    if not isinstance(value, dict):
+        return value, {}
+    old, new = ("input", "messages") if direction == "input" else ("output", "items")
+    if old not in value or new in value:
+        return value, {}
+    content = value[old]
+    message_items = isinstance(content, list) and all(
+        isinstance(item, dict) and ("role" in item or "type" in item) for item in content
+    )
+    markers = (
+        {"instructions", "model", "tools", "reasoning"}
+        if direction == "input"
+        else {"id", "status", "usage"}
+    )
+    if not message_items and not (markers & value.keys()):
+        return value, {}
+    return {new if key == old else key: child for key, child in value.items()}, {new: old}
 
-    def digest_of(value):
-        return hashlib.sha256(
-            json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()
-        ).hexdigest()
 
+def _restore_conversation_fields(value, aliases):
+    if not isinstance(value, dict) or not isinstance(aliases, dict):
+        raise ValueError("Invalid conversation field aliases")
+    if any(
+        (source, target) not in {("messages", "input"), ("items", "output")}
+        or source not in value
+        or target in value
+        for source, target in aliases.items()
+    ):
+        raise ValueError("Invalid conversation field aliases")
+    return {aliases.get(key, key): child for key, child in value.items()}
+
+
+def _preferred_payloads(rows):
     # Prefer the public request and returned output for the reading surface. Keep
     # adapter input separately only when it really differs from the wire request.
     adapter = next((r["data"]["input_ref"] for r in rows if "input_ref" in r["data"]), None)
@@ -62,7 +74,30 @@ def pack_interaction(rows):
     outputs = [r["data"]["output_ref"] for r in rows if "output_ref" in r["data"]]
     if outputs:
         preferred["output"] = outputs[-1]
-    for name, value in preferred.items():
+    return preferred
+
+
+def pack_interaction(rows):
+    first = rows[0]
+    document = {
+        "format": LAYOUT,
+        "category": first["category"],
+        "operation": next(
+            (r["data"]["operation"] for r in rows if "operation" in r["data"]), first["event"]
+        ),
+        "role": next((r["role"] for r in rows if r.get("role")), None),
+        "status": "recorded",
+    }
+    payloads = {}
+    fingerprints = {}
+    history = []
+
+    def digest_of(value):
+        return hashlib.sha256(
+            json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()
+        ).hexdigest()
+
+    for name, value in _preferred_payloads(rows).items():
         digest = digest_of(value)
         payloads[name] = value
         fingerprints.setdefault(digest, name)
@@ -75,7 +110,8 @@ def pack_interaction(rows):
                 "call.failed": "failed",
             }.get(kind, document["status"])
         detail = {k: v for k, v in row.items() if k != "data"}
-        detail["data"], detail["bindings"] = {}, {}
+        detail["data"] = {}
+        detail["bindings"] = {}
         if kind == "request.submitted" and "body" not in data and "request" not in data:
             digest = digest_of(data)
             if digest not in fingerprints:
@@ -124,17 +160,15 @@ def pack_interaction(rows):
     aliases = {}
     if first["category"] == "llm":
         for name in payloads:
-            direction = (
-                "input"
-                if name in {"input", "adapter_input", "request"}
-                else "output"
-                if name in {"output", "response"}
-                else None
-            )
-            if direction:
-                payloads[name], renamed = conversation_fields(payloads[name], direction)
-                if renamed:
-                    aliases[name] = renamed
+            if name in {"input", "adapter_input", "request"}:
+                direction = "input"
+            elif name in {"output", "response"}:
+                direction = "output"
+            else:
+                continue
+            payloads[name], renamed = _conversation_fields(payloads[name], direction)
+            if renamed:
+                aliases[name] = renamed
     return {
         **document,
         **payloads,
@@ -153,7 +187,7 @@ def unpack_interaction(document):
             or name not in values
         ):
             raise ValueError("Invalid conversation payload alias")
-        values[name] = restore_conversation_fields(values[name], aliases)
+        values[name] = _restore_conversation_fields(values[name], aliases)
     rows = []
     for entry in document["events"]:
         row = {k: v for k, v in entry.items() if k not in {"bindings", "data_binding"}}

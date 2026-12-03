@@ -2,8 +2,6 @@
 # Licensed under the Apache License, Version 2.0.
 # Adapted from robots/robodojo/flash/generate.py at
 # 0e406bb96d670d0c18a4cea9a6ea047119661d19.
-"""Derive relative plans only from explicit fresh perception/action evidence."""
-
 from robouse_rsi.context.knowledge.grounded_plan import validate_plan, vector
 from robouse_rsi.context.protocols.layered_files import safe_name
 from robouse_rsi.robotics.perception.mask_anchor import ANCHOR_METHOD, centroid_pixel
@@ -19,26 +17,29 @@ def generate_plan(
     Require a new segment/depth pair after motion; ambiguous or unsupported
     motion traces fail closed rather than inventing an anchor.
     """
-    (anchors, actions) = ({}, [])
+    anchors = {}
+    actions = []
     segment = None
     measured = None
     for entry in trace:
-        (name, args, result) = (entry["action"], entry["arguments"], entry["result"])
+        name = entry["action"]
+        arguments = entry["arguments"]
+        result = entry["result"]
         if result.get("error"):
             raise ValueError("Cannot freeze a failed tool call")
         if name == "segment":
             segment = (
-                (args, result)
-                if result.get("found") and args.get("camera", "cam_head") == "cam_head"
+                (arguments, result)
+                if result.get("found") and arguments.get("camera", "cam_head") == "cam_head"
                 else None
             )
             measured = None
         elif name == "back_project":
-            if segment is None or args.get("camera", "cam_head") != "cam_head":
+            if segment is None or arguments.get("camera", "cam_head") != "cam_head":
                 raise ValueError("Depth must follow head-camera segmentation")
             query = segment[0]["text_prompt"]
-            (row, col) = centroid_pixel(segment[1])
-            if (args["row"], args["col"]) != (row, col):
+            row, col = centroid_pixel(segment[1])
+            if (arguments["row"], arguments["col"]) != (row, col):
                 raise ValueError("Depth pixel must be the segmentation mask centroid")
             measured = (query, vector(result["world_xyz"]))
             anchor = {
@@ -53,14 +54,17 @@ def generate_plan(
         elif name in ACTIONS:
             if measured is None:
                 raise ValueError("Each action requires a fresh measured symbolic anchor")
-            (query, xyz) = measured
-            arguments = dict(args)
+            query, anchor_position = measured
+            action_arguments = dict(arguments)
             offset = None
             if name == "move_to":
-                target = vector(arguments.pop("xyz"))
-                offset = [round(a - b, 8) for (a, b) in zip(target, xyz)]
+                target = vector(action_arguments.pop("xyz"))
+                offset = [
+                    round(target_coord - anchor_coord, 8)
+                    for target_coord, anchor_coord in zip(target, anchor_position)
+                ]
             actions.append(
-                {"action": name, "arguments": arguments, "anchor": query, "offset": offset}
+                {"action": name, "arguments": action_arguments, "anchor": query, "offset": offset}
             )
             segment = measured = None
         else:

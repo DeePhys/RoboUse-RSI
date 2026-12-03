@@ -1,10 +1,4 @@
 # Adapted from XPolicyLab; see LICENSE.
-#!/usr/bin/env python
-# -- coding: UTF-8
-"""
-#!/usr/bin/python3
-"""
-
 from pathlib import Path
 from typing import Any
 
@@ -17,9 +11,6 @@ from robouse_rsi.integrations.models.state import (
     unpack_robot_state,
 )
 from robouse_rsi.utils.image.arrays import ensure_chw_uint8
-
-_POLICY_DIR = Path(__file__).resolve().parent
-_CHECKPOINTS_DIR = _POLICY_DIR / "checkpoints"
 
 
 def _extract_step_number(value: Any) -> int | None:
@@ -89,7 +80,6 @@ class Model(BasePolicy):
             raise AssertionError("update_obs or update_obs_batch first!")
 
         env_idx_list = env_idx_list or self._latest_env_idx_list
-        # actions = self.policy.infer(self.observation_window, **kwargs)["actions"]
         action_list = []
 
         for env_idx in env_idx_list:

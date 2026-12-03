@@ -40,7 +40,9 @@ import threading
 import time
 from typing import Any
 
-from robouse_rsi.core.execution import EXECUTION_STATUS_KEY, POLICY_WAIT
+from robouse_rsi.core.recording import current_operation
+
+POLICY_WAIT = [{"robouse_rsi_control": "wait"}]
 
 
 class EpisodeOver(RuntimeError):
@@ -73,7 +75,7 @@ class Bridge:
 
     def update_obs(self, obs: dict[str, Any]) -> None:
         with self._cv:
-            info = (obs.get("additional_info") or {}).get(EXECUTION_STATUS_KEY)
+            info = (obs.get("additional_info") or {}).get("execution")
             if isinstance(info, dict):
                 self._status = dict(info)
             # An older RoboDojo client hands out the frame rendered before the current
@@ -92,12 +94,12 @@ class Bridge:
             if behind >= 1 and self._pictured is not None:
                 # ... and so are the camera poses it sends along (RoboDojo issue 38): a wrist
                 # camera's depth image belongs with the pose of the observation before
-                obs["image_state"], then = self._pictured
+                obs["image_state"], previous_camera_poses = self._pictured
                 for name, cam in (obs.get("vision") or {}).items():
-                    if name in then and isinstance(cam, dict):
+                    if name in previous_camera_poses and isinstance(cam, dict):
                         for key in ("extrinsic_matrix", "extrinsics_matrix"):
                             if cam.get(key) is not None:
-                                cam[key] = then[name]
+                                cam[key] = previous_camera_poses[name]
             else:
                 obs["image_state"] = state
             self._pictured = (state, poses)
@@ -172,8 +174,6 @@ class Bridge:
             if self._over is not None or self._finished:
                 raise EpisodeOver("the episode is over")
             before = self._serial
-            from robouse_rsi.core.recording import current_operation
-
             self._action_operation = current_operation()
             self._action = action
             self._cv.notify_all()

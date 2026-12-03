@@ -1,5 +1,3 @@
-"""Configured scene/attempt scheduling, separate from each trial's inner method."""
-
 from robouse_rsi.orchestration.campaign.contracts import CampaignContext
 
 

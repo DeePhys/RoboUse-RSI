@@ -1,5 +1,3 @@
-"""Persistent session lifecycle and model/robot boundary regression tests."""
-
 import threading
 
 import numpy as np

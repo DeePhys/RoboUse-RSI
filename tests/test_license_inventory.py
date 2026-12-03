@@ -1,5 +1,3 @@
-"""License inventory covers registered integrations and survives source redistribution."""
-
 import ast
 import hashlib
 import json
@@ -29,10 +27,10 @@ def test_registered_integrations_and_asset_manifests_are_covered():
     ids = [entry["id"] for entry in inventory["entries"]]
     assert len(ids) == len(set(ids)), "Inventory IDs must be unique"
     assert set(inventory["policies"]) == assigned_literal(
-        "robouse_rsi/config/policies.py", "POLICIES"
+        "robouse_rsi/config/integrations/policies.py", "POLICIES"
     )
     assert set(inventory["benchmarks"]) == assigned_literal(
-        "robouse_rsi/config/benchmarks.py", "BENCHMARKS"
+        "robouse_rsi/config/integrations/benchmarks.py", "BENCHMARKS"
     )
     methods = {
         path.name

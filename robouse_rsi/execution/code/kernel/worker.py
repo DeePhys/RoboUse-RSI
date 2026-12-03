@@ -122,13 +122,13 @@ class Worker:
 
         import numpy as np
 
-        from robouse_rsi.core.robot_results import NotFound
         from robouse_rsi.execution.tools.robot_cells import (
             Blocked,
             Dropped,
             NotExecuted,
             RobotError,
         )
+        from robouse_rsi.robotics.results import NotFound
 
         robot = importlib.import_module(proxy).Robot(self._rpc)
         self.ns = {"__name__": "__cell__", "__builtins__": cell_builtins(workspace)}
@@ -146,13 +146,13 @@ class Worker:
 
     # -- robot calls -----------------------------------------------------------------------------
     def _rpc(self, name, args, kwargs):
-        from robouse_rsi.core.robot_results import NotFound
         from robouse_rsi.execution.tools.robot_cells import (
             Blocked,
             Dropped,
             NotExecuted,
             RobotError,
         )
+        from robouse_rsi.robotics.results import NotFound
 
         # robot calls do not count against the cell's computing time, and a timer signal must not
         # fall between a request and its answer
@@ -286,8 +286,8 @@ def main(argv: list[str]) -> None:
         import cv2  # noqa: F401
     except Exception:  # noqa: BLE001
         pass
-    import robouse_rsi.core.robot_results as results  # noqa: F401
     import robouse_rsi.execution.tools.robot_cells as _proxy  # noqa: F401
+    import robouse_rsi.robotics.results as results  # noqa: F401
 
     importlib.import_module(proxy)  # the benchmark's robot, and the result types it returns
 

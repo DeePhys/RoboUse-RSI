@@ -1,5 +1,3 @@
-"""Policy continuation through the existing environment-service boundary."""
-
 from robouse_rsi.execution.tools.api import ModelAPI
 
 

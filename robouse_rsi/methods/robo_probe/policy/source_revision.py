@@ -1,6 +1,4 @@
 # Adapted from RoboProbe (Apache-2.0); see LICENSE.
-"""Content provenance for the integrated RoboProbe implementation."""
-
 from __future__ import annotations
 
 import hashlib
@@ -14,17 +12,10 @@ _SOURCE_SUFFIXES = frozenset({".py", ".yml", ".yaml", ".json", ".md", ".sh"})
 
 @cache
 def source_revision(*extra_dirs: Path) -> dict[str, str | None]:
-    """Which code produced this episode, for a transcript that outlives it.
+    """Record the commit and a content hash that includes uncommitted changes.
 
-    Two answers, because neither is enough alone. The commit is what a reader
-    can go and look at; the content hash is what is actually true, since the
-    runs worth keeping are made on a checkout with uncommitted work in it.
-
-    The integrated RoboUse-RSI package, including prompt and recipe assets, is
-    always hashed. ``extra_dirs`` can include additional extension sources.
-
-    Cached because the tree cannot change under a running episode, while the
-    transcript is rewritten on every step.
+    Hash the package, prompts, recipes and any extension directories. Cache
+    the result across transcript writes, assuming sources stay fixed in a run.
     """
     checkout = PROJECT_ROOT
     directories = [checkout / "robouse_rsi", *(Path(d).resolve() for d in extra_dirs)]
@@ -35,13 +26,7 @@ def source_revision(*extra_dirs: Path) -> dict[str, str | None]:
 
 
 def _source_sha1(checkout: Path, directories: list[Path]) -> str | None:
-    """Hash the adapter sources, keyed by path relative to the checkout.
-
-    Relative, so two machines running the same code agree. The sweep's own arm
-    fingerprint does not: it hashes ``sha1sum`` output, which carries absolute
-    paths, so it answers "is this the same checkout" rather than "is this the
-    same code" and the two numbers are not comparable.
-    """
+    """Hash contents and relative paths so identical checkouts agree across machines."""
     paths = sorted(
         {
             path

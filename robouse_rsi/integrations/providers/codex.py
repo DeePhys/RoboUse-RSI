@@ -15,6 +15,7 @@ import subprocess
 import uuid
 from pathlib import Path
 
+from robouse_rsi.core.recording import record_evidence
 from robouse_rsi.core.services import BaseAdapter
 from robouse_rsi.integrations.configuration import settings
 
@@ -78,8 +79,6 @@ def validate_output(result, schema):
 
 
 def generate(payload, *, directory, binary, model, effort, timeout):
-    from robouse_rsi.core.recording import record_evidence
-
     schema = payload["tools"][0]["parameters"]
     (directory / "schema.json").write_text(json.dumps(schema))
     prompt, images = prepare_prompt(payload, directory)

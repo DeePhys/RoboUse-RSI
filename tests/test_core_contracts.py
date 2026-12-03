@@ -1,7 +1,6 @@
-"""Shared contracts exercised through native lifecycles, services and memory."""
-
 import json
 from dataclasses import asdict
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -14,8 +13,9 @@ from robouse_rsi.core.ports import Environment
 from robouse_rsi.core.types import Action, ActionChunk, Observation
 from robouse_rsi.execution.actions.capabilities import RobotCapabilities
 from robouse_rsi.integrations.benchmarks.protocol import BenchmarkSession
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.runtime.runners.episode import EpisodeRunner
-from robouse_rsi.runtime.services import AdapterRegistry, RoleBinding, ServiceRuntime, ServiceSpec
+from robouse_rsi.runtime.services import RoleBinding, ServiceRuntime, ServiceSpec
 from robouse_rsi.runtime.services.objects import EnvironmentAdapter, ObjectAdapter
 
 SECRET = "private-native-evidence"
@@ -26,7 +26,8 @@ class Casa:
     action_dim = 1
 
     def reset(self, *, seed=0):
-        self.seed, self.steps = seed, 0
+        self.seed = seed
+        self.steps = 0
         return self.raw()
 
     def raw(self):
@@ -47,7 +48,8 @@ class Twin:
     step_lim = 3
 
     def setup_demo(self, *, seed=0):
-        self.seed, self.take_action_cnt = seed, 0
+        self.seed = seed
+        self.take_action_cnt = 0
 
     def get_obs(self):
         # A native payload's stale step must not override the actual counter.
@@ -73,7 +75,9 @@ class Dojo:
     step_lim = 3
 
     def reset(self, *, seed=0):
-        self.seed, self.take_action_cnt, self.success = seed, [0], [False]
+        self.seed = seed
+        self.take_action_cnt = [0]
+        self.success = [False]
 
     def get_obs(self):
         return {
@@ -220,8 +224,6 @@ def test_terminal_reset_skips_action_policy():
 
 
 def test_native_policy_evaluation_retains_explicit_raw_input(monkeypatch):
-    from types import SimpleNamespace
-
     from robouse_rsi.evaluation.runners import policy
     from robouse_rsi.integrations.benchmarks.observations import robocasa
 

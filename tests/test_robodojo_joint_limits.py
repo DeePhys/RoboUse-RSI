@@ -1,5 +1,3 @@
-"""RoboDojo IK bridge uses actual articulation limits, without a fictitious API."""
-
 from types import SimpleNamespace
 
 import numpy as np

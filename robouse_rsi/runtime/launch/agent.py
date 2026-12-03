@@ -1,11 +1,9 @@
-"""Launch an assembled agent and finalize the episode recording."""
-
 import json
 from dataclasses import asdict
 from pathlib import Path
 
-from robouse_rsi.config.agent import validate_config
 from robouse_rsi.config.documents import load_mapping
+from robouse_rsi.config.orchestration.agent import validate_config
 from robouse_rsi.orchestration.assembly.agent import assemble, validate_workflow_capabilities
 from robouse_rsi.orchestration.registry import builtin_workflows
 from robouse_rsi.runtime.recording import ExperimentRecorder
@@ -20,7 +18,9 @@ def run_from_options(args):
 
         prepared = prepare_method(args.config)
         if prepared.kind != "agent":
-            raise ValueError("Use robouse-rsi methods run for a recipe with learning stages")
+            raise ValueError(
+                "Use python -m robouse_rsi methods run for a recipe with learning stages"
+            )
         config = prepared.config
     definitions, bindings = validate_config(config)
     from robouse_rsi.runtime.launch.run_paths import configured_output
@@ -29,7 +29,9 @@ def run_from_options(args):
     workflow = builtin_workflows().build(config.get("method"), context_kind="agent")
     validate_workflow_capabilities(config, workflow)
     registry = builtin_registry()
-    if args.dry_run and any(s.adapter == "attached_benchmark" for s in definitions.values()):
+    if args.dry_run and any(
+        service_spec.adapter == "attached_benchmark" for service_spec in definitions.values()
+    ):
         from robouse_rsi.runtime.hosts.robodojo_agent import preview_adapter
 
         registry.register("attached_benchmark", preview_adapter)
@@ -63,7 +65,10 @@ def execute_agent(config, services, output, *, workflow=None, reset=None, cancel
     )
     episode = recording.episode()
     services.recorder = episode
-    reason, verdict, result, runner = "error", None, None, None
+    reason = "error"
+    verdict = None
+    result = None
+    runner = None
     try:
         environment, runner = assemble(config, services, episode.directory, workflow=workflow)
         if cancel is not None:
@@ -132,8 +137,8 @@ def save_environment_artifacts(environment, services, config, episode):
             "timebase": "recorded_control_steps_not_wall_clock",
             "frames": [{"frame": 0, "control_step": 0}]
             + [
-                {"frame": i + 1, "control_step": t.get("step", i + 1)}
-                for i, t in enumerate(transitions)
+                {"frame": frame_index + 1, "control_step": transition.get("step", frame_index + 1)}
+                for frame_index, transition in enumerate(transitions)
             ],
         },
     )

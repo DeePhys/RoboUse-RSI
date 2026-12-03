@@ -1,5 +1,3 @@
-"""A decision budget must preserve native scoring without padding robot actions."""
-
 import json
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -7,7 +5,7 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from robouse_rsi.config.icl import DialogueConfig
+from robouse_rsi.config.execution.policies.action_dialogue import DialogueConfig
 from robouse_rsi.evaluation.runners import robodojo as robodojo_evaluation
 from robouse_rsi.execution.policies.failure import PolicyServiceError
 from robouse_rsi.execution.policies.icl import rollout as icl_rollout

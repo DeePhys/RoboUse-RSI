@@ -1,8 +1,6 @@
-"""Policy-backed skills with injectable, public-observation stopping criteria."""
-
 from uuid import uuid4
 
-from robouse_rsi.config.policy_skill import validate_skill
+from robouse_rsi.config.execution.policy_skill import validate_skill
 from robouse_rsi.core.decisions import Capability, ToolOutcome
 from robouse_rsi.core.recording import current_sink, record_evidence
 from robouse_rsi.core.types import ActionChunk
@@ -29,7 +27,10 @@ def register_policy_skill(registry, robot, definition, *, instruction_source="mo
         if stop is not None:
             stop.update(robot.observe())
         instruction = arguments.get("prompt") or robot.observe().instruction
-        chunks, executed, detected, status = 0, 0, False, "completed"
+        chunks = 0
+        executed = 0
+        detected = False
+        status = "completed"
         reason = "chunk_budget"
         budget = definition.get("max_steps", 1000)
         binding.reset()
@@ -50,7 +51,8 @@ def register_policy_skill(registry, robot, definition, *, instruction_source="mo
                         "requested": len(chunk.actions),
                     }
                 )
-                chunk_id, chunk_start = uuid4().hex, executed
+                chunk_id = uuid4().hex
+                chunk_start = executed
                 requested = min(len(chunk.actions), budget - executed)
                 record_evidence(
                     "runtime", "action_chunk.started", chunk_id=chunk_id, requested_steps=requested
@@ -85,13 +87,12 @@ def register_policy_skill(registry, robot, definition, *, instruction_source="mo
                     reason = "grasp_heuristic"
                     break
                 if executed >= budget or status != "completed":
-                    reason = (
-                        "step_budget"
-                        if executed >= budget
-                        else "environment_terminal"
-                        if robot.done()
-                        else "controller_or_environment_interruption"
-                    )
+                    if executed >= budget:
+                        reason = "step_budget"
+                    elif robot.done():
+                        reason = "environment_terminal"
+                    else:
+                        reason = "controller_or_environment_interruption"
                     break
             task_success = (
                 bool(robot.codec.result(robot.environment).success) if robot.done() else False

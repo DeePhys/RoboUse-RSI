@@ -44,9 +44,23 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from robouse_rsi.config.robots.robodojo_x5 import TCP_OFFSET as _TCP_OFFSET
+from robouse_rsi.config.robotics.robodojo_x5 import (
+    ARM_BASES,
+    ARMS,
+    TABLE_X,
+    TABLE_Y,
+    TABLE_Z,
+    TCP_OFFSET,
+)
+from robouse_rsi.config.robotics.robodojo_x5 import (
+    JOINT_RANGES as JOINT_LIMITS,
+)
+from robouse_rsi.config.robotics.robodojo_x5 import (
+    TIP_REACH as TIP_OFFSET,
+)
+from robouse_rsi.robotics.representations.geometry3d import homogeneous, rot_z, rpy
 
-ARMS = ("left", "right")
+BASES = dict(ARM_BASES)
 
 #: Joint origins (xyz, rpy) and axes of joint1 .. joint6 of X5A.urdf.
 _CHAIN = (
@@ -57,53 +71,7 @@ _CHAIN = (
     ((0.06775, 0.0005, -0.0865), (0.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
     ((0.02895, 0.0, 0.0865), (-3.1416, 0.0, 0.0), (1.0, 0.0, 0.0)),
 )
-#: Joint limits the simulator enforces, measured (each joint alone driven to +-3 rad from the
-#: start, examples/robodojo_joint_limits.py), with a small margin; X5A.urdf says +-10 (joint6
-#: +-3.14), and an IK solution with joint5 at -pi stopped at -1.55.  joint5 stops at +-1.56,
-#: joint3 at -0.04 and joint2 at -0.23 below the start (0); joint1, joint3 (up) and joint6 turned
-#: the full 3 rad; joint2 and joint4 were stopped by the table / the arm itself before a limit
-#: (joint4 reached -1.68 and +1.78 in other runs).
-JOINT_LIMITS = (
-    (-3.1, 3.1),
-    (-0.2, 3.1),
-    (0.0, 3.1),
-    (-1.75, 1.75),
-    (-1.52, 1.52),
-    (-3.1, 3.1),
-)
-#: Fitted base of each arm: (x, y, z) and yaw about the world z axis.
-BASES = {
-    "left": ((-0.3, -0.45, 0.765), 1.5710982518),
-    "right": ((0.3, -0.45, 0.765), 1.5710982518),
-}
-#: Table surface height (the arm bases stand on it).
-TABLE_Z = 0.765
-#: The table top's extent [x], [y] (RoboDojo's ``env_cfg/scene/default.yml``: a 1.4 x 1.1 m slab
-#: centred at y = -0.05).  The arms stand on it at y = -0.45; an elbow folded back past its
-#: near edge (y = -0.60) may go lower than the top.
-TABLE_X = (-0.70, 0.70)
-TABLE_Y = (-0.60, 0.50)
 _EDGE_MARGIN = 0.03
-#: The grasp point on link6's x axis, metres: the middle of the finger pads, which span 0.13 to
-#: 0.155 (finger meshes); RoboDojo's own robot config calls it ``gripper_bias``.
-TCP_OFFSET = _TCP_OFFSET
-#: The fingertips, for the table check.
-TIP_OFFSET = 0.158
-
-
-def _rot_x(a: float) -> np.ndarray:
-    c, s = math.cos(a), math.sin(a)
-    return np.array([[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]])
-
-
-def _rot_y(a: float) -> np.ndarray:
-    c, s = math.cos(a), math.sin(a)
-    return np.array([[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]])
-
-
-def _rot_z(a: float) -> np.ndarray:
-    c, s = math.cos(a), math.sin(a)
-    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
 
 
 def _axis_angle(axis: np.ndarray, angle: float) -> np.ndarray:
@@ -118,18 +86,9 @@ def _axis_angle(axis: np.ndarray, angle: float) -> np.ndarray:
     )
 
 
-def _homogeneous(rot: np.ndarray, pos: Sequence[float]) -> np.ndarray:
-    out = np.eye(4)
-    out[:3, :3] = rot
-    out[:3, 3] = pos
-    return out
-
-
-_ORIGINS = tuple(
-    _homogeneous(_rot_z(rpy[2]) @ _rot_y(rpy[1]) @ _rot_x(rpy[0]), xyz) for xyz, rpy, _ in _CHAIN
-)
+_ORIGINS = tuple(homogeneous(rpy(*angles), xyz) for xyz, angles, _ in _CHAIN)
 _AXES = tuple(np.asarray(axis) for _, _, axis in _CHAIN)
-_BASE_T = {arm: _homogeneous(_rot_z(yaw), xyz) for arm, (xyz, yaw) in BASES.items()}
+_BASE_T = {arm: homogeneous(rot_z(yaw), xyz) for arm, (xyz, yaw) in BASES.items()}
 
 
 def _check_arm(arm: str) -> None:
@@ -146,7 +105,7 @@ def frames(arm: str, q: Sequence[float]) -> list[np.ndarray]:
     t = _BASE_T[arm]
     out = []
     for origin, axis, angle in zip(_ORIGINS, _AXES, q, strict=True):
-        t = t @ origin @ _homogeneous(_axis_angle(axis, float(angle)), (0.0, 0.0, 0.0))
+        t = t @ origin @ homogeneous(_axis_angle(axis, float(angle)), (0.0, 0.0, 0.0))
         out.append(t)
     return out
 
@@ -203,9 +162,7 @@ def rot_from_quat(q: Sequence[float]) -> np.ndarray:
 def orientation(pitch: float, yaw: float, roll: float) -> np.ndarray:
     """The gripper rotation for (pitch, yaw, roll) in degrees (module docstring)."""
 
-    return (
-        _rot_z(math.radians(90.0 + yaw)) @ _rot_y(math.radians(pitch)) @ _rot_x(math.radians(roll))
-    )
+    return rpy(math.radians(roll), math.radians(pitch), math.radians(90.0 + yaw))
 
 
 _VERTICAL = math.sin(math.radians(1.0))
@@ -363,24 +320,37 @@ def best_solution(
     no seed reaches the target, the closest miss is returned (``ok`` False).
     """
 
-    cur = np.array(current, dtype=float)
-    seeds = [cur]
-    for d in (math.pi, -math.pi):
-        s = cur.copy()
-        s[5] = s[5] + d
-        if JOINT_LIMITS[5][0] <= s[5] <= JOINT_LIMITS[5][1]:
-            seeds.append(s)
-    seeds.extend(np.array(s, dtype=float) for s in extra_seeds)
+    current_joints = np.array(current, dtype=float)
+    seeds = [current_joints]
+    for wrist_turn in (math.pi, -math.pi):
+        seed = current_joints.copy()
+        seed[5] += wrist_turn
+        if JOINT_LIMITS[5][0] <= seed[5] <= JOINT_LIMITS[5][1]:
+            seeds.append(seed)
+    seeds.extend(np.array(seed, dtype=float) for seed in extra_seeds)
     rng = np.random.default_rng(0)
-    seeds.extend(cur + rng.normal(0.0, 0.6, size=6) for _ in range(6))
-    good, misses = [], []
-    for s in seeds:
-        res = solve(arm, target, s, offset=offset, **kwargs)
-        (good if res.ok and not res.collides else misses).append(res)
+    seeds.extend(current_joints + rng.normal(0.0, 0.6, size=6) for _ in range(6))
+    good = []
+    misses = []
+    for seed in seeds:
+        result = solve(arm, target, seed, offset=offset, **kwargs)
+        if result.ok and not result.collides:
+            good.append(result)
+        else:
+            misses.append(result)
     if good:
         weights = np.array([2.0, 2.0, 1.5, 1.0, 1.0, 0.5])
-        return min(good, key=lambda r: float(np.sum(weights * np.abs(np.array(r.q) - cur))))
-    return min(misses, key=lambda r: (r.collides, r.pos_err_m + 0.1 * math.radians(r.rot_err_deg)))
+        return min(
+            good,
+            key=lambda result: float(np.sum(weights * np.abs(np.array(result.q) - current_joints))),
+        )
+    return min(
+        misses,
+        key=lambda result: (
+            result.collides,
+            result.pos_err_m + 0.1 * math.radians(result.rot_err_deg),
+        ),
+    )
 
 
 def slerp(a: np.ndarray, b: np.ndarray, t: float) -> np.ndarray:

@@ -1,5 +1,3 @@
-"""Reviewer YAML reaches the native loop using only in-process test services."""
-
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -9,9 +7,9 @@ import yaml
 from PIL import Image
 from test_window_supervision import Environment, Policy
 
-from robouse_rsi.config.supervision import SPOTTER_PRESETS
-from robouse_rsi.config.window_supervision import reviewer_config_path
-from robouse_rsi.core.services import AdapterRegistry, BaseAdapter
+from robouse_rsi.config.orchestration.supervision import SPOTTER_PRESETS
+from robouse_rsi.core.services import BaseAdapter
+from robouse_rsi.integrations.registry import AdapterRegistry
 from robouse_rsi.runtime.runners import window_supervision as supervised_rollout
 
 
@@ -172,9 +170,7 @@ def test_reviewer_yaml_applies_history_schedule_budget_and_one_shot(tmp_path, ru
         == recorded
     )
     assert (
-        __import__("yaml").safe_load((output / "config.yaml").read_text())["bindings"]["judge"][
-            "service"
-        ]
+        yaml.safe_load((output / "config.yaml").read_text())["bindings"]["judge"]["service"]
         == "reviewer"
     )
 
@@ -273,8 +269,6 @@ def test_all_shipped_native_conditions_run_the_actual_workflow(tmp_path, runtime
         / "robouse_rsi/recipes/supervision"
         / ("spotter_robodojo_" + condition.replace("-", "_") + ".yaml")
     )
-    old_source = source.parents[1] / "experiments" / source.name
-    assert reviewer_config_path(old_source) == source
     config = yaml.safe_load(source.read_text())
     # Substitute only model transport; use the shipped methods and settings.
     config["services"] = {"reviewer": {"adapter": "test_review"}}

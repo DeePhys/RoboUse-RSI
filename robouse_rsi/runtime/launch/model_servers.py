@@ -1,5 +1,3 @@
-"""Native policy initialization and warmup for vendor-specific transports."""
-
 import logging
 import time
 

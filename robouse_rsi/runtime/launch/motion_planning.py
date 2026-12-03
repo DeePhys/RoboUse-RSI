@@ -1,5 +1,3 @@
-"""Run explicit RoboProbe cases through the existing RoboUse-RSI benchmark host."""
-
 import json
 import os
 import shutil
@@ -85,7 +83,7 @@ def run_batch(
 
         load_factory(policy_factory)
     if memory_selector is not None:
-        from robouse_rsi.config.memory_selection import validate_selector
+        from robouse_rsi.config.context.selection import validate_selector
 
         validate_selector({"selector": memory_selector}, protocol="indices")
     commands = build_commands(tasks, **settings)

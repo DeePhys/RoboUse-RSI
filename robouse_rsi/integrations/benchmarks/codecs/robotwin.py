@@ -1,5 +1,3 @@
-"""RoboTwin 2.0 official ``Base_Task`` lifecycle conversion."""
-
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -7,6 +5,7 @@ from dataclasses import replace
 from typing import Any
 
 from robouse_rsi.core.types import ActionChunk, EpisodeResult, ExecutionReceipt, Observation
+from robouse_rsi.integrations.benchmarks.recording import capture, record_transition
 
 
 class RoboTwinCodec:
@@ -65,8 +64,6 @@ class RoboTwinCodec:
         for action in chunk.actions:
             if self.episode_done(environment):
                 break
-            from robouse_rsi.integrations.benchmarks.recording import capture, record_transition
-
             captured = capture(self, environment)
             payload = action.parameters.get("value", action.parameters)
             environment.take_action(payload, action_type=self.action_type)
@@ -91,14 +88,16 @@ class RoboTwinCodec:
 
     def result(self, environment: Any) -> EpisodeResult:
         success = bool(environment.check_success())
+        if success:
+            status = "success"
+        elif self.episode_done(environment):
+            status = "step_limit"
+        else:
+            status = "running"
         return EpisodeResult(
             success=success,
             steps=int(getattr(environment, "take_action_cnt", 0)),
-            status="success"
-            if success
-            else "step_limit"
-            if self.episode_done(environment)
-            else "running",
+            status=status,
         )
 
     def action_schema(self, environment: Any) -> Mapping[str, Any]:

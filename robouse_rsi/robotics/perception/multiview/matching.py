@@ -23,7 +23,7 @@ import cv2
 import numpy as np
 
 import robouse_rsi.robotics.perception.multiview.hull as hull
-from robouse_rsi.config.robots.robodojo_x5 import TABLE_Z
+from robouse_rsi.config.robotics.robodojo_x5 import TABLE_Z
 from robouse_rsi.robotics.perception.multiview.hull import Sight
 
 #: Heights above the table (m) of the clicks along the first outline's middle ray, in the order tried.
@@ -204,22 +204,25 @@ class Matcher:
 
     def _consider(self, view, segments, how: str, found: list[Candidate]) -> None:
         blind = view.blind
-        for seg in segments:
-            m = parts(seg.mask)
-            area = int(np.count_nonzero(m))
-            if area < MIN_PIXELS or area > MAX_PICTURE_SHARE * m.size:
+        for segment in segments:
+            mask = parts(segment.mask)
+            area = int(np.count_nonzero(mask))
+            if area < MIN_PIXELS or area > MAX_PICTURE_SHARE * mask.size:
                 continue
-            if np.count_nonzero(m & blind) > MAX_ROBOT_SHARE * area:
+            if np.count_nonzero(mask & blind) > MAX_ROBOT_SHARE * area:
                 continue
-            if any(iou(m, c.mask) > SAME_IOU for c in found):
+            if any(iou(mask, candidate.mask) > SAME_IOU for candidate in found):
                 continue
-            c = Candidate(view.cam, m, float(seg.score), how)
-            a = hull.agreement(
-                self.first, Sight(view.cam, view.camera, m, blind, self.first.table), self.floor
+            candidate = Candidate(view.cam, mask, float(segment.score), how)
+            agreement = hull.agreement(
+                self.first, Sight(view.cam, view.camera, mask, blind, self.first.table), self.floor
             )
-            c.inside, c.seen, c.cover, c.depth = a.inside, a.seen, a.cover, a.depth
-            c.colour_gap = colour_gap(self.colour, colour_of(view.lab, m, blind))
-            found.append(c)
+            candidate.inside = agreement.inside
+            candidate.seen = agreement.seen
+            candidate.cover = agreement.cover
+            candidate.depth = agreement.depth
+            candidate.colour_gap = colour_gap(self.colour, colour_of(view.lab, mask, blind))
+            found.append(candidate)
 
     def find_in(self, view, *, text_found=None, clicks=()) -> Candidate | None:
         """The outline in ``view`` that best shows the same object, or None.

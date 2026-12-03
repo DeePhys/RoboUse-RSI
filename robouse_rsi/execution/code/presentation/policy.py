@@ -256,7 +256,7 @@ def knowledge_text(name: str = "libero", primitives: str = "full") -> str:
     stem = knowledge_stem(name, primitives)
     return (
         resources.files("robouse_rsi")
-        .joinpath(f"config/prompts/python_cells/{stem}.md")
+        .joinpath(f"execution/code/native/prompts/{stem}.md")
         .read_text(encoding="utf-8")
     )
 

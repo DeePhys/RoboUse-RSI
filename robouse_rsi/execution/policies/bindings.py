@@ -1,5 +1,3 @@
-"""Shared service-to-policy bindings for agent and Python-cell execution."""
-
 from dataclasses import replace
 
 from robouse_rsi.execution.actions.capabilities import PolicyBinding

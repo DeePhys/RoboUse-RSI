@@ -1,5 +1,3 @@
-"""Window execution, screening, escalation and post-intervention verification."""
-
 from dataclasses import dataclass
 
 from robouse_rsi.core.workflows import WindowContext

@@ -1,5 +1,3 @@
-"""Live embodiment regressions migrated from RoboProbe."""
-
 from types import SimpleNamespace
 
 import numpy as np

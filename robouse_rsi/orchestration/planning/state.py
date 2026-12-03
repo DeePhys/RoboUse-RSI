@@ -1,5 +1,3 @@
-"""Explicit task/recovery stack. Storage is supplied by the owning runtime."""
-
 from copy import deepcopy
 
 

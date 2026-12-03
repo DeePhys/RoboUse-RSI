@@ -1,5 +1,3 @@
-"""Resolve and validate visual materials referenced by RoboDojo layouts."""
-
 from pathlib import Path, PurePosixPath
 
 

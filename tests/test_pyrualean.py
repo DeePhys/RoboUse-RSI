@@ -1,5 +1,4 @@
-"""Migrated cells and process transport, with explicit model/physics/SAM3 test doubles."""
-
+import copy
 import json
 import os
 import socket
@@ -9,14 +8,13 @@ import threading
 import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from robouse_rsi.config.pyrualean import PyRUALeanConfig
-from robouse_rsi.config.python_cells_source import COMMIT, verify_source
+from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
+from robouse_rsi.config.execution.policies.python_cells_source import COMMIT, verify_source
 from robouse_rsi.integrations.benchmarks.observations.python_cells import (
     ACTION,
     CAMERAS,
@@ -26,14 +24,9 @@ from robouse_rsi.integrations.benchmarks.observations.python_cells import (
 from robouse_rsi.integrations.transport.native_policy import MAX_MESSAGE, receive, send
 from robouse_rsi.orchestration.registry import builtin_workflows
 
-ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "robouse_rsi/config"
-
 
 @pytest.fixture
 def upstream():
-    if not (SOURCE / "pyrualean.py").is_file():
-        pytest.skip("Packaged Python cells configuration is missing")
     for name in ("httpx", "PIL", "scipy"):
         pytest.importorskip(name)
 
@@ -97,8 +90,10 @@ class FakeEnv:
     """Joint-target test environment; does not simulate manipulation or grant task success."""
 
     def __init__(self, limit=50):
-        self.take_action_cnt, self.env_seeds = [0], [3]
-        self.step_lim, self.eval_seed = limit, 2
+        self.take_action_cnt = [0]
+        self.env_seeds = [3]
+        self.step_lim = limit
+        self.eval_seed = 2
         self.control_freq = 25
         self.success = [True]
         self.state = {key: np.zeros(size) for key, size in ACTION.items()}
@@ -301,7 +296,7 @@ def fake_sam3_worker(upstream, monkeypatch):
     original = runtime.owned_process
     bootstrap = """
 import sys
-from robouse_rsi.config.pyrualean import PyRUALeanConfig
+from robouse_rsi.config.execution.policies.pyrualean import PyRUALeanConfig
 from robouse_rsi.integrations.models import sam3_local
 import numpy as np
 class FakeSam3:
@@ -554,9 +549,9 @@ def test_failed_http_exchange_preserves_provider_body_without_a_training_target(
     from robouse_rsi.runtime.recording import ExperimentRecorder
 
     recorder = ExperimentRecorder(tmp_path / "provider-error", {"recording": {"primary": "logs"}})
-    ep = recorder.episode()
+    episode = recorder.episode()
     body = {"error": {"code": "insufficient_quota", "message": "test quota error"}}
-    with ep.scope():
+    with episode.scope():
         status, response = recorded_transport(None, lambda *_: (429, body))(
             "http://local-test.invalid/v1/chat/completions",
             {"model": "test", "messages": [{"role": "user", "content": "test"}]},
@@ -566,7 +561,7 @@ def test_failed_http_exchange_preserves_provider_body_without_a_training_target(
     rows = list(events(recorder.root, category="llm", resolve=True))
     assert next(r["data"]["body"] for r in rows if r["event"] == "response.received") == body
     assert dialogue(rows, {})["training"]["eligible"] is False
-    ep.finish("infrastructure_error")
+    episode.finish("infrastructure_error")
     recorder.finish("infrastructure_error")
     recorder.close()
 
@@ -638,7 +633,8 @@ def test_cells_delegate_policy_across_process_and_export_instructions(
 
     class Policy:
         def __init__(self):
-            self.inputs, self.resets = [], 0
+            self.inputs = []
+            self.resets = 0
 
         def reset(self):
             self.resets += 1
@@ -722,7 +718,6 @@ def test_cells_delegate_policy_across_process_and_export_instructions(
         assert "Pick up the test object" in json.dumps(requests[1]["messages"])
     # A runtime label alone is insufficient: reject unobserved/different code
     # and a detached execution receipt even when images/actions still exist.
-    import copy
 
     from robouse_rsi.runtime.datasets.instructions import align_instructions
     from robouse_rsi.runtime.datasets.robot import training_frames, transitions

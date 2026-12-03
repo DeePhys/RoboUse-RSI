@@ -1,5 +1,3 @@
-# Native RoboDojo adaptation; not a RoboCasa paper-reproduction preset.
-# See robouse_rsi/orchestration/supervision/EXPERIMENTS.md for dependencies and protocol differences.
 services:
   qwen:
     adapter: structured_chat

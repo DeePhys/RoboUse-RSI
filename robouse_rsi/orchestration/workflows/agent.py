@@ -1,5 +1,3 @@
-"""Sequential decisions with optional plan checks and recovery control."""
-
 from robouse_rsi.core.workflows import AgentContext, AgentRunResult
 
 

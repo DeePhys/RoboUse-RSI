@@ -1,5 +1,3 @@
-"""Model-visible capabilities; orchestration and privileged scoring are excluded."""
-
 from dataclasses import dataclass
 
 
