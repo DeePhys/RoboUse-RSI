@@ -1,0 +1,11 @@
+schema_version: 3
+method:
+  title: HexaShell Preview (v1.0, frozen task tools)
+  description: Earlier task-specific shell tools at d1a2a24; separate from the standard general-tool harness.
+components_file: components.yaml
+runner:
+  name: launch
+  config: runtime.yaml
+roles:
+  orchestration: reference
+  execution: reference

@@ -1,0 +1,6 @@
+components:
+  reference:
+    implementation: code
+    protocol: direct
+    execution:
+      config: robouse_rsi/config/references/hexashell_standard.yaml

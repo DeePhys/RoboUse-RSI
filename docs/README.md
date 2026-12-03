@@ -11,6 +11,7 @@ RoboUse-RSI connects methods, models, and simulators through a shared runner. Ea
 
 - [RoboDojo native tools](native-tool-setup.md) · Configure the tools available to the planner and start the simulator.
 - [LIBERO-PRO policy evaluation](libero-pro.md) · Select task perturbations, set initial states, and configure the π₀.₅ policy.
+- [HexaShell editions](hexashell-editions.md) · Select Preview, the pinned official standard runtime, or the shared adaptation.
 - [Paired evaluation with frozen experience](paired-knowledge.md) · Run the same layout with and without experience collected during exploration.
 
 ## Evaluation results

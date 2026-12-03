@@ -27,6 +27,7 @@ FIELDS = {
 RUNNERS = {
     "agent": ("agent", ["agent"], "--config"),
     "icl": ("icl", ["launch"], "--config"),
+    "launch": ("icl", ["launch"], "--config"),
     "motion": ("motion", ["evaluate", "motion"], "--manifest"),
     "python_cells": ("native_policy", ["pyrualean"], "--config"),
     "robot_cells": ("native_policy", ["hexashell"], "--config"),

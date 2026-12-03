@@ -1,0 +1,8 @@
+version: 1
+command: hexashell
+options:
+  task: stack_bowls
+  variant: random
+  seed: 0
+  layout: 5
+  output: runs/hexashell-preview

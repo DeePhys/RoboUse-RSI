@@ -26,6 +26,12 @@
     ],
     "embodied_evo": [
       "embodied-evo"
+    ],
+    "hexa_shell_preview": [
+      "hexashell-d1a2a24d"
+    ],
+    "hexa_shell_standard": [
+      "hexashell-761ad63"
     ]
   },
   "benchmarks": {
@@ -929,6 +935,31 @@
       ],
       "distribution": "Network call; model/service not distributed",
       "note": "Service agreement governs access, output use and training/distillation rights; exporting ShareGPT or LeRobot does not grant additional rights."
+    },
+    {
+      "id": "hexashell-761ad63",
+      "name": "HexaShell standard (official reference)",
+      "category": "external-reference",
+      "license": "Apache-2.0",
+      "status": "verified",
+      "repository": "https://github.com/HexaFuture/HexaShell",
+      "revision": "761ad63a0a798a090ec1dd6ecd58ba64def9ffb9",
+      "evidence": [
+        {
+          "path": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "url": "https://raw.githubusercontent.com/HexaFuture/HexaShell/761ad63a0a798a090ec1dd6ecd58ba64def9ffb9/LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "path": "robouse_rsi/config/references/hexashell_editions.json"
+        }
+      ],
+      "source_mapping": "docs/hexashell-editions.md",
+      "distribution": "Launcher and configurations in the source/wheel; official source is separately downloaded with its own LICENSE and NOTICE.",
+      "note": "The official runtime and RoboDojo policy adapter are invoked unchanged, separately from the Preview task-tool adaptation."
     }
   ],
   "open_items": [

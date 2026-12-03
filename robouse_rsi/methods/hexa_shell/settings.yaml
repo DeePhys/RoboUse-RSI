@@ -1,7 +1,7 @@
 schema_version: 3
 method:
-  title: HexaShell
-  description: Persistent robot cells, shared robot APIs and optional skill guidance.
+  title: HexaShell (standard, shared adaptation)
+  description: Standard general tools adapted to shared components; use hexa_shell_standard for the pinned official runtime.
 components_file: components.yaml
 
 runner:

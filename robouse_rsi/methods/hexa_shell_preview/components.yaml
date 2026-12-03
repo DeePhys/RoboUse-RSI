@@ -1,0 +1,7 @@
+components:
+  reference:
+    implementation: code
+    protocol: direct
+    execution:
+      mode: shell
+      config: robouse_rsi/config/references/hexashell_preview.yaml
