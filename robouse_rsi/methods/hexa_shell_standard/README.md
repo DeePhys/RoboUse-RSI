@@ -35,6 +35,10 @@ policy failure remains a scored failure. Gateway failures and missing simulator
 verdicts remain separate, unscored attempts. Scripted checks (`--script`) explicitly
 record that no model evaluation occurred.
 
+The receipt's `native_run_id` also isolates RoboDojo's native videos and recovery
+manifest. It is derived from the complete result directory, so concurrent layouts
+can each use an `attempt-001` directory without sharing native recordings.
+
 Defaults are `gpt-6-astra/high`, 100 turns, 5,400 seconds, a 90/60 image window,
 motion v2, skills off and ladder off. Simulator task limits remain native. These
 settings differ from historical Preview and LIBERO-PRO runs. Report them with the

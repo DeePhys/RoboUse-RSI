@@ -5,7 +5,9 @@ import os
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -39,6 +41,64 @@ def test_model_success_claim_cannot_replace_a_native_failure(tmp_path):
     assert result["success"] is False
     assert result["steps"] == 42
     assert len(result["result_sha256"]) == 64
+
+
+def test_native_recording_and_resume_ids_are_unique_for_equal_attempt_names(tmp_path, monkeypatch):
+    monkeypatch.setattr(reference, "source_record", lambda _: {"edition": "standard"})
+    monkeypatch.setattr(reference, "commands", lambda *a, **k: (["policy"], ["simulator"]))
+    root = tmp_path / "dojo"
+    sources = (
+        "src/eval_client/main.py",
+        "env/seed_manager/seed_manager.py",
+        "env/observation_manager/obs_manager.py",
+        "env/description_manager/desc_manager.py",
+        "task/RoboDojo/tasks/stack_bowls_random.py",
+    )
+    for name in sources:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("pass\n")
+    for layout in (5, 6):
+        path = root / f"Assets/Eval_Layout/RoboDojo/arx_x5/0/stack_bowls_random_{layout}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{}")
+    config = {**reference.DEFAULTS, "source_root": tmp_path, "robodojo_root": root}
+    environments = []
+
+    @contextmanager
+    def fake_process(command, **kwargs):
+        environments.append(kwargs["env"])
+        yield SimpleNamespace(poll=lambda: None, wait=lambda **kw: 0)
+
+    @contextmanager
+    def ready_connection(*args, **kwargs):
+        yield None
+
+    monkeypatch.setattr(reference, "process", fake_process)
+    monkeypatch.setattr(reference.socket, "create_connection", ready_connection)
+    monkeypatch.setattr(reference.shutil, "which", lambda _: "/fixture/ffmpeg")
+    monkeypatch.setattr(reference, "validate_result", lambda *a, **k: {"success": False})
+    monkeypatch.setenv("OPENAI_API_KEY", "fixture-only")
+    receipts = [
+        reference.execute(
+            config,
+            task="stack_bowls",
+            variant="random",
+            seed=0,
+            layout=layout,
+            gpu=0,
+            output=tmp_path / f"layout-{layout}" / "attempt-001",
+        )
+        for layout in (5, 6)
+    ]
+    assert receipts[0]["native_run_id"] != receipts[1]["native_run_id"]
+    assert all(receipt["native_run_id"].startswith("hexashell-") for receipt in receipts)
+    for index, receipt in enumerate(receipts):
+        assert all(
+            env["ROBODOJO_RUN_ID"] == receipt["native_run_id"]
+            for env in environments[index * 2 : index * 2 + 2]
+        )
+        assert "OPENAI_API_KEY" not in environments[index * 2 + 1]
 
 
 @pytest.mark.parametrize(
