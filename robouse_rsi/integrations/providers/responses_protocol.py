@@ -1,0 +1,115 @@
+# Adapted from RoboICL (MIT). See licenses/RoboICL-MIT.txt.
+
+from __future__ import annotations
+
+from copy import deepcopy
+from urllib.parse import urlparse
+
+RESPONSES = "responses"
+
+
+def validate_api_mode(value: object) -> str:
+    if value != RESPONSES:
+        raise ValueError("The minimal release supports only api_mode=responses")
+    return RESPONSES
+
+
+def validate_endpoint(api_mode: str, endpoint: object) -> str:
+    validate_api_mode(api_mode)
+    if not isinstance(endpoint, str) or not endpoint.strip():
+        raise ValueError("ASTRA_ENDPOINT must be a non-empty Responses API URL")
+    parsed = urlparse(endpoint)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("ASTRA_ENDPOINT must be an absolute HTTP(S) URL")
+    if not parsed.path.rstrip("/").endswith("/responses"):
+        raise ValueError("Responses API endpoint must end in /responses")
+    return endpoint
+
+
+def to_wire_payload(payload: dict, api_mode: str) -> dict:
+    validate_api_mode(api_mode)
+    result = deepcopy(payload)
+    for position in result.pop("cache_boundaries", []):
+        input_index = position["input_index"]
+        content_index = position["content_index"]
+        if (
+            type(input_index) is not int
+            or type(content_index) is not int
+            or input_index < 0
+            or content_index < 0
+        ):
+            raise ValueError("Cache positions must be nonnegative integers")
+        block = result["input"][input_index]["content"][content_index]
+        if block.get("type") != "input_text":
+            raise ValueError("Cache boundaries must point to text")
+        block["prompt_cache_breakpoint"] = {"mode": "explicit"}
+    return result
+
+
+def from_wire_response(response: dict, api_mode: str) -> dict:
+    validate_api_mode(api_mode)
+    if not isinstance(response, dict):
+        raise ValueError("Responses API returned a non-object payload")
+    return response
+
+
+def provider_cache_usage(usage: object) -> dict:
+    """Normalize optional cache accounting without inventing missing values."""
+    if not isinstance(usage, dict):
+        usage = {}
+    input_tokens = usage.get("input_tokens")
+    details = usage.get("input_tokens_details")
+    cached_tokens = details.get("cached_tokens") if isinstance(details, dict) else None
+    cache_write_tokens = details.get("cache_write_tokens") if isinstance(details, dict) else None
+    valid = (
+        type(input_tokens) is int
+        and input_tokens >= 0
+        and type(cached_tokens) is int
+        and cached_tokens >= 0
+    )
+    return {
+        "input_tokens": input_tokens if type(input_tokens) is int else None,
+        "cached_tokens": cached_tokens if type(cached_tokens) is int else None,
+        "cache_write_tokens": cache_write_tokens if type(cache_write_tokens) is int else None,
+        "cache_reporting_valid": valid,
+    }
+
+
+def canonical_tool_history(outputs):
+    """Replay portable input fields, retaining opaque reasoning items untouched.
+
+    Keep call_id to link actions to results; omit optional output metadata.
+    Original response items remain in exchanges.jsonl for audit.
+    """
+    items = deepcopy(outputs)
+    for item in items:
+        if item.get("type") == "function_call":
+            item.pop("id", None)
+            item.pop("status", None)
+    return items
+
+
+def without_reasoning_replay(payload):
+    """Remove rejected encrypted reasoning from a rebuilt request while retaining visible
+    dialogue, tool receipts and the request for future reasoning items.
+    """
+    recovered = deepcopy(payload)
+    inputs = recovered.get("input")
+    if not isinstance(inputs, list):
+        return recovered, 0
+    kept = [
+        item for item in inputs if not isinstance(item, dict) or item.get("type") != "reasoning"
+    ]
+    removed = len(inputs) - len(kept)
+    if "cache_boundaries" in recovered:
+        remap = {}
+        for old_index, item in enumerate(inputs):
+            if not isinstance(item, dict) or item.get("type") != "reasoning":
+                remap[old_index] = len(remap)
+        recovered["cache_boundaries"] = [
+            {**position, "input_index": remap[position["input_index"]]}
+            for position in recovered["cache_boundaries"]
+            if position["input_index"] in remap
+        ]
+    recovered["input"] = kept
+    return recovered, removed

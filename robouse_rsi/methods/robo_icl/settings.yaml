@@ -1,0 +1,19 @@
+schema_version: 3
+method:
+  title: RoboICL
+  description: Expert demonstrations and anchored interaction history.
+components_file: components.yaml
+
+runner:
+  name: icl
+  config: runtime.yaml
+
+environment:
+  task: align_blocks
+  seed: 0
+  layout: 0
+
+roles:
+  context: history
+  orchestration: policy
+  execution: policy

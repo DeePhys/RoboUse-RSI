@@ -1,0 +1,55 @@
+# Copy the closest reference method, change the fields you need, and omit unused roles.
+# python -m robouse_rsi methods create my_method --from robo_icl
+schema_version: 3
+
+# extends: robouse_rsi/methods/robo_icl/settings.yaml
+# defaults:
+#   - robouse_rsi/config/presets/actions/single.yaml
+# runner:
+#   name: agent
+#   config: runtime.yaml
+# environment:
+#   name: libero
+#   suite: libero_spatial
+#   task: 0
+#   seed: 0
+#   max_steps: 40
+# model: gpt-6-astra
+
+# Named components select implementations. Multiple roles can share an agent.
+# components_file: components.yaml   # Load the components mapping from this file.
+# components:
+#   loop:
+#     implementation: code
+#     protocol: direct
+#     workflow:
+#       name: sequential
+#   controller:
+#     implementation: model
+#     protocol: tool_call
+#     agent:
+#       role: operator              # Service binding defined in runtime.yaml.
+#       instructions_file: prompts/controller.md
+#       allowed_tools: [robot.execute_chunk, memory.inspect]
+#       max_calls: 1
+#   history:
+#     implementation: code
+#     protocol: direct
+#     memory:
+#       name: recent
+#       count: 8
+#   executor:
+#     implementation: code
+#     protocol: direct
+#     execution:
+#       max_decisions: 30
+#       max_policy_steps: 100
+# roles:
+#   orchestration: [loop, controller]
+#   context: history
+#   execution: executor
+
+# Roles assign responsibility. The runner determines execution order and supported
+# protocols. Mappings merge recursively and lists replace inherited lists. Use null to
+# remove a key or false to disable a setting. Update role bindings when removing components.
+# See robo_icl/ and harness_vla/ for working examples.

@@ -1,0 +1,19 @@
+schema_version: 3
+extends: ../../methods/embodied_evo/settings.yaml
+components:
+  controller:
+    context:
+      factory: robouse_rsi.context.working:WorkingContext
+      max_chars: 24000
+    agent:
+      allowed_tools:
+        - python.execute
+        - knowledge.read
+        - knowledge.write
+        - knowledge.freeze
+        - context.read
+        - context.replace
+        - memory.read
+        - memory.inspect
+roles:
+  context: [history, controller]

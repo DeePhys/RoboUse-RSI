@@ -1,0 +1,37 @@
+services:
+  model:
+    adapter: codex_structured
+    settings:
+      model: gpt-6-astra
+  environment:
+    adapter: benchmark
+    settings:
+      name: libero
+      settings:
+        suite: libero_spatial
+        task: 0
+        seed: 0
+        max_steps: 40
+bindings:
+  operator:
+    service: model
+    operation: generate
+  environment:
+    service: environment
+    operations: [reset, observe, execute, episode_done, result, action_schema]
+agent:
+  role: operator
+  policy:
+    instructions_file: robouse_rsi/methods/embodied_evo/prompts/controller.md
+    allowed_tools: [python.execute, knowledge.read, knowledge.write, knowledge.freeze]
+    max_calls: 1
+code_session:
+  phase: playground
+  knowledge_root: data/knowledge/embodied-evo/playground
+  frozen_root: data/knowledge/embodied-evo/frozen
+  timeout: 30
+  max_executions: 6
+  max_steps: 40
+max_policy_steps: 40
+max_decisions: 12
+max_tool_calls: 12

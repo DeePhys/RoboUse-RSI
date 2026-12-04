@@ -1,0 +1,5 @@
+# Standalone training-data writer; keep separate from simulator/model environments.
+lerobot[dataset]==0.6.1
+numpy>=2.0,<2.3
+pandas>=2.0,<3
+av>=15,<16

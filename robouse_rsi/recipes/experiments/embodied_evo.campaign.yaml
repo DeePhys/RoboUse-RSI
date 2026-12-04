@@ -1,0 +1,19 @@
+knowledge:
+  skills: skills_lessons
+stages:
+  - name: playground
+    executor: agent
+    config_file: embodied_evo.agent.yaml
+    knowledge: {name: skills, access: write}
+  - name: freeze
+    freeze: skills
+  - name: test
+    executor: agent
+    config_file: embodied_evo.agent.yaml
+    overrides:
+      services:
+        environment:
+          settings:
+            settings:
+              task: 1
+    knowledge: {name: skills, access: read}

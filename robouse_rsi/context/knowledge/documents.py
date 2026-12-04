@@ -1,0 +1,224 @@
+# Adapted from EMERGE-Policy by RoboUse-RSI contributors. See THIRD_PARTY_NOTICES.md#emerge-policy.
+
+"""Load skills from the configured workspace."""
+
+import json
+import os
+import re
+import shutil
+from pathlib import Path
+
+
+class SkillsLoader:
+    """Load agent skills from SKILL.md files."""
+
+    def __init__(self, workspace: Path | None, builtin_skills_dir: Path | None = None):
+        self.workspace = workspace
+        self.workspace_skills = Path(workspace) / "skills" if workspace is not None else None
+        self.builtin_skills = builtin_skills_dir
+
+    def list_skills(self, filter_unavailable: bool = True) -> list[dict[str, str]]:
+        """List skill names, paths and sources, optionally filtering out unmet requirements."""
+        skills = []
+
+        # Workspace skills (highest priority)
+        if self.workspace_skills is not None and self.workspace_skills.exists():
+            for skill_dir in sorted(self.workspace_skills.iterdir()):
+                if skill_dir.is_dir():
+                    skill_file = skill_dir / "SKILL.md"
+                    if skill_file.exists():
+                        skills.append(
+                            {"name": skill_dir.name, "path": str(skill_file), "source": "workspace"}
+                        )
+
+        # Built-in skills
+        if self.builtin_skills and self.builtin_skills.exists():
+            for skill_dir in sorted(self.builtin_skills.iterdir()):
+                if skill_dir.is_dir():
+                    skill_file = skill_dir / "SKILL.md"
+                    if skill_file.exists() and not any(s["name"] == skill_dir.name for s in skills):
+                        skills.append(
+                            {"name": skill_dir.name, "path": str(skill_file), "source": "builtin"}
+                        )
+
+        # Filter by requirements
+        if filter_unavailable:
+            return [s for s in skills if self._check_requirements(self._get_skill_meta(s["name"]))]
+        return skills
+
+    def load_skill(self, name: str) -> str | None:
+        """Return the named skill's contents, or None if it is missing."""
+        if not name or Path(name).name != name or name in (".", ".."):
+            raise ValueError("Invalid skill name")
+        # Check workspace first
+        if self.workspace_skills is not None:
+            workspace_skill = self.workspace_skills / name / "SKILL.md"
+            if workspace_skill.exists():
+                return workspace_skill.read_text(encoding="utf-8")
+
+        # Check built-in
+        if self.builtin_skills:
+            builtin_skill = self.builtin_skills / name / "SKILL.md"
+            if builtin_skill.exists():
+                return builtin_skill.read_text(encoding="utf-8")
+
+        return None
+
+    def load_skills_for_context(self, skill_names: list[str]) -> str:
+        """Format the selected skills for inclusion in the agent context."""
+        parts = []
+        for name in skill_names:
+            content = self.load_skill(name)
+            if content:
+                content = self._strip_frontmatter(content)
+                parts.append(f"### Skill: {name}\n\n{content}")
+
+        return "\n\n---\n\n".join(parts) if parts else ""
+
+    def build_skills_summary(self, policy_backend: str | None = None) -> str:
+        """Return an XML index with descriptions, availability and paths for on-demand
+        loading.
+        """
+        all_skills = self.list_skills(filter_unavailable=False)
+        if policy_backend is not None:
+            active_policy_skills = set(self._policy_skill_names(policy_backend))
+            all_skills = [
+                skill
+                for skill in all_skills
+                if skill["name"] not in {"vla", "wam"} or skill["name"] in active_policy_skills
+            ]
+        if not all_skills:
+            return ""
+
+        def escape_xml(s: str) -> str:
+            return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+        lines = ["<skills>"]
+        for s in all_skills:
+            name = escape_xml(s["name"])
+            path = s["path"]
+            desc = escape_xml(self._get_skill_description(s["name"]))
+            skill_meta = self._get_skill_meta(s["name"])
+            available = self._check_requirements(skill_meta)
+
+            lines.append(f'  <skill available="{str(available).lower()}">')
+            lines.append(f"    <name>{name}</name>")
+            lines.append(f"    <description>{desc}</description>")
+            lines.append(f"    <location>{path}</location>")
+
+            # Show missing requirements for unavailable skills
+            if not available:
+                missing = self._get_missing_requirements(skill_meta)
+                if missing:
+                    lines.append(f"    <requires>{escape_xml(missing)}</requires>")
+
+            lines.append("  </skill>")
+        lines.append("</skills>")
+
+        return "\n".join(lines)
+
+    def _get_missing_requirements(self, skill_meta: dict) -> str:
+        """Get a description of missing requirements."""
+        missing = []
+        requires = skill_meta.get("requires", {})
+        for b in requires.get("bins", []):
+            if not shutil.which(b):
+                missing.append(f"CLI: {b}")
+        for env in requires.get("env", []):
+            if not os.environ.get(env):
+                missing.append(f"ENV: {env}")
+        return ", ".join(missing)
+
+    def _get_skill_description(self, name: str) -> str:
+        """Get the description of a skill from its frontmatter."""
+        meta = self.get_skill_metadata(name)
+        if meta and meta.get("description"):
+            return meta["description"]
+        return name  # Fallback to skill name
+
+    def _strip_frontmatter(self, content: str) -> str:
+        """Remove YAML frontmatter from markdown content."""
+        if content.startswith("---"):
+            match = re.match(r"^---\n.*?\n---\n", content, re.DOTALL)
+            if match:
+                return content[match.end() :].strip()
+        return content
+
+    def _parse_skill_metadata(self, raw: str) -> dict:
+        """Parse canonical RoboUse-RSI skill metadata from frontmatter."""
+        if not raw:
+            return {}
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, TypeError) as exc:
+            raise ValueError("Skill metadata must be JSON with a robouse_rsi object") from exc
+        if not isinstance(data, dict) or set(data) - {"robouse_rsi"}:
+            raise ValueError("Skill metadata requires the robouse_rsi namespace")
+        metadata = data.get("robouse_rsi", {})
+        if not isinstance(metadata, dict):
+            raise ValueError("Skill metadata robouse_rsi must be an object")
+        return metadata
+
+    def _check_requirements(self, skill_meta: dict) -> bool:
+        """Check if skill requirements are met (bins, env vars)."""
+        requires = skill_meta.get("requires", {})
+        for b in requires.get("bins", []):
+            if not shutil.which(b):
+                return False
+        for env in requires.get("env", []):
+            if not os.environ.get(env):
+                return False
+        return True
+
+    def _get_skill_meta(self, name: str) -> dict:
+        """Get RoboUse-RSI metadata for a skill (cached in frontmatter)."""
+        meta = self.get_skill_metadata(name) or {}
+        return self._parse_skill_metadata(meta.get("metadata", ""))
+
+    def get_always_skills(self) -> list[str]:
+        """Get skills marked as always=true that meet requirements."""
+        result = []
+        for s in self.list_skills(filter_unavailable=True):
+            meta = self.get_skill_metadata(s["name"]) or {}
+            skill_meta = self._parse_skill_metadata(meta.get("metadata", ""))
+            if skill_meta.get("always") is True or str(meta.get("always", "")).lower() == "true":
+                result.append(s["name"])
+        return result
+
+    def get_context_skills(self, policy_backend: str | None = None) -> list[str]:
+        """Return always-on skills with optional policy-backend selection."""
+        result = self.get_always_skills()
+        if policy_backend is None:
+            return result
+
+        result = [name for name in result if name not in {"vla", "wam"}]
+        available = {skill["name"] for skill in self.list_skills(filter_unavailable=True)}
+        selected = self._policy_skill_names(policy_backend)
+        result.extend(name for name in selected if name in available)
+        return result
+
+    @staticmethod
+    def _policy_skill_names(policy_backend: str) -> tuple[str, ...]:
+        backend = str(policy_backend).strip().lower()
+        if backend not in {"vla", "wam", "both"}:
+            raise ValueError("policy_backend must be one of: vla, wam, both")
+        return ("vla", "wam") if backend == "both" else (backend,)
+
+    def get_skill_metadata(self, name: str) -> dict | None:
+        """Return the named skill's frontmatter metadata, or None if unavailable."""
+        content = self.load_skill(name)
+        if not content:
+            return None
+
+        if content.startswith("---"):
+            match = re.match(r"^---\n(.*?)\n---", content, re.DOTALL)
+            if match:
+                # Simple YAML parsing
+                metadata = {}
+                for line in match.group(1).split("\n"):
+                    if ":" in line:
+                        key, value = line.split(":", 1)
+                        metadata[key.strip()] = value.strip().strip("\"'")
+                return metadata
+
+        return None

@@ -1,0 +1,10 @@
+version: 1
+command: icl-batch
+# Positional values: episodes, effort, memory strategy, action horizon.
+arguments: [1, xhigh, anchored, 10]
+options:
+  task: align_blocks
+  model: gpt-6-astra
+  seed: 0
+  layout: 0
+  gpu: 0

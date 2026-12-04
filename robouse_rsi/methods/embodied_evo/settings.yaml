@@ -1,0 +1,34 @@
+schema_version: 3
+method:
+  title: EmbodiedEVO
+  description: Code-based exploration with writable knowledge and frozen test knowledge.
+components_file: components.yaml
+
+runner:
+  name: agent
+  config: runtime.yaml
+
+environment:
+  name: libero
+  suite: libero_spatial
+  task: 0
+  seed: 0
+  max_steps: 40
+  resolution: 256
+
+model: gpt-6-astra
+
+components:
+  loop:
+    implementation: code
+    protocol: direct
+    workflow:
+      name: sequential
+
+roles:
+  orchestration:
+    - loop
+    - controller
+  learning: controller
+  context: history
+  execution: executor

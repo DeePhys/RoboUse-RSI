@@ -1,0 +1,6 @@
+{
+  "schema_version": "robouse-rsi-roboprobe/v1",
+  "name": "smoke-only",
+  "official_subset": false,
+  "tasks": [{"name": "general_pickup", "dimension": "Open", "layouts": [0]}]
+}

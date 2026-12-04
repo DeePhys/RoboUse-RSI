@@ -1,0 +1,19 @@
+# One environment: Python 3.12. See unified-overrides.txt for experimental compatibility overrides.
+-e .[runtime]
+isaacsim[all,extscache]==6.0.1.0
+lerobot[pi]==0.6.1
+-e third_party/OpenWAM
+-e third_party/RoboDojo/third_party/IsaacLab/source/isaaclab
+-e third_party/RoboDojo/third_party/IsaacLab/source/isaaclab_contrib
+-e third_party/RoboDojo/third_party/IsaacLab/source/isaaclab_assets
+-e third_party/RoboDojo/third_party/IsaacLab/source/isaaclab_tasks
+-e third_party/RoboDojo/third_party/curobo[cu12]
+-e third_party/RoboDojo/XPolicyLab
+-r ../../third_party/RoboDojo/scripts/requirements.txt
+pytest
+cmake
+ninja
+setuptools
+wheel
+toml
+imageio-ffmpeg

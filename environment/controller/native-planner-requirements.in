@@ -1,0 +1,8 @@
+# Python 3.11; native persistent Codex + MCP worker.
+openai-codex==0.163.0
+mcp==1.30.0
+uvicorn==0.54.0
+jsonschema
+pillow
+numpy
+pyyaml

@@ -1,0 +1,53 @@
+components:
+  controller:
+    implementation: model
+    protocol: tool_call
+    agent:
+      role: operator
+      max_calls: 1
+      allowed_tools:
+        - robot.execute_chunk
+        - memory.inspect
+        - plan.read
+        - plan.push
+        - plan.resolve
+        - emerge.plan
+        - emerge.tool
+        - emerge.mode
+        - plan.revise
+        - memory.fact
+      instructions_file: robouse_rsi/methods/emerge_policy/prompts/controller.md
+  history:
+    implementation: code
+    protocol: direct
+    memory:
+      name: full
+  executor:
+    implementation: code
+    protocol: direct
+    execution:
+      max_policy_steps: 30
+      max_decisions: 24
+      max_tool_calls: 24
+  plan_verifier:
+    implementation: model
+    protocol: direct
+    workflow:
+      control:
+        checks:
+          verifier_role: verifier
+          before_action: true
+          during_execution: true
+          monitor_every_steps: 1
+          monitor_tolerance_rad: 0.01
+          unmonitored_tools: reject
+          instructions_file: robouse_rsi/methods/emerge_policy/prompts/verification.md
+          tool_instructions_file: robouse_rsi/methods/emerge_policy/prompts/skills/operational/SKILL.md
+  history_archive:
+    implementation: code
+    protocol: direct
+    workflow:
+      control:
+        context:
+          compact_after: 12
+          history_tail: 2

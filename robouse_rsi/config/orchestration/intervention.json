@@ -1,0 +1,15 @@
+{
+  "profiles": {
+    "generic": {},
+    "policy_recovery": {
+      "require_repair_before_policy": true,
+      "require_policy_before_close": true,
+      "require_lift_after_close": true
+    },
+    "automatic_recovery": {
+      "rewrite_plans": true,
+      "reject_repeated_plans": true,
+      "require_lift_after_close": true
+    }
+  }
+}

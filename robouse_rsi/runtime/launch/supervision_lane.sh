@@ -1,0 +1,2411 @@
+#!/bin/bash
+case "${1:-}" in
+  -h|--help) echo 'Usage: supervision_lane.sh LANE (configure ROBOUSE_RSI_RUN_DIRECTORY, ROBOUSE_RSI_QUEUE_DIRECTORY, FAMILY_OVERRIDE and NGPU through the environment)'; exit 0 ;;
+esac
+LANE=${1:?lane}
+[[ "$LANE" =~ ^[0-9]+$ ]] || { echo 'lane must be a nonnegative integer' >&2; exit 2; }
+LANE=$((10#$LANE))
+# ON_POD=1 connects to SIM_HOST directly. Set ON_POD=0 to use Kubernetes port forwarding.
+ON_POD=${ON_POD:-1}
+SIM_HOST=${SIM_HOST:-127.0.0.1}
+SIM_POD=${SIM_POD:-<sim-pod>}
+# Set SIM_MANAGED=1 when an external launcher starts and restarts the simulation service.
+SIM_MANAGED=${SIM_MANAGED:-0}
+# Set JUDGE_REPO_ROOT to override the checkout containing this driver.
+P=${JUDGE_REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}
+export PYTHONPATH="$P${PYTHONPATH:+:$PYTHONPATH}"
+# Use the active simulation environment, or select its bin directory with ROBOCASA_BIN.
+if [ -n "${ROBOCASA_BIN:-}" ]; then
+  export PATH="$ROBOCASA_BIN:$PATH"
+fi
+POD=${SIM_POD:-<sim-pod>}; NS=${JUDGE_NS:-<namespace>}
+# The lane selects a service port and GPU. FAMILY_OVERRIDE selects a policy family explicitly.
+SIM_PORT_BASE=${SIM_PORT_BASE:-8450}
+[[ "$SIM_PORT_BASE" =~ ^[0-9]{1,5}$ ]] || { echo 'SIM_PORT_BASE must be a port between 1 and 65535' >&2; exit 2; }
+SIM_PORT_BASE=$((10#$SIM_PORT_BASE))
+PORT=$((SIM_PORT_BASE+LANE))
+[ "$SIM_PORT_BASE" -ge 1 ] && [ "$PORT" -le 65535 ] || { echo 'SIM_PORT_BASE + lane must be a port between 1 and 65535' >&2; exit 2; }
+if [ "$ON_POD" = 1 ]; then NGPU=${NGPU:-2}; else NGPU=${NGPU:-4}; fi
+[[ "$NGPU" =~ ^[1-9][0-9]*$ ]] || { echo 'NGPU must be a positive integer' >&2; exit 2; }
+CUDA=$((10#$LANE % NGPU))
+case "${FAMILY_OVERRIDE:-}" in
+  ""|pi05|cosmos|robotwin) ;;
+  *) echo "unsupported family: $FAMILY_OVERRIDE (choose pi05, cosmos or robotwin)" >&2; exit 2 ;;
+esac
+if [ "${FAMILY_OVERRIDE:-}" = "robotwin" ]; then
+  POLICY=${POLICY:-9100}; FAMILY=robotwin
+elif [ "${FAMILY_OVERRIDE:-}" = "cosmos" ] || { [ -z "${FAMILY_OVERRIDE:-}" ] && [ "$LANE" -lt 4 ]; }; then
+  POLICY=${POLICY:-8778}; FAMILY=cosmos
+else POLICY=${POLICY:-8877}; FAMILY=pi05; fi
+POLICY_URL=${POLICY_URL:-http://127.0.0.1:$POLICY}
+SVC_LAUNCH="python3 -m robouse_rsi.cli.main serve environment"
+SVC_ARGS="$CUDA $PORT $POLICY_URL ${ROBOUSE_RSI_BENCHMARK:-$([ "$FAMILY" = robotwin ] && echo robotwin || echo robocasa)} $FAMILY rounds"
+# Use the same control-step budget for control and treatment.
+STEP_BUDGET_SCALE=${STEP_BUDGET_SCALE:-1.0}
+H="python3 -m robouse_rsi.cli.main harness --endpoint http://$SIM_HOST:$PORT"
+REXPORT=$PORT
+# The driver submits repair plans to the tool endpoint.
+REX="python3 -m robouse_rsi.cli.main tools --endpoint http://$SIM_HOST:$PORT"
+TARGET=${TARGET:-6}; WINDOW=${WINDOW:-2}; LOOKAHEAD=${LOOKAHEAD:-0}
+# Mode 1 screens the latest completed window while the policy continues running.
+ASYNC=${ASYNC_SCREEN:-0}
+# Mode 2 screens every pending window and limits the lead of the policy to ASYNC_K windows.
+ASYNC_K=${ASYNC_K:-1}
+case "$ASYNC" in 0|1|2) ;; *) echo 'ASYNC_SCREEN must be 0, 1 or 2' >&2; exit 2 ;; esac
+[[ "$ASYNC_K" =~ ^[1-9][0-9]*$ ]] || { echo 'ASYNC_K must be positive' >&2; exit 2; }
+if [ "$ASYNC" = 2 ] && [ "$ASYNC_K" -gt 2 ]; then
+  echo 'ASYNC_K must be <= 2: batched images contain at most three windows' >&2; exit 2
+fi
+
+# LEARN=0 frozen memory bank: retrieval and injection as usual, no new entries written (for formal evaluation).
+# LEARN=1 after each trajectory the judge writes that episode's lesson as a draft into inbox/<cell_tag>/;
+#         a human runs memory_cli merge-inbox to decide whether it goes in -- the bank is never rewritten automatically.
+LEARN=${LEARN:-0}
+# Object instance split: A uses training instances; B uses held-out instances.
+SPLIT=${SPLIT:-B}
+INTERVENE_BUDGET=${INTERVENE_BUDGET:-8}; MAX_INTERVENTIONS=${MAX_INTERVENTIONS:-8}
+# Max plan segments per intervention (each segment = one execute_plan + one model call).
+# 3 segments * 8 steps is enough for "open -> back to the miss point -> descend -> close -> lift and verify" plus one correction.
+# RoboCasa (cosmos / pi05): 5 segments (its segments often stop at a checkpoint after 1-2 steps), the late-first-intervention
+# cut-off and per-camera images for Qwen's pointing. RoboTwin 2.0 / RoboDojo keep their released settings.
+if [ "$FAMILY" = robotwin ] || [ "$FAMILY" = robodojo ]; then
+  PLAN_ROUNDS=${PLAN_ROUNDS:-3}; LATE_IV_FRAC=${LATE_IV_FRAC:-0}
+else
+  PLAN_ROUNDS=${PLAN_ROUNDS:-5}; LATE_IV_FRAC=${LATE_IV_FRAC:-45}; export QWEN_POINT_TILES=${QWEN_POINT_TILES:-1}
+fi
+# Disabling reset also removes retry from the repair options.
+ALLOW_RESET=${ALLOW_RESET:-1}
+# Rewinds allowed per episode, passed to env_service (0 is equivalent to ALLOW_RESET=0).
+MAX_RESETS=${MAX_RESETS:-5}
+[ "$ALLOW_RESET" = 1 ] || MAX_RESETS=0
+[ "$MAX_RESETS" = 0 ] && ALLOW_RESET=0
+# When screening is enabled, only flagged windows reach the judge.
+SCREEN=${SCREEN:-0}; SCREENER_HOST=${SCREENER_HOST:-127.0.0.1}
+JUDGE_DEADLINE=${JUDGE_DEADLINE:-600}; ACT_DEADLINE=${ACT_DEADLINE:-1500}   # per-call deadlines (s); RoboTwin thinking runs raise JUDGE_DEADLINE
+# QWEN_REPAIR_THINK applies only to repair calls.
+QWEN_REPAIR_THINK=${QWEN_REPAIR_THINK:-1}
+# Judge backend: claude = claude code cli, codex = codex cli.
+# They differ in three ways, all smoothed over in engine_turn:
+#   1. codex does not Read image paths by itself; the overview image must be passed explicitly with -i
+#   2. codex exec resume does not accept -s/--sandbox; the sandbox can only be set on the first turn
+#   3. codex writes its final answer to the file given by -o; it is wrapped as {"result": ...} so downstream is uniform
+ENGINE=${ENGINE:-claude}
+if [ "$ENGINE" = "api" ]; then MODEL=${MODEL:-gpt-6-astra}; REASONING=${REASONING:-medium}
+elif [ "$ENGINE" = "qwen" ]; then MODEL=${MODEL:-qwen38}; REASONING=${REASONING:-medium}; COMPACT_AT=${COMPACT_AT:-22000}
+elif [ "$ENGINE" = "codex" ]; then MODEL=${MODEL:-gpt-5.6-luna}; REASONING=${REASONING:-medium}
+else MODEL=${MODEL:-claude-opus-5}; fi
+# Do not give up when quota-limited: wait QUOTA_WAIT seconds and retry, up to QUOTA_TRIES times (default: a full 24 hours)
+QUOTA_WAIT=${QUOTA_WAIT:-1800}; QUOTA_TRIES=${QUOTA_TRIES:-48}
+# Async drops the judge-turn lock (it would refuse the runner's advances). That is only safe for engines
+# without a shell (qwen, api); claude/codex have Bash and could reach the simulator.
+case "$ENGINE" in
+  qwen|api) ;;
+  *) [ "$ASYNC" = 0 ] || { echo 'Async supervision needs qwen or api; set ASYNC_SCREEN=0 for CLI agents' >&2; exit 2; } ;;
+esac
+# Reopen the judge session after its visible context exceeds COMPACT_AT. Restore the brief
+# and episode recap on the next window to release prior images.
+COMPACT_AT=${COMPACT_AT:-70000}
+# CTRL_ONLY=1 runs only the control arm to build a baseline; REUSE_CONTROL=<results.jsonl> looks control results up in a baseline.
+CTRL_ONLY=${CTRL_ONLY:-0}
+# The telemetry table only covers the most recent chunks (harness.py reads this env var). 0 = no truncation.
+TEL_CHUNKS=${TEL_CHUNKS:-20}; export TEL_CHUNKS
+# FEWSHOT=N: N worked examples (mined from the learn seed by python3 -m robouse_rsi.cli.main memory build) go into
+# the judge brief, pictures interleaved. 0 = the prompt is byte-for-byte what it was before.
+FEWSHOT=${FEWSHOT:-0}
+# Explicit experiment presets require the requested examples, with usable image evidence.
+FEWSHOT_STRICT=${FEWSHOT_STRICT:-0}
+# Reuse existing control-arm results instead of rerunning (the control arm does not depend on the judge model)
+REUSE_CONTROL=${REUSE_CONTROL:-}
+
+# Startup self-check. Memory retrieval and quota checks run with 2>/dev/null, so a missing file just silently returns empty --
+# there were once several whole rounds with zero memory injection and nobody noticed. Exit right away if anything is missing.
+NEED_BRIEFS="robouse_rsi/orchestration/supervision/prompts/BRIEF_PNP.md robouse_rsi/orchestration/supervision/prompts/BRIEF_MECH.md"
+[ "$FAMILY" = robotwin ] && NEED_BRIEFS="$NEED_BRIEFS robouse_rsi/orchestration/supervision/prompts/BRIEF_RT.md"
+[ "$FAMILY" = robotwin ] && RESTAGE_REACH="goes back there in one planned path, however far"
+for f in robouse_rsi/cli/main.py robouse_rsi/cli/commands/tools.py robouse_rsi/cli/commands/memory.py robouse_rsi/cli/commands/serve.py \
+         robouse_rsi/cli/commands/supervision.py robouse_rsi/orchestration/supervision/prompts/JUDGE_BRIEF_V7.md $NEED_BRIEFS robouse_rsi/runtime/launch/environment.sh; do
+  [ -f "$P/$f" ] || { echo "missing file: $P/$f" >&2; exit 4; }
+done
+# RoboTwin keeps its own lesson bank: RoboCasa's kitchen lessons are noise on a dual-arm
+# tabletop. memory_select.py reads MEMORY_BANK; the learn turn drafts into its inbox.
+if [ "$FAMILY" = robotwin ]; then
+  # Accept bank labels, repository-relative paths and absolute external banks.
+  RT_MEMORY_BANK=${RT_MEMORY_BANK:-robotwin_noreset}
+  case "$RT_MEMORY_BANK" in
+    memory_bank_robotwin|memory_bank_robotwin_noreset|robotwin|robotwin_noreset) MEMORY_BANK="$P/data/memory/robotwin_noreset" ;;
+    /*) MEMORY_BANK="$RT_MEMORY_BANK" ;;
+    */*) MEMORY_BANK="$P/$RT_MEMORY_BANK" ;;
+    *) MEMORY_BANK="$P/data/memory/$RT_MEMORY_BANK" ;;
+  esac
+  export MEMORY_BANK
+  # This user-owned bank starts empty; learning creates draft inbox entries.
+else export MEMORY_BANK=${MEMORY_BANK:-$P/data/memory/robocasa}; fi
+mkdir -p "$MEMORY_BANK/global" || exit 4
+# SCREEN=1 requires the screener module. Without this check it would only surface at the first window, and screen_window.py
+# is fail-closed: without a screener it returns flag=true, so the whole run silently becomes --arm a.
+if [ "$SCREEN" = 1 ]; then
+  [ -f "${SCREENER_DIR:-$P/robouse_rsi/evaluation/detection}/screener.py" ] || {
+    echo "missing screener module: ${SCREENER_DIR:-$P/robouse_rsi/evaluation/detection}/screener.py" >&2
+    echo "--arm b needs it. Point SCREENER_DIR at it, or use --arm a instead." >&2; exit 4; }
+fi
+# FEWSHOT>0 requires the example bank. The bank is gitignored (100+ MB of PNGs), and when it is missing
+# fewshot_select.py just returns empty; the driver logs one line and continues as 0-shot -- so the run
+# is not the configuration you think it is, and the results will not tell you afterwards.
+if [ "${FEWSHOT:-0}" -gt 0 ] 2>/dev/null; then
+  FS_BANK=${FEWSHOT_BANK:-$P/data/fewshot_bank}
+  if [ ! -d "$FS_BANK" ]; then
+    echo "missing 1-shot example bank: $FS_BANK" >&2
+    echo "FEWSHOT=$FEWSHOT needs it. Rebuild it with python3 -m robouse_rsi.cli.main memory build (needs past runs to mine)," >&2
+    echo "point FEWSHOT_BANK elsewhere, or set FEWSHOT=0 explicitly to run 0-shot." >&2
+    if [ "$FEWSHOT_STRICT" = 1 ]; then
+      echo "FEWSHOT_STRICT=1 requires the bank; FEWSHOT_ALLOW_MISSING cannot override it." >&2
+    else
+      echo "(to proceed anyway, set FEWSHOT_ALLOW_MISSING=1)" >&2
+    fi
+    { [ "$FEWSHOT_STRICT" != 1 ] && [ "${FEWSHOT_ALLOW_MISSING:-0}" = 1 ]; } || exit 4
+  fi
+  [ -f "$P/robouse_rsi/cli/commands/memory.py" ] || { echo "missing file: robouse_rsi/cli/commands/memory.py" >&2; exit 4; }
+fi
+
+# Exercise the actual driver's startup checks without creating a run or calling services.
+if [ "${ROBOUSE_RSI_SUPERVISION_PREFLIGHT:-0}" = 1 ]; then
+  printf '{"ok":true,"family":"%s","async_mode":%s}\n' "$FAMILY" "$ASYNC"
+  exit 0
+fi
+OUT=${ROBOUSE_RSI_RUN_DIRECTORY:?launch through python -m robouse_rsi supervise to allocate a run directory}
+RESULTS=$OUT/results.jsonl
+QUEUE=${ROBOUSE_RSI_QUEUE_DIRECTORY:?missing experiment queue directory}/episodes_$FAMILY.txt
+mkdir -p "$OUT/lane$LANE" "$OUT/claims"
+touch "$RESULTS"
+
+log(){ echo "$(date +%m-%d\ %H:%M:%S) [judge$LANE] $*" | tee -a $OUT/lane$LANE/driver.log; }
+jget(){ python3 -c "import json,sys;print(json.load(sys.stdin).get('$1'))" 2>/dev/null; }
+
+# ---- ASYNC_SCREEN runner ----
+# The runner is a background subshell that advances WINDOW chunks at a time into $CD/async/adv_<w>.json
+# and stops by itself after a window that succeeded, hit the step limit or failed to advance.
+# Every advance and every stretch the loop spends waiting is appended to $CD/async_timing.jsonl,
+# which is what the speed report reads: sync-equivalent time = wall + (background advance - waiting).
+async_start(){ # $1 = first window the runner executes
+  local w0=$1 f k
+  mkdir -p "$CD/async"; rm -f "$CD/async/stop" "$CD/async/runner_exit"
+  for f in "$CD"/async/adv_*.json; do
+    [ -e "$f" ] || continue; k=${f##*adv_}; k=${k%.json}
+    [ "$k" -ge "$w0" ] 2>/dev/null && rm -f "$f"
+  done
+  ( w=$w0
+    while [ ! -f "$CD/async/stop" ]; do
+      if [ "$ASYNC" = 2 ]; then
+        h0=$(date +%s.%N)
+        while [ ! -f "$CD/async/stop" ]; do
+          c=$(cat "$CD/async/checked" 2>/dev/null); c=${c:-0}
+          # c = last window fully checked, so c+1 is the one being checked right now: the policy may run
+          # ASYNC_K windows past THAT one. Counting from c alone (the first cut) left no overlap at all.
+          [ $((w - c)) -le $((ASYNC_K + 1)) ] && break
+          sleep 0.2
+        done
+        [ -f "$CD/async/stop" ] && break
+        echo "{\"kind\":\"hold\",\"w\":$w,\"t0\":$h0,\"t1\":$(date +%s.%N)}" >> "$CD/async_timing.jsonl"
+      fi
+      t0=$(date +%s.%N)
+      A=$(timeout ${ADV_DEADLINE:-600} $H advance --num-chunks $WINDOW --frames-dir "$CD/w$w" --truth-dir "$TD/w$w" --tag w 2>&1 | tail -1)
+      t1=$(date +%s.%N)
+      printf '%s\n' "$A" > "$CD/async/adv_$w.tmp" && mv "$CD/async/adv_$w.tmp" "$CD/async/adv_$w.json"
+      echo "{\"kind\":\"adv\",\"w\":$w,\"t0\":$t0,\"t1\":$t1}" >> "$CD/async_timing.jsonl"
+      st=$(printf '%s' "$A" | python3 -c "
+import json,sys
+try: d=json.load(sys.stdin)
+except Exception: print('stop'); sys.exit()
+c=d.get('committed_timestep')
+print('stop' if c in (None,'') or d.get('task_success') is True or d.get('done') is True else 'go')" 2>/dev/null)
+      if [ "$st" != go ]; then
+        # Stop pending reviews of older windows once this episode succeeds.
+        if [ "$(printf '%s' "$A" | jget task_success)" = "True" ]; then
+          echo "$(date +%s.%N)" > "$CD/async/success"
+          # The deadline wrapper observes this marker and cancels its own child.
+        fi
+        break
+      fi
+      w=$((w+1))
+    done
+    touch "$CD/async/runner_exit" ) &
+  RUNNER_PID=$!; RUNNER_ON=1
+}
+async_next(){ # $1 = first window the loop has not seen; sets ADV, W (newest finished window), ASKIP
+  local want=$1 k last="" t0
+  t0=$(date +%s.%N)
+  while :; do
+    last=""; k=$want
+    while [ -f "$CD/async/adv_$k.json" ]; do last=$k; k=$((k+1)); done
+    [ -n "$last" ] && break
+    [ -f "$CD/async/runner_exit" ] && break
+    sleep 0.2
+  done
+  echo "{\"kind\":\"wait\",\"w\":$want,\"t0\":$t0,\"t1\":$(date +%s.%N)}" >> "$CD/async_timing.jsonl"
+  if [ -f "$CD/async/runner_exit" ]; then
+    # the runner may have finished one more window between the scan and this check: rescan
+    wait "$RUNNER_PID" 2>/dev/null; RUNNER_ON=0
+    k=$want; while [ -f "$CD/async/adv_$k.json" ]; do last=$k; k=$((k+1)); done
+  fi
+  ASKIP=""
+  if [ -z "$last" ]; then ADV=""; W=$want; return 0; fi
+  ADV=$(cat "$CD/async/adv_$last.json")
+  for ((k=want; k<last; k++)); do ASKIP="$ASKIP $k"; done
+  W=$last
+}
+async_montage(){ # $1 = output png, rest = window indices (oldest first): stack their montages, newest 3 at most
+  python3 - "$CD" "$@" << 'PYM' 2>/dev/null
+import json, sys
+from PIL import Image
+cd, out, ws = sys.argv[1], sys.argv[2], sys.argv[3:][-3:]
+ims = []
+for w in ws:
+    try:
+        ims.append(Image.open(json.load(open(f"{cd}/async/adv_{w}.json"))["montage"]).convert("RGB"))
+    except Exception:
+        pass
+if not ims: sys.exit(1)
+W = max(i.width for i in ims)
+ims = [i if i.width == W else i.resize((W, int(i.height * W / i.width))) for i in ims]
+canvas = Image.new("RGB", (W, sum(i.height for i in ims) + 6 * (len(ims) - 1)), (255, 255, 255))
+y = 0
+for i in ims:
+    canvas.paste(i, (0, y)); y += i.height + 6
+canvas.save(out); print(out)
+PYM
+}
+async_stop(){ # stop the runner at the end of the window it is executing
+  [ "${RUNNER_ON:-0}" = 1 ] || return 0
+  local t0; t0=$(date +%s.%N)
+  touch "$CD/async/stop"; wait "$RUNNER_PID" 2>/dev/null; RUNNER_ON=0
+  echo "{\"kind\":\"wait\",\"w\":-1,\"t0\":$t0,\"t1\":$(date +%s.%N),\"why\":\"stop\"}" >> "$CD/async_timing.jsonl"
+}
+
+# Always join the policy runner before leaving, including invalid judge replies.
+source "$P/robouse_rsi/runtime/launch/children.sh"
+SVC_PID=""
+FORWARD_PID=""
+cleanup_lane() {
+  async_stop
+  stop_child "$SVC_PID"
+  stop_child "$FORWARD_PID"
+}
+trap 'cleanup_lane' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# robotwin: one run = one RoboTwin task_config. judge.sh writes $OUT/run_meta.json at start; a
+# lane whose ROBOTWIN_TASK_CONFIG differs, a --reuse-control baseline from another config, or a
+# sim service that reports a different task_config in `meta` refuses to run (exit 5), so control
+# and treatment can never mix demo_clean with demo_randomized.
+if [ "$FAMILY" = robotwin ]; then
+  export ROBOTWIN_TASK_CONFIG=${ROBOTWIN_TASK_CONFIG:-demo_randomized}
+  rt_cfg_of(){ python3 -c "import json,sys
+try: print(json.load(open(sys.argv[1])).get('task_config') or '')
+except Exception: print('')" "$1" 2>/dev/null; }
+  if [ -f "$OUT/run_meta.json" ]; then
+    _c=$(rt_cfg_of "$OUT/run_meta.json")
+    [ -n "$_c" ] && [ "$_c" != "$ROBOTWIN_TASK_CONFIG" ] && { log "run_meta task_config=$_c but this lane has $ROBOTWIN_TASK_CONFIG; refusing"; exit 5; }
+  fi
+  if [ -n "$REUSE_CONTROL" ]; then
+    _c=$(rt_cfg_of "$(dirname "$REUSE_CONTROL")/run_meta.json")
+    [ "$_c" = "$ROBOTWIN_TASK_CONFIG" ] || { log "REUSE_CONTROL baseline task_config='${_c}' != $ROBOTWIN_TASK_CONFIG; refusing"; exit 5; }
+  fi
+  _c=$($H meta 2>/dev/null | tail -1 | python3 -c "import json,sys
+try: print(json.load(sys.stdin).get('task_config') or '')
+except Exception: print('')" 2>/dev/null)
+  [ -n "$_c" ] && [ "$_c" != "$ROBOTWIN_TASK_CONFIG" ] && { log "sim service reports task_config=$_c, lane wants $ROBOTWIN_TASK_CONFIG; refusing"; exit 5; }
+fi
+run_with_deadline(){
+  local seconds="$1" lg="$2"; shift 2
+  "$@" > "$lg" 2>&1 < /dev/null &
+  local pid=$! elapsed=0
+  while kill -0 "$pid" 2>/dev/null; do
+    sleep 1; elapsed=$((elapsed + 1))
+    if [ "${ASYNC:-0}" != 0 ] && [ -f "${CD:-}/async/success" ]; then
+      stop_child "$pid"; return 143
+    fi
+    if [ "$elapsed" -ge "$seconds" ]; then
+      echo "[watchdog] timed out after ${seconds}s" >> "$lg"
+      stop_child "$pid"; return 124
+    fi
+  done
+  wait "$pid" 2>/dev/null
+}
+
+
+kx(){ local i; for i in 1 2 3; do kubectl "$@" && return 0; sleep 4; done; return 1; }
+restart_svc(){
+  # A lane owns only the service/transport children it started. Port occupancy
+  # is handled by the launcher; it never grants authority to kill a foreign process.
+  stop_child "$SVC_PID"
+  SVC_PID=""
+  local svc_cmd="child=''; trap 'test -z \"\$child\" || kill \"\$child\" 2>/dev/null; exit' HUP INT TERM; SVC_PORT_WAIT=0 MAX_RESETS=$MAX_RESETS STEP_BUDGET_SCALE=$STEP_BUDGET_SCALE STEP_TOTAL=${STEP_TOTAL:-0} $SVC_LAUNCH $SVC_ARGS & child=\$!; wait \"\$child\""
+  local tries=6
+  if [ "$SIM_MANAGED" = 1 ]; then
+    # Managed services restart on exit. Wait for the old instance to stop before checking readiness.
+    $H quit >/dev/null 2>&1
+    # Allow the exiting simulator to finish writing video before starting the next episode.
+    for i in $(seq 1 30); do $H meta >/dev/null 2>&1 || break; sleep 2; done
+    tries=${SVC_WAIT_TRIES:-18}
+  elif [ "$ON_POD" = 1 ]; then
+    if [ "$SIM_HOST" = 127.0.0.1 ]; then
+      SVC_PORT_WAIT=0 MAX_RESETS=$MAX_RESETS STEP_BUDGET_SCALE=$STEP_BUDGET_SCALE STEP_TOTAL=${STEP_TOTAL:-0} \
+        $SVC_LAUNCH $SVC_ARGS > "/tmp/judge_svc_$PORT.out" 2>&1 < /dev/null &
+    else
+      kubectl exec -n "$NS" "$SIM_POD" -- bash -c "$svc_cmd" > "/tmp/judge_svc_$PORT.out" 2>&1 < /dev/null &
+    fi
+    SVC_PID=$!
+  else
+    kubectl exec -n "$NS" "$POD" -- bash -c "$svc_cmd" > "/tmp/judge_svc_$PORT.out" 2>&1 < /dev/null &
+    SVC_PID=$!
+    stop_child "$FORWARD_PID"
+    kubectl port-forward -n "$NS" "$POD" "$PORT:$PORT" >/dev/null 2>&1 &
+    FORWARD_PID=$!
+  fi
+  if [ "$SIM_MANAGED" != 1 ]; then
+    # Do not mistake a foreign listener's successful /meta response for our child.
+    sleep "${SVC_INITIAL_WAIT:-14}"
+  fi
+  for i in $(seq 1 $tries); do
+    if [ -n "$SVC_PID" ] && ! kill -0 "$SVC_PID" 2>/dev/null; then
+      wait "$SVC_PID" 2>/dev/null; SVC_PID=""
+      log "owned service exited before ready; see /tmp/judge_svc_$PORT.out"; return 1
+    fi
+    $H meta >/dev/null 2>&1 && return 0
+    sleep 10
+  done
+  log "service will not start"; return 1; }
+
+# Let the policy run the rest of the episode alone; returns task_success
+# Match the control and treatment window sizes so policy requests use the same sampling sequence.
+CTRL_MAX_CHUNKS=${CTRL_MAX_CHUNKS:-240}
+run_to_end() {
+  local window_index=0 executed_chunks=0
+  local frames_dir="$1" tag_prefix="$2" reply success terminal
+  local -a truth_args=()
+  if [[ "$FAMILY" == robodojo || "$FAMILY" == robotwin ]] && [ -n "${3:-}" ]; then
+    truth_args=(--truth-dir "$3")
+  fi
+
+  while true; do
+    # A stalled simulator may never answer. End this episode so the next can restart it.
+    reply=$(timeout "${ADV_DEADLINE:-600}" $H advance --num-chunks "$WINDOW" \
+      --frames-dir "$frames_dir" --tag "$tag_prefix$window_index" "${truth_args[@]}" 2>&1 | tail -1)
+    if [ -z "$reply" ]; then
+      log "  control advance timed out / no reply (${ADV_DEADLINE:-600}s), ending as failure"
+      echo False
+      return
+    fi
+
+    terminal=$(echo "$reply" | jget done)
+    success=$(echo "$reply" | jget task_success)
+    window_index=$((window_index + 1))
+    executed_chunks=$((executed_chunks + WINDOW))
+
+    if [ "$success" = True ]; then
+      echo True
+      return
+    fi
+    if [ "$terminal" = True ] || [ "$executed_chunks" -ge "$CTRL_MAX_CHUNKS" ]; then
+      echo False
+      return
+    fi
+  done
+}
+
+# Quota-limit detection: both CLIs' wording goes here; better to wait an extra round than to waste a trajectory.
+# Detect rate limits from structured error fields.
+quota_blocked(){ python3 -m robouse_rsi.cli.main quota "$1" 2>/dev/null; }
+
+# After repeated CLI failures, use the configured API fallback for the rest of the episode.
+codex_fallback_due(){
+  [ "${CODEX_FALLBACK_AFTER:-3}" -gt 0 ] 2>/dev/null || return 1
+  [ "$ENGINE" = codex ] && [ "${CODEX_ALT:-0}" = 0 ] || return 1
+  CX_FAILS=$((CX_FAILS+1))
+  [ "$CX_FAILS" -ge "${CODEX_FALLBACK_AFTER:-3}" ] || return 1
+  CODEX_ALT=1; SID=""; ALT_REBRIEF=1; tries=0; caps=0; NALT=$((${NALT:-0}+1))
+  log "  Codex CLI call failed $CX_FAILS times -> rest of this episode uses the official API key (gpt6_call.py, same model, brief resent)"
+  return 0; }
+alt_rebrief(){ local pf="$1" out="$1.alt"
+  if [ "${IN_IV:-0}" = 1 ] && [ -s "$CD/brief_cache.txt" ]; then cp "$pf" "$out"; iv_rebrief "$out"; echo "$out"; return; fi
+  { [ -s "$CD/brief_cache.txt" ] && cat "$CD/brief_cache.txt"
+    echo "CONTEXT RESET: your earlier conversation in this episode is not available (the client changed)."
+    echo "The brief is above; here is what happened so far in this episode."
+    echo "Task instruction: $INSTR"
+    [ -s "$CD/task_plan.json" ] && { echo "Your task parse:"; cat "$CD/task_plan.json"; echo; }
+    build_recap 2>/dev/null
+    echo; echo "------------------------------------------------------------"; echo
+    cat "$pf"; } > "$out"; echo "$out"; }
+claude_turn(){ # $1=prompt file $2=output json $3=deadline $4=optional image $5=allowed tools (default: Read only)
+  # Compaction inside an intervention too: previous turn over threshold while intervening -> drop the session and prefix this turn's prompt with the brief + this intervention's memo.
+  if [ "${IN_IV:-0}" = 1 ] && [ "${COMPACT_PENDING:-0}" = 1 ] && [ -s "$CD/brief_cache.txt" ]; then
+    SID=""; COMPACT_PENDING=0; NCOMPACT=$((NCOMPACT+1)); COMPACTED_W=1
+    iv_rebrief "$1"
+    log "  window $W mid-intervention compaction: new session, brief + intervention memo resent"
+  fi
+  # The judge reads episode images. Only the learning turn needs write access.
+  local tools="${5:-Read}"
+  local tries=0 rc=0 caps=0; CX_FAILS=0
+  # Require a prompt before opening or resuming a session.
+  if [ ! -s "$1" ]; then
+    log "  prompt file missing or empty: $1 (no call made)"
+    printf '{"result":"","error":"missing prompt %s"}' "$1" > "$2"
+    return 2
+  fi
+  while :; do
+    if [ "$ENGINE" = "api" ] || { [ "$ENGINE" = codex ] && [ "${CODEX_ALT:-0}" = 1 ]; }; then
+      local _pf="$1"
+      if [ "${ALT_REBRIEF:-0}" = 1 ]; then _pf=$(alt_rebrief "$1"); ALT_REBRIEF=0; fi
+      # Talk to the Responses API directly, bypassing the codex CLI. Images and sessions are kept: --image goes as multimodal
+      # input, --resume via previous_response_id, so this channel is equivalent to the codex branch;
+      # the only difference is "which client it goes through" -- which is exactly the variable under test.
+      ( cd "$CD" && run_with_deadline "$3" /dev/null \
+          python3 -m robouse_rsi.cli.main judge-api responses \
+            --prompt "$_pf" --out "$2" --model "$MODEL" --effort "$REASONING" \
+            --timeout "$3" ${SID:+--resume "$SID"} ${4:+--image "$4"} ); rc=$?
+    elif [ "$ENGINE" = "qwen" ]; then
+      # Local Qwen (vLLM on a local GPU host): same interface as the api branch; the session continues via a local transcript file.
+      ( cd "$CD" && run_with_deadline "$3" /dev/null \
+          python3 -m robouse_rsi.cli.main judge-api qwen \
+            --prompt "$1" --out "$2" --model "$MODEL" --effort "$REASONING" \
+            --think "${QWEN_TURN_THINK:-$QWEN_REPAIR_THINK}" \
+            --timeout "$3" ${SID:+--resume "$SID"} ${4:+--image "$4"} ); rc=$?
+    elif [ "$ENGINE" = "codex" ]; then
+      # Keep the conversation, attach both live and demonstration images, and
+      # prohibit tools in the transport rather than giving the judge shell access.
+      ( cd "$CD" && run_with_deadline "$3" /dev/null \
+          python3 -m robouse_rsi.cli.main judge-api codex \
+            --prompt "$1" --out "$2" --model "$MODEL" --effort "$REASONING" \
+            --timeout "$3" ${SID:+--resume "$SID"} ${4:+--image "$4"} ); rc=$?
+    else
+      local args=(-p "$(cat "$1")" --model $MODEL --output-format json \
+                  --allowedTools "$tools")
+      # No --permission-mode bypassPermissions: on the cluster claude runs as root, and that flag is
+      # rejected outright ("cannot be used with root/sudo privileges"), so every turn would emit only that error.
+      # In non-interactive -p mode the tools in --allowedTools never prompt anyway, which is enough.
+      [ -n "$SID" ] && args+=(--resume "$SID")
+      ( cd "$CD" && run_with_deadline "$3" "$2" claude "${args[@]}" ); rc=$?
+    fi
+    # Treat every empty result as a failure and retry: when the judge says nothing, downstream defaults to ok,
+    # i.e. the whole trajectory goes unsupervised without anyone noticing (that is how luna's first run was wasted).
+    local got; got=$(python3 -c "import json,sys;print(len((json.load(open(sys.argv[1])).get('result') or '').strip()))" "$2" 2>/dev/null || echo 0)
+    if [ "${got:-0}" -lt 5 ] && codex_fallback_due; then sleep 2; continue; fi
+    if [ "${got:-0}" -lt 5 ] && [ $tries -lt 3 ]; then
+      # Drop the session before retrying. The most common cause of an empty result is a broken --resume itself
+      # ("No deferred tool marker found in the resumed session"); retrying with the same
+      # session id just fails the same way again, and three failures kill the whole lane.
+      tries=$((tries+1)); SID=""
+      log "  judge returned empty, session dropped, retry $tries"; sleep 10; continue
+    fi
+    # When the CLI returns an error object instead of a verdict, result is non-empty and passes the length check;
+    # downstream cannot parse a verdict and defaults to ok -- the trajectory goes unsupervised while the scores look normal.
+    # That is how rstage1 was wasted: all 104 judge calls were token_revoked, and 16 trajectories were never looked at.
+    # Retrying does not help with these (credential problems), so kill the lane and make it shout in the log.
+    if python3 - "$2" << 'PYERR'
+import json, sys
+try:
+    r = (json.load(open(sys.argv[1])).get("result") or "")
+except Exception:
+    sys.exit(1)
+try:
+    obj = json.loads(r)
+except Exception:
+    sys.exit(1)
+sys.exit(0 if isinstance(obj, dict) and obj.get("type") == "error" else 1)
+PYERR
+    then
+      # Capacity / rate-limit errors are transient (gpt-6-astra "Selected model is at capacity" once killed
+      # all 20 lanes of g408); back off and retry instead of killing the lane; only credential errors abort.
+      if python3 - "$2" << 'PYCAP'
+import json, sys
+try: r = (json.load(open(sys.argv[1])).get("result") or "")
+except Exception: sys.exit(1)
+m = ""
+try:
+    o = json.loads(r)
+    if isinstance(o, dict): m = str(o.get("message") or o.get("error") or "")
+except Exception: m = r
+m = m.lower()
+sys.exit(0 if any(k in m for k in ("at capacity", "rate limit", "429", "overloaded",
+                                   "temporarily", "try again", "timeout", "unavailable",
+                                   "503", "502", "500",
+                                   # at 48-way concurrency the proxy also drops streams; these are transient too
+                                   "reconnect", "stream disconnected", "tls handshake",
+                                   "connection", "eof", "broken pipe", "reset by peer",
+                                   "network", "socket")) else 1)
+PYCAP
+      then
+        if codex_fallback_due; then continue; fi
+        if [ $caps -lt ${CAP_TRIES:-30} ]; then
+          caps=$((caps+1)); SID=""
+          log "  CLI reports capacity/rate limit, waiting ${CAP_WAIT:-90}s before retry $caps; raw: $(python3 -c "import json,sys;print((json.load(open(sys.argv[1])).get('result') or '')[:160])" "$2" 2>/dev/null)"
+          sleep ${CAP_WAIT:-90}; continue
+        fi
+        log "  CLI capacity error persists after $caps retries, aborting this lane"
+      fi
+      if codex_fallback_due; then continue; fi
+      log "  CLI returned an error object instead of a verdict, aborting this lane; raw:"
+      python3 -c "import json,sys;print((json.load(open(sys.argv[1])).get('result') or '')[:300])" "$2" | tee -a $OUT/lane$LANE/driver.log
+      exit 3
+    fi
+    if [ "${got:-0}" -lt 5 ]; then
+      # An empty response cannot approve a supervision window.
+      log "  judge returned empty 3 times in a row, aborting the whole lane; raw output:"; head -c 400 "$2" | tee -a $OUT/lane$LANE/driver.log
+      exit 3
+    fi
+    if quota_blocked "$2" && [ $tries -lt $QUOTA_TRIES ]; then
+      tries=$((tries+1))
+      log "  quota limited, waiting $((QUOTA_WAIT/60)) min before retry $tries"
+      sleep $QUOTA_WAIT; SID=""; continue
+    fi
+    break
+  done
+  local sid; sid=$(python3 -c "import json;print(json.load(open('$2')).get('session_id',''))" 2>/dev/null)
+  [ -n "$sid" ] && SID="$sid"
+  # Use the last tool-loop iteration to estimate context size. Defer compaction until the next turn.
+  local ctx; ctx=$(python3 -c "import json;u=json.load(open('$2')).get('usage') or {};it=u.get('iterations') or [];u=it[-1] if it else u;print(sum(int(u.get(k) or 0) for k in ('input_tokens','cache_creation_input_tokens','cache_read_input_tokens')))" 2>/dev/null || echo 0)
+  if [ "${ctx:-0}" -gt "$COMPACT_AT" ]; then
+    if [ "${IN_IV:-0}" = 1 ]; then log "  window $W context ${ctx} tokens exceeds $COMPACT_AT, compacting next turn: new session"
+    else log "  window $W context ${ctx} tokens exceeds $COMPACT_AT, compacting next window: new session"; fi
+    COMPACT_PENDING=1
+  fi
+  return $rc; }
+
+# Rebuild the intervention brief from the episode records after context compaction.
+iv_rebrief(){ local pf="$1" tmp="$1.rebrief"
+  { cat "$CD/brief_cache.txt"
+    echo "CONTEXT RESET IN THE MIDDLE OF AN INTERVENTION. Your earlier conversation was dropped to keep the"
+    echo "context short. The brief is repeated above; what you need about this intervention is below."
+    echo "Task instruction: $INSTR"
+    [ -s "$CD/task_plan.json" ] && { echo "Your task parse:"; cat "$CD/task_plan.json"; echo; }
+    python3 - "$CD/judge_w$W.json" "$W" << 'PYRB' 2>/dev/null
+import json, re, sys
+try:
+    r = json.load(open(sys.argv[1])).get("result") or ""
+    o = json.loads(re.search(r"\{.*\}", r, re.S).group(0))
+except Exception:
+    o = {}
+if o.get("diagnosis"): print("At window " + sys.argv[2] + ", where this intervention started, your diagnosis was: " + str(o["diagnosis"])[:1200])
+if o.get("expect"): print("You said you expected to see: " + str(o["expect"])[:600])
+PYRB
+    echo "Intervention $NINT of this episode, attempt $ATT, $((MAX_INTERVENTIONS - NINT)) intervention(s) left after this one."
+    python3 -m robouse_rsi.cli.main memory ledger "$CD" "$W" "$ATT" 2>/dev/null
+    python3 - "$CD" "$W" "$ATT" << 'PYCUR' 2>/dev/null
+import glob, json, re, sys
+cd, w, a = sys.argv[1:4]
+fs = sorted(glob.glob(f"{cd}/plan_w{w}_a{a}_r*.json"), key=lambda f: int(re.search(r"_r(\d+)\.json$", f).group(1)))
+if fs:
+    print(f"THE CURRENT ATTEMPT ({a}) SO FAR -- not rewound, the scene is where these segments left it:")
+    for f in fs:
+        r = re.search(r"_r(\d+)\.json$", f).group(1)
+        try: plan = json.load(open(f))
+        except Exception: plan = []
+        try: ex = json.load(open(f"{cd}/exec_w{w}_a{a}_r{r}.json"))
+        except Exception: ex = {}
+        ops = " | ".join(str(st.get("op")) + (" " + str(st.get("arm")) if st.get("arm") else "") for st in plan if isinstance(st, dict))
+        print(f"  segment {int(r)+1}: {ops} -> stopped because: {ex.get('stop_reason')}")
+PYCUR
+    echo; echo "------------------------------------------------------------"; echo
+    cat "$pf"; } > "$tmp" && mv "$tmp" "$pf"
+}
+
+build_iv_block(){
+  IV_BLOCK=""
+  [ -n "${IV_LAST_W:-}" ] || return 0
+  local head="WHAT YOU DID AT WINDOW $IV_LAST_W: ${IV_MEMO:-(not recorded)}"
+  local exp="WHAT YOU SAID YOU EXPECTED TO SEE NOW: ${IV_EXPECT:-(you did not state one)}"
+  if [ "${VERIFY_PENDING:-0}" = 1 ]; then
+    IV_BLOCK="$head
+$exp
+THIS IS A VERIFICATION WINDOW. You intervened in the window just before this one, so
+you may not intervene again here. Open your diagnosis by answering, from the numbers
+and the image: did that expectation hold -- yes, no, or cannot tell yet -- and on what
+evidence. Then answer ok. If it did not hold, say plainly what the repair failed to
+achieve; you get to act again in the window after this one, and that answer is what
+you will have to build on."
+  else
+    IV_BLOCK="$head
+$exp
+Before anything else, say whether that expectation held. If it did, do not repair the
+same thing twice. If it did not, a further intervention has to change category, not offset."
+  fi
+  # cosmos pick-and-place: judge the expectation by the object and re-read the grasp every window,
+  # so a held object after a hand-back (fingers stopped in the tens of mm) is not taken for a miss.
+  case "$FAMILY:${TASK:-}" in cosmos:PnP*) ;; *) return 0 ;; esac
+  if [ "${VERIFY_PENDING:-0}" = 1 ]; then
+    IV_BLOCK="$head
+$exp
+THIS IS A VERIFICATION WINDOW. You intervened in the window just before this one, so
+you may not intervene again here. Open your diagnosis by answering, from the numbers
+and the image: did that expectation hold -- yes, no, or cannot tell yet -- and on what
+evidence. Then answer ok. Judge it by the object, not by the exact width you wrote: a
+close the policy made that stopped in the tens of mm, with no new 'closed all the way'
+entry, is usually the object in the hand whatever number you predicted, and a hand
+carrying it means yes. While the policy is still re-approaching or closing, cannot
+tell yet is the honest answer. Say no only when you can point to the miss: a new empty
+closure, or the object still at its source in a third-person row while the hand is
+elsewhere."
+  else
+    IV_BLOCK="$head
+$exp
+First read the grasp from this window's rows and images, not from what you concluded in
+earlier windows, then say whether that expectation held -- judged by the object, not by
+the exact width you wrote. If the policy has the object (a close that stopped in the
+tens of mm, no new 'closed all the way' entry, nothing left behind at the source) or is
+re-approaching on its own with the fingers open, there is usually nothing for you to
+repair, and ok is the better answer. If the repair did not take -- a new empty closure,
+or the object at its source while the hand is elsewhere -- decide as you would before
+any repair whether the policy is recovering on its own. Do not repair the same thing
+twice; if you do act again, change the category of the repair, not its offset."
+  fi
+}
+
+build_recap(){ MAX_RESETS="$MAX_RESETS" python3 - "$EVENTS" "$NINT" "$MAX_INTERVENTIONS" "$GAVEUP" << 'PY'
+import json, os, sys
+ev, nint, maxint, gaveup = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
+resets = sum(int(e.get("resets") or 0) for e in ev)
+lines = []
+for e in ev:
+    ln = f"- window {e['window']}: {e.get('committed', 0)} steps committed, judge {e.get('judge', '?')}"
+    if e.get("judge") == "intervene" and int(e.get("attempts") or 0) > 0:
+        ln += (f"; intervention: {e.get('attempts')} attempt(s), {e.get('actions_used', 0)} actions used, "
+               f"{e.get('resets', 0)} reset(s), result {e.get('result') or '?'}")
+    lines.append(ln)
+LIMIT = 34
+if len(lines) > LIMIT:
+    lines = [f"- ({len(lines) - LIMIT} earlier windows omitted)"] + lines[-LIMIT:]
+print("Recap of this episode so far (your earlier session was compacted):")
+print("\n".join(lines) if lines else "- (no windows judged yet)")
+print(f"Interventions so far: {nint} of {maxint}; gave up: {'yes' if gaveup == '1' else 'no'}; resets used: {resets} of {os.environ.get('MAX_RESETS', '5')}.")
+PY
+}
+
+# Output spec for the judging turn. Verdict and plan come in one call: ok carries no plan, intervene
+# comes with <=8 primitives directly, saving the second round trip of "ask for a verdict, then ask for a plan".
+PLAN_SPEC=$(cat << 'SPEC'
+Answer with ONE json object and nothing else (no prose around it, no code fence):
+
+{"verdict": "ok" | "intervene" | "giveup",
+ "diagnosis": "one or two sentences on what you see",
+ "expect": "when verdict is intervene: one sentence naming the observable you expect in the NEXT window if this repair worked -- a number or a visible fact, not a hope. Example: gripper width stays above 20 mm while the arm lifts, or the kettle leaves the burner. Omit for ok and giveup.",
+ "plan": []}
+
+- verdict "ok": the policy is coping. plan MUST be empty. Most windows are ok.
+- verdict "intervene": something is wrong that you can fix. plan is 1 to 8 steps,
+  executed IN ORDER by the simulator without asking you again, so write the whole
+  repair, not just its first move.
+- verdict "giveup": beyond rescue. plan MUST be empty. This is final for the episode.
+
+Each step is one of:
+  {"op": "gripper", "state": "open" | "close"}
+  {"op": "move_to", "target": {"xyz": [x, y, z]}, "gripper": "hold" | "open" | "close"}
+  {"op": "move_to", "target": {"pixel": [row, col], "camera": "primary" | "secondary" | "wrist", "dz": 0.05}}
+  {"op": "nudge",  "dxyz": [dx, dy, dz], "gripper": "hold"}
+  {"op": "lift",   "dz": 0.08, "gripper": "hold"}
+  {"op": "rotate", "drot": [rx, ry, rz], "gripper": "hold"}
+  {"op": "policy", "chunks": 2}            (add "hold": true to keep the fingers shut while the policy moves)
+  {"op": "retreat"}
+  {"op": "retreat", "to": "pre_grasp"}
+  {"op": "aim", "z": "mid"}            (optional "hint": [row, col] of the object in the newest WRIST picture, 0-1000)
+
+Two things the simulator still does on every plan (a plan that breaks one is rejected
+whole, nothing runs, and the error names the step): any manual close must be followed by
+a lift in the same plan, so a grasp is always verified by seeing whether the object comes
+up; and on microwave, coffee-machine and stove tasks a move_to farther than 6 cm from the
+current pose is refused, because the controller runs away there. Nothing else is refused:
+you may close the fingers yourself in your very first repair, and a step that missed,
+overshot or was clipped does not lock you out -- re-plan from where the hand ended up.
+
+retreat with "to": "pre_grasp" goes somewhere better than the takeover pose: the
+point on the approach the policy itself took, just before its last empty closure,
+with the fingers opened. The telemetry names it when it exists. From there a policy
+hand-back of two chunks lets the policy redo the grasp on its own. Give the policy
+that chance at most ONCE per missed grasp: look at the object first (the miss may have
+moved it), then {"op": "retreat", "to": "pre_grasp"}, then {"op": "policy", "chunks": 2}.
+If the object is no longer where the policy was reaching (it slid, tipped or rolled),
+aim the OPEN fingers at its current position instead, with a pixel move_to (dz 0.05
+above it), then hand back.
+
+GRASP IT YOURSELF AFTER ONE FAILED HAND-BACK. Re-opening the fingers and handing back
+from almost the same pose reproduces the same miss: the policy that missed once will
+miss again. As soon as a hand-back in this episode has been followed by another empty
+closure on the same object -- or the telemetry already lists two or more empty
+closures in this episode -- stop handing back for the close and do the grasp yourself.
+
+Do it with the aim step: [{"op": "aim", "z": "mid"}, {"op": "policy", "chunks": 2}].
+aim is the grasping routine of the robot itself: it looks down from above the last missed grasp
+with the wrist depth camera (and the two fixed cameras), finds the support surface and
+the things standing on it, puts the OPEN hand over the object nearest the miss with the
+fingers across its short side, descends to half its height, closes, and lifts 3 cm to
+check. Its result tells you what happened: "held" (the object came up -- the plan goes
+on, so hand back right after it; that hand-back keeps the fingers shut by itself, because a
+policy handed an object tends to open its hand and drop it);
+"closed_empty" or "slipped" (fingers opened again); "no_object" (it saw nothing standing
+near the miss); "too_wide" (the thing does not fit between the fingers); "blocked" (the
+descent hit something above the grasp height); "step_cap" (it used its step allowance
+without getting there -- the arm could not reach that pose; change the approach). If several things stand near the miss
+and aim may pick the wrong one, add "hint": [row, col] -- the point on the object in the newest
+WRIST picture, normalized 0-1000 like every pixel target; aim then looks at that object. "z":
+"top" grasps closer to the top (a tall bottle), or give metres above the surface.
+aim works best on objects standing on a counter, a turntable or in a sink. Inside a
+cabinet, where the hand reaches in sideways, it often answers no_object or too_wide;
+there, grasp by hand instead: aim the OPEN fingers at the CURRENT position of the
+object with a pixel move_to (dz 0.05 above it, check the target lands within about
+20 cm of the hand -- a target farther away means the pixel was misread), nudge onto it,
+close, lift 0.05, and hand back with {"op": "policy", "chunks": 2, "hold": true}. After a failed aim, change something (a hint, a
+different z, or the by-hand grasp) -- never send the same aim twice.
+
+STALLED ON A FIXTURE (doors, drawers, knobs, buttons, levers, faucets). When the hand
+has pressed against the fixture for several windows -- the telemetry shows commanded
+motion far above the distance actually travelled and the fixture does not change in
+the pictures -- the policy will not get out of it by itself, and handing it back from
+the same pose puts it straight back into the stall. Make the motion yourself: back off
+2-3 cm, re-aim at the handle, edge or knob from the newest images, and move it the way
+the task needs in two or three short nudges (a door swings about its hinge, a drawer
+slides straight out or in, a knob turns, a button is pressed with a short push), then
+check the pictures and hand back.
+
+A plan that only hands back ([{"op": "policy", ...}]), or only retreats and hands
+back from the pose that was already failing, changes nothing: if that is all you
+would do, answer ok instead and save the steps. Never send the same plan shape twice
+for the same fault -- the second one must do something the first did not.
+
+retreat without "to" is the soft undo: one action that servos the hand back to the pose it had
+when you took over and puts the fingers back the way they were, dropping anything
+your repair picked up. Nothing else in the scene is touched. Execution stops after
+it so you can look. Use it when a repair has failed and you want to hand the policy
+back its own pose, or before a second attempt on a different line. It is a Cartesian
+move like any other, so from a configuration that has just blown up it can blow up
+too; then open the fingers and stop.
+
+ONCE THE OBJECT IS IN THE HAND, KEEP IT. After aim answered "held" (or your own close and
+lift brought the object up), the job is no longer the grasp but the carry. Do not retreat
+then -- retreat drops what the repair picked up -- and do not open the fingers before the
+object is over its destination. Two ways to finish: hand back again with
+{"op": "policy", "chunks": 2, "hold": true} so the policy moves the arm while the fingers
+stay shut, as long as the hand is heading towards the destination; or carry it yourself:
+lift 0.05, move it clear of the cabinet or microwave (out towards the robot first, then
+across), move_to a pixel on the destination surface with dz 0.08, lower until just above it,
+open the fingers, and hand back. Check the fingers after every step: still partly closed
+and rising with the hand means you still have it.
+
+The policy step hands control back to the robot policy for that many chunks (1 or 2,
+and at most 4 chunks in total across one intervention),
+starting from wherever the arm is now, then stops and shows you what happened. It
+costs one action per chunk. Use it once you have put the hand somewhere workable:
+the policy is usually better at the last few centimetres of a grasp than a string
+of small moves you write, and it is the only step here that can finish the task.
+Where it sits in the plan is your call: a plan may open with it and two
+hand-backs may sit next to each other. Buying each hand-back with a repair of your own
+is still the better habit -- the controller resumes from the pose that was already
+failing -- but the shape is no longer refused.
+Each chunk handed back, and every simulator step your own moves take, is taken from
+the fixed step budget of the episode, which the policy needs to finish the task.
+Hand back once, at the end of the repair, for one or two chunks -- not as a way to
+see what the policy will do.
+
+A pixel target is a point you pick in ONE camera image; it is unprojected server-side
+through the depth of that camera and then offset by dz metres, so you point at what you see
+instead of computing world coordinates. Give it as [row, col] normalized to 0-1000 within
+that single camera image (0 = top / left edge, 1000 = bottom / right edge), the way you
+normally point at things, and name the camera. Every camera is also given to you as its
+own picture ("primary camera, now", "wrist camera, newest frame", ...): pick the point in
+the newest picture of the camera you name. The reply gives the 3-D point it found; check it
+is on the object and not the counter or the wall behind it.
+
+Execution stops early and hands back to you when: the fingers close on nothing
+(width under 12 mm), a step travels several times the distance you asked for
+(overshoot: the controller is misbehaving in that arm configuration), a servo does
+not reach its target, a move is clipped because it was too far, wrist contact force
+spikes, the action budget or the policy hand-back allowance runs out, or a `lift`
+completes -- that is the checkpoint where you look at whether the object came up
+with the hand. You then get the step-by-step log and fresh images.
+SPEC
+)
+# RoboTwin 2.0 / RoboDojo use the prompt as released; the RoboCasa edits above (aim step, 0-1000 pixel targets, carry
+# guidance) do not apply to them.
+PLAN_SPEC_BASE=$(cat << 'SPEC'
+Answer with ONE json object and nothing else (no prose around it, no code fence):
+
+{"verdict": "ok" | "intervene" | "giveup",
+ "diagnosis": "one or two sentences on what you see",
+ "expect": "when verdict is intervene: one sentence naming the observable you expect in the NEXT window if this repair worked -- a number or a visible fact, not a hope. Example: gripper width stays above 20 mm while the arm lifts, or the kettle leaves the burner. Omit for ok and giveup.",
+ "plan": []}
+
+- verdict "ok": the policy is coping. plan MUST be empty. Most windows are ok.
+- verdict "intervene": something is wrong that you can fix. plan is 1 to 8 steps,
+  executed IN ORDER by the simulator without asking you again, so write the whole
+  repair, not just its first move.
+- verdict "giveup": beyond rescue. plan MUST be empty. This is final for the episode.
+
+Each step is one of:
+  {"op": "gripper", "state": "open" | "close"}
+  {"op": "move_to", "target": {"xyz": [x, y, z]}, "gripper": "hold" | "open" | "close"}
+  {"op": "move_to", "target": {"pixel": [row, col], "camera": "primary" | "secondary" | "wrist", "dz": 0.05}}
+  {"op": "nudge",  "dxyz": [dx, dy, dz], "gripper": "hold"}
+  {"op": "lift",   "dz": 0.08, "gripper": "hold"}
+  {"op": "rotate", "drot": [rx, ry, rz], "gripper": "hold"}
+  {"op": "policy", "chunks": 2}
+  {"op": "retreat"}
+  {"op": "retreat", "to": "pre_grasp"}
+
+Three rules the simulator enforces on every plan (a plan that breaks one is rejected
+whole, nothing runs, and the error names the step): on a pick-and-place task a manual
+close is refused until a policy hand-back in this intervention has failed, and any
+manual close must be followed by a lift in the same plan; on microwave, coffee-machine
+and stove tasks a move_to farther than 6 cm from the current pose is refused; and once
+a step in this intervention has missed, overshot or been clipped, only gripper and
+policy steps are accepted for the rest of it.
+
+retreat with "to": "pre_grasp" goes somewhere better than the takeover pose: the
+point on the approach the policy itself took, just before its last empty closure,
+with the fingers opened. The telemetry names it when it exists. From there a policy
+hand-back of two chunks lets the policy redo the grasp on its own -- that is the
+default repair for a missed grasp: look at the object first (the miss may have
+moved it), then {"op": "retreat", "to": "pre_grasp"}, then {"op": "policy", "chunks": 2}.
+If the object is no longer where the policy was reaching (it slid, tipped or rolled),
+the pre-grasp point is aimed at the old position: aim the OPEN fingers at the current
+position of the object instead, with a pixel move_to (dz 0.05 above it), then hand back.
+Never send the same repair twice for the same missed grasp: if a repair was followed by
+another empty closure, the next one must come in differently (pixel re-aim on the
+current position of the object, or rotate the wrist about the vertical axis by about 0.4 rad
+before the hand-back, or grasp yourself as in ESCALATE AFTER TWO FAILED GRASPS).
+
+retreat without "to" is the soft undo: one action that servos the hand back to the pose it had
+when you took over and puts the fingers back the way they were, dropping anything
+your repair picked up. Nothing else in the scene is touched. Execution stops after
+it so you can look. Use it when a repair has failed and you want to hand the policy
+back its own pose, or before a second attempt on a different line. It is a Cartesian
+move like any other, so from a configuration that has just blown up it can blow up
+too; then open the fingers and stop.
+
+The policy step hands control back to the robot policy for that many chunks (1 or 2,
+and at most 4 chunks in total across one intervention),
+starting from wherever the arm is now, then stops and shows you what happened. It
+costs one action per chunk. Use it once you have put the hand somewhere workable:
+the policy is usually better at the last few centimetres of a grasp than a string
+of small moves you write, and it is the only step here that can finish the task.
+Where it sits in the plan is your call: a plan may open with it and two
+hand-backs may sit next to each other. Buying each hand-back with a repair of your own
+is still the better habit -- the controller resumes from the pose that was already
+failing -- but the shape is no longer refused.
+Each chunk handed back, and every simulator step your own moves take, is taken from
+the fixed step budget of the episode, which the policy needs to finish the task.
+Hand back once, at the end of the repair, for one or two chunks -- not as a way to
+see what the policy will do.
+
+A pixel target is unprojected server-side and then offset by dz metres, so you can
+point at what you see instead of computing world coordinates. Pick pixels only from
+the newest images you were given, and convert to the native frame of that camera first:
+every camera renders at 512 x 512 and row/col are in that frame. The per-window
+pictures are 256 x 256 copies, so double what you read off them. The checkpoint
+picture is the three native 512-wide tiles side by side -- subtract 0, 512 or 1024
+from the column for primary, secondary or wrist, and keep the row as is. A target
+that unprojects far from where you pointed is almost always this conversion missed.
+
+Execution stops early and hands back to you when: the fingers close on nothing
+(width under 12 mm), a step travels several times the distance you asked for
+(overshoot: the controller is misbehaving in that arm configuration), a servo does
+not reach its target, a move is clipped because it was too far, wrist contact force
+spikes, the action budget or the policy hand-back allowance runs out, or a `lift`
+completes -- that is the checkpoint where you look at whether the object came up
+with the hand. You then get the step-by-step log and fresh images.
+SPEC
+)
+
+# Both dual-arm families use normalized gripper openings and lack wrist-force and pre-grasp
+# anchors. Apply their benchmark-specific plan instructions.
+if [ "$FAMILY" = robodojo ] || [ "$FAMILY" = robotwin ]; then
+  PLAN_SPEC="$PLAN_SPEC_BASE"
+  # Omit pixel targets, pre-grasp retreat and force aborts on bimanual robots:
+  # their observations lack depth, a pre-grasp anchor and wrist force.
+  PLAN_SPEC=$(printf '%s' "$PLAN_SPEC" | awk '
+    BEGIN { RS = ""; ORS = "\n\n" }
+    /A pixel target is unprojected/ { next }
+    /retreat with "to": "pre_grasp"/ { next }
+    {
+      # The trailing \n? is required: in paragraph mode the last line has no newline, and the pre_grasp entry
+      # happens to be the last line of the primitive list. With a hard-coded \n it always stayed in the list.
+      gsub(/[ ]*\{"op": "move_to", "target": \{"pixel"[^\n]*\n?/, "")
+      gsub(/[ ]*\{"op": "retreat", "to": "pre_grasp"\}\n?/, "")
+      # In the original this sentence wraps as "wrist contact force\nspikes,"; a single-line pattern never matches.
+      gsub(/wrist contact force\nspikes, /, "")
+      # On this robot an empty grasp is judged by the normalised opening, not finger separation in millimetres.
+      gsub(/\(width under 12 mm\)/, "(the opening comes back at or below 0.05)")
+      print
+    }')
+  if [ "$FAMILY" = robotwin ]; then
+  # robotwin only: the shared "Three rules" paragraph talks about pick-and-place /
+  # microwave / stove; the robotwin gate rules are restated (with examples) below.
+  PLAN_SPEC=$(printf '%s' "$PLAN_SPEC" | awk 'BEGIN { RS = ""; ORS = "\n\n" } /^Three rules the simulator enforces/ { next } /^Execution stops early/ { next } { print }')
+  RD_ADDENDUM=$(cat << 'RTSPEC'
+
+THIS ROBOT IS BIMANUAL (aloha-agilex: two 6-DoF arms with parallel grippers).
+Every step except "policy" takes an "arm": "left" | "right" field; omit it and
+the step goes to the arm the telemetry names as the one your steps drive by
+default. The other arm holds its joints exactly where they are -- including
+whatever it is holding. The "state" block lists left_ee_pose and right_ee_pose
+as [x, y, z, qw, qx, qy, qz] in the world frame.
+There is no force or contact sensing on this robot, so execution never stops
+for contact; and the gripper reports a normalised opening from 0 (shut) to 1
+(open), not a width in millimetres -- "closed on nothing" means the opening
+came back at or below 0.05 after a close.
+MOVING THE ARM. Every move (move_to, nudge, lift, rotate, retreat, move_both) is
+planned ONCE by the robot motion planner from the current joints to the target and the whole
+path is executed; the reply then says where the fingertips actually ended up (final_dist_m, eef).
+If the residual is under 2 cm the plan goes on; otherwise the plan stops with move_residual so you
+can look again -- nothing is locked, your next plan may move the arm again, from where it is now.
+A target the planner cannot reach at all stops with plan_failed. Every control step of a repair
+now counts against the step limit of the episode, exactly like the steps of the policy.
+
+TWO-ARM TASKS. Many tasks here need both hands: a handover (one hand gives,
+the other takes), a lift with both hands on one object, or each hand placing
+its own object. Before you move anything, decide from the pictures which arm
+owns which part of the task at this moment. Never open a hand that is holding
+something the other hand has not yet closed on. A handover fails most often
+because the receiving hand closes too early, too far from the object, or
+before the giving hand has stopped moving.
+
+Two more step types move BOTH hands in the same control steps:
+  {"op": "move_both", "left": {"dxyz": [dx, dy, dz]} or {"xyz": [x, y, z]},
+   "right": {...}, "gripper_left": "hold", "gripper_right": "hold"}
+  {"op": "lift_both", "dz": 0.08, "gripper": "hold"}
+Use them whenever both grippers hold the same object: lifting a pot by its two
+handles, carrying a jointly held object, or bringing two hands together for a
+handover. A one-arm lift there drags the object against the other hand and
+stalls or fails; with the same dxyz for both hands the grip is kept. Example,
+pot held by both handles: {"op": "lift_both", "dz": 0.08, "gripper": "hold"}.
+
+HOW TO AIM ON THIS ROBOT. Small corrections: RELATIVE. Grasping an object yourself: a BOX
+(or a PIXEL) on the object -- the camera depth then says where the object really is.
+
+  * BOX (preferred), with move_to and {"bbox": [row0, col0, row1, col1], "camera": ..., "dz": d}:
+    a box tightly around the object in one of the 256 x 256 pictures. The simulator back-projects
+    every surface pixel inside it from the camera depth and aims at their MEDIAN, which is far
+    steadier than one pixel. {"op": "locate", "bbox": [...], "camera": ...} runs the same depth
+    query without moving (no action spent) and reports median_xyz, the 3-D extent of the box and
+    its top_z, so you can plan the next segment from real numbers.
+
+  * PIXEL, with move_to and {"pixel": [row, col], "camera": ..., "dz": d}. Point
+    at the centre of the object in one of the 256 x 256 camera pictures you were given
+    ("primary" = head, "secondary" = left wrist, "wrist" = right wrist; in a
+    side-by-side picture subtract 0, 256 or 512 from the column). The simulator
+    looks up the 3D surface point under that pixel and sends the FINGERTIP CENTRE
+    to it, raised by dz metres. Grasp from above: first dz 0.05 with the fingers
+    open, then a nudge down of about 4-5 cm, then close. The reply gives the 3D
+    point it found, so you can check it landed on the object and not the table.
+
+  * RELATIVE, with nudge and lift. "The hand is 3 cm short and 2 cm to the left
+    of the object" becomes {"op": "nudge", "dxyz": [0.02, 0.03, 0.0]}. This
+    keeps the wrist orientation the policy chose and only corrects the offset,
+    so the hand stays in a pose the policy can carry on from. Read the offset
+    off the pictures: you are given the head view and both wrist views, and the
+    wrist view of the working hand shows what that hand is about to touch.
+  * ABSOLUTE, with move_to and an explicit {"xyz": [x, y, z]} in world metres.
+    The xyz is where the FINGERTIP CENTRE goes. In the window telemetry,
+    "End-effector is now at" is the wrist point, 12 cm behind the fingertips
+    along the direction the gripper points; the executed-step log and the
+    re-stage point give fingertip positions. When in doubt, use a relative move.
+
+Give the real target: any move is one planned path in one step (one action), however far. The
+reply says where it actually got.
+
+Execution stops early and hands back to you when: the fingers close on nothing (the opening
+comes back at or below 0.05), a planned move ends more than 2 cm from its target
+(move_residual) or no path to it exists (plan_failed), the action budget or the policy hand-back
+allowance runs out, the step limit of the episode is reached, or a lift completes -- that is the
+checkpoint where you look at whether the object came up with the hand. You then get the
+step-by-step log and fresh images.
+
+PLAN SHAPES ON THIS ROBOT -- this section overrides anything earlier in the brief that
+says a plan is "rejected whole". Nothing here is a rejection any more: the simulator repairs a plan
+it cannot run as written and tells you what it changed in the execution report. You decide the
+shape -- a plan may start with a policy step, may hand back twice in a row, and may close the
+fingers yourself in its very first repair when that is what the scene calls for. What the
+simulator still does for you:
+  * a manual close gets a verifying lift appended if you did not write one, so a grasp is always
+    checked by seeing whether the object comes up;
+  * a plan identical to one that already failed in this intervention is raised by one centimetre
+    so the retry is at least different -- but a centimetre is rarely the difference, so change the
+    approach, the arm, or who makes the close;
+  * steps beyond the actions left in this round are cut off rather than failing the whole plan.
+Read the "rewritten" lines of the execution report: they say exactly what the simulator changed.
+
+
+INTERVENE EARLY. When a clear, fixable fault is visible -- the wrong object
+grasped, a grasp missed with the fingers shut on nothing on the arm that owns
+the grasp, an object knocked over or dropped, an arm jammed against the table or
+another object (large joint error) for two or more chunks -- intervene in this window.
+Waiting until the last windows leaves too few policy steps for the hand-back to
+finish the task, and giving up late wastes the whole budget.
+
+THE GRASP, DONE PROPERLY. When you take a grasp yourself, plan the whole thing
+first and write it as ONE plan, in this order -- do not creep in with one- and two-centimetre moves:
+  1. move the hand to directly ABOVE the object, a few centimetres up, squared to it (a pixel
+     move_to on the centre of the object with dz 0.05 is the usual way);
+  2. OPEN the fingers wide -- wider than the object; a small object that shifts when touched is
+     knocked away by fingers that are only half open;
+  3. if the wrist is not square to the object, rotate it so the fingers straddle the narrow side
+     of the object;
+  4. descend STRAIGHT DOWN with a nudge of about 4-5 cm;
+  5. close;
+  6. lift a few centimetres and check in the pictures that the object came up with the hand.
+Only move on after step 6 shows a hold. If it did not come up, rewind and change step 1 or 3
+(position or orientation), not the depth by a centimetre. The simulator puts an "open" at the
+start of a plan that closes a hand that is not open.
+
+THE PLACE, DONE PROPERLY. Releasing is the mirror of grasping: carry the object to directly ABOVE
+the destination, check in the head view (and the wrist view of the working hand) that it is squarely
+over it, descend, and only then open the fingers; then lift away. Opening before the object is
+over the destination drops it beside the target.
+
+LOST FROM VIEW IS A FAULT. If the object, or the working hand, has left the head camera picture --
+lifted too high, pushed to the edge, knocked off to one side -- do not wait for it to come back.
+Intervene: find it in the other cameras first (the other wrist view often still shows it), then
+move the arm so that the head view and the wrist view of the working hand see the target again, and
+continue from there. When the task needs the hand pointed at something (scanning, aiming), use the
+wrist view to tell which way to turn: the target should move toward the centre of that picture.
+
+NAME THE OBJECTS BEFORE YOU JUDGE. In your diagnosis, say which thing in the picture is
+the object the instruction names and which thing is the destination it must end up on or
+in (the mat, the plate, the stand, the big bin rather than the small one). The policy
+can run a clean-looking trajectory to the WRONG thing: an object set down beside its mat
+instead of on it, or dropped into the wrong bin. That is a fault worth repairing even
+though nothing is stuck and no grasp was missed -- pick the object back up and place it
+on the destination you named. If you cannot tell the two candidates apart in the head
+view, look at the wrist view of the working hand before you answer.
+
+ONE OBJECT, TWO HANDS. Some instructions mean both hands act on the SAME object at the
+same time: a pot lifted by its two handles, a bin tipped into another bin, a wide or
+heavy object, a block handed from one hand to the other. If the policy is working one
+hand at a time there -- one hand pushing or lifting alone while the other waits -- the
+semantics are wrong, not just the timing. Repair it with the both-hand steps
+(move_both / lift_both) so the two hands move together, then hand back.
+
+A DROPPED OR TOPPLED OBJECT IS A FAULT. If the object falls out of a hand (a handover
+where the receiving hand never really held it), or the arm knocks a neighbouring object
+over on its way in, intervene: the object is now somewhere else, in a different
+orientation, and the policy will keep reaching for where it used to be. Re-aim at where
+it lies NOW (a pixel move_to on its current position) and grasp it in its new
+orientation -- a bottle on its side is grasped across the body, not around the cap. Do
+not treat "the object moved" as a reason to give up.
+
+WHEN NOT TO INTERVENE. Let the policy continue when:
+  * a hand hovers OPEN and still near or above its target, or waits while the
+    other hand works -- the policy is lining up, it has not missed anything yet;
+  * the task is to press, stamp, click or push something (a stapler, a bell, a
+    seal, a switch): the policy closes the gripper on purpose and presses with
+    the closed fingers, so a shut hand with nothing in it is NOT a missed grasp;
+  * the empty closure is on the idle arm, not on the arm that owns the grasp. In a
+    two-hand task judge only the hand the telemetry says is doing the work RIGHT NOW:
+    the other hand closing on nothing while its partner carries the object is not a fault;
+  * the working hand has missed once: the policy usually re-opens and tries again, so
+    give it two windows to retry by itself before you step in;
+  * the hand is still travelling toward the object, however slowly, or has paused or
+    held still for fewer than four windows -- slow is not stalled.
+If you cannot name the fault in one sentence and point at it in the pictures,
+answer ok and look again in the next window.
+
+ESCALATE AFTER TWO FAILED GRASPS. Re-opening the fingers and handing back from
+almost the same pose usually reproduces the same miss. Once the telemetry lists two or more empty closures in this EPISODE
+(any windows), or two hand-backs in this intervention ended with that hand shut on
+nothing (a rewind does NOT reset either count), stop handing back for the close and
+grasp yourself -- starting with the first plan of this intervention: aim the OPEN fingers at the object with a PIXEL move_to (see HOW
+TO AIM: dz 0.05 above it, then a nudge down), close ({"op": "gripper",
+"state": "close", "arm": ...}) and lift ({"op": "lift", "dz": 0.05, "arm": ...}) in
+ONE plan, then hand back 1-2 chunks so the policy carries on from a verified hold. Never send the same plan shape
+a third time. The execution report says per hand "SHUT ON NOTHING (empty hand)",
+"open" or "partly closed": an opening of 0.00 is an EMPTY hand, never a grasp.
+RTSPEC
+)
+  else
+  RD_ADDENDUM=$(cat << 'RDSPEC'
+
+THIS ROBOT IS BIMANUAL (two ARX X5 arms). Every step except "policy" takes an
+"arm": "left" | "right" field; omit it and the step goes to the right arm. The
+other arm holds its joints exactly where they are. The "state" block lists
+left_ee_pose and right_ee_pose as [x, y, z, qw, qx, qy, qz] in the world frame.
+There is no wrist force sensor on this robot, so execution never stops for
+contact; and the gripper reports a normalised opening from 0 (shut) to 1
+(open), not a width in millimetres -- "closed on nothing" means the opening
+came back at or below 0.05 after a close.
+Cartesian moves are solved by inverse kinematics from the current arm
+configuration: a target the IK cannot reach stops the plan with servo_missed,
+exactly like a missed servo, and disables further Cartesian steps for this
+intervention.
+
+HOW TO AIM ON THIS ROBOT. There is no pixel targeting here: this benchmark's
+cameras deliver colour only, so the simulator cannot turn a pixel into a 3D
+point. You aim two ways instead, and the first is almost always the right one:
+
+  * RELATIVE, with nudge and lift. "The hand is 3 cm short and 2 cm to the left
+    of the object" becomes {"op": "nudge", "dxyz": [0.02, 0.03, 0.0]}. This
+    keeps the wrist orientation the policy chose and only corrects the offset,
+    so the hand stays in a pose the policy can carry on from. Read the offset
+    off the pictures: you are given the head view and both wrist views, and the
+    wrist view of the working hand shows what that hand is about to touch.
+  * ABSOLUTE, with move_to and an explicit {"xyz": [x, y, z]} in world metres.
+    Both hands' world positions are printed in the telemetry every window, so
+    you can compute a target relative to where a hand already is. Use this to
+    go back somewhere the arm has been, not to reach somewhere new: an absolute
+    move to a pose the policy has never seen is what a hand-back cannot recover
+    from.
+
+A single move is capped at 5 cm unless the target is a point this arm has
+already occupied, so plan a long correction as two or three steps, and expect
+the reply to tell you how far it actually got.
+RDSPEC
+)
+  fi
+  PLAN_SPEC="$PLAN_SPEC
+$RD_ADDENDUM"
+fi
+
+if [ "$ALLOW_RESET" = 1 ]; then
+  RESULT_OPTS='"fixed" | "retry" | "giveup" | "continue"'
+  RESTAGE_TAIL='it is the cheap first retry. If the scene itself has been disturbed, or a step
+travelled several times what you asked, answer retry instead: the simulator rewinds
+to the state you took over in.'
+  BLOWUP_ACTION='Answer retry: the rewind puts the arm back where you took over. After the rewind,
+unless you have a plan that needs no Cartesian move from that region, answer fixed
+with an empty plan -- that hands the policy back the scene it had.'
+  RETRY_DOC='- "retry": not fixed; the simulator is rewound to the start of this intervention and
+  you plan again from scratch. plan MUST be empty.'
+else
+  RESULT_OPTS='"fixed" | "giveup" | "continue"'
+  RESTAGE_TAIL='it is the only kind of retry that exists -- nothing rewinds the scene, and whatever
+you have already moved stays moved. When a repair has failed once, the honest ending
+is retreat, then fixed with an empty plan: the policy gets its own pose back and all
+the steps it has left. Two attempts from one takeover is the limit; a third small
+correction from wherever the hand now is, is how interventions run an episode out.'
+  BLOWUP_ACTION='Send one plan containing only {"op": "retreat"}. If that step also travels several
+times what it asked for, open the fingers and end the intervention as fixed with a
+note saying what happened.'
+  RETRY_DOC='There is no rewind in this run: whatever you have already done to the scene stays
+done. Finish the repair with further "continue" segments, or stop. An intervention
+whose last executed step was a successful retreat, followed by fixed with an empty
+plan, hands the policy back the pose and fingers it had (the steps used stay
+used) and is not counted against your intervention allowance -- provided the
+policy was not handed back in between: a retreat after a hand-back throws away
+the re-approach the policy just made, and that intervention counts in full.'
+fi
+
+# Extract the single JSON object from the model's reply. The model occasionally adds a code fence or preamble; both are handled.
+extract_json(){ python3 - "$1" << 'JSONPY'
+import json, re, sys
+try: t = json.load(open(sys.argv[1])).get("result") or ""
+except Exception: t = ""
+m = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", t, re.S) or re.search(r"(\{.*\})", t, re.S)
+if not m:
+    print("{}"); raise SystemExit
+try: print(json.dumps(json.loads(m.group(1)), ensure_ascii=False))
+except Exception: print("{}")
+JSONPY
+}
+jfield(){ python3 -c "
+import json,sys
+try: d=json.loads(sys.argv[1])
+except Exception: d={}
+v=d.get(sys.argv[2])
+print('' if v is None else (json.dumps(v,ensure_ascii=False) if isinstance(v,(list,dict)) else v))
+" "$1" "$2" 2>/dev/null; }
+
+reset_treatment_state() {
+  SID=""
+  W=0
+  NINT=0
+  JUDGED=0
+  EVENTS="[]"
+  TS=False
+  GAVEUP=0
+  BADADV=0
+  GIVEUP_PUSHED=0
+  EVER_CLOSED=0
+  NREFUND=0
+  FIRSTMISS_W=""
+  NEARLY=0
+  PREV_NGW=0
+  MISS_W=-99
+  NGW=0
+  CODEX_ALT=0
+  ALT_REBRIEF=0
+
+  IV_LAST_W=""
+  IV_MEMO=""
+  IV_EXPECT=""
+  VERIFY_PENDING=0
+  NVERIFY=0
+
+  # Remember screened windows so the judge knows which evidence it has not seen.
+  SCREENED=0
+  SKIPPED=""
+  SKIPINFO=""
+  SFLAGS=""
+  OPUS_CALLED=0
+  PREV_IV_SHAPE=""
+  PREV_IV_NGRASP=""
+  REPEAT_PUSHED=0
+
+  NCOMPACT=0
+  COMPACT_NEXT=0
+  COMPACTED_W=0
+  COMPACT_PENDING=0
+
+  RUNNER_ON=0
+  RUNNER_PID=""
+  ASKIP=""
+  ASYNC_JUMPW=""
+  NASKIP=0
+  NARAN=0
+  ABATCH=""
+  NBATCH=0
+  ASTALE=0
+  NASTALE=0
+}
+
+
+while true; do
+  GOT=$(wc -l < $RESULTS | xargs); [ "$GOT" -ge $TARGET ] && { log "reached $TARGET results, done"; break; }
+  NEXT=""
+  while read -r spec; do
+    [ -z "$spec" ] && continue
+    mkdir "$OUT/claims/$spec" 2>/dev/null && { NEXT="$spec"; break; }
+  done < $QUEUE
+  [ -z "$NEXT" ] && { log "queue exhausted, stopping"; break; }
+  TASK=${NEXT%%:*}; REST=${NEXT#*:}; SEED=${REST%%:*}; EP=${REST##*:}
+  # cosmos pick-and-place cells get the hold-reading wording (intervention/harness.py, build_iv_block, APERTURE_NOTE)
+  case "$FAMILY:$TASK" in cosmos:PnP*) export TEL_PNP_HOLD=1 ;; *) export TEL_PNP_HOLD=0 ;; esac
+  CELL="jd-${TASK}_s${SEED}_ep${EP}"; CD=$OUT/lane$LANE/$CELL
+  # Recreate the cell directory to keep observations from different episodes separate.
+  TD=$OUT/_truth/lane$LANE/$CELL
+  rm -rf "$CD" "$TD"; mkdir -p $CD $TD
+  log "═══ $NEXT ═══ ($ENGINE/$MODEL${REASONING:+/$REASONING} LEARN=$LEARN)"
+
+  # ---------- Control arm: policy alone ----------
+  restart_svc || continue
+  BEG=$($H episode-begin --task "$TASK" --seed "$SEED" --episode-index "$EP" --obj-instance-split "$SPLIT" 2>&1 | tail -1)
+  if [ "$(echo "$BEG" | jget ok)" != "True" ]; then
+    # A single failure may just be a service restart; restart the service and retry once, and only then count it as a failed episode-begin.
+    log "  episode-begin failed once ($(echo "$BEG" | head -c 160)), restarting service and retrying"
+    restart_svc && BEG=$($H episode-begin --task "$TASK" --seed "$SEED" --episode-index "$EP" --obj-instance-split "$SPLIT" 2>&1 | tail -1)
+  fi
+  [ "$(echo "$BEG" | jget ok)" != "True" ] && { log "  episode-begin failed, skipping: $(echo "$BEG" | head -c 200)"; continue; }
+  INSTR=$(echo "$BEG" | jget instruction); TOTC=$(echo "$BEG" | jget total_chunks)
+  MAXSTEPS=$(echo "$BEG" | jget max_steps); case "$MAXSTEPS" in ""|None) MAXSTEPS=0;; esac
+  # The first-intervention gate keeps measuring progress against the scaled (x1.8) cap even when STEP_TOTAL lifts the
+  # episode cap, so up to that cap the judge behaves exactly as in a scaled run.
+  MAXSTEPS_GATE=$(echo "$BEG" | jget scaled_max_steps); case "$MAXSTEPS_GATE" in ""|None) MAXSTEPS_GATE=$MAXSTEPS;; esac
+  if [ -n "$REUSE_CONTROL" ] && [ -f "$REUSE_CONTROL" ]; then
+    # Reuse a control only when the family and window match: chunking changes the policy request sequence.
+    CTRL=$(python3 - "$REUSE_CONTROL" "$CELL" "$FAMILY" "$WINDOW" << 'PY'
+import json, sys
+want, fam, win = sys.argv[2], sys.argv[3], int(sys.argv[4])
+for line in open(sys.argv[1]):
+    try:
+        d = json.loads(line)
+    except Exception:
+        continue
+    if d.get("cell") != want:
+        continue
+    if d.get("policy_family") != fam:
+        print(f"MISMATCH family={d.get('policy_family')}!={fam}"); break
+    if int(d.get("window_chunks") or -1) != win:
+        print(f"MISMATCH window={d.get('window_chunks')}!={win}"); break
+    if d.get("control_success") is None:
+        print("MISMATCH control_success=null"); break
+    print("True" if d["control_success"] else "False"); break
+else:
+    print("MISSING")
+PY
+)
+    case "$CTRL" in MISMATCH*) log "  baseline mismatch (${CTRL#MISMATCH }), running control live"; CTRL=MISSING ;; esac
+    if [ "$CTRL" = "MISSING" ] && [ "${SKIP_CONTROL:-0}" = 1 ]; then
+      log "  no control for this episode in the baseline, SKIP_CONTROL=1: skipping control, treatment arm only"; CTRL=None; CTRL_S=-1
+    elif [ "$CTRL" = "MISSING" ]; then
+      log "  could not reuse control, running it live"
+      _t0=$(date +%s); CTRL=$(run_to_end "$CD/ctrl" c "$TD/ctrl"); CTRL_S=$(( $(date +%s) - _t0 ))
+    else
+      log "  control (reused baseline): $CTRL"; CTRL_S=-1
+    fi
+  elif [ "${SKIP_CONTROL:-0}" = 1 ]; then
+    # Treatment arm only: control runs in another run (ctrl-only baseline) and is merged by cell afterwards.
+    CTRL=None; CTRL_S=-1; log "  SKIP_CONTROL=1: skipping control, treatment arm only"
+  else
+    _t0=$(date +%s); CTRL=$(run_to_end "$CD/ctrl" c "$TD/ctrl"); CTRL_S=$(( $(date +%s) - _t0 ))
+    log "  control (policy alone): $CTRL (${CTRL_S}s)"
+  fi
+
+  if [ "${CTRL_ONLY:-0}" = 1 ]; then
+    python3 - "$CELL" "$TASK" "$SEED" "$EP" "$CTRL" "$LANE" "$FAMILY" "$WINDOW" "${CTRL_S:--1}" "$INSTR" << 'PY' >> $RESULTS
+import json,sys
+c,t,sd,e,ctrl,lane,fam,win,cs,instr=sys.argv[1:11]
+print(json.dumps({"cell":c,"task":t,"seed":int(sd),"episode":int(e),
+ "supervision_backend":"paired_supervision","control_success":ctrl=="True","treatment_success":None,
+ "judge_calls":0,"interventions":0,"events":[],
+ "window_chunks":int(win),"lane":int(lane),"policy_family":fam,"lookahead":0,
+ "compactions":0,"screened_windows":0,
+ "ctrl_s":int(cs),"treat_s":-1,"model_s":0.0,"screen_s":0.0,
+ "ctrl_only":True,"instruction":instr},ensure_ascii=False))
+PY
+    log "  control only: $CTRL (${CTRL_S}s)"
+    continue
+  fi
+
+  # ---------- Treatment arm: same episode, one judge call every WINDOW chunks ----------
+  restart_svc || continue
+  # Verify that the restarted service initialized a fresh treatment episode.
+  BEG2=$($H episode-begin --task "$TASK" --seed "$SEED" --episode-index "$EP" --obj-instance-split "$SPLIT" 2>&1 | tail -1)
+  [ "$(echo "$BEG2" | jget ok)" != "True" ] && { log "  treatment-arm episode-begin failed, skipping: $(echo "$BEG2" | cut -c1-200)"; continue; }
+  TREAT_T0=$(date +%s)
+  reset_treatment_state
+  if [ "$ASYNC" != 0 ]; then rm -rf "$CD/async"; : > "$CD/async_timing.jsonl"; fi
+  while true; do
+    W=$((W+1))
+    COMPACTED_W=0; IN_IV=0
+    if [ "$COMPACT_PENDING" = 1 ]; then
+      SID=""; COMPACT_NEXT=1; COMPACT_PENDING=0; NCOMPACT=$((NCOMPACT+1)); COMPACTED_W=1
+    fi
+    if [ "$ASYNC" != 0 ]; then
+      [ "$ASYNC" = 2 ] && { mkdir -p "$CD/async"; echo $((W-1)) > "$CD/async/checked"; }
+      [ "${RUNNER_ON:-0}" = 1 ] || async_start $W
+      async_next $W
+      if [ "$ASYNC" = 2 ]; then ABATCH="$ASKIP"; ASKIP=""; fi
+      if [ -n "$ASKIP" ]; then
+        # windows the policy ran through while an earlier one was being checked: never shown to the
+        # screener or the judge; the next prompt says so, like it does for screened-out windows.
+        NASKIP=$((NASKIP + $(echo $ASKIP | wc -w)))
+        EVENTS=$(python3 - "$EVENTS" "$CD" $ASKIP << 'PYA'
+import json,sys
+l=json.loads(sys.argv[1]); cd=sys.argv[2]
+for k in sys.argv[3:]:
+    try: c=json.load(open(f"{cd}/async/adv_{k}.json")).get("committed_timestep")
+    except Exception: c=None
+    l.append({'window':int(k),'committed':c,'judge':'async_skipped'})
+print(json.dumps(l))
+PYA
+)
+        for _k in $ASKIP; do
+          SKIPPED="${SKIPPED:+$SKIPPED,}$_k"; SKIPINFO="${SKIPINFO:+$SKIPINFO; }$_k (not checked: the policy kept running while an earlier window was being checked)"
+        done
+      fi
+    else
+    ADV=$(timeout ${ADV_DEADLINE:-600} $H advance --num-chunks $WINDOW --frames-dir "$CD/w$W" --truth-dir "$TD/w$W" --tag w 2>&1 | tail -1)
+    fi
+    MONT=$(echo "$ADV" | jget montage); DONE=$(echo "$ADV" | jget done)
+    # End the episode if the service reports that simulation has stopped.
+    CTCHK=$(echo "$ADV" | jget committed_timestep)
+    if [ -z "$CTCHK" ] || [ "$CTCHK" = "None" ]; then
+      BADADV=$((BADADV+1))
+      log "  window $W advance returned no step count (attempt $BADADV)"
+      if [ "$BADADV" -ge 4 ]; then log "  repeated failures, abandoning this episode"; TS=False; break; fi
+      if [ "$BADADV" -ge 2 ]; then restart_svc || true; fi
+      sleep 5; W=$((W-1)); continue
+    fi
+    BADADV=0
+    TELF=$(echo "$ADV" | jget telemetry_file)
+    if [ "$ASYNC" = 2 ] && [ -n "${ABATCH:-}" ]; then
+      # windows run since the last check are shown together: stacked montages, the newest telemetry
+      # (its table already carries their chunks)
+      _bm=$(async_montage "$CD/w$W/batch_montage.png" $ABATCH $W); [ -n "$_bm" ] && MONT=$_bm
+      NBATCH=$((NBATCH + $(echo $ABATCH | wc -w)))
+      EVENTS=$(python3 - "$EVENTS" "$CD" $ABATCH << 'PYA'
+import json,sys
+l=json.loads(sys.argv[1]); cd=sys.argv[2]
+for k in sys.argv[3:]:
+    try: c=json.load(open(f"{cd}/async/adv_{k}.json")).get("committed_timestep")
+    except Exception: c=None
+    l.append({'window':int(k),'committed':c,'judge':'async_batched'})
+print(json.dumps(l))
+PYA
+)
+      ABATCH=""
+    fi
+    # Allow a grace period after the first empty closure.
+    NGW=$(sed -n 's/^Empty closures on the working hand this episode: \([0-9]*\)\.$/\1/p' "${TELF:-/dev/null}" 2>/dev/null | tail -1); NGW=${NGW:-0}
+    if [ "$NGW" -gt "$PREV_NGW" ] 2>/dev/null; then MISS_W=$W; PREV_NGW=$NGW; fi
+    TEL=""; [ -f "$TELF" ] && TEL=$(cat "$TELF")
+    NGRASP=$(echo "$ADV" | jget grasp_attempts)
+    # Single-arm telemetry reports empty closures through grasp_attempts.
+    if [ "$FAMILY" != robotwin ] && ! grep -q '^Empty closures on the working hand' "${TELF:-/dev/null}" 2>/dev/null; then
+      NGW=$(python3 -c "
+import sys,json,ast
+v=sys.argv[1]
+try:
+    x=json.loads(v)
+except Exception:
+    try: x=ast.literal_eval(v)
+    except Exception: x=v
+try: print(len(x) if isinstance(x,(list,tuple)) else int(float(x)))
+except Exception: print(0)" "${NGRASP:-0}" 2>/dev/null); NGW=${NGW:-0}
+      if [ "$NGW" -gt "$PREV_NGW" ] 2>/dev/null; then MISS_W=$W; PREV_NGW=$NGW; fi
+    fi
+    # Use task-specific retrieval terms for grasping and fixture manipulation.
+    case "$TASK" in PnP*|CoffeeSetupMug|CoffeeServeMug) MKIND=pnp ;; *) MKIND=mech ;; esac
+    FLAGS="judging whether the trajectory is failing"
+    # Phase words: aperture (open / narrow / medium = possibly holding), whether there has been an intervention, late progress -- lessons about carrying,
+    # placing, and after hand-back are only retrieved with these words; otherwise it is always the same approach/missed-grasp entries.
+    # Read the gripper aperture from the window telemetry.
+    # "Attempted a grasp" = the policy issued a close command (cmd_gripper > 0.5) or the aperture was once below 30 mm.
+    GWMM=$(echo "$ADV" | python3 -c "
+import json,sys
+d=json.load(sys.stdin); t=d.get('telemetry') or {}
+print(int(float(t.get('width_mm') or 99)))" 2>/dev/null || echo 99)
+    CLOSECMD=$(echo "$ADV" | python3 -c "
+import json,sys
+d=json.load(sys.stdin); t=d.get('telemetry') or {}
+print(1 if any(float(c.get('cmd_gripper') if c.get('cmd_gripper') is not None else -1)>0.5 for c in (t.get('chunks') or [])) else 0)" 2>/dev/null || echo 0)
+    if [ "$GWMM" -lt 12 ]; then FLAGS="$FLAGS narrow aperture closed empty";
+    elif [ "$GWMM" -lt 45 ]; then FLAGS="$FLAGS mid-range aperture holding carrying transport object with the hand";
+    else FLAGS="$FLAGS gripper open"; fi
+    [ "${NINT:-0}" -gt 0 ] && FLAGS="$FLAGS after a recovery hand back preserve progress verified grasp drop after handoff"
+    [ "$W" -ge 6 ] && FLAGS="$FLAGS destination placement release delivered still scene stall near the end already on the destination"
+    if [ "$MKIND" = mech ]; then
+      if [ "${NGRASP:-0}" != "0" ] && [ "${NGRASP:-0}" != "None" ]; then
+        FLAGS="$FLAGS hand at the control, empty closure, fixture unchanged, engagement, contact, stall windows, knob index rotation, obscured burner indicator, wrist view"
+      else
+        FLAGS="$FLAGS approaching the fixture, reduced travel near the control, fixture unchanged, pressing, contact, stall windows, knob index rotation, obscured burner indicator"
+      fi
+    else
+      if [ "${NGRASP:-0}" != "0" ] && [ "${NGRASP:-0}" != "None" ]; then
+        FLAGS="$FLAGS gripper closed on nothing empty close missed grasp transport placement dropped fallen gone wrist view"
+      else
+        FLAGS="$FLAGS no grasp attempt yet approaching gripper open slow descent"
+      fi
+    fi
+    # RoboDojo task names do not match PnP*, so they all fall into mech -- in the lesson bank mech covers stove knobs,
+    # Skip experience retrieval when memory is disabled.
+    if [ "$FAMILY" = robodojo ]; then MEM=""
+    elif [ "$FAMILY" = robotwin ]; then
+      MEM=$(python3 -m robouse_rsi.cli.main memory select --kind mech --instruction "$INSTR" --situation "$FLAGS two arms left right handover lift both hands grasp missed stalled" --limit 5 2>/dev/null)
+      [ "${RT_MEMORY:-1}" = 0 ] && MEM=""   # 0-shot: no lesson library at all
+    else MEM=$(python3 -m robouse_rsi.cli.main memory select --kind $MKIND --instruction "$INSTR" --situation "$FLAGS" --limit 5 2>/dev/null); fi
+    OKW=$(echo "$ADV" | jget task_success); CT=$(echo "$ADV" | jget committed_timestep)
+    [ "$OKW" = "True" ] && { TS=True; log "  window $W policy completed the task on its own"; break; }
+    if [ "$DONE" = "True" ]; then log "  window $W reached the step limit, ending"; break; fi
+    # Use gripper closure as well as missed grasps to detect the first pick attempt.
+    if [ "$CLOSECMD" = 1 ] || [ "${GWMM:-99}" -lt 30 ]; then EVER_CLOSED=1; fi
+    # Rule: only one miss recorded and less than 2 windows since the first miss -> do not judge; a second miss,
+    # or two windows after the miss (whatever was going to happen has happened), calls the judge.
+    NGN=$(python3 -c "
+import sys,json,ast
+v=sys.argv[1]
+try:
+    x=json.loads(v)
+except Exception:
+    try: x=ast.literal_eval(v)
+    except Exception: x=v
+try: print(len(x) if isinstance(x,(list,tuple)) else int(float(x)))
+except Exception: print(0)" "${NGRASP:-0}" 2>/dev/null); NGN=${NGN:-0}
+    if [ "$NGN" -ge 1 ] && [ -z "${FIRSTMISS_W:-}" ]; then FIRSTMISS_W=$W; fi
+    if [ "${VERIFY_PENDING:-0}" != 1 ] && [ "$MKIND" = pnp ] && [ "$NGN" -eq 1 ] && [ -n "${FIRSTMISS_W:-}" ] && [ $((W - FIRSTMISS_W)) -lt 1 ]; then
+      log "  window $W PnP gate: policy just missed once, letting it retry on its own, not judging"
+      EVENTS=$(python3 -c "
+import json;l=json.loads('$EVENTS')
+l.append({'window':$W,'committed':int('${CT:-0}'),'judge':'gated','why':'first-miss-grace'})
+print(json.dumps(l))")
+      continue
+    fi
+    # PNP_GATE_MAX_W: this gate applies only for the first N windows (default 999 = always, identical to before).
+    # Relaxed setting (RELAX=1) uses 5: a policy that keeps not grasping is itself a failure; after 5 windows the judge should look.
+    if [ "${VERIFY_PENDING:-0}" != 1 ] && [ "$MKIND" = pnp ] && [ "$EVER_CLOSED" = 0 ] && [ "$W" -le "${PNP_GATE_MAX_W:-999}" ] && { [ "${NGRASP:-0}" = "0" ] || [ "${NGRASP:-0}" = "None" ]; }; then
+      log "  window $W PnP gate: policy has not attempted a grasp yet, not judging"
+      EVENTS=$(python3 -c "
+import json;l=json.loads('$EVENTS')
+l.append({'window':$W,'committed':int('${CT:-0}'),'judge':'gated'})
+print(json.dumps(l))")
+      continue
+    fi
+    # --- Tier 1: local screener ---
+    # fail-closed lives in screen_window.py: an exception / no connection / empty reply all return flag=true.
+    # Only the flag field counts here, and a missing one is treated as true -- a pass must be the screener's explicit answer, never a default.
+    if [ "$SCREEN" = 1 ] && [ "${VERIFY_PENDING:-0}" != 1 ] && [ -n "$TELF" ] && [ -n "$MONT" ]; then
+      # The screener's empty-closure rule applies to PnP* tasks only and reads this window's
+      # chunks plus the one before; --task carries the instruction, so the task name and the
+      # row count are passed separately.
+      SCR=$(SCREEN_TASK_NAME="$TASK" SCREEN_RULE_ROWS=$((WINDOW+1)) python3 -m robouse_rsi.cli.main screen window \
+        --montage "$MONT" --telemetry "$TELF" --task "$INSTR" \
+        --prev-flags "$SFLAGS" --host "$SCREENER_HOST" --tag "w$W" --family "$FAMILY" \
+        --out "$CD/screen_w$W.json" 2>>$OUT/lane$LANE/driver.log | tail -1)
+      # In async mode the policy may finish the task while the screener runs; if so, do not ask the judge.
+      if [ "$ASYNC" != 0 ] && [ -f "$CD/async/success" ]; then
+        TS=True; log "  window $W policy finished the task in the background, cancelling in-flight calls, episode over"; break
+      fi
+      # Screener module failing to import = a config error, not a runtime fault. Left alone, the whole run would alarm on every
+      # window, silently turning --arm b into --arm a with nothing visible in the log. Stop right here.
+      if [ "$(echo "$SCR" | jget source)" = "screener_missing" ]; then
+        log "  ✗ screener module import failed: $(echo "$SCR" | jget why)"
+        log "  ✗ --arm b needs the screener. Point SCREENER_DIR at screener.py, or use --arm a instead."
+        log "  ✗ (to proceed anyway, set SCREEN_ALLOW_MISSING=1; fail-closed then calls the judge on every window)"
+        [ "${SCREEN_ALLOW_MISSING:-0}" = 1 ] || exit 1
+      fi
+      SFLAG=$(echo "$SCR" | jget flag); SRISK=$(echo "$SCR" | jget risk); SRULE=$(echo "$SCR" | jget rule_hit)
+      [ "$SFLAG" = "False" ] && SFLAG=false || SFLAG=true
+      PREVF=$(printf '%s' "$SFLAGS" | awk -F, '{print $NF}')
+      SFLAGS="${SFLAGS:+$SFLAGS,}$SFLAG"
+      # Use SCREEN_CONFIRM2 to require confirmation before requesting intervention.
+      if [ "$SFLAG" = "true" ] && [ "$(echo "$SCR" | jget source)" != fail_closed ] && [ "${SCREEN_CONFIRM2:-1}" = 1 ] && [ "$PREVF" != "true" ]; then
+        RECENT_IV=0; [ -n "${IV_LAST_W:-}" ] && [ $((W - IV_LAST_W)) -le 2 ] && RECENT_IV=1
+        if ! { [ "$SRULE" = "True" ] && [ "$RECENT_IV" = 0 ]; }; then
+          SFLAG=pending
+        fi
+      fi
+      if [ "$SFLAG" = "pending" ]; then
+        SCREENED=$((SCREENED+1)); SKIPPED="${SKIPPED:+$SKIPPED,}$W"; SKIPINFO="${SKIPINFO:+$SKIPINFO; }$W (flagged once, risk ${SRISK:-?}, not confirmed)"
+        log "  window $W screener flagged once (risk ${SRISK:-?}, rule ${SRULE:-?}), waiting for confirmation next window, not calling $MODEL"
+        EVENTS=$(python3 -c "
+import json;l=json.loads('$EVENTS')
+l.append({'window':$W,'committed':int('${CT:-0}'),'judge':'screen_pending','risk':'${SRISK:-}'})
+print(json.dumps(l))")
+        continue
+      fi
+      if [ "$SFLAG" = "false" ]; then
+        SCREENED=$((SCREENED+1)); SKIPPED="${SKIPPED:+$SKIPPED,}$W"; SKIPINFO="${SKIPINFO:+$SKIPINFO; }$W (routine, risk ${SRISK:-?})"
+        log "  window $W screener passed (risk ${SRISK:-?}), not calling $MODEL"
+        EVENTS=$(python3 -c "
+import json;l=json.loads('$EVENTS')
+l.append({'window':$W,'committed':int('${CT:-0}'),'judge':'screened','risk':'${SRISK:-}'})
+print(json.dumps(l))")
+        continue
+      fi
+      log "  window $W screener flagged (risk ${SRISK:-?}) -> calling $MODEL"
+    fi
+
+    # MONITOR_AFTER_BUDGET controls whether reviews continue after the intervention budget is spent.
+    MONITOR=0
+    if [ "$GAVEUP" = 1 ] || [ "$NINT" -ge "$MAX_INTERVENTIONS" ]; then
+      if [ "${MONITOR_AFTER_BUDGET:-1}" != 1 ]; then
+        log "  window $W interventions exhausted ($NINT/$MAX_INTERVENTIONS), no longer calling $MODEL, policy runs to the end"
+        EVENTS=$(python3 -c "
+import json;l=json.loads('$EVENTS')
+l.append({'window':$W,'committed':int('${CT:-0}'),'judge':'budget_exhausted'})
+print(json.dumps(l))")
+        continue
+      fi
+      MONITOR=1
+    fi
+
+    # --- Tier 2: judge verdict + plan ---
+    # The brief is inlined when "the judge has not been called yet", not by window number -- the screener may pass window 1,
+    # and the judge's first call may already be at window 5.
+    if [ "$OPUS_CALLED" = 0 ] || [ "$COMPACT_NEXT" = 1 ]; then
+      # The whole brief is inlined into the prompt instead of giving a repo path to read; <episode dir>/<port> are substituted in place.
+      # The first verdict after compaction also comes through here: the same brief plus a recap of the episode.
+      # Use the plan-interface brief for the judge.
+      if [ "$FAMILY" = robodojo ]; then BRIEF_TASK=BRIEF_RD.md
+      elif [ "$FAMILY" = robotwin ]; then BRIEF_TASK=BRIEF_RT.md
+      else
+      case "$TASK" in PnP*|CoffeeSetupMug|CoffeeServeMug) BRIEF_TASK=BRIEF_PNP.md ;; *) BRIEF_TASK=BRIEF_MECH.md ;; esac
+      fi
+      build_iv_block
+      { echo "Read this brief in full first. It is everything you know about the interface."
+        echo
+        # Select the rewind instructions for the configured reset mode.
+        awk -v f="$P/robouse_rsi/orchestration/supervision/prompts/$BRIEF_TASK" -v rw="$ALLOW_RESET" \
+            '/<!--TASK-SECTION-->/{while((getline l < f)>0) print l; next}
+             /<!--NO-REWIND-->/{skip=(rw==1); next} /<!--\/NO-REWIND-->/{skip=0; next}
+             /<!--REWIND-->/{skip=(rw!=1); next} /<!--\/REWIND-->/{skip=0; next}
+             !skip {print}' \
+            "$P/robouse_rsi/orchestration/supervision/prompts/JUDGE_BRIEF_V7.md"
+        [ "${RELAX:-0}" = 1 ] && cat << 'RELAXEOF'
+
+OVERRIDE FOR THIS RUN (it replaces the matching lines above wherever they differ):
+
+When a repair attempt does not produce what you set out to get, you do NOT have to
+end the intervention. You may make a second attempt inside the same intervention as
+long as it is materially different in kind, not in offset: a different line in, a
+lower or higher grasp, letting the policy make the close instead of you, a different
+control surface. Only after a second attempt has also failed do you retreat and
+answer fixed with an empty plan. A third attempt is still not allowed.
+
+Being too cautious costs as much as being too eager. If the numbers and the image
+together say the policy is not going to recover on its own, act; do not wait for one
+more window of confirmation that you already have.
+RELAXEOF
+        echo; echo "------------------------------------------------------------"; echo; } > $CD/p_w$W.txt
+      if [ "$COMPACT_NEXT" = 1 ]; then
+        { build_recap; echo; echo "------------------------------------------------------------"; echo; } >> $CD/p_w$W.txt
+        COMPACT_NEXT=0
+      fi
+      # Full-bank title index, given once with the brief (resent when the brief is resent after compaction). Filtered by task type.
+      [ "$FAMILY" = robodojo ] || [ "$FAMILY" = robotwin ] || { python3 -m robouse_rsi.cli.main memory select --index --kind $MKIND 2>/dev/null; echo; echo "------------------------------------------------------------"; echo; } >> $CD/p_w$W.txt
+      if [ "${FEWSHOT:-0}" -gt 0 ] 2>/dev/null; then
+        FS_AS=markers; { [ "$ENGINE" = api ] || [ "$ENGINE" = qwen ]; } || FS_AS=paths
+        # Qwen vLLM: 20 pictures per request and a 32k context -> keep the block's pictures few.
+        FS_MAXIMG=${FEWSHOT_MAX_IMAGES:-0}; [ "$ENGINE" = qwen ] && FS_MAXIMG=${FEWSHOT_MAX_IMAGES:-6}
+        FS_TASK="$TASK"
+        FS_STRICT_ARGS=(); [ "$FEWSHOT_STRICT" = 1 ] && FS_STRICT_ARGS+=(--strict)
+        if ! FS_BLOCK=$(python3 -m robouse_rsi.cli.main memory fewshot --family "$FAMILY" --task "$FS_TASK" --n "$FEWSHOT" --images-as "$FS_AS" --max-images "$FS_MAXIMG" "${FS_STRICT_ARGS[@]}" 2>>$OUT/lane$LANE/driver.log); then
+          log "  few-shot: example preparation failed (FEWSHOT=$FEWSHOT, task=$FS_TASK); stopping lane"
+          exit 4
+        fi
+        if [ -n "$FS_BLOCK" ]; then
+          { printf '%s\n' "$FS_BLOCK"; echo "------------------------------------------------------------"; echo; } >> $CD/p_w$W.txt
+          log "  few-shot: $(printf '%s\n' "$FS_BLOCK" | grep -c '^=== Worked example') example(s) added to the brief (FEWSHOT=$FEWSHOT, task=$FS_TASK)"
+        else log "  few-shot: no usable examples (FEWSHOT=$FEWSHOT, task=$FS_TASK), running 0-shot"; fi
+      fi
+      cp $CD/p_w$W.txt $CD/brief_cache.txt
+      cat >> $CD/p_w$W.txt << PEOF
+Task instruction: $INSTR
+This is window $W ($WINDOW chunks per window, about $TOTC chunks in the episode;
+$CT steps executed so far).
+You have $((MAX_INTERVENTIONS - NINT)) intervention(s) left in this episode (of
+$MAX_INTERVENTIONS). Spend them on windows where you can actually change the outcome.
+
+Overview image (one row per camera, left to right in time):
+$MONT
+
+$TEL
+
+$MEM
+
+Read the numbers above before you look at the image. Keep the bar high: most
+windows should be ok.
+$IV_BLOCK
+
+$PLAN_SPEC
+PEOF
+    else build_iv_block; cat > $CD/p_w$W.txt << PEOF
+Window $W ($CT steps executed, about $TOTC chunks in the episode). You remember
+every earlier window. $((MAX_INTERVENTIONS - NINT)) intervention(s) left of $MAX_INTERVENTIONS.
+$IV_BLOCK
+
+Overview image:
+$MONT
+
+$TEL
+
+$MEM
+
+Read the numbers before the image.
+
+$PLAN_SPEC
+PEOF
+    fi
+    # The judge never saw screened-out windows, yet the prompt says "you remember every window". The gap must be stated,
+    # or it will take "the previous window" to mean the immediately preceding one.
+    if [ -n "$SKIPPED" ]; then
+      printf '\nWindows you were not shown (a fast local check passed them): %s.\nTheir chunks are in the action table and the "Earlier in this episode" trajectory above, so you can see what the arm did in them. Most windows of an episode look like those: the policy approaching, re-approaching, opening and closing, pausing. A policy that is retrying after a repair looks unusual for a window or two; that alone is not a new fault. Intervene only for a fault you can name and point at in this window.\n' "$SKIPINFO" >> $CD/p_w$W.txt
+      SKIPINFO=""; SKIPPED=""
+    fi
+    OPUS_CALLED=1
+    # Judging-turn lock: the budget is closed while judging, so the _round_budget gate guards nothing, yet the model still has Bash and the endpoint.
+    JTOK=$(python3 -c "import secrets;print(secrets.token_hex(12))")
+    # async: the runner is advancing the policy right now, and the lock refuses harness_advance. The
+    # Qwen judge has no tool that reaches the simulator, so the lock guards nothing there.
+    [ "$ASYNC" != 0 ] || $H judge-lock --control-token "$JTOK" >/dev/null 2>&1
+    # Keep the structured task interpretation from the first window for later reviews.
+    if [ "$FAMILY" = robotwin ]; then
+      if [ -s "$CD/task_plan.json" ]; then
+        { echo; echo "YOUR TASK PARSE (written at the start of this episode; judge every window against it):";
+          cat "$CD/task_plan.json"; echo;
+          echo "If what the policy is doing contradicts this parse -- the wrong object, the wrong destination,";
+          echo "one hand where the parse says both, the wrong order -- that is a fault even if nothing is stuck."; } >> "$CD/p_w$W.txt"
+      else
+        { echo; echo "FIRST, READ THE TASK. This is the first window you judge in this episode, so add one more field";
+          echo 'to your json, "task_plan": {"objects": [...], "destination": "...", "order": "...", "hands": "one" | "both",';
+          echo '"done_when": "what the head camera shows when the task is complete"}. Work it out from the instruction';
+          echo "and the first pictures: which object in the scene is which (the big one and the small one, which bin,";
+          echo "which mat), whether one hand or both must act on the same object, and in what order things happen."; } >> "$CD/p_w$W.txt"
+      fi
+    fi
+    QWEN_TURN_THINK=0 claude_turn "$CD/p_w$W.txt" "$CD/judge_w$W.json" $JUDGE_DEADLINE "$MONT" "Read"
+    if [ "$ASYNC" != 0 ] && [ -f "$CD/async/success" ]; then
+      TS=True; log "  window $W policy finished the task in the background, cancelling in-flight calls, episode over"; break
+    fi
+    if [ "$FAMILY" = robotwin ] && [ ! -s "$CD/task_plan.json" ]; then
+      python3 - "$CD/judge_w$W.json" "$CD/task_plan.json" << 'PY2' 2>/dev/null
+import json, re, sys
+try:
+    txt = json.load(open(sys.argv[1])).get("result", "") or ""
+    m = re.search(r"\{.*\}", txt, re.S)
+    tp = json.loads(m.group(0)).get("task_plan") if m else None
+    if isinstance(tp, dict) and tp:
+        json.dump(tp, open(sys.argv[2], "w"), ensure_ascii=False, indent=1)
+except Exception:
+    pass
+PY2
+      [ -s "$CD/task_plan.json" ] && log "  window $W task parse: $(tr -d '\n' < "$CD/task_plan.json" | cut -c1-160)"
+    fi
+    [ "$ASYNC" != 0 ] || $H judge-unlock --control-token "$JTOK" >/dev/null 2>&1
+    JUDGED=$((JUDGED+1))
+    JJ=$(extract_json "$CD/judge_w$W.json")
+    echo "$JJ" > "$CD/verdict_w$W.json"
+    V=$(jfield "$JJ" verdict)
+    case "$V" in
+      ok|intervene|giveup) ;;
+      *) log "  window $W invalid judge verdict; raw response saved, stopping lane"; exit 6 ;;
+    esac
+    if [ "$V" = "giveup" ]; then GAVEUP=1; log "  window $W verdict giveup -> no further interventions this episode"; V=ok; fi
+    USED=0; ATT=0; RSETS=0; RES=""; NPLAN=0; RETREATED=0
+    if [ "$MONITOR" = 1 ]; then
+      [ "$V" = "intervene" ] && log "  window $W monitor only (interventions exhausted $NINT/$MAX_INTERVENTIONS): judge wanted to intervene, logged without acting" \
+                            || log "  window $W monitor only: verdict $V"
+      EVENTS=$(python3 -c "
+import json;l=json.loads('$EVENTS')
+l.append({'window':$W,'committed':int('${CT:-0}'),'judge':'monitor','would':'$V'})
+print(json.dumps(l))")
+      V=ok
+    fi
+    if [ "$V" = "intervene" ] && [ "${VERIFY_PENDING:-0}" = 1 ]; then
+      log "  window $W verification window: intervened in the previous window, observe only (judge wanted to intervene, blocked)"
+      NVERIFY=$((NVERIFY+1)); V=ok
+    fi
+    [ "${VERIFY_PENDING:-0}" = 1 ] && VERIFY_PENDING=0
+    # Gate the first intervention on task progress and grasp attempts.
+    if [ "$V" = "intervene" ] && [ "${MISS_GRACE:-2}" -gt 0 ] && [ "$NGW" = 1 ] && [ $((W - MISS_W)) -lt "${MISS_GRACE:-2}" ] 2>/dev/null; then
+      log "  window $W verdict intervene, but the working hand has missed only once (window $MISS_W) -> letting the policy retry first (grace ${MISS_GRACE:-2} windows)"
+      NEARLY=$((NEARLY+1)); V=ok
+    fi
+    # Hold 2: the FIRST intervention waits until the working hand has missed at least
+    # once, or the episode is past FIRST_IV_FRAC of its step budget. FIRST_IV_FRAC=0 turns it off.
+    if [ "$V" = "intervene" ] && [ "$NINT" = 0 ] && [ "${FIRST_IV_FRAC:-35}" -gt 0 ] 2>/dev/null; then
+      _frac=$(python3 -c "
+import sys
+ct, mx = float('${CT:-0}' or 0), float('${MAXSTEPS_GATE:-${MAXSTEPS:-0}}' or 0)
+print(int(100 * ct / mx) if mx > 0 else 100)" 2>/dev/null)
+      if [ "$NGW" = "0" ] && [ "${_frac:-100}" -lt "${FIRST_IV_FRAC:-35}" ] 2>/dev/null; then
+        log "  window $W verdict intervene, but it is the first of the episode, progress only ${_frac}%, and the working hand has not missed yet -> observing first"
+        NEARLY=$((NEARLY+1)); V=ok
+      fi
+    fi
+    # The late cutoff applies only to the first intervention.
+    if [ "$V" = "intervene" ] && [ "$NINT" = 0 ] && [ "${LATE_IV_FRAC:-0}" -gt 0 ] 2>/dev/null; then
+      _lfrac=$(python3 -c "
+ct, mx = float('${CT:-0}' or 0), float('${MAXSTEPS_GATE:-${MAXSTEPS:-0}}' or 0)
+print(int(100 * ct / mx) if mx > 0 else 0)" 2>/dev/null)
+      if [ "${_lfrac:-0}" -ge "${LATE_IV_FRAC:-0}" ] 2>/dev/null; then
+        log "  window $W verdict intervene, but it would be the first intervention at ${_lfrac}% of the budget (>= ${LATE_IV_FRAC:-0}%) -> leaving it to the policy"
+        NEARLY=$((NEARLY+1)); V=ok
+      fi
+    fi
+    if [ "$V" = "intervene" ] && [ "$GAVEUP" = "0" ] && [ "$NINT" -lt "$MAX_INTERVENTIONS" ]; then
+      NINT=$((NINT+1)); IN_IV=1
+      STALE=""
+      if [ "$ASYNC" != 0 ]; then
+        # The judge decided on window $W, but the policy kept going. Stop it at the end of the window it is
+        # in, then repair from where the arm is now (same staleness LOOKAHEAD simulates, but real).
+        async_stop
+        _al=$W; while [ -f "$CD/async/adv_$((_al+1)).json" ]; do _al=$((_al+1)); done
+        if [ "$_al" -gt "$W" ]; then
+          _aa=$(cat "$CD/async/adv_$_al.json")
+          STALE=$(echo "$_aa" | jget committed_timestep)
+          NARAN=$((NARAN + _al - W))
+          EVENTS=$(python3 - "$EVENTS" "$CD" $(seq $((W+1)) $_al) << 'PYA'
+import json,sys
+l=json.loads(sys.argv[1]); cd=sys.argv[2]
+for k in sys.argv[3:]:
+    try: c=json.load(open(f"{cd}/async/adv_{k}.json")).get("committed_timestep")
+    except Exception: c=None
+    l.append({'window':int(k),'committed':c,'judge':'async_ran_while_judging'})
+print(json.dumps(l))
+PYA
+)
+          ASYNC_JUMPW=$_al
+          if [ "$(echo "$_aa" | jget task_success)" = "True" ]; then
+            NINT=$((NINT-1)); TS=True; log "  window $W verdict intervene, but the policy finished on its own while judging (window $_al)"; break
+          fi
+          if [ "$(echo "$_aa" | jget done)" = "True" ]; then
+            NINT=$((NINT-1)); log "  window $W verdict intervene, but the step limit was reached while judging (window $_al)"; break
+          fi
+          ASTALE=$((ASTALE + ${STALE:-$CT} - CT)); NASTALE=$((NASTALE+1))
+          log "  window $W async: the policy ran $((_al-W)) more window(s) while judging ($CT -> ${STALE:-?} steps), intervening from the current state"
+        fi
+        IV_T0=$(date +%s.%N)
+      fi
+      if [ "${LOOKAHEAD:-0}" -gt 0 ]; then
+        # Reproduce the staleness of the async scheme: the verdict is based on the window's final frames, but the policy has run L more chunks
+        SA=$(timeout ${ADV_DEADLINE:-600} $H advance --num-chunks $LOOKAHEAD --frames-dir "$CD/la$W" --truth-dir "$TD/la$W" --tag la 2>&1 | tail -1)
+        STALE=$(echo "$SA" | jget committed_timestep)
+        if [ "$(echo "$SA" | jget task_success)" = "True" ]; then
+          TS=True; log "  window $W policy finished on its own during the $LOOKAHEAD-chunk lookahead"; break; fi
+        log "  window $W lookahead $LOOKAHEAD chunk(s): $CT -> $STALE steps"
+      fi
+      # Situation words during an intervention cover the whole repair: re-stage, servo missed, clipping, pixel targets, nearby objects,
+      # wrist orientation, lift verification, drop after hand-back, one change at a time, three failures -- primitive/infrastructure
+      # lessons get 2 reserved slots (--prim-slots), otherwise they always rank behind grasp lessons.
+      case "$TASK" in PnP*|CoffeeSetupMug|CoffeeServeMug) MKIND=pnp; MSIT="repairing the missed grasp, arm retreated, empty close, approach and close the gripper, verify lift, hand back, avoid knocking over neighbours, re-stage retry, servo missed did not reach escalate offset, clipped waypoint, pixel target unprojection surface centre, wrist orientation rotate, drop after handoff, one change per attempt, three failed repairs, aperture settle, sink container route, topple upright" ;;
+                      *) MKIND=mech; MSIT="repairing engagement with the control, hand at the fixture, reseat, reposition, lever knob button, verify the fixture changed, hand back, re-stage retry, servo missed did not reach escalate offset, clipped waypoint, pixel target unprojection, wrist orientation rotate, one change per attempt, three failed repairs, knob index panel, obscured burner" ;; esac
+      MEMI=$(python3 -m robouse_rsi.cli.main memory select --kind $MKIND --instruction "$INSTR" --situation "$MSIT" --limit 8 --prim-slots 3 2>/dev/null)
+      # robotwin: the lesson library is RoboCasa's (microwave, stove knob, sink); on a
+      # RoboTwin tabletop it misleads the repair loop, as it does the window prompt (MEM="").
+      if [ "$FAMILY" = robotwin ]; then
+        MEMI=$(python3 -m robouse_rsi.cli.main memory select --kind mech --instruction "$INSTR" --situation "repairing a missed grasp, closed on nothing, which arm, left right both hands, handover, lift together, pixel aim, grasp yourself, hand back, rewind, change something, servo stalled, clipped, give up" --limit 8 --prim-slots 3 2>/dev/null)
+        [ "${RT_MEMORY:-1}" = 0 ] && MEMI=""
+      fi
+      # The pose at takeover = this intervention's "re-stage anchor". While the policy advances, every chunk records an entry
+      # in _waypoints; execute_plan during an intervention does not, so this point is always
+      # in visited_points -- a move_to back here hits the 8 cm relaxation and may travel 60 cm in one step
+      # without clipping. A real robot has no reset, but "remember where the hand was at takeover, go back and redo it if the repair fails"
+      # is something a real robot can do too; this is the soft reset.
+      STAGE_XYZ=$(printf '%s' "$TEL" | sed -n 's/.*End-effector is now at \(\[[^]]*\]\).*/\1/p' | tail -1)
+      if [ "$FAMILY" = robotwin ] && [ -n "$STAGE_XYZ" ]; then
+        # robotwin: the telemetry position is the wrist (RoboTwin endpose), 12 cm behind
+        # the fingertip centre that move_to servos; hand the judge the fingertip point.
+        STAGE_XYZ=$(printf '%s' "$TEL" | python3 -c "
+import re,sys,math
+ls=[l for l in sys.stdin.read().splitlines() if 'End-effector is now at' in l]
+m=re.search(r'now at \[([^]]*)\].*quaternion \(w,x,y,z\) \[([^]]*)\]', ls[-1]) if ls else None
+if not m: print(''); sys.exit()
+p=[float(v) for v in m.group(1).split(',')]; w,x,y,z=[float(v) for v in m.group(2).split(',')]
+n=math.sqrt(w*w+x*x+y*y+z*z) or 1.0; w,x,y,z=w/n,x/n,y/n,z/n
+ax=[1-2*(y*y+z*z), 2*(x*y+w*z), 2*(x*z-w*y)]
+print([round(p[i]+0.12*ax[i],4) for i in range(3)])" 2>/dev/null)
+      fi
+      # RoboCasa reports finger separation (mm); this RoboDojo robot has no such quantity and reports a
+      # 0..1 normalised opening. Value and unit are taken separately; the cosmos / pi05 branch is byte-identical to before.
+      if [ "$FAMILY" = robodojo ] || [ "$FAMILY" = robotwin ]; then
+        STAGE_MM=$(printf '%s' "$TEL" | sed -n 's/.*opening \([0-9.]*\),.*/\1/p' | tail -1)
+        STAGE_UNIT="(normalised, 1 = open)"
+      else
+        STAGE_MM=$(printf '%s' "$TEL" | sed -n 's/.*aperture \([0-9.]*\) mm.*/\1/p' | tail -1)
+        STAGE_UNIT="mm"
+      fi
+      RESTAGE=""
+      if [ -n "$STAGE_XYZ" ]; then
+        RESTAGE="Re-stage point for this intervention: the end-effector was at $STAGE_XYZ with the
+fingers at ${STAGE_MM:-?} $STAGE_UNIT when you took over. The arm reached that point under its own
+power, so it counts as visited: a single move_to with that target ${RESTAGE_REACH:-may travel up to
+60 cm and will not be clipped}.
+
+If the attempt you just made left the hand somewhere you cannot work from, do not
+push on from there. Go back to that point, put the fingers back the way they were,
+and come in again on a different line -- a single step {\"op\": \"retreat\"} does
+exactly that in one action. That costs actions from the same budget and
+$RESTAGE_TAIL"
+        # robotwin: STAGE_XYZ was converted to the fingertip centre above; say so.
+        if [ "$FAMILY" = robotwin ]; then RESTAGE=${RESTAGE/the end-effector was at/the fingertip centre was at}; fi
+      fi
+      # Token for closing the budget: the model never sees it, so it cannot remove the server-side privilege gate itself.
+      WTOK=$(python3 -c "import secrets;print(secrets.token_hex(12))")
+      $H open-budget --budget $INTERVENE_BUDGET --control-token "$WTOK" >/dev/null 2>&1
+      # The first plan is the one from the judging turn; no extra question.
+      PLAN=$(jfield "$JJ" plan)
+      SHAPE=$(python3 -c "
+import json,sys
+try: print('>'.join(str(s.get('op'))+('/'+str(s.get('to')) if s.get('to') else '') for s in json.loads(sys.argv[1])))
+except Exception: print('')" "$PLAN" 2>/dev/null)
+      # Request a different repair when the same action sequence has already failed.
+      if [ -n "$SHAPE" ] && [ "$SHAPE" = "$PREV_IV_SHAPE" ] && [ "${NGRASP:-0}" != "None" ] && [ -n "$PREV_IV_NGRASP" ] \
+         && [ "${NGRASP:-0}" -gt "$PREV_IV_NGRASP" ] 2>/dev/null && [ "$REPEAT_PUSHED" != 1 ]; then
+        REPEAT_PUSHED=1
+        log "  window $W plan has the same shape as the last failed intervention ($SHAPE), pushing back once for a different repair"
+        printf '%s\n' "Your last intervention (window $IV_LAST_W) used this same repair: $SHAPE.
+Since then the gripper has closed on nothing again, so that repair did not work, and
+sending it again from the same place usually fails the same way.
+
+Change the approach, not the offset:
+  - if you can see the object, aim the OPEN fingers at its CURRENT position with a pixel
+    move_to (dz 0.05 above it, camera primary or wrist), then hand back {\"op\": \"policy\", \"chunks\": 2};
+  - or rotate the wrist about the vertical axis by about 0.4 rad before handing back,
+    so the fingers meet the object from a different side;
+  - or, if the telemetry lists two or more empty closures, grasp it yourself as in
+    ESCALATE AFTER TWO FAILED GRASPS.
+Answer again with the same JSON schema (verdict, diagnosis, expect, plan)." > "$CD/p_repeat_w$W.txt"
+        claude_turn "$CD/p_repeat_w$W.txt" "$CD/repeat_w$W.json" $ACT_DEADLINE "" "Read"
+        RJJ=$(extract_json "$CD/repeat_w$W.json")
+        NPL=$(jfield "$RJJ" plan)
+        if [ -n "$NPL" ] && [ "$NPL" != "[]" ]; then PLAN=$NPL; JJ=$RJJ; log "  window $W plan changed after pushback"; else log "  window $W no new plan after pushback, keeping the original"; fi
+        SHAPE=$(python3 -c "
+import json,sys
+try: print('>'.join(str(s.get('op'))+('/'+str(s.get('to')) if s.get('to') else '') for s in json.loads(sys.argv[1])))
+except Exception: print('')" "$PLAN" 2>/dev/null)
+      fi
+      PREV_IV_SHAPE=$SHAPE; PREV_IV_NGRASP=${NGRASP:-0}; [ "$PREV_IV_NGRASP" = "None" ] && PREV_IV_NGRASP=0
+      ATT=1; R=0; RES=""; NPLAN=0; USED=0; RSETS=0; NEMPTY=0; RETREAT_OK=0; RETREATED=0; POLICY_USED=0
+      while :; do
+        if [ -z "$PLAN" ] || [ "$PLAN" = "[]" ]; then
+          log "  window $W attempt $ATT has no executable plan, closing as giveup"; RES=${RES:-giveup}; break
+        fi
+        PF="$CD/plan_w${W}_a${ATT}_r$R.json"; printf '%s' "$PLAN" > "$PF"
+        FD="$CD/act$W/a${ATT}r$R"
+        EX=$($REX exec-plan --plan-file "$PF" --frames-dir "$FD" 2>&1 | tail -1)
+        echo "$EX" > "$CD/exec_w${W}_a${ATT}_r$R.json"
+        NPLAN=$((NPLAN+1))
+        SR=$(echo "$EX" | jget stop_reason); NLEFT=$(echo "$EX" | jget remaining_count)
+        if [ -z "$SR" ] || [ "$SR" = "None" ]; then
+          # No stop_reason from the server = the whole call failed (bad arguments, RPC error).
+          # None must not be passed on to the model as a normal result; this intervention ends here.
+          log "  window $W a${ATT}r$R execute_plan failed: $(echo "$EX" | head -c 200)"
+          RES=error; break
+        fi
+        USED=$(echo "$EX" | jget actions_used)
+        log "  window $W a${ATT}r$R executed $(python3 -c "
+import json,sys
+try: print(len(json.loads(sys.argv[1]).get('executed') or []))
+except Exception: print('?')" "$EX") step(s) -> $SR (${NLEFT:-?} step(s) not executed, ${USED:-?} action(s) used)"
+        # The judge's own steps come out of the episode's step budget. A plan that has run that clock
+        # out leaves nothing to run, so the intervention ends here without another turn, as the
+        # episode ends when a policy chunk exhausts the budget: the next advance reports done and
+        # the episode is scored as usual.
+        if [ "$SR" = budget ] && [ "$(python3 -c "
+import json,sys
+try: s=json.loads(sys.argv[1]).get('state') or {}
+except Exception: s={}
+print(1 if s.get('policy_steps_left') == 0 else 0)" "$EX" 2>/dev/null)" = 1 ]; then
+          log "  window $W a${ATT}r$R the episode's step budget is used up (the judge's own steps included), intervention over"
+          RES=step_budget_exhausted; break
+        fi
+        [ "$SR" = closed_empty ] && NEMPTY=$((NEMPTY+1))
+        NEXTHINT=""
+        case "$SR" in
+          overshoot)
+            NEXTHINT="That step travelled several times the distance you asked for. The arm is in a
+configuration where Cartesian moves cannot be trusted, so for the rest of this
+intervention the simulator refuses move_to, nudge, lift, rotate and retreat. Open the
+fingers if they are shut on nothing and end the intervention as fixed; a hand-back of
+one chunk is allowed if the policy is likely to recover from where the hand is." ;;
+          move_residual)
+            NEXTHINT="The last move ended farther from its target than 2 cm (final_dist_m above). Look at where the
+fingertips are now in the pictures, then send the next move from here -- correct the target, come in on
+another line, or use a bbox locate to re-measure the object. Nothing is locked." ;;
+          servo_missed|move_clipped)
+            NEXTHINT="The last step did not reach where you sent it. From this arm configuration
+further Cartesian moves fail the same way, so for the rest of this intervention the
+simulator refuses move_to, nudge, lift, rotate and retreat. What remains: open the
+fingers if they are shut on nothing, hand back one or two chunks so the policy
+re-approaches on its own, or end the intervention as fixed." ;;
+          policy_cap)
+            NEXTHINT="The policy hand-back allowance for this intervention is used up. Finish the
+repair with your own steps -- close, lift, look -- or answer fixed if the state is
+one the policy can continue from." ;;
+        esac
+        if [ "${NEMPTY:-0}" -ge 2 ]; then
+          NEXTHINT="$NEXTHINT
+That is empty closure number $NEMPTY in this one intervention. Stop correcting from
+where the hand is now: it has drifted from the point where the grasp was first missed,
+which is why the corrections keep landing on nothing. Return to the re-stage point
+({\"op\": \"retreat\"}), reopen, and approach again from above."
+        fi
+        # Whether the policy was handed back in this segment: retreating after a hand-back throws away the policy's fresh re-approach;
+        # that is how the sink avocado and the fish on the cutting board were lost in n90abc. Interventions with a hand-back no longer get an undo refund.
+        if python3 -c "
+import json,sys
+ex=(json.loads(sys.argv[1]).get('executed') or [])
+sys.exit(0 if any(e.get('op')=='policy' for e in ex) else 1)" "$EX" 2>/dev/null; then POLICY_USED=1; fi
+        RETREAT_OK=$(python3 -c "
+import json,sys
+try: ex=(json.loads(sys.argv[1]).get('executed') or [])
+except Exception: ex=[]
+e=ex[-1] if ex else {}
+print(1 if e.get('op')=='retreat' and e.get('servo_ok') is not False and not e.get('overshoot') and not e.get('error') and sys.argv[2]!='1' else 0)" "$EX" "${POLICY_USED:-0}")
+        if [ "$RETREAT_OK" = 1 ]; then
+          NEXTHINT="You are back at the takeover pose with the fingers as they were. The object is
+NOT back: it is wherever your last contact left it, so look at it again in the fresh
+image before planning -- re-derive any target from what you see now, never from the
+numbers you used before. If the policy had been handed back in this intervention,
+you have just undone its re-approach as well; do not make that a habit. If you have a materially different approach -- a different
+line in, a lower grasp, letting the policy make the close -- send it as continue.
+Otherwise answer fixed with an empty plan: that hands the policy back its pose,
+and an intervention ended this way is not counted against your allowance."
+        fi
+        R=$((R+1))
+        # Hand the execution result back to the model: continue with the next segment or finish. It Reads the image itself.
+        IMGS=$(python3 -c "
+import json,sys
+try: d=json.loads(sys.argv[1])
+except Exception: d={}
+img=d.get('image')
+print(f\"{img}  (one picture, three cameras side by side: {d.get('image_layout','primary | secondary | wrist')})\" if img else '(no images)')" "$EX")
+        if [ "$FAMILY" = robotwin ]; then
+        # robotwin: the shared formatter reads RoboCasa keys (eef_after, moved_cm,
+        # width_mm, force) that this robot does not report -- it printed "None" for every
+        # step, so the judge never saw whether a move arrived. Report what the mixin returns.
+        LOGTXT=$(python3 -c "
+import json,sys
+try: d=json.loads(sys.argv[1])
+except Exception: d={}
+def r(v): return [round(float(x),3) for x in v] if isinstance(v,(list,tuple)) else v
+for note in d.get('rewritten') or []:
+    print('the simulator changed your plan before running it: ' + str(note))
+for e in d.get('executed') or []:
+    op=e.get('op'); bits=[f\"step {e.get('step')} {op}\"]
+    if e.get('arm') and op!='policy': bits.append(f\"arm {e.get('arm')}\")
+    for k in ('target','dxyz','dz','drot','state'):
+        if e.get(k) is not None: bits.append(f'{k}={e[k]}')
+    if e.get('aim'): a_=e['aim']; bits.append(f\"AIM {str(a_.get('result')).upper()}: target {a_.get('target_xyz')}, chosen {a_.get('chosen')} ({a_.get('how')}), {a_.get('blobs')} things seen, yaw {a_.get('yaw_deg')} deg, ended {a_.get('final_dist_m')} m from the target, width after close {a_.get('width_after_close_mm')} mm, after lift {a_.get('width_after_lift_mm')} mm\")
+    if e.get('error'): bits.append('ERROR ' + str(e['error']))
+    elif op=='policy':
+        bits.append(f\"{e.get('chunks')} chunk(s) handed back{' with the fingers held shut' if e.get('hold') else ''}, policy chunks left this intervention {e.get('policy_chunks_left')}\")
+    elif op=='gripper':
+        bits.append(f\"opening now {e.get('opening_norm')}\" + (' -- CLOSED ON NOTHING' if e.get('closed_empty') else ''))
+    else:
+        eef=e.get('eef')
+        eef=({k: r(v) for k,v in eef.items()} if isinstance(eef,dict) else r(eef))
+        bits.append(f\"asked {e.get('requested_dist_m')} m, travelled {e.get('travelled_m')} m, ended {e.get('final_dist_m')} m from the target\")
+        if (e.get('segments') or 1)>1: bits.append(f\"{e.get('segments_done')}/{e.get('segments')} segments\")
+        bits.append(f'fingertips now {eef}')
+        if e.get('hand_offset_drift_m') is not None and op in ('move_both','lift_both'): bits.append(f\"hand-to-hand offset changed {e['hand_offset_drift_m']} m\")
+        if e.get('ok') is False: bits.append(f\"DID NOT REACH TARGET ({e.get('servo_stop')}\" + (f\", {e['failed_arm']} arm could not be planned\" if e.get('failed_arm') else '') + ')')
+        if e.get('clipped'): bits.append(f\"CLIPPED: asked {e.get('asked_dist_m')} m, longest allowed {e.get('clipped_to_m')} m\")
+        if e.get('overshoot'): bits.append('OVERSHOOT')
+        if e.get('task_success_latched'): bits.append('TASK SUCCESS REGISTERED')
+    print('  ' + '; '.join(str(b) for b in bits))
+st=(d.get('state') or {}); op_=st.get('opening') or {}; cmd_=st.get('gripper') or {}
+def _hand(side):
+    o, c = op_.get(side), cmd_.get(side)
+    if o is None: return f'{side} ?'
+    o = float(o)
+    if o <= 0.05 and (c is None or float(c) <= 0.5): return f'{side} {o:.2f} = SHUT ON NOTHING (empty hand)'
+    if o >= 0.85: return f'{side} {o:.2f} = open'
+    return f'{side} {o:.2f} = partly closed (holding something only if it rose with the hand)'
+print(f\"  now: fingers {_hand('left')}; {_hand('right')}; resets left {d.get('resets_left')}; policy steps left {st.get('policy_steps_left')} of {st.get('policy_steps_max')} (hand-backs come out of these)\")" "$EX")
+        else
+        LOGTXT=$(python3 -c "
+import json,sys
+try: d=json.loads(sys.argv[1])
+except Exception: d={}
+for e in d.get('executed') or []:
+    bits=[f\"step {e.get('step')} {e.get('op')}\"]
+    for k in ('target','dxyz','dz','drot','state'):
+        if e.get(k) is not None: bits.append(f'{k}={e[k]}')
+    bits.append(f\"eef {e.get('eef_after')}\")
+    bits.append(f\"moved {e.get('moved_cm')} cm\")
+    bits.append(f\"width {e.get('width_mm')} mm\")
+    bits.append(f\"force {e.get('wrist_contact_force')} N\")
+    if e.get('servo_ok') is False: bits.append('SERVO DID NOT REACH TARGET')
+    if e.get('clipped_to_m') is not None: bits.append(f\"CLIPPED to {e['clipped_to_m']} m (asked {e.get('requested_dist_m')} m)\")
+    if e.get('overshoot'): bits.append(f\"OVERSHOOT: asked {e.get('requested_cm')} cm, travelled {e.get('moved_cm')} cm\")
+    if e.get('policy_chunks_left') is not None: bits.append(f\"policy chunks left this intervention {e.get('policy_chunks_left')}\")
+    if e.get('retreat'): r=e['retreat']; bits.append(f\"RETREAT to takeover pose: fingers {r.get('fingers')}, {r.get('final_dist_m')} m off, wrist {r.get('rot_before_deg')} -> {r.get('rot_after_deg')} deg off\")
+    if e.get('aim'): a_=e['aim']; bits.append(f\"AIM {str(a_.get('result')).upper()}: target {a_.get('target_xyz')}, chosen {a_.get('chosen')} ({a_.get('how')}), {a_.get('blobs')} things seen, yaw {a_.get('yaw_deg')} deg, ended {a_.get('final_dist_m')} m from the target, width after close {a_.get('width_after_close_mm')} mm, after lift {a_.get('width_after_lift_mm')} mm\")
+    if e.get('error'): bits.append('ERROR ' + str(e['error']))
+    print('  ' + '; '.join(str(b) for b in bits))
+st=(d.get('state') or {})
+print(f\"  now: eef {st.get('eef_pos')}, aperture {round(1000*float(st.get('gripper_width') or 0),1)} mm, resets left {st.get('resets_left')}, policy steps left {st.get('policy_steps_left')} of {st.get('policy_steps_max')} (your own steps come out of these too)\")" "$EX")
+        fi
+        if [ "$R" -ge "$PLAN_ROUNDS" ] || [ "${NLEFT:-0}" = "0" ] && [ "$SR" = "plan_complete" ]; then TAIL_HINT="This was your last segment; finish now."; else TAIL_HINT="You may send one more segment if the repair is not finished."; fi
+        if [ "$FAMILY" = robotwin ]; then
+          APERTURE_NOTE="The opening (0 shut .. 1 open) is the only thing that tells you the fingers shut on
+nothing (at or below 0.05). It cannot tell holding from open, so confirm a grasp by
+whether the object came up with the hand in the images, not by the number alone."
+        else
+          APERTURE_NOTE="The aperture is the only thing that tells you the fingers shut on nothing (under
+12 mm). It cannot tell holding from open, so confirm a grasp by whether the object
+came up with the hand in the images, not by the number alone."
+          # cosmos pick-and-place: read a width that stopped at 12-50 mm after a close as a likely hold
+          case "$FAMILY:$TASK" in cosmos:PnP*) APERTURE_NOTE="The aperture tells you the fingers shut on nothing (under 12 mm); while they are
+commanded open it cannot tell holding from open. After a close, fingers that stopped
+between about 12 and 50 mm and stayed there while the hand lifted or travelled are most
+often on the object: confirm it by the object leaving its support in a third-person
+row, but do not call that width a miss on its own." ;; esac
+        fi
+        cat > "$CD/p_exec_w${W}_a${ATT}_r$((R-1)).txt" << PEOF
+Your plan was executed. It stopped because: $SR
+
+$LOGTXT
+
+Fresh image (read it -- one file, three cameras side by side):
+$IMGS
+
+$MEMI
+
+$RESTAGE
+
+$NEXTHINT
+
+$TAIL_HINT Answer with ONE json object and nothing else:
+
+{"result": $RESULT_OPTS,
+ "note": "one or two sentences",
+ "plan": []}
+
+- "continue": the repair needs more steps; plan is the next 1 to 8 of them and gets
+  executed the same way. Use this only if you can say what went wrong with what you
+  just saw.
+- "fixed": the state is one the policy can carry on from. plan MUST be empty.
+  If this repair was about getting the object into the hand, do not answer fixed on
+  the strength of a close alone -- lift a few centimetres first and say whether the
+  object came up with the fingers. A close with nothing lifted is not a fixed state.
+$RETRY_DOC
+- "giveup": the object can no longer be acted on at all -- it has left the reachable
+  workspace, or no camera row still shows it. plan MUST be empty. This ends every
+  intervention for the episode, so it is not a way to close out a difficult repair.
+  **Accumulated drift, a servo that missed, and repeated empty closures are not
+  reasons to give up -- they are reasons to go back to the re-stage point and come in
+  again.** While the object is still sitting where it was and still within reach, a
+  further attempt exists; if you have not re-staged at least once in this
+  intervention, you have not run out of attempts.
+  The one exception is a step that moved several times what you asked for: that is
+  not drift, it is the controller misbehaving in this arm configuration, and neither
+  a return move nor a hand-back from here is reliable. $BLOWUP_ACTION
+
+$APERTURE_NOTE
+PEOF
+        EJ="$CD/act_w${W}_a${ATT}_r$((R-1)).json"
+        # The 4th argument is the image attachment: codex does not read file paths by itself, so it must be passed with -i.
+        # The claude branch ignores it and opens the path in the prompt with the Read tool as usual; neither side is affected.
+        CKIMG=$(echo "$EX" | jget image)
+        claude_turn "$CD/p_exec_w${W}_a${ATT}_r$((R-1)).txt" "$EJ" $ACT_DEADLINE "${CKIMG:-}" "Read"
+        RJ=$(extract_json "$EJ")
+        RES=$(jfield "$RJ" result); RES=${RES:-fixed}
+        PLAN=$(jfield "$RJ" plan)
+        if [ "$RES" = giveup ] && [ "$R" -le 1 ] && [ "$GIVEUP_PUSHED" != 1 ]; then
+          GIVEUP_PUSHED=1
+          log "  window $W giveup on the first segment, pushing back once: return to the re-stage point and retry"
+          printf '%s\n' "You answered giveup after a single attempt. Unless the object has left the reachable
+workspace or no longer appears in any camera row, that is premature: one failed
+descent is the normal first outcome of a repair, not proof that the state cannot be
+recovered.
+
+Go back to the re-stage point given above, reopen the fingers, and approach on a
+different line -- higher, or offset to one side. Then answer again. If after that
+attempt the object really is unreachable, say giveup and name what makes it so." > "$CD/p_push_w${W}_a${ATT}.txt"
+          claude_turn "$CD/p_push_w${W}_a${ATT}.txt" "$CD/push_w${W}_a${ATT}.json" $ACT_DEADLINE "" "Read"
+          PJ=$(extract_json "$CD/push_w${W}_a${ATT}.json")
+          RES=$(jfield "$PJ" result); RES=${RES:-giveup}
+          PLAN=$(jfield "$PJ" plan)
+          if [ "$RES" = continue ] && [ -n "$PLAN" ] && [ "$PLAN" != "[]" ]; then
+            log "  window $W switched to continue after pushback"; continue
+          fi
+        fi
+        case "$RES" in
+          continue)
+            if [ "$R" -ge "$PLAN_ROUNDS" ]; then
+              log "  window $W a$ATT used all $PLAN_ROUNDS plan segments, closing as fixed"; RES=fixed; break
+            fi
+            [ -z "$PLAN" ] || [ "$PLAN" = "[]" ] && { log "  window $W said continue without a plan, closing as fixed"; RES=fixed; break; }
+            continue ;;
+          retry)
+            if [ "$ALLOW_RESET" != 1 ]; then
+              # The model wrote retry anyway (the option is no longer in the prompt). With no rewind available,
+              # this intervention ends here, leaving whatever actions it already made in the scene.
+              log "  window $W said retry but rewind is disabled in this run, intervention ends"; RES=unfixed; break
+            fi
+            RW=$($H reset-window 2>&1 | tail -1)
+            if [ "$(echo "$RW" | jget ok)" != "True" ]; then
+              log "  window $W wanted to retry but reset is unavailable: $(echo "$RW" | jget error)"; RES=fixed; break
+            fi
+            LEFT=$(echo "$RW" | jget resets_left); RSETS=$((RSETS+1))
+            log "  window $W attempt $ATT reported not fixed -> reset, $LEFT left this episode"
+            # Name the retry prompt after the attempt that will read it.
+            ATT=$((ATT+1)); R=0
+            # Retain failed actions and feedback across rewinds so a repair can use the prior attempt.
+            LEDGER=$(python3 -m robouse_rsi.cli.main memory ledger "$CD" "$W" "$ATT" 2>/dev/null)
+            # The rewind restores the scene, not the episode clock (the judge's own steps are charged):
+            # the window-start telemetry's "Policy steps used so far" line would be stale, so it gets
+            # the clock as reset-window reports it now. Anything unparsable leaves $TEL as is.
+            TEL_NOW=$(printf '%s' "$TEL" | python3 -c "
+import json,re,sys
+tel=sys.stdin.read()
+try:
+    c=json.loads(sys.argv[1]); u,m=int(c['policy_steps_used']),int(c['policy_steps_max'])
+    tel=re.sub(r'^Policy steps used so far: \d+ of \d+ \(\d+ left',
+               f'Policy steps used so far: {u} of {m} ({max(0,m-u)} left',tel,count=1,flags=re.M)
+except Exception: pass
+sys.stdout.write(tel)" "$RW" 2>/dev/null) || TEL_NOW=$TEL
+            [ -n "$TEL_NOW" ] || TEL_NOW=$TEL
+            cat > "$CD/p_replan_w${W}_a$ATT.txt" << PEOF
+You said it was not fixed. The scene is back at the state this intervention
+started from and every action you took is undone, but the episode steps they used
+stay used; your budget is $INTERVENE_BUDGET actions again.
+This is attempt $ATT; $LEFT resets left this episode.
+
+$LEDGER
+
+Change at least one thing based on what the attempts above taught you; never repeat one verbatim.
+If what you saw means the policy should simply be left alone from here, answer
+{"result": "fixed", "note": "...", "plan": []}: the scene is exactly as you took it
+over, and that hands the scene back untouched.
+
+$TEL_NOW
+
+$MEMI
+
+$PLAN_SPEC
+PEOF
+            claude_turn "$CD/p_replan_w${W}_a$ATT.txt" "$CD/replan_w${W}_a$ATT.json" $ACT_DEADLINE "$MONT" "Read"
+            RJ=$(extract_json "$CD/replan_w${W}_a$ATT.json")
+            PLAN=$(jfield "$RJ" plan); RRES=$(jfield "$RJ" result)
+            if [ "$RRES" = giveup ]; then GAVEUP=1; break; fi
+            if [ "$RRES" = fixed ] || [ -z "$PLAN" ] || [ "$PLAN" = "[]" ]; then
+              log "  window $W chose to hand back untouched after rewind (intervention undone)"; RES=fixed; RETREAT_OK=1; break
+            fi
+            continue ;;
+          giveup) GAVEUP=1; break ;;
+          *) RES=fixed; break ;;
+        esac
+      done
+      CB=$($H close-budget --control-token "$WTOK" 2>&1 | tail -1); USED=$(echo "$CB" | jget actions_used); RSETS=$(echo "$CB" | jget resets)
+      [ "$RES" = "giveup" ] && { GAVEUP=1; log "  window $W verdict giveup -> no further interventions this episode, policy runs to the end"; }
+      # Retreats count toward the intervention quota.
+      if [ "$RES" = fixed ] && [ "${RETREAT_OK:-0}" = 1 ] && [ "${NREFUND:-0}" -lt 0 ]; then
+        NINT=$((NINT-1)); NREFUND=$((NREFUND+1)); RETREATED=1
+        log "  window $W ended with retreat and handed back untouched, not counted against the intervention quota (refunded $NREFUND times this episode)"
+      fi
+      log "  window $W verdict intervene -> $ATT attempt(s) / $NPLAN plan segment(s), ${USED:-0} action(s) used, ${RSETS:-0} reset(s), result $RES"
+      # Force a "verification window" after an intervention: the next judged window may only observe and report, not act.
+      IV_LAST_W=$W
+      IV_EXPECT=$(jfield "$JJ" expect)
+      IV_MEMO=$(python3 - "$CD" "$W" << 'PYM'
+import json,sys,glob,os
+cd,w=sys.argv[1],sys.argv[2]
+ops=[]
+for f in sorted(glob.glob(f"{cd}/plan_w{w}_a*_r*.json")):
+    try:
+        pl=json.load(open(f)); st=pl.get("plan") or pl.get("steps") or []
+        ops+= [s.get("op","?") if isinstance(s,dict) else str(s) for s in st]
+    except Exception: pass
+stops=[]
+for f in sorted(glob.glob(f"{cd}/exec_w{w}_a*_r*.json")):
+    try:
+        j=json.load(open(f)); r=j.get("stop_reason") or j.get("status")
+        if r: stops.append(str(r))
+    except Exception: pass
+print(("steps: "+" + ".join(ops[:8]) if ops else "steps: (none recorded)") + ("; how they ended: "+", ".join(stops[:6]) if stops else ""))
+PYM
+)
+      VERIFY_PENDING=1
+      [ "$ASYNC" != 0 ] && echo "{\"kind\":\"iv\",\"w\":$W,\"t0\":${IV_T0:-0},\"t1\":$(date +%s.%N)}" >> "$CD/async_timing.jsonl"
+    else
+      [ "$ASYNC" != 0 ] || $H close-budget >/dev/null 2>&1
+      log "  window $W verdict $V"
+    fi
+    EVENTS=$(python3 -c "
+import json;l=json.loads('$EVENTS')
+l.append({'window':$W,'committed':int('${CT:-0}'),'judge':'$V','actions_used':int('${USED:-0}'),'attempts':int('${ATT:-0}'),'resets':int('${RSETS:-0}'),'result':'${RES:-}','intervened_at':(int('${STALE}') if '${STALE:-}' not in ('','None') else None),'compactions':int('${COMPACTED_W:-0}'),'plan_segments':int('${NPLAN:-0}'),'retreated':int('${RETREATED:-0}'),'verify_blocked':int('${NVERIFY:-0}')})
+print(json.dumps(l))")
+    # async: after a repair the next window is the first one past what the policy ran while judging
+    if [ -n "$ASYNC_JUMPW" ]; then W=$ASYNC_JUMPW; ASYNC_JUMPW=""; fi
+  done
+  [ "$ASYNC" != 0 ] && async_stop
+  [ "$TS" != "True" ] && TS=$(run_to_end "$CD/tail" t)
+  if [ "$LEARN" = "1" ]; then
+    INBOX=$MEMORY_BANK/inbox/${TASK}_s${SEED}_ep${EP}
+    mkdir -p "$INBOX"
+    # API engines have no Write tool (gpt6_call.py talks to the Responses API directly). Have it return the draft between
+    # <draft> tags and let the driver write it to disk below, naming the file after the id in the frontmatter
+    # to satisfy the "id must equal the filename" check. codex / claude engines still Write it themselves.
+    if [ "$ENGINE" = "api" ] || [ "$ENGINE" = "qwen" ]; then
+      DRAFT_HOW="reply with the complete draft file -- frontmatter and body -- between a line
+containing only <draft> and a line containing only </draft>, and nothing else outside
+those two lines. If there is no transferable lesson, reply with the single line
+NO-DRAFT followed by one sentence saying why."
+    else
+      DRAFT_HOW="write it as ONE memory-bank draft into $INBOX/<id>.md, where <id> is the id in
+its frontmatter (lowercase words joined by hyphens, derived from the title -- never
+the word draft). Otherwise write nothing and say so in one line."
+    fi
+    # Rebuild the intervention history from disk so learning can use windows lost to compaction.
+    python3 - "$CD" "$EVENTS" << 'PY' > $CD/ledger.txt 2>/dev/null
+import json, sys, glob, re, os
+cd, events = sys.argv[1], json.loads(sys.argv[2])
+def J(p):
+    try: return json.load(open(p))
+    except Exception: return None
+def short(t, n=220): return (t or "").replace("\n", " ")[:n]
+out = []
+for e in events:
+    if e.get("judge") != "intervene": continue
+    W = e["window"]
+    out.append(f"Window {W}: intervened; attempts {e.get('attempts')}, rewinds {e.get('resets')}, actions kept {e.get('actions_used')}, ended {e.get('result')}" + (", ended by retreat/undo (handed back untouched)" if e.get("retreated") else ""))
+    v = J(f"{cd}/verdict_w{W}.json")
+    if v: out.append(f"  diagnosis: {short(v.get('diagnosis'))}\n  first plan: {json.dumps(v.get('plan'))[:260]}")
+    for a in range(1, int(e.get("attempts") or 1) + 1):
+        segs = []
+        for ex in sorted(glob.glob(f"{cd}/exec_w{W}_a{a}_r*.json"), key=lambda p: int(re.search(r"_r(\d+)", p).group(1))):
+            x = J(ex)
+            if not x: continue
+            segs.append("/".join(str(st.get("op")) for st in x.get("executed", [])) + "->" + str(x.get("stop_reason")))
+        if segs: out.append(f"  attempt {a}: " + " | ".join(segs))
+        rp = J(f"{cd}/replan_w{W}_a{a+1}.json")
+        if rp:
+            try:
+                rr = json.loads(rp["result"]); out.append(f"  after rewind {a}: {rr.get('result') or rr.get('verdict')} :: {short(rr.get('note') or rr.get('diagnosis'))}")
+            except Exception: pass
+    for w2 in range(W + 1, W + 4):
+        nv = J(f"{cd}/verdict_w{w2}.json")
+        if nv: out.append(f"  next judged window {w2}: {nv.get('verdict')} :: {short(nv.get('diagnosis'), 180)}"); break
+print("\n".join(out) if out else "(no intervention in this episode)")
+PY
+    LEDGER=$(cat $CD/ledger.txt 2>/dev/null)
+    RT_LEARN_NOTE=""
+    if [ "$FAMILY" = robotwin ]; then RT_LEARN_NOTE="
+
+This is a dual-arm tabletop robot (left and right arm, head camera, one wrist camera
+per arm), not a kitchen. Good lessons here name the arm roles and the kind of task:
+handovers, lifting one object with both hands, two objects placed at once, stacking,
+articulated objects such as a laptop lid, tools such as a hammer. Useful subjects are
+which arm to repair, when a missed grasp is worth repairing yourself instead of
+handing back, how to tell an empty closure from a hold in the telemetry, when to rewind
+and what to change, and when an episode is really lost. Never write anything you could
+only know from the simulator's success check."
+    fi
+    cat > $CD/p_learn.txt << PEOF
+This episode is over. Control arm succeeded: $CTRL. Treatment arm (with you): $TS.
+
+Record of your interventions in this episode, rebuilt from the logs (the transcript
+you can see may have been compacted; trust this):
+$LEDGER
+
+Read those two outcomes before deciding what the lesson is:
+- Control succeeded and treatment failed: the policy would have finished on its own,
+  and your intervention is what broke it. The lesson is about the signal that should
+  have kept you out, or about what your repair did that the policy could not recover
+  from -- not about counting windows in the abstract.
+- Both failed and you intervened: your repair did not work. The lesson is a concrete
+  alternative to try next time on this kind of object or fixture -- a different
+  approach line, grasp height, who should make the close, when to hand back -- with
+  Falsify saying what result next time would show it was wrong.
+- Both succeeded, or control failed and treatment succeeded: say what the decisive
+  observation or move was, only if it is not already obvious from the rules you were
+  given. A repeat of a rule you already had is not a lesson; reply NO-DRAFT.
+- Control succeeded, treatment failed, and you never intervened: the policy is not
+  deterministic and this run of it failed on its own. There is nothing to learn from
+  the outcome; reply NO-DRAFT unless a window you passed showed a signal worth a rule.
+
+If this trajectory taught you something that would transfer to a different episode,
+$DRAFT_HOW
+
+A lesson has to transfer to be worth keeping. Advice about a kind of object or a kind
+of task is fine: what to watch for with a fish or a mug, how a faucet lever behaves,
+how tightly to close on something soft, what tends to drop during transport. What is
+not fine is anything tuned to this one scene: coordinates, pixel positions, offsets in
+metres, a hover height or an approach angle that worked here, "the X is left of the
+Y". A number that only makes sense in this scene is not a lesson; a rule someone
+could apply in a different scene with a different object is. If all you have is the
+former, reply NO-DRAFT.${RT_LEARN_NOTE}
+
+Schema, copy it exactly (the validator rejects anything else):
+- frontmatter keys in this order: id, scope, kind, title, applies_when, symptom,
+  evidence (cells / attempts / source), confidence, related
+- symptom is a bracketed list of 5 to 12 short search keywords, e.g.
+  [empty close, closed on nothing, slipped, transport, aperture] -- not a sentence
+- related is a bracketed list (may be empty: [])
+- id is lowercase words joined by hyphens and must equal the filename stem
+- scope: global ; kind: one of primitive perception strategy failure infra
+- confidence: single-shot (one episode), probable (two), verified (three or more)
+- evidence.cells: [${TASK}_s${SEED}_ep${EP}] ; evidence.attempts: a single integer (how many
+  episodes support it -- here 1) ; evidence.source: a short tag such as judge-learn
+- body must contain the sections **Why:**, **How to apply:**, **Falsify:** in that order
+- English only
+
+Do not edit anything under memory_bank/global/ — drafts go to the inbox and a human
+decides whether they are published.
+PEOF
+    QWEN_TURN_THINK=0 claude_turn "$CD/p_learn.txt" "$CD/learn.json" 600 "" "Read,Write"
+    if [ "$ENGINE" = "api" ] || [ "$ENGINE" = "qwen" ]; then
+      python3 - "$CD/learn.json" "$INBOX" << 'PY' >> $OUT/lane$LANE/driver.log 2>&1
+import json, re, sys, os
+r = json.load(open(sys.argv[1])).get("result", "") or ""
+m = re.search(r"^<draft>\s*$(.*?)^</draft>\s*$", r, re.S | re.M)
+if not m:
+    print("  LEARN=1 no draft (%s)" % (r.strip().splitlines()[0][:80] if r.strip() else "empty reply")); sys.exit(0)
+body = m.group(1).strip() + "\n"
+mid = re.search(r"^id:\s*([a-z0-9-]+)\s*$", body, re.M)
+name = (mid.group(1) if mid else "draft") + ".md"
+open(os.path.join(sys.argv[2], name), "w").write(body)
+print("  LEARN=1 draft written: %s" % name)
+PY
+    fi
+    log "  LEARN=1 draft directory $INBOX"
+  fi
+  TREAT_S=$(( $(date +%s) - TREAT_T0 ))
+  log "  treatment (with judge): $TS | screener passed ${SCREENED:-0} windows, $JUDGED judge calls, $NINT interventions, $NCOMPACT compactions (control ${CTRL_S:--1}s / treatment ${TREAT_S}s)"
+  python3 -m robouse_rsi.cli.entrypoints.supervision_result \
+    "$CELL" "$TASK" "$SEED" "$EP" "$CTRL" "$TS" "$JUDGED" "$NINT" \
+    "$EVENTS" "$WINDOW" "$LANE" "$FAMILY" "${LOOKAHEAD:-0}" "${NCOMPACT:-0}" \
+    "${SCREENED:-0}" "${CTRL_S:--1}" "${TREAT_S:--1}" "$CD" \
+    "${ASTALE:-0}" "${NASTALE:-0}" >> "$RESULTS"
+done
+log "════ judge lane$LANE finished, $(wc -l < $RESULTS | xargs) results total ════"

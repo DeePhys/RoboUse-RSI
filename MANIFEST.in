@@ -1,0 +1,7 @@
+prune third_party
+prune data
+prune runs
+prune tests/fixtures
+exclude environment/env.sh
+recursive-include assets/manifests *.json
+include environment/benchmarks/benchmark-runtimes.json environment/sources/benchmark-dependencies.json

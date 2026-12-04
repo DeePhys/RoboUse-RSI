@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>RoboUse-RSI · Trajectory Viewer</title>
+  <link rel="stylesheet" href="./style.css?v=12">
+  <script defer src="./launcher.js"></script>
+  <script src="./app.js?v=12" defer></script>
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5 20 7v10l-8 4.5L4 17V7l8-4.5Z"/>
+            <path d="M12 12 20 7M12 12 4 7M12 12v9.5"/>
+          </svg>
+        </span>
+        <span class="brand-name">RoboUse-RSI</span>
+      </div>
+      <span class="topbar-sep" aria-hidden="true"></span>
+      <span class="topbar-subtitle">Trajectory Viewer</span>
+    </div>
+
+    <div class="topbar-center" aria-label="Current trajectory path">
+      <span id="crumb-env">—</span>
+      <span class="crumb-slash">/</span>
+      <span id="crumb-method">—</span>
+      <span class="crumb-slash">/</span>
+      <strong id="crumb-title">—</strong>
+    </div>
+
+    <div class="topbar-right">
+      <button id="theme-toggle" class="icon-btn" type="button" title="Toggle Light / Dark Theme" aria-label="Toggle Theme">
+        <svg id="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <svg id="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" hidden>
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <main class="shell waiting">
+    <!-- Left Sidebar: Trajectory List -->
+    <aside class="panel sidebar-left" aria-label="Trajectory List">
+      <div class="panel-header">
+        <h2>Trajectories <span id="traj-count" class="count-badge">0</span></h2>
+      </div>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="traj-search" type="search" placeholder="Search tasks, methods, or runs" autocomplete="off">
+      </div>
+
+      <div class="facet-grid" aria-label="Filter by Benchmark, Method, and Task">
+        <label class="facet-field">
+          <span>Benchmark</span>
+          <select id="filter-benchmark" class="facet-select"></select>
+        </label>
+        <label class="facet-field">
+          <span>Method</span>
+          <select id="filter-method" class="facet-select"></select>
+        </label>
+        <label class="facet-field facet-wide">
+          <span>Task</span>
+          <select id="filter-task" class="facet-select"></select>
+        </label>
+      </div>
+
+      <div id="traj-filters" class="pill-group" role="group" aria-label="Filter by Outcome">
+        <button type="button" class="filter-pill active" data-outcome="all">All</button>
+        <button type="button" class="filter-pill" data-outcome="ok">Success</button>
+        <button type="button" class="filter-pill" data-outcome="bad">Failed</button>
+      </div>
+
+      <div id="traj-list" class="traj-list" role="listbox" aria-label="Trajectories"></div>
+
+      <section id="experiment-launch" class="method-progress" aria-label="Launch experiment" hidden>
+        <label>Experiment preset <select id="experiment-choice" aria-label="Experiment preset"></select></label>
+        <button id="experiment-start">Launch experiment</button>
+        <button id="experiment-cancel" class="secondary" disabled>Stop experiment</button>
+        <p id="experiment-status" role="status"></p>
+      </section>
+      <div class="sidebar-footer">
+        <span class="record-badge">Experiment Records</span>
+        <button id="open-video-btn" class="text-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 6-3.5v11L16 14"/>
+          </svg>
+          Raw Video
+        </button>
+      </div>
+    </aside>
+
+    <p id="record-message" role="status" hidden></p>
+    <!-- Center Column: Viewer + Framework -->
+    <section class="center-col">
+      <!-- Top Card: Scene Viewer & Controls -->
+      <section class="panel viewer-card" aria-label="Trajectory Replay View">
+        <div class="viewer-header">
+          <div class="viewer-title-wrap">
+            <h1 id="viewer-title">—</h1>
+            <span class="v-sep" aria-hidden="true"></span>
+            <p id="viewer-desc" class="viewer-desc"></p>
+          </div>
+          <div class="cam-mode-switch" role="group" aria-label="Camera View Mode">
+            <button type="button" class="mode-btn active" data-cam-mode="triple">Triple View</button>
+            <button type="button" class="mode-btn" data-cam-mode="head">Main View</button>
+          </div>
+        </div>
+
+        <!-- Stage Viewport -->
+        <div class="stage" id="stage">
+          <p id="stage-empty" hidden>No camera frame recorded by this event.</p>
+          <div id="stage-single" class="stage-single" hidden>
+            <img id="stage-main-img" alt="Main camera observation frame">
+          </div>
+          <div id="stage-triple" class="stage-triple">
+            <figure class="cam-tile" data-cam-idx="0">
+              <img id="cam-img-0" alt="Left wrist">
+              <figcaption>Left wrist</figcaption>
+            </figure>
+            <figure class="cam-tile" data-cam-idx="1">
+              <img id="cam-img-1" alt="Head">
+              <figcaption>Head</figcaption>
+            </figure>
+            <figure class="cam-tile" data-cam-idx="2">
+              <img id="cam-img-2" alt="Right wrist">
+              <figcaption>Right wrist</figcaption>
+            </figure>
+          </div>
+
+          <div class="stage-badge-left">
+            <span id="stage-env-badge">—</span>
+            <span class="stage-step-pill" id="stage-step-badge">STEP 000 / 135</span>
+          </div>
+
+          <div class="stage-badge-right" id="stage-phase-badge">
+            <span class="badge-icon" id="stage-phase-icon"></span>
+            <span id="stage-phase-text">Execution</span>
+          </div>
+        </div>
+
+        <!-- Phase Segment Bar -->
+        <div id="phase-bar" class="phase-bar" role="group" aria-label="Stage Progress Bar"></div>
+
+        <!-- Playback Controls -->
+        <div class="controls-row">
+          <div class="controls-left">
+            <button id="btn-play" class="play-btn" type="button" aria-label="Play or Pause" title="Play / Pause (Space)">
+              <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5.2v13.6L18.5 12 7 5.2Z"/></svg>
+              <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" hidden><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            </button>
+            <button id="btn-prev" class="ctrl-icon-btn" type="button" title="Previous Event (←)" aria-label="Previous Event">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button id="btn-next" class="ctrl-icon-btn" type="button" title="Next Event (→)" aria-label="Next Event">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <div class="scrubber-wrap">
+            <input id="scrubber" class="scrubber" type="range" min="0" max="1" value="0" aria-label="Event Timeline">
+          </div>
+
+          <div class="controls-right">
+            <span id="time-readout" class="time-readout mono">00:00.0 / 00:00.0</span>
+            <select id="speed-select" class="speed-select" aria-label="Playback Speed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1.0×</option>
+              <option value="2">2.0×</option>
+              <option value="4">4.0×</option>
+            </select>
+            <button id="btn-expand" class="ctrl-icon-btn" type="button" title="Expand Current Frame" aria-label="Expand Current Frame">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="stage-subline">
+          <span class="current-phase-label">Current Stage: <strong id="subline-phase">Context</strong></span>
+          <span class="event-counter mono">Event <strong id="pos-current">1</strong> / <span id="pos-total">1</span></span>
+        </div>
+      </section>
+
+      <!-- Bottom Card: Stage Events + Full LLM / Policy Payload Inspector -->
+      <section class="panel bottom-events-card" aria-label="Stage Events and Full LLM/Policy Payloads">
+        <div class="events-pane">
+          <div class="events-head">
+            <h2>Stage Events</h2>
+            <div id="event-filters" class="mini-pills" role="group" aria-label="Filter Event Type">
+              <button type="button" class="mini-pill active" data-ev-filter="all">All</button>
+              <button type="button" class="mini-pill" data-ev-filter="llm">LLM</button>
+              <button type="button" class="mini-pill" data-ev-filter="policy">Policy</button>
+            </div>
+          </div>
+          <ol id="event-timeline" class="event-timeline"></ol>
+        </div>
+
+        <div class="payload-pane" id="current-event-card" aria-live="polite">
+          <div class="payload-head">
+            <div class="payload-title-group">
+              <span id="ce-lane-badge" class="ce-badge">LLM</span>
+              <h3 id="ce-title" class="ce-title">—</h3>
+            </div>
+            <div class="payload-head-right">
+              <span id="ce-status-pill" class="status-pill ok">OK</span>
+              <button id="btn-open-detail" class="detail-link-btn" type="button">Full Details →</button>
+            </div>
+          </div>
+          <div id="ce-meta-chips" class="payload-chips"></div>
+          <div id="ce-payload-body" class="payload-body"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- Right Sidebar: Trajectory Info + Framework + Live Dashboard -->
+    <aside class="panel sidebar-right" aria-label="Trajectory Info, Framework, and Live Dashboard">
+      <!-- Trajectory Metadata -->
+      <section class="info-section">
+        <div class="panel-header">
+          <h2>Trajectory Info</h2>
+          <span id="meta-result"></span>
+        </div>
+        <dl class="info-list compact">
+          <div class="info-row">
+            <dt>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+              Task
+            </dt>
+            <dd id="meta-task">—</dd>
+          </div>
+          <div class="info-row">
+            <dt>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7l8-4.5Z"/><path d="M12 12 20 7M12 12 4 7M12 12v9.5"/></svg>
+              Env / Method
+            </dt>
+            <dd id="meta-env">—</dd>
+          </div>
+          <div class="info-row">
+            <dt>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              Steps / Duration
+            </dt>
+            <dd id="meta-duration" class="mono">—</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="section-divider"></div>
+
+      <!-- Framework Architecture -->
+      <section class="framework-section" aria-label="Framework Live Sync View">
+        <div class="framework-header">
+          <h2>Framework</h2>
+          <div class="sync-status">
+            <span class="sync-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              Synced
+            </span>
+            <span id="fw-time-pill" class="time-pill mono">Step 000</span>
+          </div>
+        </div>
+
+        <div class="framework-diagram" id="framework-diagram">
+          <svg class="fw-edges" viewBox="0 0 360 226" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <marker id="fw-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="context-stroke" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </marker>
+            </defs>
+            <!-- Top dashed feedback: Evaluation -> Agent -->
+            <path class="fw-edge fw-edge-dashed" data-edge="evaluation|orchestration" d="M 304 34 L 304 17 Q 304 9 296 9 L 64 9 Q 56 9 56 17 L 56 30" marker-end="url(#fw-arrow)"/>
+            <!-- Agent -> Execution -->
+            <path class="fw-edge" data-edge="orchestration|execution" d="M 108 74 L 126 74" marker-end="url(#fw-arrow)"/>
+            <!-- Execution -> Evaluation -->
+            <path class="fw-edge" data-edge="execution|evaluation" d="M 232 74 L 250 74" marker-end="url(#fw-arrow)"/>
+            <!-- Evaluation -> Learning -->
+            <path class="fw-edge" data-edge="evaluation|learning" d="M 304 114 L 304 140" marker-end="url(#fw-arrow)"/>
+            <!-- Learning -> Context -->
+            <path class="fw-edge" data-edge="learning|context" d="M 252 182 L 110 182" marker-end="url(#fw-arrow)"/>
+            <!-- Context -> Agent -->
+            <path class="fw-edge" data-edge="context|orchestration" d="M 56 142 L 56 116" marker-end="url(#fw-arrow)"/>
+          </svg>
+
+          <div id="fw-nodes" class="fw-nodes"></div>
+        </div>
+
+        <div class="framework-legend">
+          <span class="legend-item"><i class="dot-active"></i>Active</span>
+          <span class="legend-item"><i class="dot-prev"></i>Previous</span>
+          <span class="legend-item"><i class="dot-idle"></i>Idle</span>
+          <span class="legend-item"><i class="dot-disabled"></i>Disabled</span>
+        </div>
+
+        <div class="fw-role-note-box">
+          <div class="fw-role-note-head">
+            <span id="fw-note-role" class="fw-note-role">Context</span>
+            <span class="fw-note-label">Active Module Role</span>
+          </div>
+          <p id="fw-role-note" class="fw-role-note">—</p>
+        </div>
+      </section>
+
+      <div class="section-divider"></div>
+
+      <!-- Live Telemetry Dashboard -->
+      <section class="dashboard-section" aria-label="Live Telemetry Dashboard">
+        <div class="panel-header">
+          <h2>Run Dashboard</h2>
+          <span id="dash-progress-pct" class="count-badge mono">0%</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Current Step</span>
+            <strong id="kpi-step" class="kpi-val mono">0 / 0</strong>
+            <div class="kpi-bar"><i id="kpi-step-bar" style="width:0%"></i></div>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">LLM Calls</span>
+            <strong id="kpi-llm" class="kpi-val mono">0 / 0</strong>
+            <span id="kpi-llm-sub" class="kpi-sub mono">0 tok</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label" id="kpi-third-label">Exec Batches</span>
+            <strong id="kpi-third" class="kpi-val mono">0</strong>
+            <span id="kpi-third-sub" class="kpi-sub">Controller receipts</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label" id="kpi-fourth-label">Risk / Check</span>
+            <strong id="kpi-fourth" class="kpi-val mono">OK</strong>
+            <span id="kpi-fourth-sub" class="kpi-sub">Live evaluation</span>
+          </div>
+        </div>
+
+        <div class="token-card" aria-label="Token Usage">
+          <div class="chart-head">
+            <span class="chart-title">Token Usage</span>
+            <span class="token-total-wrap mono">
+              <strong id="tok-total">0</strong>
+              <span id="tok-run-total" class="tok-muted">/ 0</span>
+            </span>
+          </div>
+          <div class="token-bar" aria-hidden="true">
+            <i id="tok-bar-in" class="tok-seg-in" style="width:0%"></i>
+            <i id="tok-bar-cache" class="tok-seg-cache" style="width:0%"></i>
+            <i id="tok-bar-out" class="tok-seg-out" style="width:0%"></i>
+            <i id="tok-bar-reason" class="tok-seg-reason" style="width:0%"></i>
+          </div>
+          <div class="token-grid">
+            <div class="tok-cell">
+              <span class="tok-lbl"><i class="tok-dot in"></i>Input</span>
+              <strong id="tok-in" class="mono">0</strong>
+            </div>
+            <div class="tok-cell">
+              <span class="tok-lbl"><i class="tok-dot cache"></i>Cached</span>
+              <strong id="tok-cache" class="mono">0</strong>
+            </div>
+            <div class="tok-cell">
+              <span class="tok-lbl"><i class="tok-dot out"></i>Output</span>
+              <strong id="tok-out" class="mono">0</strong>
+            </div>
+            <div class="tok-cell">
+              <span class="tok-lbl"><i class="tok-dot reason"></i>Reason</span>
+              <strong id="tok-reason" class="mono">0</strong>
+            </div>
+          </div>
+          <details id="session-usage" hidden><summary>Session Token Usage</summary><div></div></details>
+          <div class="token-foot mono">
+            <span id="tok-avg">Avg/Turn —</span>
+            <span id="tok-cache-rate">Cache Hit 0%</span>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-head">
+            <span id="chart-title" class="chart-title">Live Trend</span>
+            <span id="chart-meta" class="chart-meta mono">—</span>
+          </div>
+          <div id="dash-chart" class="dash-chart"></div>
+        </div>
+
+        <div class="dist-card">
+          <div class="chart-head">
+            <span class="chart-title">Module Call Distribution</span>
+            <span id="dist-total" class="chart-meta mono">0 events</span>
+          </div>
+          <div id="role-dist" class="role-dist"></div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Bottom Status Bar -->
+  <footer class="statusbar">
+    <div class="status-left">
+      <span class="status-dot"></span>
+      <strong id="status-traj">—</strong>
+      <span class="status-sep">|</span>
+      <span class="status-sync">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/></svg>
+        Video &amp; Framework Synced
+      </span>
+    </div>
+    <div class="status-right">
+      RoboUse-RSI Trajectory Replay
+    </div>
+  </footer>
+
+  <!-- Event Detail Slide-over Drawer -->
+  <dialog id="detail-dialog" class="drawer">
+    <header class="drawer-head">
+      <div>
+        <div id="detail-kicker" class="drawer-kicker"></div>
+        <h2 id="detail-title"></h2>
+      </div>
+      <div class="drawer-actions">
+        <button id="detail-prev" class="ctrl-icon-btn" type="button" aria-label="Previous Event">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button id="detail-next" class="ctrl-icon-btn" type="button" aria-label="Next Event">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+        <button class="ctrl-icon-btn close-dialog" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </header>
+    <div id="detail-meta" class="drawer-meta"></div>
+    <div id="detail-body" class="drawer-body"></div>
+  </dialog>
+
+  <!-- Image Lightbox -->
+  <dialog id="image-dialog" class="modal-box">
+    <header class="drawer-head">
+      <h2 id="image-dialog-title">Observation Frame</h2>
+      <button class="ctrl-icon-btn close-dialog" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </header>
+    <div class="modal-media-wrap">
+      <img id="lightbox-img" alt="">
+    </div>
+  </dialog>
+
+  <!-- Video Lightbox -->
+  <dialog id="video-dialog" class="modal-box">
+    <header class="drawer-head">
+      <div>
+        <div class="drawer-kicker">RECORDED VIDEO</div>
+        <h2 id="video-dialog-title">Triple-View Raw Video</h2>
+      </div>
+      <button class="ctrl-icon-btn close-dialog" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </header>
+    <p id="video-dialog-note" class="modal-note"></p>
+    <div class="modal-media-wrap">
+      <video id="modal-video" controls playsinline preload="metadata"></video>
+    </div>
+  </dialog>
+</body>
+</html>

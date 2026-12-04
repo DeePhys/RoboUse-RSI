@@ -1,0 +1,12 @@
+schema_version: 3
+extends: ../../methods/embodied_evo/settings.yaml
+components:
+  selector:
+    implementation: model
+    protocol: direct
+    context:
+      factory: robouse_rsi.context.selection.model:ModelHistoryContextBuilder
+      role: operator
+      maximum: 8
+roles:
+  context: [history, selector]

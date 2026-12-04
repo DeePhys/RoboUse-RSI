@@ -1,0 +1,7 @@
+# Runner backend settings. See settings.yaml for the workflow and components.yaml for component definitions.
+policy_python: ../../../.venvs/pyrualean/bin/python
+sam3_checkpoint: null
+base_url: null
+api_key_env: OPENAI_API_KEY
+reasoning_effort: high
+request_timeout_seconds: 900

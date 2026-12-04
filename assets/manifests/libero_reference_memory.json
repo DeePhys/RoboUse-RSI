@@ -1,0 +1,1910 @@
+[
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/MEMORY.md",
+    "path": "data/memory/libero-reference-astra/MEMORY.md",
+    "size": 21528,
+    "sha256": "bb1b04ca4b070a31c96d96a56b47c2883d86eda3f4764db51fe9c16763056688"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/basket-floor-localization.md",
+    "path": "data/memory/libero-reference-astra/global/basket-floor-localization.md",
+    "size": 1659,
+    "sha256": "02297e828fde247bb899b659e9798fe0cc2bfb03ee1b5bdb603ccd2c73482e50"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/cavity-floor-refinement.md",
+    "path": "data/memory/libero-reference-astra/global/cavity-floor-refinement.md",
+    "size": 1302,
+    "sha256": "991a577970935c2da1613b82acc590068e89359c1f19da7aa6959f3d5082a53c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/center-opposing-container-rims.md",
+    "path": "data/memory/libero-reference-astra/global/center-opposing-container-rims.md",
+    "size": 1480,
+    "sha256": "96aaa2c354547c8be6240915a0b2a1a9fff8cab8adcc10cf4923e99a2dd26d57"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/center-visible-cavity.md",
+    "path": "data/memory/libero-reference-astra/global/center-visible-cavity.md",
+    "size": 1276,
+    "sha256": "1d1bd25450f54294a8f8adfe9ab0c98775328011cc730970a55698c2db481819"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/change-exterior-contact.md",
+    "path": "data/memory/libero-reference-astra/global/change-exterior-contact.md",
+    "size": 1505,
+    "sha256": "2c585b8eb0f4298b35321317676af2c3d3203af270fb03f90883688984f15a60"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/check-grasp-stop-gate.md",
+    "path": "data/memory/libero-reference-astra/global/check-grasp-stop-gate.md",
+    "size": 1477,
+    "sha256": "c86c363860c6cd8ec992996963a26055971aba12baa56e470e65bd36a8f9963a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/check-height-stacked-handles.md",
+    "path": "data/memory/libero-reference-astra/global/check-height-stacked-handles.md",
+    "size": 1233,
+    "sha256": "639a4fe4845e763c6fdd5ef03cd7fd4ef64792c9f155c5c2fdd85e298d1d11e8"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/check-overlapping-layer-height.md",
+    "path": "data/memory/libero-reference-astra/global/check-overlapping-layer-height.md",
+    "size": 1506,
+    "sha256": "fd262045bf674591456676ea586bf010bd0ad8416a067b362a0b042a93e37a1c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/check-pick-descent-gate.md",
+    "path": "data/memory/libero-reference-astra/global/check-pick-descent-gate.md",
+    "size": 1133,
+    "sha256": "6f3bfea0e55c8c9522204bca4aa99bc1df6c31db92e73ea1ea35394547fa79ba"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/check-termination-before-stall.md",
+    "path": "data/memory/libero-reference-astra/global/check-termination-before-stall.md",
+    "size": 1258,
+    "sha256": "96104ae453d74450f64a849d3bcdaca17e36c4bad7f57f1df98b5aa2233bea87"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/contact-completion-evidence.md",
+    "path": "data/memory/libero-reference-astra/global/contact-completion-evidence.md",
+    "size": 1288,
+    "sha256": "d1d2e9480d0ce865cc18f28baf26091e7e633987ad8ca615643d2dae6453a4c4"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/contact-success-by-termination.md",
+    "path": "data/memory/libero-reference-astra/global/contact-success-by-termination.md",
+    "size": 1178,
+    "sha256": "fefae4435117bff842dde37f0e11c1c62f35c97a8d539a2aee0f4fcb160c451a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/correct-pose-after-stall.md",
+    "path": "data/memory/libero-reference-astra/global/correct-pose-after-stall.md",
+    "size": 1366,
+    "sha256": "8a35f5b76e3eec70701b7c825318a701f95c0c8eaec13832253a29cf747a9246"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/follow-door-closing-arc.md",
+    "path": "data/memory/libero-reference-astra/global/follow-door-closing-arc.md",
+    "size": 1848,
+    "sha256": "5d91e392bffc823152d65165908e886b616b07c522f02ef3acb879f39c6bfe5e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/guard-resumed-pick-stops.md",
+    "path": "data/memory/libero-reference-astra/global/guard-resumed-pick-stops.md",
+    "size": 1204,
+    "sha256": "6d9d4f026d95c942d1b6e0d1abca3e037ce14029cfbb60c750b41c09f18d6f30"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/inspect-heuristic-negative-grasps.md",
+    "path": "data/memory/libero-reference-astra/global/inspect-heuristic-negative-grasps.md",
+    "size": 1644,
+    "sha256": "8a44873ef0a49f3051d3749e455e726d100c99f9a03b63bd544570dde53c2bce"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/inspect-mask-coverage.md",
+    "path": "data/memory/libero-reference-astra/global/inspect-mask-coverage.md",
+    "size": 1852,
+    "sha256": "ba74dc864bafe888a7ef92262d1781350c100dc4508256f50b5d7d5a39950408"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/inspect-release-detachment.md",
+    "path": "data/memory/libero-reference-astra/global/inspect-release-detachment.md",
+    "size": 1436,
+    "sha256": "c0b390e337280a3fe1eb4396e5eb585603cda2e899d2717520ee554d0e9258c9"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/localize-container-floor.md",
+    "path": "data/memory/libero-reference-astra/global/localize-container-floor.md",
+    "size": 1278,
+    "sha256": "0f1414d715fde6c3bfa5e3a8fa0f40e4675b502eec581adc58af80125c847131"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/measure-container-floor.md",
+    "path": "data/memory/libero-reference-astra/global/measure-container-floor.md",
+    "size": 1231,
+    "sha256": "7ad90cb61a4d292f5ceef9864a2c89816a51bc5f6f29f8ed747a2695445e166e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/measure-held-offset.md",
+    "path": "data/memory/libero-reference-astra/global/measure-held-offset.md",
+    "size": 1381,
+    "sha256": "0584a8f4ba67ef4414243b9e593d32ac79c86485c5e10fa82968799934dfc4c4"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/reanchor-after-contact.md",
+    "path": "data/memory/libero-reference-astra/global/reanchor-after-contact.md",
+    "size": 1686,
+    "sha256": "377e1c10068b7a7537f039e06a2c26b2ca96d549edf4d219749a759c7230ebe0"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/release-and-recontact.md",
+    "path": "data/memory/libero-reference-astra/global/release-and-recontact.md",
+    "size": 1842,
+    "sha256": "bbd2476ba6877b8e5ab0f086d1aa970694ff5e03ef7d9f1db0ba4353837bd34a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/relocalize-after-contact.md",
+    "path": "data/memory/libero-reference-astra/global/relocalize-after-contact.md",
+    "size": 1282,
+    "sha256": "977c8bdcc1272184d1e8612cf714499f10ab83940aa9223f9e482c00a3c97a65"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/relocalize-shifted-supports.md",
+    "path": "data/memory/libero-reference-astra/global/relocalize-shifted-supports.md",
+    "size": 1641,
+    "sha256": "c36a74b27327b0a8b5f66d1a4e4aeaafca7299a03a9683bc4bb2e1f5d1569487"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/remeasure-after-held-rotation.md",
+    "path": "data/memory/libero-reference-astra/global/remeasure-after-held-rotation.md",
+    "size": 2084,
+    "sha256": "2f7be2cbc284ff2fd00e68d47d780eaefac553c136bd93b691b12dbfe298e90c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/repeat-progressing-contact-skills.md",
+    "path": "data/memory/libero-reference-astra/global/repeat-progressing-contact-skills.md",
+    "size": 1197,
+    "sha256": "4225e6de75b5c6e526a13eb2f969800e244fb757c61505fbaaf430a82441772d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/retreat-after-release.md",
+    "path": "data/memory/libero-reference-astra/global/retreat-after-release.md",
+    "size": 1278,
+    "sha256": "91d05c94eae2eeb529da32e007adaab23080a97d2d044bf8af6b7e5d31e794c1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/retry-grasp-false-negative.md",
+    "path": "data/memory/libero-reference-astra/global/retry-grasp-false-negative.md",
+    "size": 1456,
+    "sha256": "ad661f590f93437295bc875296c155e76885e1520199656e7ddab15f492ca293"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/rotate-before-tilt.md",
+    "path": "data/memory/libero-reference-astra/global/rotate-before-tilt.md",
+    "size": 2037,
+    "sha256": "58f2fca38547ca6becb4a2c49939110fa8752e6628c2ee50f58056a150c4ee17"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/sample-cavity-floor.md",
+    "path": "data/memory/libero-reference-astra/global/sample-cavity-floor.md",
+    "size": 1190,
+    "sha256": "d35399cbf70db8ee305e92a75b42a233af8bb97cf1117b10b88e887d5c9d5e72"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/sample-cavity-not-wall.md",
+    "path": "data/memory/libero-reference-astra/global/sample-cavity-not-wall.md",
+    "size": 1808,
+    "sha256": "d44f3d133bed6cedf3e56871b3d944982b752050ff38ecd5551334c28b97a18f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/sample-container-floor.md",
+    "path": "data/memory/libero-reference-astra/global/sample-container-floor.md",
+    "size": 1253,
+    "sha256": "f8881653858e81975705deab77597ed166c3ac873fa3eea2fa05152094961e91"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/short-oriented-carry-hops.md",
+    "path": "data/memory/libero-reference-astra/global/short-oriented-carry-hops.md",
+    "size": 1494,
+    "sha256": "c5a94751003905dbe4f816f3b192e677940f3bceb808401a4ebee793da3495e4"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/split-pick-false-negative.md",
+    "path": "data/memory/libero-reference-astra/global/split-pick-false-negative.md",
+    "size": 1239,
+    "sha256": "84c416f9e9737d6765f9ce415edc297918677595c1410ce58a1787c659ff88b8"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/target-support-interiors.md",
+    "path": "data/memory/libero-reference-astra/global/target-support-interiors.md",
+    "size": 1678,
+    "sha256": "fbcbd38b4f21529a7d0c3fce4f73665db21ddfe7389ce42696fef2676847c5af"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/termination-before-servo-error.md",
+    "path": "data/memory/libero-reference-astra/global/termination-before-servo-error.md",
+    "size": 1170,
+    "sha256": "47a6b025f6d1311baf809532e60fd141a45da5bb679b8cad90003a78f1dd1aad"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/tilt-before-cavity-insertion.md",
+    "path": "data/memory/libero-reference-astra/global/tilt-before-cavity-insertion.md",
+    "size": 1755,
+    "sha256": "9742ceaceb9f00b28dfda5b9841d6669c98390654f1e807c9002f078f3cf1972"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/track-open-finger-contact.md",
+    "path": "data/memory/libero-reference-astra/global/track-open-finger-contact.md",
+    "size": 1523,
+    "sha256": "74b05ae92b716ad8d7d3955531c331218297f58173ad5fd22b45feb6ff854dea"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/vary-pitch-after-stalls.md",
+    "path": "data/memory/libero-reference-astra/global/vary-pitch-after-stalls.md",
+    "size": 1346,
+    "sha256": "8e68903cc544ea336c2a9bcca1f9569b58f8211060be10d8f61b05676d61ecfd"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/vary-yaw-at-contact.md",
+    "path": "data/memory/libero-reference-astra/global/vary-yaw-at-contact.md",
+    "size": 1403,
+    "sha256": "e6c26ac4179dc0e37c02add716973f92ad411658b06acb738bf14cdb13b4ccf7"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-after-open-retreat.md",
+    "path": "data/memory/libero-reference-astra/global/verify-after-open-retreat.md",
+    "size": 1407,
+    "sha256": "faf8ee1a8158df63c0f5ccc93cd636f6a7709e1f5a634d4f81a671330576c52e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-capped-grasp-lift.md",
+    "path": "data/memory/libero-reference-astra/global/verify-capped-grasp-lift.md",
+    "size": 1319,
+    "sha256": "267cd5bad3b61d167d07b608ac17e70c5b2e3c3b05cdf532311686406d2e9bb7"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-capped-grasp-visually.md",
+    "path": "data/memory/libero-reference-astra/global/verify-capped-grasp-visually.md",
+    "size": 1403,
+    "sha256": "716c07c89153a28d2e3931f91dc0b175f40d357568901c4de2511afb7142e7cf"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-capped-grasp.md",
+    "path": "data/memory/libero-reference-astra/global/verify-capped-grasp.md",
+    "size": 1575,
+    "sha256": "2665612c2a56f9f7de224e36182d1ecd3e79c17ae0bf6e2a49e30839e03aab27"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-capped-grasps-long.md",
+    "path": "data/memory/libero-reference-astra/global/verify-capped-grasps-long.md",
+    "size": 1368,
+    "sha256": "8f5e5fe33d96a0cf04504c0e8e8ee990a0539d802221de4f8f5bf79d9fc4529f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-capped-grasps-spatial-object-goal.md",
+    "path": "data/memory/libero-reference-astra/global/verify-capped-grasps-spatial-object-goal.md",
+    "size": 1362,
+    "sha256": "7eb69eefe11d6daf0e0317b26afea10c30cefb6b3c68666121f6e63980db8a99"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-capped-pick-attachment.md",
+    "path": "data/memory/libero-reference-astra/global/verify-capped-pick-attachment.md",
+    "size": 1371,
+    "sha256": "8d65d4a58cfb12e85d1ac9ecfa4ebde1d7ed3f4c860e58371f1fbb9d07c1e29b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-capped-pick.md",
+    "path": "data/memory/libero-reference-astra/global/verify-capped-pick.md",
+    "size": 1276,
+    "sha256": "de3f0549a8610964d03dddfb2f42148724cefd3a8f3e827ff8b27cc5a3e0d800"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-carry-retention.md",
+    "path": "data/memory/libero-reference-astra/global/verify-carry-retention.md",
+    "size": 1254,
+    "sha256": "400ace1adde5f94f15e3981df035bdbf38e051dbd754367ce6bc93247541c52d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-continuation-grasps.md",
+    "path": "data/memory/libero-reference-astra/global/verify-continuation-grasps.md",
+    "size": 1326,
+    "sha256": "808de60869106990b473f05d5db854156b9068015389f36bb3a0a2c61dad3c61"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-grasp-across-calls.md",
+    "path": "data/memory/libero-reference-astra/global/verify-grasp-across-calls.md",
+    "size": 1669,
+    "sha256": "d61b2d030b82fa2e9bc23fb578e1c73d23f8252b72594a9a4f43767d75cda102"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-grasp-after-closure.md",
+    "path": "data/memory/libero-reference-astra/global/verify-grasp-after-closure.md",
+    "size": 1700,
+    "sha256": "eab6a7c5e3c8e3228e367d5fd17f831202f5b9e2dded95d051e61eaa1aa5b703"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-grasp-after-timeout.md",
+    "path": "data/memory/libero-reference-astra/global/verify-grasp-after-timeout.md",
+    "size": 1698,
+    "sha256": "49322dc247f9e338535099717bede7e5fa2515ac0f847ba4ec4078ff75808b95"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-grasp-before-retry.md",
+    "path": "data/memory/libero-reference-astra/global/verify-grasp-before-retry.md",
+    "size": 1160,
+    "sha256": "9ee1ed39ae7df24359f12e82e711d50795599551df9f097c51ce0319d9644281"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-grasp-beyond-heuristic.md",
+    "path": "data/memory/libero-reference-astra/global/verify-grasp-beyond-heuristic.md",
+    "size": 1489,
+    "sha256": "0d498bfdfc65d2d09300d3edb950a1c3186b38c66f57973fd1c18c44fe482862"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-grasp-both-directions.md",
+    "path": "data/memory/libero-reference-astra/global/verify-grasp-both-directions.md",
+    "size": 1664,
+    "sha256": "3cdf08faf4fb5389091c19749f73d6996df31492e218a46c070c2a80ab04a649"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-grasp-despite-heuristic.md",
+    "path": "data/memory/libero-reference-astra/global/verify-grasp-despite-heuristic.md",
+    "size": 1516,
+    "sha256": "1024be725f44c89883ffaa17a662f0a702c904b7ea3a8631374985eababc2f7a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-grasps-across-calls.md",
+    "path": "data/memory/libero-reference-astra/global/verify-grasps-across-calls.md",
+    "size": 1593,
+    "sha256": "2dc25c94ecf74c542152d5f5d3b41498a8ef8867fd22fa37fb4d430983a95109"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-negative-pick-flags.md",
+    "path": "data/memory/libero-reference-astra/global/verify-negative-pick-flags.md",
+    "size": 1781,
+    "sha256": "ff59c794cecaa2ef4088dc5d5096d6255ef1b45dc5e315216b5ae37d9e9817b7"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-negative-pick-visually.md",
+    "path": "data/memory/libero-reference-astra/global/verify-negative-pick-visually.md",
+    "size": 1565,
+    "sha256": "49cde57874af0aed62feb34b719fc2025550069f982a2f90d10ff3d5f19ca5ff"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-partial-lift-grasps.md",
+    "path": "data/memory/libero-reference-astra/global/verify-partial-lift-grasps.md",
+    "size": 1478,
+    "sha256": "29cac278ea23c14d1f1714a22b0dca26c1e59e221bcf55032463e6079cff8210"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-reissued-grasp.md",
+    "path": "data/memory/libero-reference-astra/global/verify-reissued-grasp.md",
+    "size": 1535,
+    "sha256": "02da5b18c138e878c0fc30a50e40d8993285b402803b4d3a60946cf0bc025c85"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-resumed-grasps-long.md",
+    "path": "data/memory/libero-reference-astra/global/verify-resumed-grasps-long.md",
+    "size": 1908,
+    "sha256": "1356220bd5fa558b646c8c2113fa6c75272b9f275abfd92d1149bc34bfb72a30"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-resumed-grasps-spatial-object-goal.md",
+    "path": "data/memory/libero-reference-astra/global/verify-resumed-grasps-spatial-object-goal.md",
+    "size": 1549,
+    "sha256": "d68942bce14e3341823d391a41fddbdadd8b37058b7b0360248598104fb3ff2d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-resumed-pick.md",
+    "path": "data/memory/libero-reference-astra/global/verify-resumed-pick.md",
+    "size": 1364,
+    "sha256": "5ba6c4fad60f63b0e53acc0a2910e3e1eed307aa977589ff8d5ef9c957f265cc"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-rim-grasp-visually.md",
+    "path": "data/memory/libero-reference-astra/global/verify-rim-grasp-visually.md",
+    "size": 1474,
+    "sha256": "7715ac689941f8b1a599242fb60fd2871ca5f336b3ae7905451059eda05f262f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-rim-motion.md",
+    "path": "data/memory/libero-reference-astra/global/verify-rim-motion.md",
+    "size": 1286,
+    "sha256": "2a77b1f846b1028a92122c226fa9db272d83919d3a16ea197a4801fd77558478"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-rim-pinch.md",
+    "path": "data/memory/libero-reference-astra/global/verify-rim-pinch.md",
+    "size": 1509,
+    "sha256": "34457a919950b0e581bbfe6a8485ae9828efd7983e9cf45ee816813edb259d3a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-short-grasp-retention.md",
+    "path": "data/memory/libero-reference-astra/global/verify-short-grasp-retention.md",
+    "size": 1274,
+    "sha256": "fcd9db17b59c618adfd4fefe2f028e1f1704348ffdf9a6607d2acb53fa125923"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-short-lift-grasps.md",
+    "path": "data/memory/libero-reference-astra/global/verify-short-lift-grasps.md",
+    "size": 1264,
+    "sha256": "2d2faa7dfdee55be9e358b289e49d8ef019b0081b09a9efcddc144c7406b8586"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-short-pick-continuations.md",
+    "path": "data/memory/libero-reference-astra/global/verify-short-pick-continuations.md",
+    "size": 1890,
+    "sha256": "7ea5ff8ec2bc038e4256f7cc746e1357f9cc7d81614e7ef1acddaac8c7c7d6c5"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-short-pick-grasp.md",
+    "path": "data/memory/libero-reference-astra/global/verify-short-pick-grasp.md",
+    "size": 1158,
+    "sha256": "7f79724df569d1af33a35760a07b40ad64e9197a7e6ff8405f3f9933406e6e7b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-short-pick-holds.md",
+    "path": "data/memory/libero-reference-astra/global/verify-short-pick-holds.md",
+    "size": 1505,
+    "sha256": "78700a6fb3bf40a78436fd71150547d00f2057307151f8067b1bb19cca2cdc70"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-short-pick-visually.md",
+    "path": "data/memory/libero-reference-astra/global/verify-short-pick-visually.md",
+    "size": 1237,
+    "sha256": "0df293a5f1294a206403ab61369b4f7301f4ef3e637fc24241712b6275e8160d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-small-rim-grasps.md",
+    "path": "data/memory/libero-reference-astra/global/verify-small-rim-grasps.md",
+    "size": 1219,
+    "sha256": "71f2e4f43d9ae5394fc45bfe53afb067249cbc98241a0d6b0b3791e4e12d71c2"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-split-grasp-visually.md",
+    "path": "data/memory/libero-reference-astra/global/verify-split-grasp-visually.md",
+    "size": 1357,
+    "sha256": "f7d94879611ca4d04250e736c81257adae46a6dce3768119d817fc604bcb8e31"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-subthreshold-grasps.md",
+    "path": "data/memory/libero-reference-astra/global/verify-subthreshold-grasps.md",
+    "size": 1348,
+    "sha256": "d574bd3c7c2d05cf70a86e4ac97cba5d5e3cefb9ccf7fcc4378a43b9e819fc04"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-thin-rim-grasps-long.md",
+    "path": "data/memory/libero-reference-astra/global/verify-thin-rim-grasps-long.md",
+    "size": 1223,
+    "sha256": "c10ee527447c2ab42694e7d5dd2f8d56693d9dae223d1a244c2f0a7405ab1e9f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/global/verify-thin-rim-grasps-spatial-object-goal.md",
+    "path": "data/memory/libero-reference-astra/global/verify-thin-rim-grasps-spatial-object-goal.md",
+    "size": 1902,
+    "sha256": "0b638b14f599f27a5ef4ecaf457e3081e0e2ec9fbd7172857815fc5671afd479"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_swap_t0.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_swap_t0.md",
+    "size": 4468,
+    "sha256": "7482acd47a62d2418ef492907eb1402cabb93aa56454cd1b559b961646e54c53"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_swap_t1.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_swap_t1.md",
+    "size": 5205,
+    "sha256": "3052236fa418056f3a70c21b28ef4806327d22b2f1e38cbc2fd10f7c8d907bc8"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_swap_t2.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_swap_t2.md",
+    "size": 5155,
+    "sha256": "8bc2466d8e9cae089aa18b017d96096209981d5c053cacae963d096ae1698355"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_swap_t3.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_swap_t3.md",
+    "size": 4668,
+    "sha256": "4ec1b328d08fb0b1b4260b5163cf11ef12f2021cef914734f16824390a5c019b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_swap_t4.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_swap_t4.md",
+    "size": 7366,
+    "sha256": "be62711bddb7d4734b91ad8ae914323762f50dab70c399be2d574f79a02f2f9d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_swap_t5.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_swap_t5.md",
+    "size": 5635,
+    "sha256": "3985573a14b13934875b873620f1b759a9038ca94aa9b6e08cf462ee74a984ad"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_swap_t7.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_swap_t7.md",
+    "size": 4646,
+    "sha256": "12b6dfb266781893ef36ea79b9a67b95461398ff581bdb7efd8711e24202193e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_swap_t8.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_swap_t8.md",
+    "size": 9206,
+    "sha256": "298c36b2b57d695c59a19989e725e6dcef9dcb0682126000a19fc26412775be9"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_swap_t9.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_swap_t9.md",
+    "size": 7699,
+    "sha256": "e756c093f881eab4a4980de53bf4f78ae9ba88391107720f3a6e837d2ca488ba"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t0.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t0.md",
+    "size": 4291,
+    "sha256": "d4cdbf059cf28b4dd3243829d750538ae38e52435711694bfc05e2045c1defa3"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t1.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t1.md",
+    "size": 4659,
+    "sha256": "8ae58133195b5e0a6b98af9802d77c5a7c37461eb9ffd8eb76bfcd33b4d380e0"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t2.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t2.md",
+    "size": 3530,
+    "sha256": "6e5d909493ed07b275d8ce9057d01a2a4f7a02e5b3f62344b72a7d039fb52d50"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t3.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t3.md",
+    "size": 5089,
+    "sha256": "cc460db1cc700c825d178f51c9f534f0f1f221e65e41c045dd4247aae90f270a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t4.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t4.md",
+    "size": 6000,
+    "sha256": "cc68f50bd72977b4a87462031ad8b62ab56d5c2481a408d08c0737d086b7914f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t5.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t5.md",
+    "size": 3901,
+    "sha256": "5efde8c8a6501cc792e60ef7b5446479e0764a9efb220e235b95b3d8ba2ee665"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t6.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t6.md",
+    "size": 7983,
+    "sha256": "126d468affbe68b08c18255e4816c2afcfa372a20687cf724d566dc55b52b5ab"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t7.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t7.md",
+    "size": 4598,
+    "sha256": "adb8c3e00e8107f35764a0fb3fd964490a4017a15ca391edea445d05acb1969f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t8.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t8.md",
+    "size": 4853,
+    "sha256": "cb232e0987a18350fab00cd1ca064a4e73425e3a6abb79f4414133665fff152e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero10_task_t9.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero10_task_t9.md",
+    "size": 6674,
+    "sha256": "c0ec754cb5812dc02804efd6d5976562362beab19055073f3c4e940480839ad0"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_swap_t0.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_swap_t0.md",
+    "size": 6426,
+    "sha256": "b7b2b198b0d6b84a4d6fb142c7fd853d34203ef7c62b7e1f4224150d7db8ab98"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_swap_t1.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_swap_t1.md",
+    "size": 4261,
+    "sha256": "22442ed5528edb8af0a4b707954d79e9714393005a030bc2939c16d1b17aa35f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_swap_t2.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_swap_t2.md",
+    "size": 3285,
+    "sha256": "467d3013b6fee4089e14378a829f2b9d54ec8aafd72f8d8097c821ff0ad42cd1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_swap_t3.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_swap_t3.md",
+    "size": 4581,
+    "sha256": "0b7d791392abc75155b27046480c90d311015c0319249c0ff4677e6730add007"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_swap_t4.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_swap_t4.md",
+    "size": 3701,
+    "sha256": "a7afef3b627e660a25b0e83d0c2b4c168110c78c5be7bd5e6f20b388c6f3e96c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_swap_t8.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_swap_t8.md",
+    "size": 2575,
+    "sha256": "2a8717990b8523f017bb3110cf4d1349a1776e085096fc387e0cd62fa994a3a2"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t0.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t0.md",
+    "size": 2864,
+    "sha256": "49afef158a342c8a92729133c0e1fe1800ce89cc227fa51709768bf2b0e708d4"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t1.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t1.md",
+    "size": 2902,
+    "sha256": "75db9b93bed68889f4339b09fc2da03d2c9bbc31369c65aefb350e32c3df2362"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t2.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t2.md",
+    "size": 3973,
+    "sha256": "3795cff9802c952903974a414a54fd0927675e1e8b704cbbb482a6f6691f85dc"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t3.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t3.md",
+    "size": 4860,
+    "sha256": "0cb809c0bb9e416e1c78586350dd3c5612023e681b93f7d03cbb63f60f2d70c6"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t4.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t4.md",
+    "size": 3283,
+    "sha256": "87821b8ad53df6312642d554cc272584b1394a2fec8643dd331798b0da7b8e7d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t5.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t5.md",
+    "size": 3649,
+    "sha256": "e4416f9ac358f3a027c29883c82c7370e390248918f7baa20a128d403b82c491"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t6.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t6.md",
+    "size": 4432,
+    "sha256": "5b671713a82c4eef26a9d2a2dbe58ac3167dad5560676effde3cc2059ea9d10f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t7.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t7.md",
+    "size": 2380,
+    "sha256": "bf6e8ce09fce27639c88be9407da222ec1a0b555d3bbb9f63171c7b3aa5447ae"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t8.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t8.md",
+    "size": 2979,
+    "sha256": "e1d7e6b4000ccda08b454480bed944b684ed2f18b7364c1644b7817e9ec42da7"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_goal_task_t9.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_goal_task_t9.md",
+    "size": 4090,
+    "sha256": "7428359e892b1087869aec6aaea6de936a7cc8b5e383832ef361f76bbc12696d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_swap_t1.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_swap_t1.md",
+    "size": 3834,
+    "sha256": "1eba2725fa17a9a3eb910dfa7834e38fc8dd48a8586e92652575fd1c99f7f46a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_swap_t2.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_swap_t2.md",
+    "size": 3016,
+    "sha256": "b0c76ccfbd41432423dc8c800ecf5fa89236d541982e8a8af67013cacfc3a016"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_swap_t4.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_swap_t4.md",
+    "size": 3650,
+    "sha256": "73bc647773630bda2d333a31caef5608ffc2acb584ac15603f91473810762e3b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_swap_t5.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_swap_t5.md",
+    "size": 3833,
+    "sha256": "6855ed47bc8944dba627d21c157c5888b3ede3178c6e94c83c6cec7c0841fc09"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_swap_t6.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_swap_t6.md",
+    "size": 4778,
+    "sha256": "11877c707478c43d6dba938de7ca7ee8062ea0eaec043fffeae80df0eb8a7f1c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_swap_t7.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_swap_t7.md",
+    "size": 4375,
+    "sha256": "6990e08a33097d5b25ea16e81d25663d1cea92090854f04f0db6d10649a484b1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_task_t0.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_task_t0.md",
+    "size": 3918,
+    "sha256": "79f81e141168b46bc21b96633fd629b53a19b4c10e433c63b94be267904a64a7"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_task_t2.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_task_t2.md",
+    "size": 3274,
+    "sha256": "a41c4042a294069a52b923ed9243437a84e92fcf1bbdd303b4e43fd39db48641"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_task_t3.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_task_t3.md",
+    "size": 2846,
+    "sha256": "006f8e6918965cb38e6b1c757e2cee49761d022d12cb624b4fa6951d94f68b80"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_task_t5.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_task_t5.md",
+    "size": 3158,
+    "sha256": "40134a4f2298f3333703572ce56ec6d67065fdebfc91a46ace4b8611abd61be1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_task_t6.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_task_t6.md",
+    "size": 2897,
+    "sha256": "2698ce9baf3269546391a129272ad8d840b4482674d4ab4404f142a43c0ea5cb"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_task_t8.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_task_t8.md",
+    "size": 3652,
+    "sha256": "b6ee1866a6df2bccc0a6c3209680bafdc248d1ff6fcf5e8a4ef2cd0f482dc5ba"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_object_task_t9.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_object_task_t9.md",
+    "size": 3073,
+    "sha256": "3ceac1b4cc89be78a790326c6dd17c134f2d9eed81cca50b605121e0e5e80a32"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_spatial_swap_t0.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_spatial_swap_t0.md",
+    "size": 4672,
+    "sha256": "f098179e43633cdc0e088e8b3d88cfad6e692bfe6d547dc2ac67a00a0652887a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_libero_spatial_swap_t1.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_libero_spatial_swap_t1.md",
+    "size": 3797,
+    "sha256": "248f677f45eebd545fb439346122e7adda670f33cc4acbc2e25649af5527936c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberogoal_swap_t5.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberogoal_swap_t5.md",
+    "size": 5285,
+    "sha256": "ab5e78ae0d923f3fc99556aeccc6359a24ec46ac78a07fd5b50c6f0047a61d7a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberogoal_swap_t6.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberogoal_swap_t6.md",
+    "size": 3141,
+    "sha256": "af2bd0a96953858533710bf40f68eb8a87577076d6f16ebf1d14f27262523cce"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberogoal_swap_t7.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberogoal_swap_t7.md",
+    "size": 2307,
+    "sha256": "cd933b7aae317731df63b1b7f2002bcb5708df87c82389f9c5f7bb40f8715b89"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberogoal_swap_t9.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberogoal_swap_t9.md",
+    "size": 6535,
+    "sha256": "29e1b9c77d7addc5dce5f0d4ce303287de81a8193e62d5973d195c9c77bc26bd"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberoobject_swap_t0.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberoobject_swap_t0.md",
+    "size": 5144,
+    "sha256": "a8e2cadd2072194dd265a854f8d2af5ecef7ff905209ab2f1a3aae956cea2139"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberoobject_swap_t3.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberoobject_swap_t3.md",
+    "size": 4116,
+    "sha256": "2b81d5dba552e14f1c990c4c7caa026552c3c9a341c6f84762f4327dbc3c5dd0"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberoobject_swap_t8.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberoobject_swap_t8.md",
+    "size": 3785,
+    "sha256": "61088bb04465017619a138754ad1b27f11537a21df12535b346b8bd72c347441"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberoobject_swap_t9.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberoobject_swap_t9.md",
+    "size": 2970,
+    "sha256": "956c29292469e28e0bb71a3dc8f1a428fd351d3e93e7f1e1dd339f12276e0771"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberoobject_task_t1.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberoobject_task_t1.md",
+    "size": 4079,
+    "sha256": "8b54c78b2d8ff04f97b81facfa03a5b60cc6070fe2b25b0817936f025e9175da"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberoobject_task_t4.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberoobject_task_t4.md",
+    "size": 3584,
+    "sha256": "b694ef605c9a603631734b457a617b20127a81b76e4eecdf1b02c1b46d3efd7b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_liberoobject_task_t7.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_liberoobject_task_t7.md",
+    "size": 3519,
+    "sha256": "35be9e40a9cc68ddf432d5b97022764fdd3cb3c45702055437ae6f855f25a642"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_swap_t2.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_swap_t2.md",
+    "size": 4195,
+    "sha256": "d45d7184c8b7759b768f1505f900c4fc41f0141e2000971b1090fee007bb4b5c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_swap_t3.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_swap_t3.md",
+    "size": 5301,
+    "sha256": "2beb8547b5aaffb88b9b6f17bca50d393088f8d5f2965472d4357c2bb9a11dd1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_swap_t4.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_swap_t4.md",
+    "size": 6661,
+    "sha256": "d12e814c9051f9b197b9c508bd691ed6e11f147e853e92f84387bb20fa2fbbd9"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_swap_t5.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_swap_t5.md",
+    "size": 4813,
+    "sha256": "f7311ce03faeb31a365dd377b7d41859a22e389f1e05d9df7544fe2c93cc562f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_swap_t6.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_swap_t6.md",
+    "size": 4804,
+    "sha256": "eb2d5a1a10f6899934c792d922893ade375c8bc4c4b35f0cf013949ff3a4d8cf"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_swap_t7.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_swap_t7.md",
+    "size": 2597,
+    "sha256": "53bf9dea24aac54623978377d56fccc468c9a9f12cd1cafaf935fac6877ee805"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_swap_t8.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_swap_t8.md",
+    "size": 4196,
+    "sha256": "061319da4ec6eaf5c238471b1fab922fab5d367089510b02b4cf5e1dbe7753ec"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_swap_t9.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_swap_t9.md",
+    "size": 4358,
+    "sha256": "3f0c1a40fa15d0315297c2a9a9512d7eafaf9ce71bcfc2220b29d1aa15146b22"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t0.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t0.md",
+    "size": 4665,
+    "sha256": "124ab10c59f85c79177e4d0c5d3afafbdda8339486c52934bd2b636f80272edc"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t1.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t1.md",
+    "size": 3486,
+    "sha256": "34a83ba8de6036c76f3f0dd9bc4871859c0d883161689ca24c30c36a31ad9dae"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t2.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t2.md",
+    "size": 3045,
+    "sha256": "459581a2537524de8be2ef7296400f3825938cf0ebb323b8d9d262357aa45910"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t3.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t3.md",
+    "size": 3776,
+    "sha256": "3ac1906187a804457e537596d1a80dd4d97b8b1ae636258a472ed245081b56fc"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t4.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t4.md",
+    "size": 3590,
+    "sha256": "ec54b606e936a608bd9820c753b46b570dca285e59254c77894bad1fcde4d1c2"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t5.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t5.md",
+    "size": 4226,
+    "sha256": "db3fd7dde4c17e802674d2cb20e5ac4d14c4f2dbd238cf75c842fd1c429d4b7e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t6.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t6.md",
+    "size": 3816,
+    "sha256": "15c68fe6db61ac88a3d5eff1e6f491120c7c2ac0a14070f97fd7ffbd94ca204c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t7.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t7.md",
+    "size": 3441,
+    "sha256": "eee5944650b56780e0b6bbe3f0e05337a3b1d1bb30a1469b1cdaad179d9f3674"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t8.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t8.md",
+    "size": 3038,
+    "sha256": "2113bf69e24c52f18a05aea1b8220547ee4888aed3d98a734ad5ffe9ff32f488"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-family/task-family_spatial_task_t9.md",
+    "path": "data/memory/libero-reference-astra/task-family/task-family_spatial_task_t9.md",
+    "size": 3185,
+    "sha256": "ec9928beb65fb17ef1b351935236434e5fbd7be51427778abc2e918b909cb029"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t0_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t0_s0.json",
+    "size": 13632,
+    "sha256": "099e5b142f6c9896344454871bbc461fa8b322c140748c92ca954cbd45f2d296"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t0_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t0_s0_recipe.jsonl",
+    "size": 2108,
+    "sha256": "f9a7abacb95fc69dc553ca15a09c6dd37a8a045fda0c14b1887ed939ca89e2fb"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t1_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t1_s0.json",
+    "size": 14408,
+    "sha256": "e7ef65ac7d02028ea0bd7fa30e84d80103044c0baa0015fc7a4a495d50d34731"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t1_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t1_s0_recipe.jsonl",
+    "size": 1697,
+    "sha256": "0135847de16920d8fa4908309a09af67ae1b10c317efea0c62e63d101ca171b7"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t2_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t2_s0.json",
+    "size": 19801,
+    "sha256": "cdc17a7cf2303b6969b50f19ca66f6cdc6fea42f6cbfa37e307808f042a2dfc9"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t2_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t2_s0_recipe.jsonl",
+    "size": 1973,
+    "sha256": "9b708a3da938e32d6d96d647caafb52e4532aefe3eb23e700492c7c009bd87d3"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t3_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t3_s0.json",
+    "size": 12944,
+    "sha256": "5b2ccd0a3954d00532da9a5fdb3680caf432e062cbb3f79a5c6c316e281f7c8d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t3_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t3_s0_recipe.jsonl",
+    "size": 1934,
+    "sha256": "56102d1bb2551116f126a28f27d9cf555c81fa71065e7040ac45bf6a80e21ee1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t4_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t4_s0.json",
+    "size": 27298,
+    "sha256": "d75c37e8f95dde656cd1ca4c658b9278e325218d447d4cf4f37b09435cebbe0e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t4_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t4_s0_recipe.jsonl",
+    "size": 1629,
+    "sha256": "b94079a80496fa266cd939aa6630256dba76fc89166cab4df2a05b3565957881"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t5_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t5_s0.json",
+    "size": 16108,
+    "sha256": "acc38acdc98f92dbf22955f875524930bf3aa77c0f595293304d91fa50d0e879"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t5_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t5_s0_recipe.jsonl",
+    "size": 1158,
+    "sha256": "da9c09f7a5f4ec3ccd815faaf60236f243ce465a7ff1198f4400ac6588f2c554"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t7_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t7_s0.json",
+    "size": 14168,
+    "sha256": "c44c8f7bfc09de153b7f905638397900d31c00e728b45f161271bbc405005d0a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t7_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t7_s0_recipe.jsonl",
+    "size": 1628,
+    "sha256": "5190152d8eb858a0e1816845e290a2c6f8fbe0ed3eca7318df5b98732d2d952a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t8_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t8_s0.json",
+    "size": 56220,
+    "sha256": "2968e4244576ec8841df38b7237ab0bb99e8e11b9007920ac0354fbe4fac9eda"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t8_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t8_s0_recipe.jsonl",
+    "size": 6200,
+    "sha256": "c047983bb114f94fcc22096d2a965b6aaf9af5d9a99ec6e059a833241cf3038a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t9_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t9_s0.json",
+    "size": 26234,
+    "sha256": "988de3079f1232e261d1207ccd0c8de7d90b3271772de9f34d660057c0d833f5"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_swap_t9_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_swap_t9_s0_recipe.jsonl",
+    "size": 4403,
+    "sha256": "3ce5b24e6535f76425abcaba861f7dc84d3f351b234d9a3c40d60728e8af555f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t0_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t0_s0.json",
+    "size": 13844,
+    "sha256": "cb3d7525116a9dd88173c0676bc02cd6413d85356ce838be503cc6b1b3f429d8"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t0_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t0_s0_recipe.jsonl",
+    "size": 1552,
+    "sha256": "f15eaebf8040ef1ada192846147b6c778ad526be9eaf4808da26f718fdf0952e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t1_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t1_s0.json",
+    "size": 13785,
+    "sha256": "901602cbc19e494d34c76023c010f1b5adbc82d13b4be0060db9474df7c25a80"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t1_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t1_s0_recipe.jsonl",
+    "size": 1449,
+    "sha256": "219e0002e562c8607165e205a0b2049f38fdb1a524618876bb27ae74e89ae3cc"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t2_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t2_s0.json",
+    "size": 9819,
+    "sha256": "90c3b9ce1bb65f0d02f6cb9faa615cd4806df0007aa4004906febfdbbdebdab9"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t2_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t2_s0_recipe.jsonl",
+    "size": 990,
+    "sha256": "f8e7a03323fa126a750d66bf26a8baf38a91ae4be777619b59debcc52ac076fb"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t3_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t3_s0.json",
+    "size": 14602,
+    "sha256": "17251ee48fe8ce260912c429f2548059116556dd48fe829a92af3d3d17f9c29c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t3_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t3_s0_recipe.jsonl",
+    "size": 1805,
+    "sha256": "1879915c27a21f2d617a88948fb366b1d90ac5fe040b584ed04b8d57b919ae7a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t4_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t4_s0.json",
+    "size": 14920,
+    "sha256": "393a57ca88857fa1eec956e702dfc8d84483c85408f53ab6d20e610e9cddb4fe"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t4_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t4_s0_recipe.jsonl",
+    "size": 1905,
+    "sha256": "32b594a20cd7542fc6f16f1aa32683031e5249e8ff737718d097a36bab01c249"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t5_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t5_s0.json",
+    "size": 9259,
+    "sha256": "f2fa638677297379c7aeb2ce4a550f40fa36db0c80937a8c0a147224770d1a47"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t5_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t5_s0_recipe.jsonl",
+    "size": 946,
+    "sha256": "ddf4106de0d8e4281dd5a3eabc0093589338efbbf5a30a6605be02c7586d2fe1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t6_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t6_s0.json",
+    "size": 34062,
+    "sha256": "6e12a3888912e916521d88be9ea6faca8d5a0d85f0d97d332741368c3f41f234"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t6_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t6_s0_recipe.jsonl",
+    "size": 2369,
+    "sha256": "f7577b6b7efe81f4d4a7d7ce61450c9cd421bbd452f372f6a242090bb9921347"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t7_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t7_s0.json",
+    "size": 21401,
+    "sha256": "8ff3699acf34170581b2e8db885b81b5e28e887910f3cd0d211b5b18614054b9"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t7_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t7_s0_recipe.jsonl",
+    "size": 1531,
+    "sha256": "870f006d3a78b69f89868cd343d21456fc269dde0bcaa9404aa2a5da3c741154"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t8_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t8_s0.json",
+    "size": 14365,
+    "sha256": "329126097963b9d11321c022977c1fd79d9e0d21ab7051173c2e99bfd25ccc71"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t8_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t8_s0_recipe.jsonl",
+    "size": 1693,
+    "sha256": "2ca735b4fa6973696508da4b0a37d251f6f454ac4bd48a232f8c00789ecef78c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t9_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t9_s0.json",
+    "size": 23937,
+    "sha256": "9eb70f9ceb4f0b8392f5544e5107d7c4e1b61f005b5b73e3b59db3a5bbe0d546"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/10_task_t9_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/10_task_t9_s0_recipe.jsonl",
+    "size": 2763,
+    "sha256": "1a25450b032d0fae98f9ba43be72b75b528f1c29067af1c7c1ff4fa0e509a29c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t0_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t0_s0.json",
+    "size": 21281,
+    "sha256": "3de00fd2ea4e741c88e8c2568d1b5498b50cc54efed996914bddc4bbedad21da"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t0_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t0_s0_recipe.jsonl",
+    "size": 1954,
+    "sha256": "fe039b714f050c5da5f43d9805b1c3d2b3f0eac8a7d4f185b7af3c34454bc434"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t1_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t1_s0.json",
+    "size": 11575,
+    "sha256": "a3d47a01536f5c63b60a5683ca17c159c8d4b9935c76b0139da3845572b9b0a6"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t1_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t1_s0_recipe.jsonl",
+    "size": 1022,
+    "sha256": "1af299d99a5cfb016f3036fd7fb139a6ca53310c7b4fe78bc4299515ef7217fe"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t2_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t2_s0.json",
+    "size": 9452,
+    "sha256": "d83a279c6afe70d0c110352a224c8e53c3ecd91fac6e1d6c3c2736d3b20c65a2"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t2_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t2_s0_recipe.jsonl",
+    "size": 1130,
+    "sha256": "8fc71168fc09c7ed7742188174fb29b6c6ce21057093d29b95e9a4535dcd9c3b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t3_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t3_s0.json",
+    "size": 9315,
+    "sha256": "fefd81eb22feeeac780d85400187f10d637a7d8fd21be6eb611ab7f724d78cd0"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t3_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t3_s0_recipe.jsonl",
+    "size": 1168,
+    "sha256": "d73603ef97a00352e9a235ab60922c073cf407d77d7c0b05f5d496d44e7537d2"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t4_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t4_s0.json",
+    "size": 8264,
+    "sha256": "0343b004b4e558d40ae94637e6dc5d2337d020f635b0171616fd453fe818995c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t4_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t4_s0_recipe.jsonl",
+    "size": 935,
+    "sha256": "e581f448aea2a1cd51ea174434b4e634092839803e1ebebef084b36fa1c8ca08"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t5_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t5_s0.json",
+    "size": 34584,
+    "sha256": "9f22948734c6a31ed91210b72f8fed5331450ad43ac439d3448f0334771644c2"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t5_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t5_s0_recipe.jsonl",
+    "size": 3681,
+    "sha256": "71bb9225a80dc594ca0c12751bda90503a171d6da6f61e0b41ce0ca0203e85c3"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t6_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t6_s0.json",
+    "size": 6669,
+    "sha256": "4228ecb92e07571373fcf84765e6ebbba2e35a11f8fbd775a7296bf2cc9a4c76"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t6_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t6_s0_recipe.jsonl",
+    "size": 703,
+    "sha256": "c5a2bf1adec340e0a044967a0be6d1dbf43d66b04ce8250936538a8bf4435fd5"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t7_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t7_s0.json",
+    "size": 4031,
+    "sha256": "99f31c5fc370a2a02f20a1d1f4ddb65e23079c87825ac429228ef55580224a36"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t7_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t7_s0_recipe.jsonl",
+    "size": 75,
+    "sha256": "7512e95b38271ea419cb657d707354cc147a1dfd91d3a465e8cc4dfc9abc5469"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t8_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t8_s0.json",
+    "size": 5404,
+    "sha256": "0790616e8cfc1fd97cd11e56945583bd85ba067257afdf9c1b8f403fda80d050"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t8_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t8_s0_recipe.jsonl",
+    "size": 520,
+    "sha256": "a219b47e0caffd58c62a1d5790def4aaf8525a2d0c3ea4ec8a2f14090498edc3"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t9_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t9_s0.json",
+    "size": 11435,
+    "sha256": "89c518c31169bee556cb6644e5df1d38717bc337358ce445dc503e2e08680a05"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_swap_t9_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_swap_t9_s0_recipe.jsonl",
+    "size": 678,
+    "sha256": "a5471a4c4b6d2ddc2b583aa5fd219a904bd38c0caa2e0ded6d4adab470027655"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t0_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t0_s0.json",
+    "size": 6266,
+    "sha256": "fadf2c06301d06706cf532029147ae302a3baa8cdb87fd73b05011354e74a91d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t0_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t0_s0_recipe.jsonl",
+    "size": 599,
+    "sha256": "d3779a52862ee3c5a560d6e8797efc35eeb7f9e636d3abe45bb240d642582917"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t1_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t1_s0.json",
+    "size": 4024,
+    "sha256": "9b0ab19b45a0d3c1ad2b4a2874d091971c1aa67bdaa1af8641054b9c62dd49e5"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t1_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t1_s0_recipe.jsonl",
+    "size": 676,
+    "sha256": "1f4559f6899c48ee5199a190410ac469c109225a9428a36d40e877202208a743"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t2_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t2_s0.json",
+    "size": 7220,
+    "sha256": "a9b1e78e35e1f74bfb8e7bbb8bf5f47ce0c7cd96f0bde488f0d09a0c9a63dc3d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t2_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t2_s0_recipe.jsonl",
+    "size": 557,
+    "sha256": "bb402773bcffdc1c2b34b97c20ab1803439a86c9a5237fa084a8fb04fa89589f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t3_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t3_s0.json",
+    "size": 14996,
+    "sha256": "1698e5ddabdbd0de12d763e7cc46f398f883fc9cc26e8c7d5fa5fea5c576f902"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t3_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t3_s0_recipe.jsonl",
+    "size": 2078,
+    "sha256": "3b86eca978854487275d41cb5f1904e0c27d6c58cfcea50bc9be7c9c322f555c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t4_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t4_s0.json",
+    "size": 5556,
+    "sha256": "3f783d2b911e3f0235041602773b9f3762205dd156514c6e7ff03cb4a8397d61"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t4_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t4_s0_recipe.jsonl",
+    "size": 722,
+    "sha256": "d40f571c38e5abeb960e423e800e7032ceb51a0e1206e1bb42a6fd2e089b4117"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t5_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t5_s0.json",
+    "size": 6246,
+    "sha256": "d6be3db9cf7c45b0e90c487728decdbf3e4df0847277db05f7d2b911206a9915"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t5_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t5_s0_recipe.jsonl",
+    "size": 318,
+    "sha256": "61fd1085f00cf95f00f86a0d28ea4821203e5de16a56acdc9a33da074c46bcef"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t6_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t6_s0.json",
+    "size": 7983,
+    "sha256": "b132bb290bb6b884eaf67ef5652f6393968b2e541ff9569938f13720f53733da"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t6_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t6_s0_recipe.jsonl",
+    "size": 818,
+    "sha256": "6fe22319ceb93c2ac3a6fc86d3971f7b59512a27f9390e8cda4ad57ed424bac6"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t7_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t7_s0.json",
+    "size": 4726,
+    "sha256": "d920a70735ac90820e21aac8e05a0e684e2c258309bbb0634b4c8a10802a0ec1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t7_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t7_s0_recipe.jsonl",
+    "size": 180,
+    "sha256": "e2632cc5581ba95c113dff915addc58ad28002898794463ec06c573657ea0c63"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t8_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t8_s0.json",
+    "size": 5565,
+    "sha256": "d4d087fc6e46d11791a2ae64c0d7c635d21026ffcb87b11031f835ab4593abb1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t8_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t8_s0_recipe.jsonl",
+    "size": 663,
+    "sha256": "fa8a67c35c4338d391b6d32e55659446cca8dcde84f8002a61af795649a5bde5"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t9_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t9_s0.json",
+    "size": 8958,
+    "sha256": "0cdc25f976100b51cfd976904b4052af2ab35ced0e7e37788af33c30e1d55fba"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/goal_task_t9_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/goal_task_t9_s0_recipe.jsonl",
+    "size": 1040,
+    "sha256": "e6dd19402461392fdfff7ccf923b75b40ed0df4d0fd51c68def3fed3e8036c31"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t0_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t0_s0.json",
+    "size": 8641,
+    "sha256": "01be74ef3070ce11564b26bbae63e0815cba024b606b086c2f9a29ffe919064e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t0_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t0_s0_recipe.jsonl",
+    "size": 998,
+    "sha256": "e6baa5e26e28df99a19b78cdec1543c91de722b5b97c3cf8ad8a0ee53b77608b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t1_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t1_s0.json",
+    "size": 5583,
+    "sha256": "78be32aa0ceb4a5d935378f2eef4683d6352a292efa5bbaad031340ea3c19f33"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t1_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t1_s0_recipe.jsonl",
+    "size": 815,
+    "sha256": "c028f8a6950f01fe84047c1ecc5762d45bcc74e41df5f381b5f5071f2dd952db"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t2_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t2_s0.json",
+    "size": 4937,
+    "sha256": "08996daece92427c490c09946e5ea45ebf13e3efa563c1bced42018c45d4ae75"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t2_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t2_s0_recipe.jsonl",
+    "size": 679,
+    "sha256": "8d493a84119a4ac8fd1f71fe9bfc1d3b56350943a1f4f14fa20035eda086bf9f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t3_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t3_s0.json",
+    "size": 7647,
+    "sha256": "cf5992f69327aaee60f5c4e57b0540bfeb3ffe96f5920b9fa81a47e62d8eb26b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t3_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t3_s0_recipe.jsonl",
+    "size": 735,
+    "sha256": "75c851f656ee1894d3fc5d76d27910d9c837da2b4c7ea48c06e4313f99827073"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t4_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t4_s0.json",
+    "size": 7767,
+    "sha256": "4883a6749910e8b5fff579e4d3a0106579f98ce06333415ec6e03727f31c50e4"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t4_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t4_s0_recipe.jsonl",
+    "size": 769,
+    "sha256": "fc4de801566918ab298a84ab937e2b0063976cf64a0b17844048ffe078045e40"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t5_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t5_s0.json",
+    "size": 7611,
+    "sha256": "c03c40772e4f55291c1e6ba49818d2ac655d401ff14f08f4d8358e07d95e7e8a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t5_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t5_s0_recipe.jsonl",
+    "size": 787,
+    "sha256": "66029cfc6f00fa0ac2230458de9a81fed92667f444693693502869a5d3a7ae4f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t6_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t6_s0.json",
+    "size": 21572,
+    "sha256": "7bf6fd8c95947519af2af9389add115a7cb227310932ce73822a0b8d549b6b09"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t6_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t6_s0_recipe.jsonl",
+    "size": 985,
+    "sha256": "28a371a46acd20ec5311c3cd374c072d1788f2cf82ac641cc173c2e7b7ac46e8"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t7_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t7_s0.json",
+    "size": 7510,
+    "sha256": "daaa9b2ae338c37c80789d5c2e5f7c5454ed8dcb79997fe05cbca91f75fdf469"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t7_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t7_s0_recipe.jsonl",
+    "size": 840,
+    "sha256": "9a5e24427c06a3a9df889d25e2fbb31bf1108b7ebd0977e0997ee21319cd669a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t8_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t8_s0.json",
+    "size": 7061,
+    "sha256": "6077e6a26723d1b7da0f2d5db2a38a113afa884a300667979eb69f4670fe0d6a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t8_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t8_s0_recipe.jsonl",
+    "size": 867,
+    "sha256": "35d21e6321e400ad8c04bc3665b0de1301facef45db521f986ee2d5d03041303"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t9_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t9_s0.json",
+    "size": 5776,
+    "sha256": "0998ff8667808b924dd53ec2aeb32e5eb6d06683ccd669a3b1063708e046e17b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_swap_t9_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_swap_t9_s0_recipe.jsonl",
+    "size": 746,
+    "sha256": "e454a246e950b4d15a19380b6c25d9adad0848ebad24f6c8c9057d3c2552f893"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t0_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t0_s0.json",
+    "size": 5427,
+    "sha256": "926d5a714a891fdae819d48e976ad062316b1d63d44bb3bfb805f9af42cfb6b5"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t0_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t0_s0_recipe.jsonl",
+    "size": 566,
+    "sha256": "c76f62d20be1e6e270a4d1cf1cb13bc370975457473e20159bde6acf4299e4b2"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t1_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t1_s0.json",
+    "size": 7417,
+    "sha256": "2b13f0e3248fa9fd46db27ac8e9177ec67ff67bcb5513bcfcec00d2b3c89804c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t1_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t1_s0_recipe.jsonl",
+    "size": 789,
+    "sha256": "15d62c0a28a070c1943d389f36b48969671c2932a4fc52c81e161f74bdaca5fc"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t2_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t2_s0.json",
+    "size": 8287,
+    "sha256": "aad3c3e6982aaa695393055bfd4f74361b6db72672becf91764394644b781269"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t2_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t2_s0_recipe.jsonl",
+    "size": 853,
+    "sha256": "21c64209d2cce0e8ad18d1f20bb84cc91e464d940f94077e30c0b523afa06f69"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t3_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t3_s0.json",
+    "size": 6311,
+    "sha256": "50acb388c86b61a1392687c0b8066f06e7f0176d5cb2c8b9f7338a9c08d59571"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t3_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t3_s0_recipe.jsonl",
+    "size": 744,
+    "sha256": "43a5b245823e2623b2f60c8b288cc0c49e20059ba20d4b56cf586ff3a5bd72ad"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t4_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t4_s0.json",
+    "size": 7226,
+    "sha256": "8cfc4a49b328672885bf9283a8ea9ac48eb5bbe2c29307ba2fe88f1c8a5e65e8"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t4_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t4_s0_recipe.jsonl",
+    "size": 838,
+    "sha256": "f023d67a122b928edfa4f5783fdfb50d6482aafd2ded33f03973f5cc60a72b22"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t5_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t5_s0.json",
+    "size": 8472,
+    "sha256": "fec877c3954cc68c1e16549b94a1339082239b2bf20b40f65551a54eb3343806"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t5_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t5_s0_recipe.jsonl",
+    "size": 574,
+    "sha256": "72923fa4ee30b726a4e0f15ef2900ecb47555cc2f1658de523f63190fb7251dd"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t6_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t6_s0.json",
+    "size": 5626,
+    "sha256": "fe98617303a1a4298619a616caeecf5f48e900566d05f46cd78524771823448f"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t6_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t6_s0_recipe.jsonl",
+    "size": 735,
+    "sha256": "79d8ff64467b56f4082a0dc4e221674a8aa121dad6424efb85aac918db479440"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t7_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t7_s0.json",
+    "size": 5603,
+    "sha256": "24e6a80d85f9232440b1cf21ecddcc95b5c180ea21199aa08545372570454573"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t7_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t7_s0_recipe.jsonl",
+    "size": 770,
+    "sha256": "e150f1f04e82e7f6e494b43429064ce70e70b39363763e0523c31da0f0cc8921"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t8_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t8_s0.json",
+    "size": 8760,
+    "sha256": "197294efbed975acfc3b0d8a4fb2fb5a2002a3662ef1df67564748525c66b67a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t8_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t8_s0_recipe.jsonl",
+    "size": 944,
+    "sha256": "519fff452c7657f2e490f7cde29b46357abe09eeec25ab65bb6d2217edf9a51e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t9_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t9_s0.json",
+    "size": 6129,
+    "sha256": "003d328fac1e7a3cd46308c5e90a82b4705fcc426e71cdc62d26fcd1897734a8"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/object_task_t9_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/object_task_t9_s0_recipe.jsonl",
+    "size": 625,
+    "sha256": "b3138692b1a89499cb67d83059dece81898631bf7a47cf48d5e425dd70567847"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t0_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t0_s0.json",
+    "size": 8764,
+    "sha256": "fa4e09a47be31f93397a63b9e24b651f3bc0b2e2b38da8ae681a04f7e28730b4"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t0_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t0_s0_recipe.jsonl",
+    "size": 589,
+    "sha256": "ec73292f50b7b932143c2bfa2ac1d138c15c5a19047f95f2e798c63f8a70913b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t1_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t1_s0.json",
+    "size": 9136,
+    "sha256": "3c1e4959efa3b3c8b9e80986e1d12be33c3e37c5eec5223c3bda3ffae72419d9"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t1_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t1_s0_recipe.jsonl",
+    "size": 870,
+    "sha256": "ed596aefb4c267f394635b2f0ea84fad0373fd0774591ae85f4b55cc47c975fe"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t2_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t2_s0.json",
+    "size": 7218,
+    "sha256": "cd50cb3c275a9612553bf1e27be83acd4a0bb39f24bcf5b66708f927d6925e19"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t2_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t2_s0_recipe.jsonl",
+    "size": 498,
+    "sha256": "17883d21f2476b30c7139c8e16f1d48560da060cf43439fbc82447ccdba5cbb2"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t3_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t3_s0.json",
+    "size": 15809,
+    "sha256": "f98bbea7d723a1cbddcfe1a800007d7db5551aa6932db9b6607c77ad6eba3d1d"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t3_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t3_s0_recipe.jsonl",
+    "size": 2392,
+    "sha256": "b5991ec16c6438281584175f5b7579674f233009c262e1a7b09baf4cc781ccbb"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t4_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t4_s0.json",
+    "size": 11092,
+    "sha256": "a2cde41c6ae9f68b1d5fa09da1663313fc35102fee7291b8b9d493db31f4de97"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t4_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t4_s0_recipe.jsonl",
+    "size": 864,
+    "sha256": "fe8987c7da1a9f970414c071faced6b0603383ae22baa4b5eaef0cbd4127d4cf"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t5_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t5_s0.json",
+    "size": 7789,
+    "sha256": "e7cd60dbcfd8290993085cfbfddf6d6565915cbffa8bca4899019394bbd878e5"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t5_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t5_s0_recipe.jsonl",
+    "size": 849,
+    "sha256": "86f053ebba2562d5dc5b8ef1bddfbdb22842024db500b4521a4ab8fb6f3ae5d3"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t6_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t6_s0.json",
+    "size": 7633,
+    "sha256": "3b91fae183e80a0af6e35b921bb74f0eed44d5c6f053733e6555ba04d45a26c1"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t6_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t6_s0_recipe.jsonl",
+    "size": 895,
+    "sha256": "e4cca1b5309fca824147e11dd977554ef019bfc4332f9eab8a22550c1e74e996"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t7_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t7_s0.json",
+    "size": 6094,
+    "sha256": "efe4cd7245d247b10fbb0b070e940cf438a5ec13c27e28a46c378a9ce0130e14"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t7_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t7_s0_recipe.jsonl",
+    "size": 605,
+    "sha256": "c31f8b13759f456e8fd9f54f5fb295009b8fc8612f844a6645294e7e084d3d0e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t8_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t8_s0.json",
+    "size": 7896,
+    "sha256": "2a9b1ed3a8f64bbeeb2f1c0e04956bc6ab8952133b7544c5a8b58e9da1a5be76"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t8_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t8_s0_recipe.jsonl",
+    "size": 824,
+    "sha256": "6283cc3aeedfa13cf51fbad926ad5198a5559569005f3d297c6f4a650e3d8e53"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t9_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t9_s0.json",
+    "size": 7930,
+    "sha256": "64372d237e096407ea615131712f5a3168eba3762e355e5291baafce9a03927e"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_swap_t9_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_swap_t9_s0_recipe.jsonl",
+    "size": 901,
+    "sha256": "62f7e7da84d03e4ba0c19a83b11a231688454e5c51824554a3f19359c7e32d23"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t0_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t0_s0.json",
+    "size": 10403,
+    "sha256": "fe2ba375a9ec715f45089376bd4eca076fc4382a739623bcbd44bb68c71e8c7c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t0_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t0_s0_recipe.jsonl",
+    "size": 847,
+    "sha256": "16035ee989d568e4fc96880dc0d584cb9c69338959a6505868adacf5148a8082"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t1_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t1_s0.json",
+    "size": 6228,
+    "sha256": "990e96d645ab9ad9fbbdfa5a98627293308062ad4368295f5e785a8967b1a99c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t1_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t1_s0_recipe.jsonl",
+    "size": 595,
+    "sha256": "e49623bb370782be8d32b9d9f9f33e118513a18b9e98f99546ec77b6aa665a83"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t2_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t2_s0.json",
+    "size": 4881,
+    "sha256": "adc273233505cdd533fbc4095c02c175448cd19bbd513abfdf6682a4fb53b978"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t2_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t2_s0_recipe.jsonl",
+    "size": 465,
+    "sha256": "bf49bc9b1d80399e65f6b38841544032945684748986c4d895babf0203638f1c"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t3_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t3_s0.json",
+    "size": 12978,
+    "sha256": "2b46668453336fd1bbbe091c1d3320dbd4441d51ba31e3b86a2a7d7aa03348e9"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t3_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t3_s0_recipe.jsonl",
+    "size": 1151,
+    "sha256": "6d5d57277341c14fac58f72b47a450934510468670b303dccf92ae51ea2f0aa4"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t4_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t4_s0.json",
+    "size": 10059,
+    "sha256": "213aa852aad71de6625feab93ebca6c9acfc95eca42a41b9af4a1ad3bd3627ff"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t4_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t4_s0_recipe.jsonl",
+    "size": 1165,
+    "sha256": "2a2d105b0b463f714fe5b5360cf3206ebb82eeb5a0bc79fc45f893e123c9713a"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t5_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t5_s0.json",
+    "size": 6398,
+    "sha256": "915ccefac3965f4c4cacca5f5008faa449acefe56b8404d6fdf90c2fe143889b"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t5_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t5_s0_recipe.jsonl",
+    "size": 563,
+    "sha256": "8848f0873a1a8f23b9e1648648fcc91ed77af21011500111de58b72aedeb01b0"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t6_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t6_s0.json",
+    "size": 7999,
+    "sha256": "8bef090f52f7ea133484aa0aa84ebbaa003eb70252b7a39ea1d2160930c029cb"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t6_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t6_s0_recipe.jsonl",
+    "size": 618,
+    "sha256": "98df80b9fb4054b9177d6b97d244ec96c976c0266b7b98d9b7aca41184e01fc2"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t7_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t7_s0.json",
+    "size": 8184,
+    "sha256": "4c5ab9f7cdd422f27bec99ea4e3d076d99bbb427f47fc5d407cf197e35948fa8"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t7_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t7_s0_recipe.jsonl",
+    "size": 1211,
+    "sha256": "8c305b17dea88feef5a39517603dff341f0dd9adfbc15422fec3ce109afb08ba"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t8_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t8_s0.json",
+    "size": 8635,
+    "sha256": "65b15caeef1ef0a9cd6c319cd8a221bb3b75db411bf0997c9c106566fd462a68"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t8_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t8_s0_recipe.jsonl",
+    "size": 910,
+    "sha256": "a2bf118edea79999d5d3eb458c11d9d3d92e068a2116e130f6cc993d9ff0e615"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t9_s0.json",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t9_s0.json",
+    "size": 8596,
+    "sha256": "59d7961929e7e3dcc1afe34901ad312a2b1bdf78065dfcae201000a3bcd88a60"
+  },
+  {
+    "url": "https://hf-mirror.com/datasets/RLinf/RPent-memory/resolve/47f301ef33bf8d0e8c770342f16b3c39c6a0e8c1/libero/GPT_6_astra_low/task-specific/spatial_task_t9_s0_recipe.jsonl",
+    "path": "data/memory/libero-reference-astra/task-specific/spatial_task_t9_s0_recipe.jsonl",
+    "size": 1142,
+    "sha256": "c434864f40490d55f981c1616f6206b7b9d8a99459fa0662a4a88e5301f7ca87"
+  }
+]

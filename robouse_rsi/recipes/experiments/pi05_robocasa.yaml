@@ -1,0 +1,7 @@
+model: pi05
+benchmark: robocasa
+settings:
+  weights: data/checkpoints/pi05-robocasa
+  device: cuda
+host: 127.0.0.1
+port: 19000

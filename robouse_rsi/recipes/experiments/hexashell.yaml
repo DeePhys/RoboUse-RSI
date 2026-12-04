@@ -1,0 +1,2 @@
+# Use the built-in generic commands; configure source_root for an external task pack.
+source_root: null

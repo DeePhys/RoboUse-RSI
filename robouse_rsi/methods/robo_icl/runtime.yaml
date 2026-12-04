@@ -1,0 +1,3 @@
+# Runner backend settings. See settings.yaml for the workflow and components.yaml for component definitions.
+version: 1
+command: icl

@@ -1,0 +1,19 @@
+build_tower:
+  harness_overrides:
+    max_translation_m: 0.031
+classify_objects:
+  harness_overrides:
+    max_translation_m: 0.034
+deposit_coin:
+  harness_overrides:
+    max_rotation_rad: 0.21
+fasten_screws:
+  harness_overrides:
+    max_rotation_rad: 0.18
+insert_key:
+  harness_overrides:
+    max_rotation_rad: 0.16
+sweep_blocks:
+  reference_instruction_aliases:
+    random:
+      - Pick up the broom, hand it over to the right hand, then use the dustpan to sweep the objects.
