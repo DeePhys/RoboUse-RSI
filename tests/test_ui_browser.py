@@ -153,3 +153,34 @@ def test_viewer_scopes_deep_link_and_switches_episodes(browser):
             client.wait(
                 "location.search.includes('episode_000') && document.querySelectorAll('.ev-item').length >= 2"
             )
+
+
+def test_viewer_opens_at_first_camera_observation_and_preserves_manual_seek(browser):
+    import numpy as np
+
+    client, episode = browser
+    episode.event("runtime", "starting")
+    client.wait("document.querySelectorAll('.ev-item').length >= 2")
+
+    def observation(step):
+        return {"step": step, "images": {"front": np.full((8, 8, 3), step, dtype=np.uint8)}}
+
+    episode.event(
+        "benchmark",
+        "robot.transition",
+        data={"observation": observation(0), "next_observation": observation(1)},
+    )
+    first_frame = (
+        "Number(document.querySelector('#scrubber').value) > 0 && "
+        "document.querySelector('#stage-step-badge').textContent.startsWith('STEP 000') && "
+        "document.querySelector('#stage-main-img').naturalWidth === 8"
+    )
+    client.wait(first_frame)
+    client.evaluate("document.querySelector('.ev-item').click()")
+    previous_total = client.evaluate("document.querySelector('#pos-total').textContent")
+    episode.event("runtime", "updated")
+    client.wait(f"document.querySelector('#pos-total').textContent !== '{previous_total}'")
+    assert client.evaluate("document.querySelector('#scrubber').value") == "0"
+    assert not client.evaluate("document.querySelector('#stage-main-img').hasAttribute('src')")
+    client.evaluate("location.reload()")
+    client.wait(first_frame)

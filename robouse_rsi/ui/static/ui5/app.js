@@ -99,6 +99,7 @@
   // State
   let currentRun = null;
   let cursor = 0;
+  let showOpeningFrame = true;
   let playing = false;
   let playTimer = null;
   let outcomeFilter = "all";
@@ -166,6 +167,8 @@
   }
 
   function frameFor(run, sequence) {
+    // A control event may contain both the before and after camera observations.
+    if (showOpeningFrame && run.frames[0]?.sequence === sequence) return run.frames[0];
     return run.frames.findLast(f => f.sequence <= sequence);
   }
 
@@ -407,7 +410,7 @@
 
     // 2. Stage badges
     $("stage-env-badge").textContent = currentRun.benchmark;
-    $("stage-step-badge").textContent = `STEP ${pad3(ev.step)} / ${pad3(currentRun.maxStep)}`;
+    $("stage-step-badge").textContent = `STEP ${pad3(fr?.step ?? ev.step)} / ${pad3(currentRun.maxStep)}`;
     $("stage-phase-icon").innerHTML = ICONS[role] || "";
     $("stage-phase-text").textContent = roleLabel;
 
@@ -747,7 +750,10 @@
   /* ---------------- Select Run ---------------- */
   function selectRun(run, keepPosition = false) {
     const previous = keepPosition && currentRun?.id === run.id ? currentRun.events[cursor]?.id : null;
-    if (!previous) stopPlay();
+    if (!previous) {
+      stopPlay();
+      showOpeningFrame = true;
+    }
     selectedId = run.id;
     currentRun = run;
     const sessions = (run.sessions || []).filter(s => s.usage);
@@ -759,7 +765,11 @@
       line.textContent = `${s.session_id} · Input ${u.input_tokens ?? "—"} · Cached ${u.cached_input_tokens ?? "—"} · Output ${u.output_tokens ?? "—"}`;
       return line;
     }));
-    cursor = Math.max(0, run.events.findIndex(e => e.id === previous));
+    const firstFrame = run.frames[0];
+    const index = showOpeningFrame && firstFrame ?
+      run.events.findIndex(e => e.sequence === firstFrame.sequence) :
+      run.events.findIndex(e => e.id === previous);
+    cursor = Math.max(0, index);
 
     // Header breadcrumbs & viewer info
     $("crumb-env").textContent = run.benchmark;
@@ -816,11 +826,16 @@
     syncPlayButtons();
   }
 
+  function seek(index) {
+    showOpeningFrame = false;
+    cursor = index;
+    updateView();
+  }
+
   function stepNext() {
     if (!currentRun) return;
     if (cursor < currentRun.events.length - 1) {
-      cursor += 1;
-      updateView();
+      seek(cursor + 1);
     } else {
       stopPlay();
     }
@@ -838,8 +853,7 @@
         stopPlay();
         return;
       }
-      cursor += 1;
-      updateView();
+      seek(cursor + 1);
       scheduleNext();
     }, delay);
   }
@@ -850,9 +864,9 @@
       stopPlay();
     } else {
       if (cursor >= currentRun.events.length - 1) {
-        cursor = 0;
-        updateView();
+        seek(0);
       }
+      showOpeningFrame = false;
       playing = true;
       syncPlayButtons();
       scheduleNext();
@@ -1059,8 +1073,7 @@
     const firstIndex = currentRun.events.findIndex(event => event.role === role);
     const target = nextIndex !== -1 ? nextIndex : firstIndex;
     if (target !== -1) {
-      cursor = target;
-      updateView();
+      seek(target);
     }
   }
 
@@ -1081,8 +1094,7 @@
   $("btn-prev").addEventListener("click", () => {
     stopPlay();
     if (cursor > 0) {
-      cursor -= 1;
-      updateView();
+      seek(cursor - 1);
     }
   });
   $("btn-next").addEventListener("click", () => {
@@ -1092,8 +1104,7 @@
 
   $("scrubber").addEventListener("input", (e) => {
     stopPlay();
-    cursor = Number(e.target.value) || 0;
-    updateView();
+    seek(Number(e.target.value) || 0);
   });
 
   $("event-filters").addEventListener("click", (e) => {
@@ -1111,23 +1122,20 @@
     const li = e.target.closest("[data-ev-idx]");
     if (!li) return;
     stopPlay();
-    cursor = Number(li.dataset.evIdx);
-    updateView();
+    seek(Number(li.dataset.evIdx));
   });
 
   $("btn-open-detail").addEventListener("click", openDetail);
   $("detail-prev").addEventListener("click", () => {
     if (cursor > 0) {
       stopPlay();
-      cursor -= 1;
-      updateView();
+      seek(cursor - 1);
     }
   });
   $("detail-next").addEventListener("click", () => {
     if (currentRun && cursor < currentRun.events.length - 1) {
       stopPlay();
-      cursor += 1;
-      updateView();
+      seek(cursor + 1);
     }
   });
 
@@ -1139,7 +1147,7 @@
   }
 
   function expandHeadCamera() {
-    openImageModal($("stage-main-img").src, `${currentRun._shortName} · Head · Step ${pad3(currentRun.events[cursor].step)}`);
+    openImageModal($("stage-main-img").src, `${currentRun._shortName} · Head · Step ${pad3(frameFor(currentRun, currentRun.events[cursor].sequence)?.step ?? currentRun.events[cursor].step)}`);
   }
 
   $("stage-single").addEventListener("click", expandHeadCamera);
@@ -1150,7 +1158,7 @@
     if (!tile) return;
     const img = tile.querySelector("img");
     const cap = tile.querySelector("figcaption")?.textContent || "Camera";
-    openImageModal(img.src, `${currentRun._shortName} · ${cap} · Step ${pad3(currentRun.events[cursor].step)}`);
+    openImageModal(img.src, `${currentRun._shortName} · ${cap} · Step ${pad3(frameFor(currentRun, currentRun.events[cursor].sequence)?.step ?? currentRun.events[cursor].step)}`);
   });
 
   $("open-video-btn").addEventListener("click", () => {
@@ -1194,8 +1202,7 @@
       e.preventDefault();
       stopPlay();
       if (cursor > 0) {
-        cursor -= 1;
-        updateView();
+        seek(cursor - 1);
       }
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
