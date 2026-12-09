@@ -17,6 +17,7 @@ from robouse_rsi.ui.views.capabilities import capabilities
 from robouse_rsi.ui.views.conversations import conversations
 from robouse_rsi.ui.views.presentation import EventPresentation
 from robouse_rsi.ui.views.research import ResearchCampaigns
+from robouse_rsi.ui.views.thumbnails import episode_thumbnail
 
 STATIC = Path(__file__).with_name("static")
 VIEWER_FILES = {
@@ -53,6 +54,7 @@ class DashboardServer(ThreadingHTTPServer):
         self.experiments = LiveExperiments(root)
         self.launcher = launcher
         self.allow_editor_embedding = allow_editor_embedding
+        self._thumbnail_cache = {}
         super().__init__(("127.0.0.1", port), DashboardHandler)
 
     @property
@@ -180,6 +182,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.send_conversations(store, get)
         elif url.path == "/api/media":
             self.json_response({"files": store.media(get("run", "."))})
+        elif url.path == "/api/thumbnail":
+            self.send_thumbnail(store, get)
         elif url.path == "/api/robot-image":
             self.send_robot_image(store, get)
         elif url.path == "/api/image":
@@ -197,21 +201,67 @@ class DashboardHandler(BaseHTTPRequestHandler):
         limit = 600 if get("batch") == "history" else 150
         snapshot = store.snapshot(get("run", "."), get("episode"), get("cursor"), limit=limit)
         root, _ = store.run(get("run", "."))
+        event_sources = snapshot.pop("event_sources", {})
+        run_dir = snapshot.get("run_dir") or str(root)
         presenter = EventPresentation(root)
         views = {}
         for row in snapshot["events"]:
             try:
-                views[row["event_id"]] = presenter.describe(row)
+                view = presenter.describe(row)
             except (OSError, ValueError, TypeError, KeyError) as exc:
-                views[row["event_id"]] = {
+                view = {
                     "title": "Event preview unavailable",
                     "summary": str(exc),
                     "status": "Read error",
                     "images": [],
                 }
+            rel_path = event_sources.get(row["event_id"])
+            log_path = str((root / rel_path).resolve()) if rel_path else None
+            raw_evidence_dir = row.get("data", {}).get("evidence_dir")
+            view["source"] = {
+                "log_path": log_path,
+                "relative_path": rel_path,
+                "run_dir": run_dir,
+                "evidence_dir": raw_evidence_dir or run_dir,
+            }
+            views[row["event_id"]] = view
         snapshot["presentations"] = views
         snapshot["method_state"] = method_state(root, snapshot["manifest"], get("episode"))
         self.json_response(snapshot)
+
+    def send_thumbnail(self, store, get):
+        key = get("run", ".")
+        episode = get("episode")
+        root, manifest = store.run(key)
+        cache_key = (str(root), manifest["run_id"], episode or "")
+        cached = self.server._thumbnail_cache.get(cache_key)
+        if cached is not None:
+            raw, mime = cached
+            self.send_image(raw, mime)
+            return
+        raw, mime = episode_thumbnail(root, manifest, episode)
+        if len(raw) > 64 * 1024:
+            try:
+                from io import BytesIO
+
+                from PIL import Image
+
+                with Image.open(BytesIO(raw)) as image:
+                    if image.width * image.height > 16_000_000:
+                        raise ValueError("Thumbnail image too large")
+                    image.thumbnail((160, 120))
+                    buf = BytesIO()
+                    image.convert("RGB").save(buf, "JPEG", quality=75)
+                    raw, mime = buf.getvalue(), "image/jpeg"
+            except ImportError:
+                pass  # The minimal viewer can still serve the recorded raster.
+            except Image.DecompressionBombError as exc:
+                raise ValueError("Thumbnail image too large") from exc
+        if len(raw) <= 64 * 1024:
+            if len(self.server._thumbnail_cache) >= 256:
+                self.server._thumbnail_cache.clear()
+            self.server._thumbnail_cache[cache_key] = (raw, mime)
+        self.send_image(raw, mime)
 
     def send_conversations(self, store, get):
         snapshot = llm_window(store, get("run", "."), get("episode"), get("cursor"))

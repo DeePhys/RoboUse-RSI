@@ -4,6 +4,7 @@ import {
   methodLabel,
   taskTitle,
   fileURL,
+  thumbnailURL,
   imageURL,
   renderContent
 } from "./records.js";
@@ -52,6 +53,102 @@ function cameraFrame(observation, key, sequence) {
   };
 }
 
+function clipText(value, limit = 300) {
+  if (typeof value !== "string") return "";
+  const cleaned = value.trim().replace(/\n{3,}/g, "\n\n");
+  return cleaned.length <= limit ? cleaned : cleaned.slice(0, limit - 1).trimEnd() + "…";
+}
+
+function messageText(content) {
+  if (typeof content === "string") return content.trim();
+  if (Array.isArray(content)) {
+    const parts = [];
+    for (const item of content) {
+      if (typeof item === "string" && item.trim()) parts.push(item.trim());
+      else if (item && typeof item === "object" && ["text", "input_text", "output_text"].includes(item.type) && typeof item.text === "string" && item.text.trim()) {
+        parts.push(item.text.trim());
+      }
+    }
+    return parts.join("\n").trim();
+  }
+  if (content && typeof content === "object" && typeof content.text === "string") return content.text.trim();
+  return "";
+}
+
+function promptExcerpts(input) {
+  if (!input || typeof input !== "object") return [];
+  let systemText = "";
+  const userTexts = [];
+  if (Array.isArray(input.messages)) {
+    for (const msg of input.messages) {
+      if (!msg || typeof msg !== "object") continue;
+      const role = String(msg.role || "").toLowerCase();
+      const text = messageText(msg.content);
+      if (!text) continue;
+      if ((role === "system" || role === "developer") && !systemText) systemText = text;
+      else if (role === "user") userTexts.push(text);
+    }
+  }
+  if (!systemText) {
+    for (const key of ["system", "system_prompt", "instructions"]) {
+      const val = messageText(input[key]);
+      if (val) {
+        systemText = val;
+        break;
+      }
+    }
+  }
+  let userText = "";
+  if (userTexts.length) {
+    const latest = userTexts.at(-1);
+    const substantive = latest.split("\n").some(line => line.trim() && !/^\s*\[picture\b/i.test(line));
+    userText = substantive ? latest : userTexts[0];
+  } else {
+    for (const key of ["user_prompt", "prompt", "instruction", "text_prompt"]) {
+      const val = messageText(input[key]);
+      if (val) {
+        userText = val;
+        break;
+      }
+    }
+  }
+  const prompts = [];
+  if (systemText) prompts.push({
+    label: "System Prompt",
+    text: clipText(systemText, 300)
+  });
+  if (userText) prompts.push({
+    label: "User Prompt",
+    text: clipText(userText, 320)
+  });
+  return prompts;
+}
+
+function outputPreview(output) {
+  if (typeof output === "string") return clipText(output, 220);
+  if (!output || typeof output !== "object") return "";
+  const message = output.choices?.[0]?.message;
+  if (message && typeof message === "object") {
+    const parts = [];
+    const text = messageText(message.content);
+    if (text) parts.push(clipText(text, 180));
+    if (Array.isArray(message.tool_calls) && message.tool_calls.length) {
+      const calls = message.tool_calls.slice(0, 3).map(tc => {
+        const fn = tc?.function;
+        if (!fn?.name) return "";
+        const args = typeof fn.arguments === "string" ? fn.arguments.trim() : "";
+        return args ? `${fn.name}(${clipText(args, 100)})` : fn.name;
+      }).filter(Boolean);
+      if (calls.length) parts.push("Tool call: " + calls.join("; "));
+    }
+    if (parts.length) return clipText(parts.join(" · "), 260);
+  }
+  for (const key of ["answer", "text", "output_text", "message", "summary"]) {
+    if (typeof output[key] === "string" && output[key].trim()) return clipText(output[key], 220);
+  }
+  return "";
+}
+
 function recordedEvents(store) {
   const calls = new Map(store.dialogues.filter(row => row.operation_id).map(row => [row.operation_id, row.interaction]));
   const events = [],
@@ -74,6 +171,10 @@ function recordedEvents(store) {
     const input = call?.input ?? data.input_ref ?? data.action;
     const output = call?.output ?? data.output_ref ?? data.next_observation ?? view.content;
     const usage = call?.native || op === "next" ? null : call?.usage ?? (done && raw.category === "llm" ? data.usage : null);
+    const prompts = view.prompts?.length ? view.prompts : promptExcerpts(input);
+    const inputSummary = view.input_summary || (prompts.length ? "" : (view.summary || op));
+    const outSummary = view.output_summary || outputPreview(output) || (output != null || (!prompts.length && input == null) ? (view.summary || view.status) : "");
+    const hasOutput = output != null || Boolean(view.output_summary) || (Boolean(view.summary) && !prompts.length && input == null);
     events.push({
       id: raw.event_id,
       index: events.length,
@@ -96,13 +197,17 @@ function recordedEvents(store) {
         output: usage.output_tokens,
         reasoning: usage.reasoning_tokens
       } : null,
-      input: input == null ? null : {
+      source: view.source || null,
+      input: input == null && !prompts.length ? null : {
         to: raw.role,
-        summary: view.summary || op
+        summary: inputSummary,
+        ...(prompts.length ? {
+          prompts
+        } : {})
       },
-      output: output == null && !view.summary ? null : {
+      output: !hasOutput ? null : {
         from: raw.role,
-        summary: view.summary || view.status
+        summary: outSummary || view.status
       },
       details: {
         record: raw.data,
@@ -121,26 +226,32 @@ function recordedEvents(store) {
 function episodeChoices({
   key,
   manifest,
-  result
+  result,
+  episodes
 }) {
   const ids = manifest.episodes?.length ? manifest.episodes : [""];
   const shortName = taskTitle(manifest);
-  return ids.map(episode => ({
-    id: JSON.stringify([key, episode]),
-    key,
-    episode,
-    title: manifest.name,
-    shortName,
-    benchmark: benchmarkName(manifest) || "—",
-    method: methodLabel(manifest),
-    _shortName: shortName,
-    _taskName: shortName,
-    _zhTask: manifest.name,
-    task: manifest.name,
-    outcome: ids.length === 1 ? verdict(result) : verdict(null),
-    _displaySteps: "—",
-    subtitle: [manifest.run_label, episode].filter(Boolean).join(" · ")
-  }));
+  return ids.map(episode => {
+    const epResult = (episodes && episode && episodes[episode]) || (ids.length === 1 ? result : null);
+    const steps = epResult?.task?.details?.steps;
+    return {
+      id: JSON.stringify([key, episode]),
+      key,
+      episode,
+      title: manifest.name,
+      shortName,
+      benchmark: benchmarkName(manifest) || "—",
+      method: methodLabel(manifest),
+      _shortName: shortName,
+      _taskName: shortName,
+      _zhTask: manifest.name,
+      task: manifest.name,
+      outcome: verdict(epResult),
+      _displaySteps: Number.isInteger(steps) ? steps : "—",
+      _thumb: thumbnailURL(key, episode),
+      subtitle: [manifest.run_label, episode].filter(Boolean).join(" · ")
+    };
+  });
 }
 
 export function connectViewer(ui) {
@@ -201,7 +312,8 @@ export function connectViewer(ui) {
     selected._displaySteps = report.task?.details?.steps ?? maxStep;
     selected.outcome = outcome;
     const cameras = frames[0]?.cameras || [];
-    selected._thumb = (cameras.find(c => /head|front|overview/i.test(c.label)) || cameras[0])?.src;
+    const frameThumb = (cameras.find(c => /head|front|overview/i.test(c.label)) || cameras[0])?.src;
+    if (frameThumb) selected._thumb = frameThumb;
     Object.assign(choices.find(r => r.id === selected.id) || {}, selected);
     if (events.length) {
       const videos = store.media.filter(m => m.episode === selected.episode || (!m.episode && store.manifest.episodes?.length === 1));

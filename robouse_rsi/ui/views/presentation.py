@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -108,6 +109,145 @@ ROLES = {
     "supervisor": "Supervisor",
     "repair": "Intervention",
 }
+
+
+def _clip_preview(text, limit=280):
+    if not isinstance(text, str):
+        return ""
+    cleaned = re.sub(r"\n{3,}", "\n\n", text.strip())
+    if len(cleaned) <= limit:
+        return cleaned
+    return cleaned[: limit - 1].rstrip() + "…"
+
+
+def _extract_message_text(content):
+    if isinstance(content, str):
+        return content.strip()
+    if isinstance(content, list):
+        parts = []
+        image_count = 0
+        for item in content:
+            if isinstance(item, str):
+                if item.strip():
+                    parts.append(item.strip())
+            elif isinstance(item, dict):
+                kind = item.get("type")
+                if kind in {"text", "input_text", "output_text"} and isinstance(
+                    item.get("text"), str
+                ):
+                    text = item["text"].strip()
+                    if text:
+                        parts.append(text)
+                elif kind in {"image", "image_url", "input_image"}:
+                    image_count += 1
+        joined = "\n".join(parts).strip()
+        if not joined and image_count:
+            return f"[{image_count} image{'s' if image_count != 1 else ''}]"
+        return joined
+    if isinstance(content, dict) and isinstance(content.get("text"), str):
+        return content["text"].strip()
+    return ""
+
+
+def _extract_prompt_preview(incoming):
+    if not isinstance(incoming, dict):
+        return [], ""
+    system_text = ""
+    user_texts = []
+    messages = incoming.get("messages", incoming.get("input"))
+    if isinstance(messages, list):
+        for msg in messages:
+            if not isinstance(msg, dict):
+                continue
+            role = str(msg.get("role", "")).lower()
+            text = _extract_message_text(msg.get("content"))
+            if not text:
+                continue
+            if role in {"system", "developer"} and not system_text:
+                system_text = text
+            elif role == "user":
+                user_texts.append(text)
+    if not system_text:
+        for key in ("system", "system_prompt", "instructions"):
+            val = _extract_message_text(incoming.get(key))
+            if val:
+                system_text = val
+                break
+    if isinstance(messages, str) and messages.strip():
+        user_texts.append(messages.strip())
+    user_text = ""
+    if user_texts:
+        # Prefer the latest user turn when multi-turn, falling back to the initial task prompt
+        # if the latest user turn is only picture captions.
+        latest = user_texts[-1]
+        non_caption_lines = [
+            line for line in latest.splitlines() if not re.match(r"^\s*\[picture\b", line, re.I)
+        ]
+        user_text = latest if any(line.strip() for line in non_caption_lines) else user_texts[0]
+    else:
+        for key in ("user_prompt", "prompt", "instruction", "text_prompt"):
+            val = _extract_message_text(incoming.get(key))
+            if val:
+                user_text = val
+                break
+    prompts = []
+    if system_text:
+        prompts.append({"label": "System Prompt", "text": _clip_preview(system_text, 300)})
+    if user_text:
+        prompts.append({"label": "User Prompt", "text": _clip_preview(user_text, 320)})
+    first_line = ""
+    if user_text:
+        first_line = next((line.strip() for line in user_text.splitlines() if line.strip()), "")
+    elif system_text:
+        first_line = next((line.strip() for line in system_text.splitlines() if line.strip()), "")
+    return prompts, _clip_preview(first_line, 220)
+
+
+def _extract_output_preview(output):
+    if isinstance(output, str):
+        return _clip_preview(output, 220)
+    if not isinstance(output, dict):
+        return ""
+    choices = output.get("choices")
+    if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+        message = choices[0].get("message")
+        if isinstance(message, dict):
+            text = _extract_message_text(message.get("content"))
+            tool_calls = message.get("tool_calls")
+            parts = []
+            if text:
+                parts.append(_clip_preview(text, 180))
+            if isinstance(tool_calls, list) and tool_calls:
+                calls = []
+                for tc in tool_calls[:3]:
+                    fn = tc.get("function") if isinstance(tc, dict) else None
+                    if isinstance(fn, dict) and fn.get("name"):
+                        args = str(fn.get("arguments", "")).strip()
+                        calls.append(
+                            f"{fn['name']}({_clip_preview(args, 100)})" if args else fn["name"]
+                        )
+                if calls:
+                    parts.append("Tool call: " + "; ".join(calls))
+            if parts:
+                return _clip_preview(" · ".join(parts), 260)
+    items = output.get("output")
+    if isinstance(items, list):
+        parts = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            if item.get("type") == "message":
+                parts.append(_extract_message_text(item.get("content")))
+            elif item.get("type") == "function_call" and isinstance(item.get("name"), str):
+                args = _clip_preview(item.get("arguments"), 100)
+                parts.append(f"Tool call: {item['name']}({args})")
+        if any(parts):
+            return _clip_preview(" · ".join(filter(None, parts)), 260)
+    for key in ("answer", "text", "output_text", "message", "summary"):
+        val = output.get(key)
+        if isinstance(val, str) and val.strip():
+            return _clip_preview(val, 220)
+    return ""
 
 
 class EventPresentation:
@@ -287,6 +427,14 @@ class EventPresentation:
                 )
         if op in {"predict_actions", "predict_action", "get_action"} and isinstance(output, list):
             summary = f"{len(output)} predicted actions. Executed steps are determined by environment receipts."
+        preview_input = (
+            self.value(d.get("body")) if event == "request.submitted" and "body" in d else incoming
+        )
+        preview_output = (
+            self.value(d.get("body")) if event == "response.received" and "body" in d else output
+        )
+        prompts, input_summary = _extract_prompt_preview(preview_input)
+        output_summary = _extract_output_preview(preview_output)
         if isinstance(incoming, dict) and not summary:
             summary = str(
                 incoming.get("instruction")
@@ -294,6 +442,8 @@ class EventPresentation:
                 or incoming.get("text_prompt")
                 or ""
             )[:220]
+        if not summary:
+            summary = output_summary or input_summary
         step = None
         if isinstance(output, dict):
             step = output.get("step", output.get("final_step"))
@@ -401,6 +551,12 @@ class EventPresentation:
                         "images_known": "returned_images" in receipt,
                         "image_kind": "returned",
                     }
+        if prompts:
+            extra["prompts"] = prompts
+        if input_summary:
+            extra["input_summary"] = input_summary
+        if output_summary:
+            extra["output_summary"] = output_summary
         return {
             **extra,
             "title": title,

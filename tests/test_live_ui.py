@@ -560,3 +560,168 @@ def test_shell_progress_reaches_http_before_session_finishes(server, recording, 
     assert dialogue(events(recording.root, category="llm"), {}) is None
     episode.finish("completed")
     recording.finish("completed")
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_event_presentations_include_unified_source_log_and_prompt_previews(
+    server, recording, legacy
+):
+    if legacy:
+        make_legacy(recording)
+    episode = recording.episode()
+    episode.call(
+        "llm",
+        "generate",
+        lambda: {
+            "choices": [
+                {
+                    "message": {
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [
+                            {
+                                "type": "function",
+                                "function": {
+                                    "name": "measure",
+                                    "arguments": '{"target":"red mug"}',
+                                },
+                            }
+                        ],
+                    }
+                }
+            ]
+        },
+        {
+            "model": "gpt-6-astra",
+            "messages": [
+                {"role": "system", "content": "You control two ARX X5 arms."},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "Task: Hang all the mugs on the mug rack."},
+                        {"type": "text", "text": "[picture 1: head at start]"},
+                    ],
+                },
+            ],
+        },
+        role="planner",
+    )
+    status, _, body = request(server, "/api/events?run=run")
+    assert status == 200
+    payload = json.loads(body)
+    assert payload["events"]
+    for ev in payload["events"]:
+        view = payload["presentations"][ev["event_id"]]
+        src = view["source"]
+        assert src["run_dir"] == str(recording.root.resolve())
+        assert src["evidence_dir"] == str(recording.root.resolve())
+        assert src["log_path"] and src["log_path"].startswith(str(recording.root.resolve()))
+        assert src["relative_path"].startswith("episodes/episode_000/")
+    started = next(e for e in payload["events"] if e["event"] == "call.started")
+    started_view = payload["presentations"][started["event_id"]]
+    labels = {p["label"]: p["text"] for p in started_view["prompts"]}
+    assert "You control two ARX X5 arms." in labels["System Prompt"]
+    assert "Hang all the mugs" in labels["User Prompt"]
+    completed = next(e for e in payload["events"] if e["event"] == "call.completed")
+    completed_view = payload["presentations"][completed["event_id"]]
+    assert "Tool call: measure" in completed_view["output_summary"]
+
+
+def test_discover_episode_steps_and_thumbnail_endpoint(server, recording):
+    png = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0"
+        b"\x00\x00\x03\x01\x01\x00\x18\xdd\x8d\xb0\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    episode = recording.episode()
+    # Before any image exists, thumbnail returns 404 cleanly.
+    assert request(server, "/api/thumbnail?run=run&episode=episode_000")[0] == 404
+    ref = recording.bytes(png, ".png")
+    episode.event(
+        "benchmark",
+        "observation.received",
+        data={"record": {"step": 0, "images": {"overview": ref}}},
+    )
+    episode.finish("completed", verdict={"success": False, "steps": 121})
+    recording.finish("completed")
+    status, headers, body = request(server, "/api/thumbnail?run=run&episode=episode_000")
+    assert status == 200
+    assert headers["Content-Type"] == "image/png"
+    assert body == png
+    assert request(server, "/api/thumbnail?run=run&episode=../secret")[0] == 400
+    runs_resp = json.loads(request(server, "/api/runs")[2])
+    assert runs_resp["runs"][0]["episodes"]["episode_000"]["task"]["details"]["steps"] == 121
+
+
+def test_unreadable_episode_result_keeps_other_episodes_in_sidebar(server, recording):
+    for name in ("bad", "good"):
+        episode = recording.episode(name)
+        episode.finish("completed", verdict={"success": True, "steps": 9})
+    (recording.root / "episodes/bad/result.json").write_text("{")
+    listing = json.loads(request(server, "/api/runs")[2])
+    assert listing["runs"][0]["episodes"]["good"]["task"]["details"]["steps"] == 9
+    assert "bad" not in listing["runs"][0]["episodes"]
+    assert listing["errors"][0]["episode"] == "bad"
+
+
+def test_thumbnail_uses_the_same_interaction_read_limit_as_the_timeline(recording, monkeypatch):
+    from robouse_rsi.evaluation.records import live
+    from robouse_rsi.ui.views.thumbnails import episode_thumbnail
+
+    episode = recording.episode()
+    episode.event("benchmark", "observation.received", data={"record": {"step": 0}})
+    directory = recording.root / "episodes/episode_000/benchmark"
+    interaction = next(directory.glob("*.json"))
+    # Lower the display budget so an ordinary interaction exceeds it.
+    monkeypatch.setattr(live, "MAX_BATCH_BYTES", 32)
+    read_text = type(interaction).read_text
+
+    def checked_read(path, *args, **kwargs):
+        assert path != interaction, "thumbnail parsed an over-budget interaction"
+        return read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(type(interaction), "read_text", checked_read)
+    with pytest.raises(FileNotFoundError):
+        episode_thumbnail(*LiveExperiments(recording.root.parent).run("run"), "episode_000")
+
+
+def test_provider_events_preview_responses_input_and_public_tool_output(server, recording):
+    ep = recording.episode()
+    ep.event(
+        "llm",
+        "request.submitted",
+        data={
+            "body": {
+                "instructions": "Sort the objects.",
+                "input": [
+                    {"role": "user", "content": [{"type": "input_text", "text": "Place the mug."}]}
+                ],
+            }
+        },
+    )
+    ep.event(
+        "llm",
+        "response.received",
+        data={"body": {"output": [{"type": "function_call", "name": "place", "arguments": "{}"}]}},
+    )
+    payload = json.loads(request(server, "/api/events?run=run")[2])
+    views = {row["event"]: payload["presentations"][row["event_id"]] for row in payload["events"]}
+    assert [p["text"] for p in views["request.submitted"]["prompts"]] == [
+        "Sort the objects.",
+        "Place the mug.",
+    ]
+    assert "place({})" in views["response.received"]["output_summary"]
+
+
+def test_sidebar_downsizes_large_camera_frames_and_bounds_cache_entries(server, recording):
+    image = pytest.importorskip("PIL.Image")
+    episode = recording.episode()
+    buf = io.BytesIO()
+    image.new("RGB", (640, 480)).save(buf, "PNG", compress_level=0)
+    recording.bytes(buf.getvalue(), ".png")
+    status, headers, body = request(server, "/api/thumbnail?run=run&episode=" + episode.episode_id)
+    assert status == 200
+    assert headers["Content-Type"] == "image/jpeg"
+    assert len(body) < 64 * 1024
+    with image.open(io.BytesIO(body)) as preview:
+        assert preview.size == (160, 120)

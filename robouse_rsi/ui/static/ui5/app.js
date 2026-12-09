@@ -352,15 +352,21 @@
     });
 
     $("event-timeline").innerHTML = items
-      .map(
-        (ev) => `
-          <li class="ev-item" data-ev-idx="${ev.index}" title="${esc(ev.title)}">
+      .map((ev) => {
+        const timeTag = Number.isFinite(ev.timestamp) ? ev._relLabel : (ev.time && ev.time !== "—" ? ev.time : `S${pad3(ev.step)}`);
+        const tip = [
+          ev.title,
+          Number.isFinite(ev.timestamp) ? `${ev._relLabel} (${ev.time})` : ev.time,
+          ev.step != null ? `Step ${pad3(ev.step)}` : null,
+        ].filter(Boolean).join(" · ");
+        return `
+          <li class="ev-item" data-ev-idx="${ev.index}" title="${esc(tip)}">
             <span class="ev-dot" aria-hidden="true"></span>
-            <span class="ev-time">S${pad3(ev.step)}</span>
+            <span class="ev-time">${esc(timeTag)}</span>
             <span class="ev-name">${esc(ev.title)}</span>
           </li>
-        `
-      )
+        `;
+      })
       .join("");
   }
 
@@ -489,6 +495,20 @@
       .join("")}</div>`;
   }
 
+  function renderPromptExcerptsHtml(prompts) {
+    if (!Array.isArray(prompts) || !prompts.length) return "";
+    return `<div class="prompt-excerpts">${prompts
+      .map(
+        (p) => `
+          <div class="prompt-excerpt">
+            <div class="prompt-excerpt-label">${esc(p.label)}</div>
+            <pre class="prompt-excerpt-body">${esc(p.text)}</pre>
+          </div>
+        `
+      )
+      .join("")}</div>`;
+  }
+
   function renderInlinePayload(ev, roleLabel) {
     const laneLabel = ev.lane === "llm" ? "LLM" : ev.lane === "policy" ? "POLICY" : roleLabel.toUpperCase();
     $("ce-lane-badge").textContent = laneLabel;
@@ -593,13 +613,16 @@
     }
 
     if (ev.input) {
+      const promptHtml = renderPromptExcerptsHtml(ev.input.prompts);
+      const summaryHtml = !promptHtml && ev.input.summary ? `<p class="p-summary">${esc(ev.input.summary)}</p>` : "";
       blocks.push(`
         <div class="p-block">
           <div class="p-block-head">
             <span>Input</span>
             ${ev.input.to ? `<span class="p-block-target">→ ${esc(ev.input.to)}</span>` : ""}
           </div>
-          <p class="p-summary">${esc(ev.input.summary)}</p>
+          ${summaryHtml}
+          ${promptHtml}
           ${renderKvHtml(ev.input.fields)}
         </div>
       `);
@@ -858,6 +881,8 @@
     const blocks = [];
 
     if (ev.input) {
+      const promptHtml = renderPromptExcerptsHtml(ev.input.prompts);
+      const summaryHtml = !promptHtml && ev.input.summary ? `<p style="margin:0 0 8px;">${esc(ev.input.summary)}</p>` : "";
       const fieldsHtml = ev.input.fields ?
         `<dl class="detail-kv">${Object.entries(ev.input.fields)
             .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(JSON.stringify(v))}</dd>`)
@@ -866,7 +891,8 @@
       blocks.push(`
         <div class="detail-block">
           <h3>Input ${ev.input.to ? `→ ${esc(ev.input.to)}` : ""}</h3>
-          <p style="margin:0 0 8px;">${esc(ev.input.summary)}</p>
+          ${summaryHtml}
+          ${promptHtml}
           ${fieldsHtml}
         </div>
       `);
@@ -918,6 +944,24 @@
           <div class="detail-block">
             <h3>Action Matrix (${ev.output.rows.length} × ${ev.output.rows[0]?.length || 0})</h3>
             <pre class="code-block">${esc(preview)}</pre>
+          </div>
+        `);
+      }
+    }
+
+    if (ev.source) {
+      const sourceRows = [
+        ev.source.log_path ? ["Log Path", ev.source.log_path] : null,
+        ev.source.evidence_dir ? ["Evidence Dir", ev.source.evidence_dir] : null,
+        ev.source.run_dir && ev.source.run_dir !== ev.source.evidence_dir ? ["Run Dir", ev.source.run_dir] : null,
+      ].filter(Boolean);
+      if (sourceRows.length) {
+        blocks.push(`
+          <div class="detail-block">
+            <h3>Source Log</h3>
+            <dl class="detail-kv">
+              ${sourceRows.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="detail-path">${esc(v)}</dd>`).join("")}
+            </dl>
           </div>
         `);
       }
@@ -989,6 +1033,10 @@
     });
     renderTrajList();
   });
+
+  $("traj-list").addEventListener("error", (e) => {
+    if (e.target?.tagName === "IMG") e.target.hidden = true;
+  }, true);
 
   $("traj-list").addEventListener("click", (e) => {
     const card = e.target.closest("[data-run-id]");

@@ -86,11 +86,26 @@ class LiveExperiments:
                 ):
                     continue  # Other tools also use manifest.json for non-experiment files.
                 run, manifest = self.run(key)
+                episode_results = {}
+                for ep_id in manifest.get("episodes", []):
+                    if (
+                        isinstance(ep_id, str)
+                        and re.fullmatch(r"[A-Za-z0-9_.-]+", ep_id)
+                        and ep_id not in {".", ".."}
+                    ):
+                        try:
+                            ep_result = read_json(contained(run, f"episodes/{ep_id}/result.json"))
+                        except (OSError, ValueError) as exc:
+                            errors.append({"run": key, "episode": ep_id, "error": str(exc)})
+                            continue
+                        if isinstance(ep_result, dict):
+                            episode_results[ep_id] = ep_result
                 runs.append(
                     {
                         "key": key,
                         "manifest": manifest,
                         "result": read_json(contained(run, "result.json"), {}),
+                        "episodes": episode_results,
                     }
                 )
             except (OSError, ValueError) as exc:
@@ -120,6 +135,7 @@ class LiveExperiments:
             except (ValueError, TypeError) as exc:
                 raise ValueError("Invalid stream cursor") from exc
         rows = []
+        source_by_id = {}
         offsets = {}
         counts = dict.fromkeys(sorted(CATEGORIES), 0)
         errors = []
@@ -196,6 +212,7 @@ class LiveExperiments:
                                 ):
                                     raise ValueError("Unsupported event record")
                                 rows.append(row)
+                                source_by_id[row["event_id"]] = name
                                 count += 1
                             except (ValueError, UnicodeError) as exc:
                                 errors.append({"stream": name, "offset": start, "error": str(exc)})
@@ -219,6 +236,12 @@ class LiveExperiments:
             "result": read_json(contained(root, "result.json"), {}),
             "episodes": episodes,
             "events": rows,
+            "event_sources": {
+                row["event_id"]: source_by_id[row["event_id"]]
+                for row in rows
+                if row["event_id"] in source_by_id
+            },
+            "run_dir": str(root),
             "counts": counts,
             "more": more,
             "errors": errors,

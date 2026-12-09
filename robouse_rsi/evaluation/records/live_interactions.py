@@ -26,7 +26,7 @@ def _read(path, inode, size, modified):
     return read_interaction(path)
 
 
-def _files(root, identifiers, categories=None):
+def display_files(root, identifiers, categories=None):
     from robouse_rsi.evaluation.records.live import contained
 
     for identifier in identifiers:
@@ -48,7 +48,7 @@ def _files(root, identifiers, categories=None):
                 yield identifier, category, path
 
 
-def _rows(path, identifier, category):
+def read_display_rows(path, identifier, category):
     from robouse_rsi.evaluation.records.live import MAX_BATCH_BYTES
 
     stat = path.stat()
@@ -97,12 +97,17 @@ def snapshot(root, manifest, identifiers, cursor, limit):
     after = state.get("sequence", 0) if state.get("scope") == scope and not changed else 0
     counts = dict.fromkeys(sorted(CATEGORIES), 0)
     candidates, errors = [], []
+    source_by_id = {}
     with consistent_read(root):
-        for identifier, category, path in _files(root, identifiers):
+        for identifier, category, path in display_files(root, identifiers):
             try:
-                rows = _rows(path, identifier, category)
+                rows = read_display_rows(path, identifier, category)
                 counts[category] += len(rows)
-                candidates.extend(row for row in rows if row["sequence"] > after)
+                rel_path = path.relative_to(root).as_posix()
+                for row in rows:
+                    if row["sequence"] > after:
+                        candidates.append(row)
+                        source_by_id[row["event_id"]] = rel_path
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 errors.append({"stream": path.relative_to(root).as_posix(), "error": str(exc)})
     candidates.sort(key=lambda row: row["sequence"])
@@ -129,6 +134,12 @@ def snapshot(root, manifest, identifiers, cursor, limit):
             for i in manifest["episodes"]
         ],
         "events": selected,
+        "event_sources": {
+            row["event_id"]: source_by_id[row["event_id"]]
+            for row in selected
+            if row["event_id"] in source_by_id
+        },
+        "run_dir": str(root),
         "counts": counts,
         "errors": errors,
         "more": len(candidates) > len(selected),
@@ -148,7 +159,7 @@ def llm_window(root, identifiers, result, cursor):
 
     with consistent_read(root):
         files = []
-        for identifier, category, path in _files(root, identifiers, ("llm", "runtime")):
+        for identifier, category, path in display_files(root, identifiers, ("llm", "runtime")):
             stat = path.stat()
             files.append((stat.st_mtime_ns, identifier, category, path, stat.st_size, stat.st_ino))
         token = hashlib.sha256(
@@ -168,7 +179,7 @@ def llm_window(root, identifiers, result, cursor):
         truncated = False
         for _, identifier, category, path, length, _ in sorted(files, reverse=True):
             try:
-                data = _rows(path, identifier, category)
+                data = read_display_rows(path, identifier, category)
                 relevant = [r for r in data if category == "llm" or r["event"] == "tool_results"]
                 if not relevant:
                     continue

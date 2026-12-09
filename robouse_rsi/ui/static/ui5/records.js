@@ -140,6 +140,14 @@ export function fileURL(run, path) {
   });
 }
 
+export function thumbnailURL(run, episode = '') {
+  const params = {
+    run
+  };
+  if (episode) params.episode = episode;
+  return '/api/thumbnail?' + new URLSearchParams(params);
+}
+
 export function imageURL(image, run) {
   const ref = image.reference || image;
   if (ref.robot_ref) return '/api/robot-image?' + new URLSearchParams({
