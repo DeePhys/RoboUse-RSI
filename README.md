@@ -89,8 +89,7 @@ If you use RoboUse-RSI in your research, please cite our work.
 
 ```bibtex
 @misc{robouse_rsi_2026,
-  author = {Zixuan Xiong and Ziteng Gao and Xiangcheng Zhan and Weisheng Dai and
-            Feiyang Hong and Jiangbo Pei and Shuo Yang and Liqiang Nie},
+  author = {{DeePhys Team}},
   title  = {{RoboUse-RSI}: Composable Infrastructure for Embodied Recursive Self-Improvement},
   year   = {2026},
   url    = {https://github.com/DeePhys/RoboUse-RSI}
