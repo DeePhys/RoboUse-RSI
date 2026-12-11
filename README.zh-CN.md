@@ -14,6 +14,9 @@
 
 <h2 align="center">面向具身递归自我改进的可组合基础设施</h2>
 
+<p align="center">Zixuan Xiong, Ziteng Gao, Xiangcheng Zhan, Weisheng Dai, Feiyang Hong, Jiangbo Pei, Shuo Yang<br>
+哈尔滨工业大学（深圳）</p>
+
 我们提出了 **RoboUse-RSI**，一个面向具身递归自我改进（RSI）的开源、可组合基础设施。RoboUse-RSI 提供一套可配置的**框架**，将 **robot-use 智能体**与四个组件集成在一起：**上下文**、**执行**、**评估**和**学习**。研究者可以开发可复用组件，并在相同的资源预算下开展对照实验。RoboUse-RSI 目前支持 8 种具身 RSI 方法和 5 个机器人基准。
 
 <p align="center"><img src="docs/assets/robouse-rsi-framework.webp" width="900" alt="RoboUse-RSI 工作流及其可替换组件"></p>
