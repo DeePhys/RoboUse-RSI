@@ -1,4 +1,4 @@
-<h1 align="center"><img src="docs/assets/robouse-rsi-logo.png" width="460" alt="RoboUse-RSI"></h1>
+<h1 align="center">RoboUse-RSI</h1>
 
 <p align="center">
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-8A2BE2?logo=readthedocs&amp;logoColor=white" alt="仓库文档"></a>
@@ -98,6 +98,8 @@ python -m robouse_rsi launch --config robouse_rsi/recipes/launch/roboicl_quickst
   year   = {2026},
   url    = {https://github.com/DeePhys/RoboUse-RSI}
 }
+
+% Shuo Yang ✉
 ```
 
 使用参考方法时，请引用其原始论文。各方法页列出了原作者的工作以及本项目移植的范围。感谢提供参考方法、仿真环境与策略模型的开发者。 [来源记录](docs/provenance/README.md)
