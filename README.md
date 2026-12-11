@@ -14,7 +14,7 @@
 
 <h2 align="center">Composable Infrastructure for Embodied Recursive Self-Improvement</h2>
 
-<p align="center">Zixuan Xiong, Ziteng Gao, Xiangcheng Zhan, Weisheng Dai, Feiyang Hong, Jiangbo Pei, Shuo Yang<br>
+<p align="center">Zixuan Xiong, Ziteng Gao, Xiangcheng Zhan, Weisheng Dai, Feiyang Hong, Jiangbo Pei, Shuo Yang<sup>✉</sup><br>
 Harbin Institute of Technology, Shenzhen</p>
 
 We introduce **RoboUse-RSI**, an open-source and composable infrastructure for embodied RSI. RoboUse-RSI provides a configurable **harness** that integrates the **robot-use agent** with four components: **context**, **execution**, **evaluation**, and **learning**. This architecture enables reusable component development and controlled comparisons under matched resource budgets. RoboUse-RSI currently supports 8 embodied RSI methods and 5 robotics benchmarks.
