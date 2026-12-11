@@ -1,4 +1,4 @@
-<h1 align="center">RoboUse-RSI</h1>
+<h1 align="center"><img src="docs/assets/robouse-rsi-logo.png" width="460" alt="RoboUse-RSI"></h1>
 
 <p align="center">
   <a href="docs/README.md"><img src="https://img.shields.io/badge/Documentation-8A2BE2?logo=readthedocs&amp;logoColor=white" alt="Documentation"></a>
@@ -98,8 +98,6 @@ If you use RoboUse-RSI in your research, please cite our work.
   year   = {2026},
   url    = {https://github.com/DeePhys/RoboUse-RSI}
 }
-
-% Shuo Yang ✉
 ```
 
 When using a reference method, cite its original paper. Each method page links to its authors’ work and describes what was ported. We thank the developers of the methods, simulators, and policies on which these experiments depend. [Upstream sources](docs/provenance/README.md)
